@@ -16,6 +16,9 @@ For the test itself load the `call-tests` skill.
    `phone/lib/features/call/bloc/call_signaling_event_mapping.dart`; events are declared in
    `call_event.dart` (sealed + Equatable, never freezed); handlers and their transformers are
    registered in the `CallBloc` constructor in `call_bloc.dart`.
+   An offer of the client - made, installed, its reply settled - goes through the steps of
+   `call_client_offer.dart`, which both a renegotiation and the answer to an update without an
+   offer use; a new kind of offer uses them too rather than a copy of its own.
 3. React in the handler, not in the mapping: `toCallEvent` only translates. Make the decision in
    `CallBloc`, not in the plugin that carries it out.
 4. Keep a handler to checks and state writes. Whatever touches the peer connection, callkeep or
