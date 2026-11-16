@@ -43,6 +43,17 @@ void main() {
     expect(history.pending, isNull);
   });
 
+  test('the client\'s refusal closes the update before it', () {
+    const refusal = CallRequestLog(
+      timestamp: 11,
+      callRequest: DeclineUpdateRequest(transaction: 't-11', line: 0, callId: _callId, code: 488),
+    );
+    final history = CallUpdateHistory([refusal, _update(10), _accepted]);
+
+    expect(history.count, 1);
+    expect(history.pending, isNull);
+  });
+
   test('an offer the client sent itself does not close the update', () {
     final history = CallUpdateHistory([_request(11, _offer), _update(10), _accepted]);
 

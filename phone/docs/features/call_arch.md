@@ -382,8 +382,17 @@ run a different codec.
   declined at once with 488 (`RemoteSdpSanitizer.offersVoice`, `DeclineRequest.code`), before the
   phone rings; answered, it would carry comfort noise and DTMF alone. A call that came by push
   already rings when the offer arrives; it is ended as failed right after the decline. The code reaches
-  the caller only when Core passes `code` on to the media server (Janus sends 603 otherwise). A
-  re-INVITE cannot be refused this way: the media server has no request for it.
+  the caller only when Core passes `code` on to the media server (Janus sends 603 otherwise).
+- **An update (re-INVITE) whose offer has no voice codec** the person enabled is refused with
+  `DeclineUpdateRequest` (`decline_update`, 488) before the offer is set; the call keeps its codec.
+  The offer is judged before the room's codecs narrow it. A taken refusal counts as the update's
+  answer (`CallUpdateAnswer.declined`): it is not handed over again, and a restored call still makes
+  its own offer. The request goes only to a Core that names it (`core.decline_update` of the system
+  info, `CallCapabilitiesConfig.isUpdateDeclineEnabled`): a Core without it closes the signaling on a
+  request it does not know and the call would be lost, so there the update is answered as before. So
+  is one whose refusal Core rejects or the media server answers with an error within
+  `declineUpdateReplyWait`; a refusal lost with the signaling leaves the update owed, as a lost answer
+  does.
 
 ## Isolates
 
