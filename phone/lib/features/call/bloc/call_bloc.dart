@@ -254,6 +254,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     this.voiceNoiseReductionFailed,
     Stream<void>? foregroundCallPushSignal,
     this.conferenceAssemblyTimeout = const Duration(seconds: 20),
+    this.declineUpdateReplyWait = const Duration(seconds: 3),
     bool Function()? speakerOnMinimize,
     CallMediaManager? mediaManager,
     Timer Function(Duration, void Function())? roomOfferDeadlineTimer,
@@ -2712,6 +2713,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// voice codec the person enabled: 488 Not Acceptable Here.
   static const _noUsableCodec = 488;
 
+  /// How long a refusal of an update waits for the media server's word
+  /// after Core acknowledged it; no error by then is the refusal taken.
+  final Duration declineUpdateReplyWait;
+
   /// Applies one change the room asks for as one change of the state.
   ConferenceWrite _conferenceWrite(Emitter<CallState> emit) =>
       (update) => emit(_withConferenceUpdate(update));
@@ -4431,6 +4436,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     if (answer == CallUpdateAnswer.acknowledged) {
       _logger.info('_endUpdateAttempt: answer to $attempt taken');
       _renegotiationCoordinator.pullServerOfferAnswered(callId, sendRecv: sendRecv);
+    } else if (answer == CallUpdateAnswer.declined) {
+      _logger.info('_endUpdateAttempt: refusal of $attempt taken, the call keeps its media');
+      _renegotiationCoordinator.pullServerOfferLeft(callId);
     } else {
       _logger.warning('_endUpdateAttempt: $attempt left unanswered ($answer)');
       _renegotiationCoordinator.pullServerOfferLeft(callId);
@@ -4444,6 +4452,66 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           _logger.info('_endUpdateAttempt: making the offer of call $callId put off behind its update');
           _executeRenegotiationCommand(Renegotiate(callId, lineId));
       }
+    }
+  }
+
+  /// Refuses the far end's update of [call] with [_noUsableCodec] and says
+  /// how the attempt ends: [CallUpdateAnswer.declined] when the server took
+  /// the refusal, what [_answerLost] says when the signaling went down with
+  /// it (the update stays owed, and the next handshake hands it over again),
+  /// and null when the server refused the request - an older Core, or a media
+  /// server that does not know it - and the update is to be answered as
+  /// before.
+  ///
+  /// Core acknowledges the request when it passes it on; the media server's
+  /// word comes after, for the same transaction: `update_declined`, or an
+  /// error. A Core that passes no word of a taken refusal on is waited for
+  /// [declineUpdateReplyWait]: no error by then is the refusal taken.
+  Future<CallUpdateAnswer?> _declineUpdate(ActiveCall call) async {
+    _logger.warning(
+      '__onMutationSignalingCallUpdating: the offer has no voice codec the person enabled - '
+      'declining the update with $_noUsableCodec (callId: ${call.callId})',
+    );
+    final transaction = WebtritSignalingClient.generateTransactionId();
+    final sentOn = _renegotiationCoordinator.connection;
+    bool sessionLost() => !_callSignaling.isConnected || _renegotiationCoordinator.connection != sentOn;
+    // Listening starts before the request goes: the media server's error may
+    // come right behind Core's acknowledgement.
+    final stop = Completer<void>();
+    final reply = _callSignaling
+        .responseUntil(transaction, timeout: declineUpdateReplyWait, until: stop.future)
+        .then<Event?>((event) => event, onError: (Object _) => null);
+    try {
+      final outcome = await _callSignaling.send(
+        DeclineUpdateRequest(transaction: transaction, line: call.line, callId: call.callId, code: _noUsableCodec),
+      );
+      switch (outcome) {
+        case SignalingNotSent():
+        case SignalingLost():
+          _logger.warning('__onMutationSignalingCallUpdating: the refusal was lost with the signaling');
+          return _answerLost();
+        case SignalingRefused(:final error):
+          _logger.warning(
+            '__onMutationSignalingCallUpdating: the server refused the refusal ($error) - answering the update',
+          );
+          return null;
+        case SignalingSent():
+      }
+      final event = await reply;
+      if (event is CallErrorEvent) {
+        _logger.warning(
+          '__onMutationSignalingCallUpdating: the media server refused the refusal '
+          '(code=${event.code} reason="${event.reason}") - answering the update',
+        );
+        return null;
+      }
+      if (event == null && sessionLost()) {
+        _logger.warning('__onMutationSignalingCallUpdating: the signaling went down before the refusal was taken');
+        return _answerLost();
+      }
+      return CallUpdateAnswer.declined;
+    } finally {
+      if (!stop.isCompleted) stop.complete();
     }
   }
 
@@ -4463,6 +4531,45 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final activeCall = state.retrieveActiveCall(event.callId);
     if (activeCall == null) return CallUpdateOutcome(answer: answer);
 
+    final jsep = event.jsep;
+    final remoteDescription = jsep?.toDescription();
+    var forRoom = false;
+    if (remoteDescription != null) {
+      // A call in the room takes the room's codecs, not the person's list
+      // for ordinary calls: a codec disabled there may be the one the room
+      // mixes, and cutting it first would leave the leg on one it does not.
+      forRoom = _takesConferenceCodecs(event.callId, remoteDescription);
+      sdpSanitizer?.apply(remoteDescription, audioSettings: !forRoom);
+      // Judged before the room's codecs narrow the offer: a move into a
+      // conference is not refused for the room's codecs alone. An offer that
+      // names a codec of the room has a voice codec for a call in it,
+      // whatever the person's list for ordinary calls says.
+      final offersVoice = forRoom || (sdpSanitizer?.offersVoice(remoteDescription) ?? true);
+      // What this side sends is taken from the offer, not from its answer:
+      // a call in the room keeps to the conference codecs only when the
+      // offer is restricted to them before it is set.
+      _keepConferenceCodecs(event.callId, remoteDescription, remote: true);
+      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
+      // An offer with no voice codec the person enabled would be answered
+      // with comfort noise and DTMF alone: it is refused with 488 and the
+      // call stays as it was - refused before anything of the update is
+      // taken, the platform's view of the call included. Only where the core
+      // names the request (`decline_update` of the system info): a core
+      // without it closes the signaling on it and the call would be lost, so
+      // there the update is answered as before. So is one whose refusal the
+      // server did not take.
+      if (!offersVoice && !capabilities.isUpdateDeclineEnabled) {
+        _logger.warning(
+          '__onMutationSignalingCallUpdating: the offer has no voice codec the person enabled, '
+          'and the core cannot refuse an update - answering it (callId: ${event.callId})',
+        );
+      }
+      if (!offersVoice && capabilities.isUpdateDeclineEnabled) {
+        final declined = await _declineUpdate(activeCall);
+        if (declined != null) return CallUpdateOutcome(answer: declined);
+      }
+    }
+
     // The proximity flag goes only as "on". On iOS "off" switches the audio session to
     // VideoChat, whose route is the loudspeaker, so every update of the far end took a video
     // call off the earpiece the user had chosen. Android ignores the flag for a video call.
@@ -4475,21 +4582,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     );
 
     try {
-      final jsep = event.jsep;
-      if (jsep == null) {
+      if (jsep == null || remoteDescription == null) {
         return await _answerUpdateWithOwnOffer(event.callId, emit);
       }
-      final remoteDescription = jsep.toDescription();
-      // A call in the room takes the room's codecs, not the person's list
-      // for ordinary calls: a codec disabled there may be the one the room
-      // mixes, and cutting it first would leave the leg on one it does not.
-      final forRoom = _takesConferenceCodecs(event.callId, remoteDescription);
-      sdpSanitizer?.apply(remoteDescription, audioSettings: !forRoom);
-      // What this side sends is taken from the offer, not from its answer:
-      // a call in the room keeps to the conference codecs only when the
-      // offer is restricted to them before it is set.
-      _keepConferenceCodecs(event.callId, remoteDescription, remote: true);
-      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
       await state.performOnActiveCall(event.callId, (activeCall) async {
         final peerConnection = await _callPeerConnectionManager.retrieve(event.callId);
         if (peerConnection == null) {

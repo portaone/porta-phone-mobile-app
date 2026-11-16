@@ -25,6 +25,7 @@ mixin SystemInfoApiMapper {
           ? mobileRemoteLoggingInfoFromApi(coreInfo.mobileRemoteLogging!)
           : null,
       conferenceVideo: coreInfo.conferenceVideo ?? false,
+      declineUpdate: coreInfo.declineUpdate ?? false,
     );
   }
 
