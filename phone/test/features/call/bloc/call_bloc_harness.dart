@@ -76,6 +76,7 @@ class CallBlocHarness {
     bool screenShareSupported = true,
     FakeAppLifecycle? appLifecycle,
     SdpSanitizer? sdpSanitizer,
+    Duration declineUpdateReplyWait = const Duration(milliseconds: 50),
   }) : peerFactory = peerConnectionFactory ?? FakePeerConnectionFactory(),
        appLifecycle = appLifecycle ?? FakeAppLifecycle() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -131,6 +132,7 @@ class CallBlocHarness {
       sdpMunger: sdpMunger,
       screenCapturer: screen,
       sdpSanitizer: sdpSanitizer,
+      declineUpdateReplyWait: declineUpdateReplyWait,
       onCallEnded: () {
         callsEnded++;
         sideEffectOrder.add('call ended');
@@ -619,10 +621,14 @@ class FakeCallkeep extends Fake implements Callkeep {
     bool? hasVideo,
     bool? proximityEnabled,
   }) async {
+    updateReports.add(callId);
     if (updateError != null) throw updateError!;
     if (updateGate != null) await updateGate!.future;
     if (proximityEnabled != null) proximityUpdates.add((callId: callId, enabled: proximityEnabled));
   }
+
+  /// The calls whose update the OS was told about, in order.
+  final List<String> updateReports = [];
 
   /// What the OS was told about each call's proximity sensor, in order.
   final List<({String callId, bool enabled})> proximityUpdates = [];

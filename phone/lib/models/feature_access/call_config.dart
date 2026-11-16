@@ -49,6 +49,7 @@ class CallCapabilitiesConfig extends Equatable {
     this.isConferenceEnabled = false,
     this.isConferenceRejoinEnabled = false,
     this.isConferenceVideoEnabled = false,
+    this.isUpdateDeclineEnabled = false,
   });
 
   /// Whether the UI should show video call functionality.
@@ -105,6 +106,14 @@ class CallCapabilitiesConfig extends Equatable {
   /// info): video calls can then be merged, and the room carries everyone's camera.
   final bool isConferenceVideoEnabled;
 
+  /// Whether the remote core takes `decline_update` (`decline_update` of the system info): an
+  /// update of the far end that offers no voice codec the person enabled is then refused with 488
+  /// and the call keeps its media.
+  ///
+  /// Where it is `false` such an update is answered as any other: a core without the request
+  /// closes the signaling on it, and the call would be lost over the refusal.
+  final bool isUpdateDeclineEnabled;
+
   @override
   List<Object?> get props => [
     isVideoCallEnabled,
@@ -116,5 +125,6 @@ class CallCapabilitiesConfig extends Equatable {
     isConferenceEnabled,
     isConferenceRejoinEnabled,
     isConferenceVideoEnabled,
+    isUpdateDeclineEnabled,
   ];
 }

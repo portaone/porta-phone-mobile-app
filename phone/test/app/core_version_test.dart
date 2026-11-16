@@ -28,10 +28,10 @@ void main() {
   });
 
   test('toString', () {
-    expect(CoreInfo(version: Version(0, 1, 0)).toString(), equals('CoreInfo(0.1.0, false, null, null, false)'));
+    expect(CoreInfo(version: Version(0, 1, 0)).toString(), equals('CoreInfo(0.1.0, false, null, null, false, false)'));
     expect(
       CoreInfo(version: Version(0, 1, 0), iceServersConfigured: true).toString(),
-      equals('CoreInfo(0.1.0, true, null, null, false)'),
+      equals('CoreInfo(0.1.0, true, null, null, false, false)'),
     );
   });
 
@@ -44,6 +44,10 @@ void main() {
 
   test('conferenceVideo participates in equality', () {
     expect(CoreInfo(version: Version(0, 1, 0), conferenceVideo: true) == CoreInfo(version: Version(0, 1, 0)), false);
+  });
+
+  test('declineUpdate participates in equality', () {
+    expect(CoreInfo(version: Version(0, 1, 0), declineUpdate: true) == CoreInfo(version: Version(0, 1, 0)), false);
   });
 
   test('supportsPeerMessage', () {
