@@ -19,6 +19,27 @@ void main() {
       expect(decoded[request.key]?.line, 7);
     });
 
+    test('roundtrips the SIP code of a decline, and reads none from an older record', () {
+      const refused = QueuedTerminationRequest(
+        type: QueuedTerminationRequestType.decline,
+        callId: 'call-44',
+        line: 0,
+        code: 488,
+      );
+
+      final decoded = QueuedTerminationRequestJsonMapper.fromJson(
+        QueuedTerminationRequestJsonMapper.toJson({refused.key: refused}),
+      );
+
+      expect(decoded[refused.key]?.code, 488);
+      expect(
+        QueuedTerminationRequestJsonMapper.fromMap({
+          'decline:call-42': {'type': 'decline', 'callId': 'call-42', 'line': 7},
+        })['decline:call-42']?.code,
+        isNull,
+      );
+    });
+
     test('roundtrips a decline by the user', () {
       const declined = QueuedTerminationRequest(
         type: QueuedTerminationRequestType.decline,

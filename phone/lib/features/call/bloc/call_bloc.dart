@@ -5437,6 +5437,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
                 type: QueuedTerminationRequestType.decline,
                 line: action.line,
                 callId: action.callId,
+                code: action.code,
               ),
               source: '_handleHandshakeReceived',
             ),
@@ -6083,10 +6084,15 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// is what the server's answer to the decline is reported as.
   QueuedTerminationRequest _putTerminationRequest(QueuedTerminationRequest request) {
     final queued = queuedTerminationRequestsRepository.getAll[request.key];
-    final keepsUserDecline = !request.declinedByUser && (queued?.declinedByUser ?? false);
-    final put = keepsUserDecline
-        ? QueuedTerminationRequest(type: request.type, callId: request.callId, line: request.line, declinedByUser: true)
-        : request;
+    // A later put of the same decline (a ring timeout, the handshake's replay)
+    // names no code of its own and may not come from the user: the code the
+    // call was first refused with and a decline the user made stay.
+    final put = queued == null
+        ? request
+        : request.copyWith(
+            declinedByUser: request.declinedByUser || queued.declinedByUser,
+            code: request.code ?? queued.code,
+          );
     queuedTerminationRequestsRepository.put(put);
     return put;
   }
@@ -6107,6 +6113,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
             transaction: WebtritSignalingClient.generateTransactionId(),
             line: request.line,
             callId: request.callId,
+            code: request.code,
           ),
         );
     }
