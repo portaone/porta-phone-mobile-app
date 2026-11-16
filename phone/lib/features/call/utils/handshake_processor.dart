@@ -38,10 +38,14 @@ final class HangupSignalingAction extends HandshakeAction {
 /// Emitted when the Callkeep connection for the line is [CallkeepConnectionState.stateDisconnected]
 /// and the latest call event is [IncomingCallEvent].
 final class DeclineSignalingAction extends HandshakeAction {
-  const DeclineSignalingAction({required this.line, required this.callId});
+  const DeclineSignalingAction({required this.line, required this.callId, this.code});
 
   final int? line;
   final String callId;
+
+  /// The SIP status the queued decline refuses the call with; null when it
+  /// names none.
+  final int? code;
 }
 
 /// Re-negotiate WebRTC media for an already-accepted call after app restart.
@@ -460,7 +464,7 @@ class HandshakeProcessor {
         case QueuedTerminationRequestType.hangup:
           actions.add(HangupSignalingAction(line: line, callId: request.callId));
         case QueuedTerminationRequestType.decline:
-          actions.add(DeclineSignalingAction(line: line, callId: request.callId));
+          actions.add(DeclineSignalingAction(line: line, callId: request.callId, code: request.code));
       }
       callIds.add(request.callId);
     }
