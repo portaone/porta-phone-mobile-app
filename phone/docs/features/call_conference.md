@@ -398,8 +398,12 @@ attended transfer and described in [`call_arch.md`](call_arch.md) under
   `conference_terminated` - no reason, so this side cannot tell it from an
   ordinary end. The call's offer therefore carries only those codecs
   (`kConferenceAudioCodecs`, `RoomCodecs.restrict`), and so do a
-  leg's own offers and its answers to an offer from the far end, which could
-  otherwise move it off them. A callee that speaks none of them turns the call
+  leg's own offers and an offer from the far end to a leg, which could
+  otherwise move it off them. The far end's offer is restricted before it is
+  set, since what the leg sends is taken from that offer (an answer alone
+  would not keep it off G.722); it keeps the far end's order, and the leg's
+  answer keeps that order too. The person's order goes on the leg's own
+  offers only. A callee that speaks none of them turns the call
   down before answering - an ordinary failed call that gives the conversation
   back. DTMF and comfort noise stay; where none of the codecs is offered at all
   nothing is removed, since a description with no voice codec carries no call.

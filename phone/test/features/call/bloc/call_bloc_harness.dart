@@ -61,6 +61,7 @@ class CallBlocHarness {
     Timer Function(Duration, void Function())? roomCodecMoveTimer,
     Set<RTPCodec> conferenceAudioCodecs = EncodingConfig.defaultConferenceAudioCodecs,
     List<Enableble<RTPCodecProfile>>? Function()? conferenceAudioProfiles,
+    SDPMunger? sdpMunger,
     FakePeerConnectionFactory? peerConnectionFactory,
     ContactResolver? contactResolver,
     int? lines,
@@ -120,6 +121,7 @@ class CallBlocHarness {
       roomCodecMoveTimer: roomCodecMoveTimer,
       conferenceAudioCodecs: conferenceAudioCodecs,
       conferenceAudioProfiles: conferenceAudioProfiles,
+      sdpMunger: sdpMunger,
       screenCapturer: screen,
       onCallEnded: () {
         callsEnded++;

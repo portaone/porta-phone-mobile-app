@@ -256,6 +256,14 @@ class SDPModBuilder {
     return true;
   }
 
+  /// Whether the audio section names one of [codecs].
+  bool offersAudioCodec(Set<RTPCodec> codecs) {
+    final media = _getMedia(RTPCodecKind.audio);
+    if (media == null) return false;
+    final wanted = codecs.map((c) => c.sdpKey.toLowerCase()).toSet();
+    return _payloadNames(media).values.any(wanted.contains);
+  }
+
   /// Removes the disabled [profiles] of [kind] and, with [reorder], puts the
   /// enabled ones first in the order [profiles] lists them; payloads no
   /// profile names keep their relative order after them.
