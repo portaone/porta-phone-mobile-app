@@ -16,7 +16,12 @@ final _logger = Logger('SDPMunger');
 /// Modifies the SDP of a [RTCSessionDescription] object.
 /// Used to change outgoing SDP before sending it to the server to change some specific parameters of negotiation.
 abstract class SDPMunger {
-  void apply(RTCSessionDescription description);
+  /// Changes [description] in place. [audioSettings] false leaves the audio
+  /// codecs as they are: the answer of a call in the conference room, whose
+  /// offer was already narrowed to the room's codecs (RoomCodecs.restrict),
+  /// must name the codec this side sends even where the person disabled it
+  /// for ordinary calls.
+  void apply(RTCSessionDescription description, {bool audioSettings = true});
 }
 
 /// A class that modifies SDP (Session Description Protocol) with encoding settings.
@@ -68,7 +73,7 @@ class ModifyWithEncodingSettings implements SDPMunger {
   }
 
   @override
-  void apply(RTCSessionDescription description) {
+  void apply(RTCSessionDescription description, {bool audioSettings = true}) {
     final settings = this.settings;
     if (settings == null) return;
 
@@ -104,7 +109,7 @@ class ModifyWithEncodingSettings implements SDPMunger {
     // offer before it is set (see RemoteSdpSanitizer); its order stays.
     final reorder = description.type != 'answer';
 
-    if (audioProfiles != null) {
+    if (audioProfiles != null && audioSettings) {
       builder.applyProfiles(audioProfiles, RTPCodecKind.audio, reorder: reorder);
       modified = true;
     }

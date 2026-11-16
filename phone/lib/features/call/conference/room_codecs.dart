@@ -243,7 +243,11 @@ class RoomCodecs implements LegNegotiation {
   /// The codecs the person left are kept when the description has any of
   /// them, and every codec the mixer speaks otherwise: a call the encoding
   /// settings already narrowed to another of them still joins.
-  String? restrict(String callId, String sdp, {required bool inRoom}) {
+  ///
+  /// An answer is not put in the person's order ([reorder] false): it keeps
+  /// the order of the offer it answers, which was restricted before it was
+  /// set, so both directions run the same codec.
+  String? restrict(String callId, String sdp, {required bool inRoom, bool reorder = true}) {
     if (!inRoom && !moves(callId)) return null;
     final order = [
       for (final p in _preferred() ?? const <Enableble<RTPCodecProfile>>[])
@@ -252,11 +256,19 @@ class RoomCodecs implements LegNegotiation {
     final builder = SDPModBuilder(sdp: sdp);
     var changed = order.isNotEmpty && builder.keepAudioCodecs({for (final p in order) p.codec});
     if (!changed) changed = builder.keepAudioCodecs(codecs);
-    if (order.isNotEmpty) {
+    if (reorder && order.isNotEmpty) {
       builder.reorderProfiles(order, RTPCodecKind.audio);
       changed = true;
     }
     return changed ? builder.sdp : null;
+  }
+
+  /// Whether [sdp], an offer from the far end, is for a call the room's codecs
+  /// apply to ([inRoom], or being moved) and names one of them. The person's
+  /// list for ordinary calls then stays off it: [restrict] narrows it.
+  bool takes(String callId, String sdp, {required bool inRoom}) {
+    if (!inRoom && !moves(callId)) return false;
+    return SDPModBuilder(sdp: sdp).offersAudioCodec(codecs);
   }
 
   /// The voice codec an answer settled on, as its encoding name in lower
