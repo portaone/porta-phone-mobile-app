@@ -362,6 +362,20 @@ without it `isSupported` is false. With it:
 What the unit tests cannot show: the consent dialog, the system's refusal of the service, the
 system stopping the projection, the capture itself, and how a far end renders the screen.
 
+## Codecs of a call
+
+libwebrtc takes the codecs it **sends** from the remote description and sends the first voice codec
+of it; the local description only sets what it **receives**. A codec removed only from this side's
+answer is therefore still sent, and an answer in another order than the offer makes each direction
+run a different codec.
+
+- **An incoming offer** goes through `RemoteSdpSanitizer` before `setRemoteDescription`: the codecs
+  the app does not know are removed (every remote description), and so are the codecs the person
+  disabled in Media settings (offers only, audio and video). The caller's order is kept, as the Web
+  Dialer does. A section turned off (port 0, the media server's inactive video stub) is not touched;
+  one the settings would leave with no codec of its own is left as received, since an m= line with
+  nothing to carry cannot be set.
+
 ## Isolates
 
 Two background isolate managers handle calls when the app is not in the foreground.
