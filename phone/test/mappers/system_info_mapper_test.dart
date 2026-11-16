@@ -129,6 +129,40 @@ void main() {
     });
   });
 
+  // The refusal of an update. A core that predates the request sends no key.
+  group('CoreInfo declineUpdate', () {
+    test('api: read from the JSON key of system-info', () {
+      final info = api.SystemInfo.fromJson({
+        'core': {'version': '1.3.0', 'decline_update': true},
+        'postgres': {'version': '15.0'},
+      });
+
+      expect(mapper.systemInfoFromApi(info).core.declineUpdate, isTrue);
+    });
+
+    test('api: a core without the key has none', () {
+      expect(mapper.systemInfoFromApi(apiInfo()).core.declineUpdate, isFalse);
+    });
+
+    test('json: round-trips it', () {
+      final info = WebtritSystemInfo(
+        core: CoreInfo(version: Version(1, 3, 0), declineUpdate: true),
+        postgres: PostgresInfo(version: '15.0'),
+      );
+
+      final map = mapper.systemInfoToMap(info);
+      expect(map['core'], containsPair('decline_update', true));
+      expect(mapper.systemInfoFromMap(map).core, info.core);
+    });
+
+    test('json: a cache without the key reads as false', () {
+      final map = mapper.systemInfoToMap(domainInfo());
+      (map['core'] as Map<String, dynamic>).remove('decline_update');
+
+      expect(mapper.systemInfoFromMap(map).core.declineUpdate, isFalse);
+    });
+  });
+
   // For how long the core reports a deleted notification. Absent from a core
   // that reports none - and from a cache written before the app read it, which
   // must not be taken for "zero days".

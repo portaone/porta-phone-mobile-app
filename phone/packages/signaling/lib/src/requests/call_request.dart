@@ -27,6 +27,7 @@ abstract class CallRequest extends LineRequest {
   static final Map<String, CallRequest Function(Map<String, dynamic>)> _callRequestFromJsonDecoders = {
     AcceptRequest.typeValue: AcceptRequest.fromJson,
     DeclineRequest.typeValue: DeclineRequest.fromJson,
+    DeclineUpdateRequest.typeValue: DeclineUpdateRequest.fromJson,
     HangupRequest.typeValue: HangupRequest.fromJson,
     HoldRequest.typeValue: HoldRequest.fromJson,
     OutgoingCallRequest.typeValue: OutgoingCallRequest.fromJson,

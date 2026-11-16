@@ -131,6 +131,7 @@ final _cases = <_Case>[
   ),
   _Case(UpdatingEvent(line: 0, callId: 'c1'), '_CallSignalingEventUpdating', [0, 'c1']),
   _Case(UpdatedEvent(line: 0, callId: 'c1'), '_CallSignalingEventUpdated', [0, 'c1']),
+  _Case(UpdateDeclinedEvent(line: 0, callId: 'c1', code: 488), null),
 
   // What the other party's app says about itself during a call.
   _Case(MediaStatePeerMessageEvent(line: 0, callId: 'c1', video: false), '_CallSignalingEventPeerMediaState', [
