@@ -100,6 +100,31 @@ void main() {
     });
   });
 
+  group('CallState.joinsRoom', () {
+    test('is the call placed by the link to join the room', () {
+      const state = CallState(
+        linkedCall: LinkedCall(callId: 'new', anchorCallId: 'leg', purpose: LinkedCallPurpose.join),
+      );
+
+      expect(state.joinsRoom('new'), isTrue);
+      expect(state.joinsRoom('leg'), isFalse, reason: 'the anchor is not the call placed');
+    });
+
+    test('is no call placed by a link for another purpose', () {
+      for (final purpose in LinkedCallPurpose.values.where((p) => p != LinkedCallPurpose.join)) {
+        final state = CallState(
+          linkedCall: LinkedCall(callId: 'new', anchorCallId: 'leg', purpose: purpose),
+        );
+
+        expect(state.joinsRoom('new'), isFalse, reason: purpose.name);
+      }
+    });
+
+    test('is no call without a link', () {
+      expect(const CallState().joinsRoom('new'), isFalse);
+    });
+  });
+
   group('ActiveCall.isIncoming / isOutgoing', () {
     test('isIncoming is true for incoming direction', () {
       final call = _makeCall(direction: CallDirection.incoming);

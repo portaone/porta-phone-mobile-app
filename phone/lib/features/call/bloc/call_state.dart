@@ -303,6 +303,10 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// Whether [callId] is the call placed by the current link.
   bool isLinkedCall(String callId) => linkedCall?.callId == callId;
 
+  /// Whether [callId] is the call placed by the current link to join the room:
+  /// on its way into it, it takes the room's codecs before it is a leg.
+  bool joinsRoom(String callId) => isLinkedCall(callId) && linkedCall?.purpose == LinkedCallPurpose.join;
+
   /// Whether the room must stand aside: the host has a call outside it, and a
   /// person talks to one party at a time.
   ///

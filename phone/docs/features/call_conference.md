@@ -28,7 +28,7 @@ lib/features/call/
   bloc/call_bloc.dart                 composes the room: hands it the room's events and the user's requests
   bloc/call_client_offer.dart         the offers of the client, the move's among them
   bloc/call_conference_event_mapping.dart  which step of the room takes each conference event of the queue
-  bloc/call_state.dart                the derivations: mergeableCallIds, mergeableLegs, canMerge, canAdd
+  bloc/call_state.dart                the derivations: mergeableCallIds, mergeableLegs, canMerge, canAdd, joinsRoom
   widgets/conference_panel.dart       the room on screen: its participants
   widgets/conference_full_screen.dart the room in full screen: big tiles, thumbnails, the room's control bar
   view/call_screen_handset.dart       the phone's call screen: its routes, the full screen among them
@@ -398,8 +398,14 @@ attended transfer and described in [`call_arch.md`](call_arch.md) under
   `conference_terminated` - no reason, so this side cannot tell it from an
   ordinary end. The call's offer therefore carries only those codecs
   (`kConferenceAudioCodecs`, `RoomCodecs.restrict`), and so do a
-  leg's own offers and its answers to an offer from the far end, which could
-  otherwise move it off them. A callee that speaks none of them turns the call
+  leg's own offers and an offer from the far end to a leg, which could
+  otherwise move it off them. A call on its way into the room (the linked call
+  that joins it, `CallState.joinsRoom`) is treated as a leg already.
+  The far end's offer is restricted before it is
+  set, since what the leg sends is taken from that offer (an answer alone
+  would not keep it off G.722); it keeps the far end's order, and the leg's
+  answer keeps that order too. The person's order goes on the leg's own
+  offers only. A callee that speaks none of them turns the call
   down before answering - an ordinary failed call that gives the conversation
   back. DTMF and comfort noise stay; where none of the codecs is offered at all
   nothing is removed, since a description with no voice codec carries no call.
