@@ -240,12 +240,32 @@ class ConferenceRoom {
   }
 
   /// Restricts [description] to the conference codecs for a call in or on
-  /// its way into the room (see [RoomCodecs.restrict]).
-  void restrictToConferenceCodecs(String callId, RTCSessionDescription description, {required bool joining}) {
+  /// its way into the room (see [RoomCodecs.restrict]); [reorder] puts the
+  /// person's order on it, for this side's own offers only.
+  void restrictToConferenceCodecs(
+    String callId,
+    RTCSessionDescription description, {
+    required bool joining,
+    bool reorder = true,
+  }) {
     final sdp = description.sdp;
     if (sdp == null) return;
-    final restricted = _roomCodecs.restrict(callId, sdp, inRoom: joining || _calls.conference.isLeg(callId));
+    final restricted = _roomCodecs.restrict(
+      callId,
+      sdp,
+      inRoom: joining || _calls.conference.isLeg(callId),
+      reorder: reorder,
+    );
     if (restricted != null) description.sdp = restricted;
+  }
+
+  /// Whether [description], an offer from the far end, is for a call in or on
+  /// its way into the room and names a codec of the room (see
+  /// [RoomCodecs.takes]).
+  bool takesConferenceCodecs(String callId, RTCSessionDescription description, {required bool joining}) {
+    final sdp = description.sdp;
+    if (sdp == null) return false;
+    return _roomCodecs.takes(callId, sdp, inRoom: joining || _calls.conference.isLeg(callId));
   }
 
   void _executeRoomCodecsCommand(RoomCodecsCommand command) {

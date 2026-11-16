@@ -9,7 +9,10 @@ import 'package:webtrit_phone/models/rtp_codec_profile.dart';
 final _logger = Logger('SdpSanitizer');
 
 abstract class SdpSanitizer {
-  void apply(RTCSessionDescription description);
+  /// Cleans [description]. With [audioSettings] false the person's audio list
+  /// is left out of it: the offer is for a call in a conference, whose codecs
+  /// are the room's own list.
+  void apply(RTCSessionDescription description, {bool audioSettings = true});
 }
 
 /// Cleans a description the far end sent before it is set.
@@ -20,6 +23,10 @@ abstract class SdpSanitizer {
 /// answers in the offer's order, so the far end sends that same codec back and
 /// both directions run the caller's codec. A codec removed only from the answer
 /// would still be sent, since what is sent is taken from the offer.
+///
+/// An offer to a call in a conference that names a codec of the room keeps its
+/// audio from the person's list: the room has a list of its own, and a codec
+/// disabled for ordinary calls may be the one the room mixes.
 ///
 /// A section turned off (port 0) is not touched, and one the settings would
 /// leave with no codec of its own (only DTMF, comfort noise or redundancy) is
@@ -36,7 +43,7 @@ class RemoteSdpSanitizer implements SdpSanitizer {
   final EncodingSettings? Function()? _settings;
 
   @override
-  void apply(RTCSessionDescription description) {
+  void apply(RTCSessionDescription description, {bool audioSettings = true}) {
     final originalSdp = description.sdp;
     if (originalSdp == null) return;
 
@@ -47,7 +54,7 @@ class RemoteSdpSanitizer implements SdpSanitizer {
 
     if (description.type == 'offer') {
       final settings = _settings?.call();
-      sanitizedSdp = _withProfiles(sanitizedSdp, settings?.audioProfiles, RTPCodecKind.audio);
+      if (audioSettings) sanitizedSdp = _withProfiles(sanitizedSdp, settings?.audioProfiles, RTPCodecKind.audio);
       sanitizedSdp = _withProfiles(sanitizedSdp, settings?.videoProfiles, RTPCodecKind.video);
     }
 
