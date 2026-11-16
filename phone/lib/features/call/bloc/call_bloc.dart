@@ -46,6 +46,8 @@ part 'call_bloc.freezed.dart';
 
 part 'call_client_offer.dart';
 
+part 'call_codec_refusal.dart';
+
 part 'call_conference_event_mapping.dart';
 
 part 'call_event.dart';
@@ -1278,6 +1280,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   Future<void> __onCallSignalingEventIncoming(_CallSignalingEventIncoming event, Emitter<CallState> emit) async {
     _logger.infoPretty(event.jsep?.sdp, tag: '__onCallSignalingEventIncoming');
 
+    if (await _refuseOfferWithoutVoice(event, emit)) return;
+
     final handle = CallkeepHandle.number(event.caller);
 
     if (event.jsep != null) {
@@ -1598,24 +1602,34 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
-    callErrorReporter.handle(
-      CallHangup(
-        callId: event.callId,
-        code: event.code,
-        reason: event.reason,
-        cause: CallRefusalCause.named(event.cause),
-        serviceUnreachable: event.serviceUnreachable,
-        call: call,
-      ),
-      null,
-      '__onCallSignalingEventHangup',
-    );
-
     // The server confirms a termination this side asked for with a hangup:
     // the queued request has done its work and is not replayed. Whether it
     // was the user's decline is read before it goes: the end reported for a
     // call already gone from state says so (declinedByUser).
     final queued = queuedTerminationRequestsRepository.getAll;
+
+    // A call this side refused with a code of its own (488 for an offer with
+    // no usable codec) is ended by the server with that code: the hangup only
+    // confirms the refusal, and reported it would show the person a failed
+    // call for one that never rang.
+    final ownRefusal = queued.values.any(
+      (r) => r.callId == event.callId && r.type == QueuedTerminationRequestType.decline && r.code == event.code,
+    );
+    if (!ownRefusal) {
+      callErrorReporter.handle(
+        CallHangup(
+          callId: event.callId,
+          code: event.code,
+          reason: event.reason,
+          cause: CallRefusalCause.named(event.cause),
+          serviceUnreachable: event.serviceUnreachable,
+          call: call,
+        ),
+        null,
+        '__onCallSignalingEventHangup',
+      );
+    }
+
     final declinedByUser = queued.values.any((r) => r.callId == event.callId && r.declinedByUser);
     for (final request in queued.values) {
       if (request.callId == event.callId) queuedTerminationRequestsRepository.remove(request);
@@ -2684,7 +2698,6 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     return offer;
   }
 
-
   /// The state with [update] applied: the calls first, then the room, then
   /// the focus of a placed call.
   CallState _withConferenceUpdate(ConferenceUpdate update) {
@@ -2922,7 +2935,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
                   'elapsed=${DateTime.now().difference(offerWaitStart).inMilliseconds}ms',
                 );
               }
-              return activeCall?.incomingOffer != null;
+              // A call that left the state meanwhile - refused for its offer,
+              // or hung up by the far end - has no offer to wait for.
+              return activeCall == null || activeCall.incomingOffer != null;
             })
             .timeout(
               const Duration(seconds: 10),
@@ -2939,7 +2954,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         final offerWaitMs = DateTime.now().difference(offerWaitStart).inMilliseconds;
         _logger.info('__onMutationPerformAnswer: offer received after ${offerWaitMs}ms');
 
-        call = state.retrieveActiveCall(event.callId)!;
+        final offered = state.retrieveActiveCall(event.callId);
+        if (offered == null) {
+          _logger.info('__onMutationPerformAnswer: the call ended while its offer was awaited');
+          return;
+        }
+        call = offered;
       }
       final offer = call.incomingOffer!;
 
@@ -4292,12 +4312,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
 
     if (call.wasHungUp == false) {
-      call = call.copyWith(hungUpTime: clock.now());
-      _addToRecents(call);
-      // Publish it before the teardown awaits below: until the call is popped
+      // Published before the teardown awaits below: until the call is popped
       // the state is what every other queue reads, and a provisional event
       // arriving meanwhile must not treat this call as still ringing.
-      emit(state.copyWithMappedActiveCall(event.callId, (_) => call!));
+      call = _recordCallEnd(call, emit);
     }
 
     final code = SignalingResponseCode.values.byCode(event.code);
@@ -6019,6 +6037,15 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           ),
         );
     }
+  }
+
+  /// Ends [call] now: its end time in the state, published at once, and its
+  /// row in the recents. Returns the ended call.
+  ActiveCall _recordCallEnd(ActiveCall call, Emitter<CallState> emit) {
+    final ended = call.copyWith(hungUpTime: clock.now());
+    _addToRecents(ended);
+    emit(state.copyWithMappedActiveCall(ended.callId, (_) => ended));
+    return ended;
   }
 
   void _addToRecents(ActiveCall activeCall) {

@@ -308,6 +308,57 @@ void main() {
     });
   });
 
+  group('RemoteSdpSanitizer.offersVoice', () {
+    final g722Only = _sdp(audio: '9 101', audioLines: ['a=rtpmap:9 G722/8000', 'a=rtpmap:101 telephone-event/8000']);
+    final noG722 = profiles({RTPCodecProfile.opus: true, RTPCodecProfile.g722: false, RTPCodecProfile.pcmu: true});
+
+    bool offers(String sdp, {EncodingSettings? settings, bool bypass = false}) =>
+        RemoteSdpSanitizer(settings: bypass ? () => null : () => settings)
+            .offersVoice(RTCSessionDescription(sdp, 'offer'));
+
+    test('is true for an offer with an enabled voice codec', () {
+      expect(offers(callerOffer, settings: EncodingSettings(audioProfiles: noG722)), isTrue);
+    });
+
+    test('is false when every voice codec offered is disabled, DTMF notwithstanding', () {
+      expect(offers(g722Only, settings: EncodingSettings(audioProfiles: noG722)), isFalse);
+    });
+
+    test('is false for an offer of a codec this app does not have', () {
+      final g729Only = _sdp(
+        audio: '18 101',
+        audioLines: ['a=rtpmap:18 G729/8000', 'a=rtpmap:101 telephone-event/8000'],
+      );
+      expect(offers(g729Only, bypass: true), isFalse);
+    });
+
+    test('is false when the only codec offered is disabled or unknown, with no DTMF beside it', () {
+      // Nothing is left in the section then, which must not read as a codec.
+      final g722Alone = _sdp(audio: '9', audioLines: ['a=rtpmap:9 G722/8000']);
+      final g729Alone = _sdp(audio: '18', audioLines: ['a=rtpmap:18 G729/8000']);
+      final bareG722 = _sdp(audio: '9', audioLines: const []);
+      expect(offers(g722Alone, settings: EncodingSettings(audioProfiles: noG722)), isFalse);
+      expect(offers(bareG722, settings: EncodingSettings(audioProfiles: noG722)), isFalse);
+      expect(offers(g729Alone, settings: EncodingSettings(audioProfiles: noG722)), isFalse);
+      expect(offers(g729Alone, bypass: true), isFalse);
+    });
+
+    test('is true when the deployment bypasses the settings and a known codec is offered', () {
+      expect(offers(g722Only, bypass: true), isTrue);
+    });
+
+    test('does not judge an audio section turned off with port 0', () {
+      final off = _sdp(audio: '9', audioLines: ['a=rtpmap:9 G722/8000']).replaceFirst('m=audio 9 ', 'm=audio 0 ');
+      expect(offers(off, settings: EncodingSettings(audioProfiles: noG722)), isTrue);
+    });
+
+    test('does not judge an offer with no audio section', () {
+      const videoOnly =
+          'v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=rtpmap:96 VP8/90000\r\n';
+      expect(offers(videoOnly, settings: EncodingSettings(audioProfiles: noG722)), isTrue);
+    });
+  });
+
   group('ModifyWithEncodingSettings', () {
     // What libwebrtc answers to the sanitized offer: its order.
     final answer = _sdp(

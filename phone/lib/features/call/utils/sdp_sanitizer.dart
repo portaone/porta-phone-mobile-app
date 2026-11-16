@@ -13,6 +13,10 @@ abstract class SdpSanitizer {
   /// is left out of it: the offer is for a call in a conference, whose codecs
   /// are the room's own list.
   void apply(RTCSessionDescription description, {bool audioSettings = true});
+
+  /// Whether [description], an offer from the far end, offers a voice codec
+  /// this side may take. True when it cannot tell (no SDP, no audio section).
+  bool offersVoice(RTCSessionDescription description);
 }
 
 /// Cleans a description the far end sent before it is set.
@@ -74,5 +78,22 @@ class RemoteSdpSanitizer implements SdpSanitizer {
       return sdp;
     }
     return builder.sdp;
+  }
+
+  /// Whether [description] offers a voice codec this app knows and the person
+  /// has not disabled. A call whose offer has none cannot carry a voice: the
+  /// app declines it with 488 rather than answer it with comfort noise and
+  /// DTMF alone. True for a description with no SDP or no live audio section
+  /// (none, or one turned off with port 0), which this does not judge.
+  @override
+  bool offersVoice(RTCSessionDescription description) {
+    final sdp = description.sdp;
+    if (sdp == null) return true;
+    final builder = SDPModBuilder(sdp: sdp);
+    if (!builder.hasLiveSection(RTPCodecKind.audio)) return true;
+    builder.removeUnknownProfiles(RTPCodecKind.audio);
+    final profiles = _settings?.call()?.audioProfiles;
+    if (profiles != null) builder.applyProfiles(profiles, RTPCodecKind.audio, reorder: false);
+    return builder.hasMediaCodec(RTPCodecKind.audio);
   }
 }
