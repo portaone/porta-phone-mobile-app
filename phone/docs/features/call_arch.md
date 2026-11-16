@@ -375,6 +375,9 @@ run a different codec.
   Dialer does. A section turned off (port 0, the media server's inactive video stub) is not touched;
   one the settings would leave with no codec of its own is left as received, since an m= line with
   nothing to carry cannot be set.
+- **This side's answer** keeps the order of the offer it answers (`ModifyWithEncodingSettings` does
+  not reorder an answer, only removes the disabled codecs), so both directions run the caller's first
+  codec. This side's own offers go in the person's order.
 
 ## Isolates
 
