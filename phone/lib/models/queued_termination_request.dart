@@ -6,6 +6,7 @@ class QueuedTerminationRequest {
     required this.callId,
     required this.line,
     this.declinedByUser = false,
+    this.code,
   });
 
   final QueuedTerminationRequestType type;
@@ -18,6 +19,18 @@ class QueuedTerminationRequest {
   /// timeout). The end that follows is reported to callkeep as
   /// `CallkeepEndCallReason.declinedByUser` rather than inferred from the call's absence.
   final bool declinedByUser;
+
+  /// The SIP status a decline refuses the call with (488 for an offer with no
+  /// codec the person enabled); null leaves it to the server.
+  final int? code;
+
+  QueuedTerminationRequest copyWith({bool? declinedByUser, int? code}) => QueuedTerminationRequest(
+    type: type,
+    callId: callId,
+    line: line,
+    declinedByUser: declinedByUser ?? this.declinedByUser,
+    code: code ?? this.code,
+  );
 
   String get key => '${type.name}:$callId';
 }
