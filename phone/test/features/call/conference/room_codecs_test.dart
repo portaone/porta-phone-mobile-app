@@ -61,6 +61,17 @@ void main() {
       expect(sdp, contains('m=audio 9 UDP/TLS/RTP/SAVPF 111 0 126'));
     });
 
+    test('take the far end\'s offer of a call in the room or being moved, when it names one of them', () {
+      expect(codecs.takes('a', offer, inRoom: true), isTrue);
+      expect(codecs.takes('a', offer, inRoom: false), isFalse);
+      move({'a': false});
+      expect(codecs.takes('a', offer, inRoom: false), isTrue);
+      const g722Alone =
+          'v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n'
+          'm=audio 9 UDP/TLS/RTP/SAVPF 9\r\na=rtpmap:9 G722/8000\r\n';
+      expect(codecs.takes('a', g722Alone, inRoom: true), isFalse);
+    });
+
     test('leaves a call outside the room alone, unless it is being moved', () {
       expect(codecs.restrict('a', offer, inRoom: false), isNull);
       move({'a': false});
@@ -88,6 +99,12 @@ void main() {
 
       preferred = [(option: RTPCodecProfile.pcmu, enabled: true), (option: RTPCodecProfile.opus, enabled: true)];
       expect(restricted(withCodecs()), '0 111 126');
+    });
+
+    test('keep the order of the offer in an answer, the ones left out still dropped', () {
+      preferred = [(option: RTPCodecProfile.pcmu, enabled: true), (option: RTPCodecProfile.opus, enabled: true)];
+      final answer = withCodecs().restrict('a', offer, inRoom: true, reorder: false);
+      expect(answer, contains('m=audio 9 UDP/TLS/RTP/SAVPF 111 0 126'));
     });
 
     test('never take a codec the mixer does not speak, whatever the person enabled', () {

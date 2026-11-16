@@ -2632,10 +2632,33 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   /// Restricts [description] to the conference codecs for a call in or on
   /// its way into the room.
-  void _keepConferenceCodecs(String callId, RTCSessionDescription description) {
-    final linked = state.linkedCall;
-    final joining = linked?.callId == callId && linked?.purpose == LinkedCallPurpose.join;
-    _room.restrictToConferenceCodecs(callId, description, joining: joining);
+  ///
+  /// The person's order goes only on this side's own offers. The far end's
+  /// offer ([remote]) and every answer keep their order: this side sends the
+  /// first codec of the far end's offer and the far end the first codec of
+  /// this side's answer, so a reordered answer would split the two directions.
+  void _keepConferenceCodecs(String callId, RTCSessionDescription description, {bool remote = false}) {
+    _room.restrictToConferenceCodecs(
+      callId,
+      description,
+      joining: state.joinsRoom(callId),
+      reorder: !remote && description.type == 'offer',
+    );
+  }
+
+  /// Takes in, in place and before it is set, the far end's offer of an
+  /// update of [callId], and says whether it is for the room.
+  bool _takeFarEndOffer(String callId, RTCSessionDescription offer) {
+    // A call in the room takes the room's codecs, not the person's list for
+    // ordinary calls: a codec disabled there may be the one the room mixes,
+    // and cutting it first would leave the leg on one it does not.
+    final forRoom = _room.takesConferenceCodecs(callId, offer, joining: state.joinsRoom(callId));
+    sdpSanitizer?.apply(offer, audioSettings: !forRoom);
+    // What this side sends is taken from the offer, not from its answer: a
+    // call in the room keeps to the conference codecs only when the offer is
+    // restricted to them before it is set.
+    _keepConferenceCodecs(callId, offer, remote: true);
+    return forRoom;
   }
 
   /// Applies one change the room asks for as one change of the state.
@@ -2665,7 +2688,6 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _keepConferenceCodecs(callId, offer);
     return offer;
   }
-
 
   /// The state with [update] applied: the calls first, then the room, then
   /// the focus of a placed call.
@@ -4399,7 +4421,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         return await _answerUpdateWithOwnOffer(event.callId, emit);
       }
       final remoteDescription = jsep.toDescription();
-      sdpSanitizer?.apply(remoteDescription);
+      final forRoom = _takeFarEndOffer(event.callId, remoteDescription);
       _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
       await state.performOnActiveCall(event.callId, (activeCall) async {
         final peerConnection = await _callPeerConnectionManager.retrieve(event.callId);
@@ -4459,7 +4481,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           // According to RFC 8829 5.6 (https://datatracker.ietf.org/doc/html/rfc8829#section-5.6),
           // localDescription should be set before sending the answer to transition into stable state.
           final localDescription = await peerConnection.createAnswer({});
-          sdpMunger?.apply(localDescription);
+          // The answer of a call in the room keeps the room's codec of the
+          // offer, which this side sends: the person's list for ordinary
+          // calls stays off it, as it stayed off the offer.
+          sdpMunger?.apply(localDescription, audioSettings: !forRoom);
           _keepConferenceCodecs(activeCall.callId, localDescription);
           _logger.infoPretty(localDescription.sdp, tag: '__onMutationSignalingCallUpdating created answer SDP');
 
