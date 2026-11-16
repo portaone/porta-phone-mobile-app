@@ -256,6 +256,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     this.voiceNoiseReductionFailed,
     Stream<void>? foregroundCallPushSignal,
     this.conferenceAssemblyTimeout = const Duration(seconds: 20),
+    this.declineUpdateReplyWait = const Duration(seconds: 3),
     bool Function()? speakerOnMinimize,
     CallMediaManager? mediaManager,
     Timer Function(Duration, void Function())? roomOfferDeadlineTimer,
@@ -2661,19 +2662,29 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   /// Takes in, in place and before it is set, the far end's offer of an
-  /// update of [callId], and says whether it is for the room.
-  bool _takeFarEndOffer(String callId, RTCSessionDescription offer) {
+  /// update of [callId], and says whether it is for the room ([forRoom]) and
+  /// still carries a voice codec this side may answer with ([offersVoice]).
+  ({bool forRoom, bool offersVoice}) _takeFarEndOffer(String callId, RTCSessionDescription offer) {
     // A call in the room takes the room's codecs, not the person's list for
     // ordinary calls: a codec disabled there may be the one the room mixes,
     // and cutting it first would leave the leg on one it does not.
     final forRoom = _room.takesConferenceCodecs(callId, offer, joining: state.joinsRoom(callId));
     sdpSanitizer?.apply(offer, audioSettings: !forRoom);
+    // Judged before the room's codecs narrow the offer: a move into a
+    // conference is not refused for the room's codecs alone. An offer that
+    // names a codec of the room has a voice codec for a call in it, whatever
+    // the person's list for ordinary calls says.
+    final offersVoice = forRoom || (sdpSanitizer?.offersVoice(offer) ?? true);
     // What this side sends is taken from the offer, not from its answer: a
     // call in the room keeps to the conference codecs only when the offer is
     // restricted to them before it is set.
     _keepConferenceCodecs(callId, offer, remote: true);
-    return forRoom;
+    return (forRoom: forRoom, offersVoice: offersVoice);
   }
+
+  /// How long a refusal of an update waits for the media server's word
+  /// after Core acknowledged it; no error by then is the refusal taken.
+  final Duration declineUpdateReplyWait;
 
   /// Applies one change the room asks for as one change of the state.
   ConferenceWrite _conferenceWrite(Emitter<CallState> emit) =>
@@ -4391,6 +4402,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     if (answer == CallUpdateAnswer.acknowledged) {
       _logger.info('_endUpdateAttempt: answer to $attempt taken');
       _renegotiationCoordinator.pullServerOfferAnswered(callId, sendRecv: sendRecv);
+    } else if (answer == CallUpdateAnswer.declined) {
+      _logger.info('_endUpdateAttempt: refusal of $attempt taken, the call keeps its media');
+      _renegotiationCoordinator.pullServerOfferLeft(callId);
     } else {
       _logger.warning('_endUpdateAttempt: $attempt left unanswered ($answer)');
       _renegotiationCoordinator.pullServerOfferLeft(callId);
@@ -4423,6 +4437,22 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final activeCall = state.retrieveActiveCall(event.callId);
     if (activeCall == null) return CallUpdateOutcome(answer: answer);
 
+    final jsep = event.jsep;
+    final remoteDescription = jsep?.toDescription();
+    var forRoom = false;
+    if (remoteDescription != null) {
+      final taken = _takeFarEndOffer(event.callId, remoteDescription);
+      forRoom = taken.forRoom;
+      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
+      // An offer with no voice codec the person enabled is refused before
+      // anything of the update is taken, the platform's view of the call
+      // included (call_codec_refusal.dart).
+      if (!taken.offersVoice) {
+        final declined = await _refuseUpdateWithoutVoice(activeCall);
+        if (declined != null) return CallUpdateOutcome(answer: declined);
+      }
+    }
+
     // The proximity flag goes only as "on". On iOS "off" switches the audio session to
     // VideoChat, whose route is the loudspeaker, so every update of the far end took a video
     // call off the earpiece the user had chosen. Android ignores the flag for a video call.
@@ -4435,13 +4465,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     );
 
     try {
-      final jsep = event.jsep;
-      if (jsep == null) {
+      if (jsep == null || remoteDescription == null) {
         return await _answerUpdateWithOwnOffer(event.callId, emit);
       }
-      final remoteDescription = jsep.toDescription();
-      final forRoom = _takeFarEndOffer(event.callId, remoteDescription);
-      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
       await state.performOnActiveCall(event.callId, (activeCall) async {
         final peerConnection = await _callPeerConnectionManager.retrieve(event.callId);
         if (peerConnection == null) {

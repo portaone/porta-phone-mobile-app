@@ -80,6 +80,12 @@ void main() {
       expect(negotiation.foundUnanswered(_update(), 1), isNull);
     });
 
+    test('one refused by this side is not handed over again', () {
+      negotiation.ended(negotiation.foundUnanswered(_update(), 1)!, CallUpdateAnswer.declined);
+
+      expect(negotiation.foundUnanswered(_update(), 1), isNull);
+    });
+
     test('one whose attempt ended without an answer is free again', () {
       negotiation.ended(negotiation.foundUnanswered(_update(), 1)!, CallUpdateAnswer.notSent);
 
@@ -247,6 +253,13 @@ void main() {
       final attempt = negotiation.restoredWith(_update(), 1, 4)!;
 
       final offer = negotiation.ended(attempt, CallUpdateAnswer.notSent).single as OfferOwn;
+      expect(offer.lineId, 4);
+    });
+
+    test('makes its own offer if this side refused the update: the refusal negotiates nothing', () {
+      final attempt = negotiation.restoredWith(_update(), 1, 4)!;
+
+      final offer = negotiation.ended(attempt, CallUpdateAnswer.declined).single as OfferOwn;
       expect(offer.lineId, 4);
     });
 
