@@ -1015,6 +1015,22 @@ void main() {
   });
 
   group('queued termination requests', () {
+    test('a replayed decline keeps the SIP code it was queued with', () {
+      when(() => mockQueuedTerminationRequestsRepository.getAll).thenReturn({
+        'decline:$_kCallId': QueuedTerminationRequest(
+          type: QueuedTerminationRequestType.decline,
+          callId: _kCallId,
+          line: _kLine,
+          code: 488,
+        ),
+      });
+      final line = _makeLine(callLogs: [CallEventLog(timestamp: 1, callEvent: _makeIncomingEvent())]);
+
+      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
+
+      expect(actions.whereType<DeclineSignalingAction>().single.code, 488);
+    });
+
     test('a decline recorded without a line takes the line the handshake shows for the call', () {
       when(() => mockQueuedTerminationRequestsRepository.getAll).thenReturn({
         'decline:$_kCallId': _makeQueuedTerminationRequest(type: QueuedTerminationRequestType.decline, line: null),
