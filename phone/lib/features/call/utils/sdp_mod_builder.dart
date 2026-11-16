@@ -1,5 +1,6 @@
 import 'package:sdp_transform/sdp_transform.dart' as sdp_transform;
 import 'package:webtrit_phone/extensions/iterable.dart';
+import 'package:webtrit_phone/models/enableble.dart';
 import 'package:webtrit_phone/models/rtp_codec_profile.dart';
 
 // TODO: cover with tests
@@ -106,34 +107,34 @@ class SDPModBuilder {
   }
 
   /// Removes the codec profile and all associated records e.g. fmtp, rtcp-fb, rtx etc.
+  ///
+  /// Every payload of the profile goes, not only the first: a description may
+  /// list one codec more than once (H264 with packetization-mode 0 and 1 under
+  /// one profile-level-id, as libwebrtc offers it), and a payload left behind
+  /// would keep the codec in the description.
   Null removeProfile(RTPCodecProfile profile) {
-    final profileId = _getProfileId(profile);
-
     final media = _getMedia(profile.kind);
     if (media == null) return null;
 
-    final originalPayloads = [];
-    final originalRtpMaps = [];
-    final originalFmtps = [];
-    final originalRtcpFbs = [];
+    final profileIds = _getProfileIds(profile).map((id) => id.toString()).toSet();
+    if (profileIds.isEmpty) return null;
 
-    if (media['payloads'] is int) originalPayloads.add(media['payloads'].toString());
-    if (media['payloads'] is String) originalPayloads.addAll((media['payloads'] as String).split(' '));
-    if (media['rtp'] is List<dynamic>) originalRtpMaps.addAll(media['rtp'] as List<dynamic>);
-    if (media['fmtp'] is List<dynamic>) originalFmtps.addAll(media['fmtp'] as List<dynamic>);
-    if (media['rtcpFb'] is List<dynamic>) originalRtcpFbs.addAll(media['rtcpFb'] as List<dynamic>);
+    final payloads = switch (media['payloads']) {
+      String p => p.split(' '),
+      int p => [p.toString()],
+      _ => const <String>[],
+    };
+    final rtpMaps = media['rtp'] is List<dynamic> ? media['rtp'] as List<dynamic> : const [];
+    final fmtps = media['fmtp'] is List<dynamic> ? media['fmtp'] as List<dynamic> : const [];
+    final rtcpFbs = media['rtcpFb'] is List<dynamic> ? media['rtcpFb'] as List<dynamic> : const [];
 
-    var rtxProfileId = originalFmtps.firstWhereOrNull((f) => f['config'] == 'apt=$profileId')?['payload'];
+    final removed = _withDependents(profileIds, fmtps);
+    bool isKept(dynamic record) => !removed.contains(record['payload'].toString());
 
-    final modedPayloads = originalPayloads.where((p) => p != profileId.toString() && p != rtxProfileId.toString());
-    final modedRtpMaps = originalRtpMaps.where((r) => r['payload'] != profileId && r['payload'] != rtxProfileId);
-    final modedFmtps = originalFmtps.where((f) => f['payload'] != profileId && f['payload'] != rtxProfileId);
-    final modedRtcpFbs = originalRtcpFbs.where((f) => f['payload'] != profileId);
-
-    media['payloads'] = modedPayloads.join(' ');
-    media['rtp'] = modedRtpMaps.toList();
-    media['fmtp'] = modedFmtps.toList();
-    media['rtcpFb'] = modedRtcpFbs.toList();
+    media['payloads'] = payloads.where((p) => !removed.contains(p)).join(' ');
+    media['rtp'] = rtpMaps.where(isKept).toList();
+    media['fmtp'] = fmtps.where(isKept).toList();
+    media['rtcpFb'] = rtcpFbs.where(isKept).toList();
   }
 
   /// Reorder the media codecs by the given order.
@@ -241,14 +242,10 @@ class SDPModBuilder {
     final service = {RTPCodec.telephoneEvent, RTPCodec.cn}.map((c) => c.sdpKey.toLowerCase()).toSet();
     if (!names.values.any(voice.contains)) return false;
 
-    final removed = <String>{
+    final removed = _withDependents({
       for (final MapEntry(key: payload, value: name) in names.entries)
         if (name != null && name != 'rtx' && !voice.contains(name) && !service.contains(name)) payload,
-    };
-    for (final fmtp in fmtps) {
-      final apt = RegExp(r'(?:^|;)\s*apt=(\d+)').firstMatch('${fmtp['config']}')?.group(1);
-      if (apt != null && removed.contains(apt)) removed.add(fmtp['payload'].toString());
-    }
+    }, fmtps);
     if (removed.isEmpty) return false;
 
     bool isKept(dynamic record) => !removed.contains(record['payload'].toString());
@@ -257,6 +254,42 @@ class SDPModBuilder {
     media['fmtp'] = fmtps.where(isKept).toList();
     media['rtcpFb'] = rtcpFbs.where(isKept).toList();
     return true;
+  }
+
+  /// Removes the disabled [profiles] of [kind] and, with [reorder], puts the
+  /// enabled ones first in the order [profiles] lists them; payloads no
+  /// profile names keep their relative order after them.
+  ///
+  /// [profiles] is the person's codec list from the encoding settings.
+  void applyProfiles(List<Enableble<RTPCodecProfile>> profiles, RTPCodecKind kind, {bool reorder = true}) {
+    final ofKind = profiles.where((p) => p.option.kind == kind);
+    for (final profile in ofKind.where((p) => !p.enabled)) {
+      removeProfile(profile.option);
+    }
+    if (reorder) {
+      reorderProfiles(ofKind.where((p) => p.enabled).map((p) => p.option).toList(), kind);
+    }
+  }
+
+  /// Whether the section of [kind] still holds a payload that carries media
+  /// of its own: anything but redundancy, retransmission, FEC, DTMF and
+  /// comfort noise. A payload this cannot name (a dynamic one without its
+  /// rtpmap line) counts, since it may be a codec.
+  ///
+  /// False when there is no section of [kind].
+  bool hasMediaCodec(RTPCodecKind kind) {
+    final media = _getMedia(kind);
+    if (media == null) return false;
+    const notMedia = {'red', 'rtx', 'ulpfec', 'flexfec-03', 'telephone-event', 'cn'};
+    return _payloadNames(media).values.any((name) => !notMedia.contains(name));
+  }
+
+  /// Whether the section of [kind] is there and not turned off: port 0 marks
+  /// a section refused or disabled, such as the media server's inactive video
+  /// stub for a far end with no video.
+  bool hasLiveSection(RTPCodecKind kind) {
+    final media = _getMedia(kind);
+    return media != null && media['port'] != 0;
   }
 
   /// The voice codec an answer settled on: the first audio payload that
@@ -276,13 +309,33 @@ class SDPModBuilder {
     return null;
   }
 
+  /// [removed] with the payloads that cannot stand without one of them: a
+  /// retransmission payload pointing at it (`apt=96`, alone or among other
+  /// parameters) and a redundancy payload built of it (`111/111`, RFC 2198).
+  /// Left behind, such a payload names a codec the section no longer has.
+  static Set<String> _withDependents(Set<String> removed, List<dynamic> fmtps) {
+    final all = {...removed};
+    for (final fmtp in fmtps) {
+      final config = '${fmtp['config']}'.trim();
+      final apt = RegExp(r'(?:^|;)\s*apt=(\d+)').firstMatch(config)?.group(1);
+      final redundant = RegExp(r'^\d+(/\d+)+$').hasMatch(config) ? config.split('/') : const <String>[];
+      if ((apt != null && removed.contains(apt)) || redundant.any(removed.contains)) {
+        all.add(fmtp['payload'].toString());
+      }
+    }
+    return all;
+  }
+
   /// The payloads of [media] in their order, each with its encoding name in
-  /// lower case: from its rtpmap line, or for a static payload whose line was
-  /// left out (see [removeStaticAudioRtpMaps]) from RFC 3551; null for a
-  /// payload that is neither.
+  /// lower case: from its rtpmap line, or for a static audio payload whose line
+  /// was left out (see [removeStaticAudioRtpMaps]) from RFC 3551; null for a
+  /// payload that is neither. The RFC 3551 table is audio's: payload 0 of the
+  /// media server's inactive video stub names nothing.
   static Map<String, String?> _payloadNames(Map<String, dynamic> media) {
+    // A section emptied of its payloads writes them as an empty string, which
+    // must not read back as one nameless payload.
     final payloads = switch (media['payloads']) {
-      String p => p.split(' '),
+      String p => p.split(' ').where((payload) => payload.isNotEmpty).toList(),
       int p => [p.toString()],
       _ => <String>[],
     };
@@ -291,7 +344,7 @@ class SDPModBuilder {
       for (final payload in payloads)
         payload:
             (rtpMaps.firstWhereOrNull((r) => r['payload'].toString() == payload)?['codec'] as String?)?.toLowerCase() ??
-            _staticPayloadNames[payload],
+            (media['type'] == RTPCodecKind.audio.name ? _staticPayloadNames[payload] : null),
     };
   }
 
@@ -576,7 +629,7 @@ class SDPModBuilder {
 
     final knownProfilePayloads = RTPCodecProfile.values
         .where((p) => p.kind == kind)
-        .map((p) => _getProfileId(p))
+        .expand((p) => _getProfileIds(p))
         .whereType<int>()
         .map((id) => id.toString())
         .toSet();
@@ -592,47 +645,53 @@ class SDPModBuilder {
     media['rtcpFb'] = modedRtcpFbs.toList();
   }
 
-  /// Get the codec profile payload id.
-  /// Return codec by specific profile using fmtp records for multiprofile codecs
-  /// e.g. H264 with profile 42e01f, 42e034, 640c34 etc.
-  /// Elsewhere return codec finded by rtp records or by static payloads if they are defined.
-  dynamic _getProfileId(RTPCodecProfile profile) {
+  /// The payload of [profile] in its section: the first of [_getProfileIds],
+  /// null when the section does not list the profile.
+  dynamic _getProfileId(RTPCodecProfile profile) => _getProfileIds(profile).firstOrNull;
+
+  /// Every payload of [profile] in its section, in the section's order.
+  ///
+  /// H264 is told apart by its `profile-level-id` (42e01f, 42e034, 640c34...),
+  /// and one of them may come more than once, with another packetization mode.
+  /// Any other codec is found by its rtpmap line (name, rate, channels), or by
+  /// its static number when the line was left out.
+  List<dynamic> _getProfileIds(RTPCodecProfile profile) {
     final media = _getMedia(profile.kind);
-    if (media == null) return null;
+    if (media == null) return const [];
 
     final payloads = switch (media['payloads']) {
       String p => p.split(' '),
       int p => [p.toString()],
-      _ => const [],
+      _ => const <String>[],
     };
-    if (profile.staticPayload != null && payloads.contains(profile.staticPayload.toString())) {
-      return profile.staticPayload;
-    }
-
     final rtps = media['rtp'] is List<dynamic> ? media['rtp'] as List<dynamic> : const [];
     final fmtps = media['fmtp'] is List<dynamic> ? media['fmtp'] as List<dynamic> : const [];
 
-    final rtp = rtps.firstWhereOrNull((r) {
-      final sameCodec = r['codec'] == profile.codec.sdpKey;
-      final sameRate = r['rate'] == profile.rate;
-      final sameChannels = r['encoding'] == profile.channels;
-
-      return sameCodec && sameRate && sameChannels;
-    });
-
-    final fmtp = fmtps.firstWhereOrNull((f) {
+    if (profile.codec == RTPCodec.h264) {
       final levelId = profile.levelId;
-      final config = f['config'];
+      if (levelId == null) return const [];
+      return [
+        for (final f in fmtps)
+          // Hex digits are written in either case (`42E01F`).
+          if (f['config'] case final String config when config.toLowerCase().contains(levelId.toLowerCase()))
+            f['payload'],
+      ];
+    }
 
-      if (levelId != null && config is String) {
-        return config.contains(levelId);
-      }
-
-      return false;
-    });
-
-    if (profile.codec == RTPCodec.h264) return fmtp?['payload'];
-    return rtp?['payload'];
+    final static = profile.staticPayload;
+    return [
+      if (static != null && payloads.contains(static.toString())) static,
+      for (final r in rtps)
+        // Encoding names are case-insensitive (RFC 4855): a SIP far end writes
+        // `iLBC` where libwebrtc writes `ILBC`. One channel may be written out
+        // or left off (`PCMU/8000/1`, RFC 4566), and a codec with a static
+        // number may also ride a dynamic one.
+        if (r['payload'] != static &&
+            '${r['codec']}'.toLowerCase() == profile.codec.sdpKey.toLowerCase() &&
+            r['rate'] == profile.rate &&
+            '${r['encoding'] ?? 1}' == '${profile.channels ?? 1}')
+          r['payload'],
+    ];
   }
 
   Map<String, dynamic>? _getMedia(RTPCodecKind kind) {
