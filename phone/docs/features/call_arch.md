@@ -16,6 +16,8 @@ room, and what that does to each of them, in [`call_conference.md`](call_confere
       `call_client_offer.dart` is the part of the bloc that makes, sends and settles an offer of
       the client - a renegotiation of its own and the offer an update without one asks for go
       through the same steps there.
+      `call_codec_refusal.dart` is the part that refuses an offer of the far end with no voice
+      codec the person enabled.
     - `view/call_active_scaffold.dart` - the active call screen layout.
     - `widgets/` - `CallInfo`, `IncomingCallActions`, `ActiveCallActions`,
       video overlays, keypad.
@@ -381,6 +383,12 @@ run a different codec.
 - **This side's answer** keeps the order of the offer it answers (`ModifyWithEncodingSettings` does
   not reorder an answer, only removes the disabled codecs), so both directions run the caller's first
   codec. This side's own offers go in the person's order.
+- **An incoming call whose offer has no voice codec** the person enabled (or the app knows) is
+  declined at once with 488 (`_refuseOfferWithoutVoice` in `bloc/call_codec_refusal.dart`,
+  `RemoteSdpSanitizer.offersVoice`, `DeclineRequest.code`), before the phone rings; answered, it
+  would carry comfort noise and DTMF alone. A call that came by push
+  already rings when the offer arrives; it is ended as failed right after the decline. The code reaches
+  the caller only when Core passes `code` on to the media server (Janus sends 603 otherwise).
 
 ## Isolates
 
