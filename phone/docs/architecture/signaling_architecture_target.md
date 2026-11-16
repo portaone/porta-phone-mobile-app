@@ -314,7 +314,9 @@ Holds no `SignalingModule`. It is given:
   feature's port: `execute` (the module's contract), `send` (what became of a request as a value:
   `SignalingSent` / `SignalingNotSent` / `SignalingLost` / `SignalingRefused`; the transfers use it),
   `response` / `responseUntil` (the answer to a request by its transaction, heard on the routed
-  call stream; given up at its timeout or when `until` completes), `isConnected`,
+  call stream; given up at its timeout or when `until` completes), `exchange` (a request sent and
+  the server's word on it waited for, listening from before it goes: the refusal of an update
+  uses it), `isConnected`,
   `sessionHandshake` and the cancel guards. The port has no stream of events. `ModuleCallSignaling`
   is its adapter over the module, made by the shell;
 - `signalingReconnect` - the session's reconnect policy, as above.

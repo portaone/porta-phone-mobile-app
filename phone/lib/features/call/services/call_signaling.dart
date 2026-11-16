@@ -50,6 +50,12 @@ bool isSignalingLoss(Object error) {
       error is TimeoutException;
 }
 
+/// A request sent and the server's word on it waited for ([CallSignaling.exchange]):
+/// what became of the request, and the first session event that names its
+/// transaction - null when none came within the wait, or the request did not
+/// go.
+typedef SignalingExchange = ({SignalingOutcome outcome, Event? reply});
+
 /// What the call feature asks of the session's signaling: to send its
 /// requests, to hear the answers to them, and how the session stands.
 ///
@@ -84,6 +90,18 @@ abstract interface class CallSignaling {
   /// [response], given up when [until] completes first: then it lets go of the
   /// session's events at once and completes with null.
   Future<Event?> responseUntil(String transaction, {required Duration timeout, required Future<void> until});
+
+  /// Sends [request], sent with [transaction], and waits up to [replyWait]
+  /// for the server's word on it: for a request that Core acknowledges first
+  /// and the media server answers after, on the same transaction. Never
+  /// throws.
+  ///
+  /// Listens from before the request goes, so a reply right behind the
+  /// acknowledgement is not missed. A request that did not go ([outcome] not
+  /// [SignalingSent]) is not waited for. A wait that runs out, or whose
+  /// session's events end, gives a null reply: what that means is the
+  /// caller's.
+  Future<SignalingExchange> exchange(Request request, {required String transaction, required Duration replyWait});
 
   /// See [SignalingModule.cancelRequestsByCallId].
   void cancelRequestsByCallId(String callId);
@@ -128,6 +146,27 @@ class ModuleCallSignaling implements CallSignaling {
   @override
   Future<Event?> responseUntil(String transaction, {required Duration timeout, required Future<void> until}) =>
       _wait(transaction, timeout: timeout, until: until);
+
+  @override
+  Future<SignalingExchange> exchange(
+    Request request, {
+    required String transaction,
+    required Duration replyWait,
+  }) async {
+    final stop = Completer<void>();
+    final reply = _wait(
+      transaction,
+      timeout: replyWait,
+      until: stop.future,
+    ).then<Event?>((event) => event, onError: (Object _) => null);
+    try {
+      final outcome = await send(request);
+      if (outcome is! SignalingSent) return (outcome: outcome, reply: null);
+      return (outcome: outcome, reply: await reply);
+    } finally {
+      if (!stop.isCompleted) stop.complete();
+    }
+  }
 
   /// The wait behind both: completes with the answer, with null when [until]
   /// came first, or with an error.
