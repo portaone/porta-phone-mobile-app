@@ -97,23 +97,20 @@ class ModifyWithEncodingSettings implements SDPMunger {
     final builder = SDPModBuilder(sdp: sdp);
     bool modified = false;
 
-    if (audioProfiles != null) {
-      final profiles = audioProfiles;
-      final toRemove = profiles.where((p) => p.enabled == false).map((e) => e.option).toList();
-      final toReorder = profiles.where((p) => p.enabled == true).map((e) => e.option).toList();
+    // An answer keeps the order of the offer it answers: the far end sends
+    // the first codec of the answer while this side sends the first codec of
+    // the offer, so an answer in another order makes each direction run a
+    // different codec. The codecs the person disabled come off an incoming
+    // offer before it is set (see RemoteSdpSanitizer); its order stays.
+    final reorder = description.type != 'answer';
 
-      toRemove.forEach((p) => builder.removeProfile(p));
-      builder.reorderProfiles(toReorder, RTPCodecKind.audio);
+    if (audioProfiles != null) {
+      builder.applyProfiles(audioProfiles, RTPCodecKind.audio, reorder: reorder);
       modified = true;
     }
 
     if (videoProfiles != null) {
-      final profiles = videoProfiles;
-      final toRemove = profiles.where((p) => p.enabled == false).map((e) => e.option).toList();
-      final toReorder = profiles.where((p) => p.enabled == true).map((e) => e.option).toList();
-
-      toRemove.forEach((p) => builder.removeProfile(p));
-      builder.reorderProfiles(toReorder, RTPCodecKind.video);
+      builder.applyProfiles(videoProfiles, RTPCodecKind.video, reorder: reorder);
       modified = true;
     }
 
