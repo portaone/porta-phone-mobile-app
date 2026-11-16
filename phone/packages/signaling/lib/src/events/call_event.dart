@@ -49,6 +49,7 @@ abstract class CallEvent extends LineEvent {
     TransferAcceptedEvent.typeValue: TransferAcceptedEvent.fromJson,
     TransferFailedEvent.typeValue: TransferFailedEvent.fromJson,
     TransferringEvent.typeValue: TransferringEvent.fromJson,
+    UpdateDeclinedEvent.typeValue: UpdateDeclinedEvent.fromJson,
     UpdatedEvent.typeValue: UpdatedEvent.fromJson,
     UpdatingCallEvent.typeValue: UpdatingCallEvent.fromJson,
     UpdatingEvent.typeValue: UpdatingEvent.fromJson,

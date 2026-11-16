@@ -15,6 +15,10 @@ class _Module extends Fake implements SignalingModule {
   /// error fails it.
   Object? next = 'sent';
 
+  /// Runs while a request is handed over, before it completes: what the
+  /// server says right behind its acknowledgement.
+  void Function()? whileSending;
+
   @override
   Stream<SignalingModuleEvent> get events => controller.stream;
 
@@ -24,6 +28,7 @@ class _Module extends Fake implements SignalingModule {
   @override
   Future<void>? execute(Request request) {
     executed.add(request);
+    whileSending?.call();
     final what = next;
     if (what == null) return null;
     if (what is! String) return Future.error(what);
@@ -141,6 +146,70 @@ void main() {
       final outcome = await signaling.send(request);
 
       expect(outcome, isA<SignalingRefused>().having((o) => o.error, 'error', same(refusal)));
+    });
+  });
+
+  group('exchange', () {
+    final request = HangupRequest(transaction: 't1', line: 0, callId: 'a');
+    const wait = Duration(milliseconds: 50);
+
+    test('a reply that comes right behind the acknowledgement is found', () async {
+      module.whileSending = () => module.controller.add(hangup('t1'));
+
+      final (:outcome, :reply) = await signaling.exchange(request, transaction: 't1', replyWait: wait);
+
+      expect(outcome, isA<SignalingSent>());
+      expect(reply, hangup('t1').event);
+      expect(module.controller.hasListener, isFalse, reason: 'the reply found, the wait lets go of the stream');
+    });
+
+    test('a reply that comes later within the wait is found', () async {
+      final exchange = signaling.exchange(request, transaction: 't1', replyWait: const Duration(seconds: 1));
+      await Future<void>.delayed(Duration.zero);
+      module.controller
+        ..add(hangup('t0'))
+        ..add(hangup('t1'));
+
+      expect((await exchange).reply, hangup('t1').event);
+    });
+
+    test('no reply within the wait is a sent request with no reply', () async {
+      final (:outcome, :reply) = await signaling.exchange(request, transaction: 't1', replyWait: wait);
+
+      expect(outcome, isA<SignalingSent>());
+      expect(reply, isNull);
+      expect(module.controller.hasListener, isFalse);
+    });
+
+    test('the events ending before a reply is no reply, not an error', () async {
+      final exchange = signaling.exchange(request, transaction: 't1', replyWait: const Duration(seconds: 1));
+      await Future<void>.delayed(Duration.zero);
+      await module.controller.close();
+
+      expect((await exchange).reply, isNull);
+    });
+
+    test('a request that did not go is not waited for and lets go of the stream at once', () async {
+      for (final (next, kind) in [
+        (null, isA<SignalingNotSent>()),
+        (const SignalingDisconnectedException(1), isA<SignalingLost>()),
+        (StateError('refused'), isA<SignalingRefused>()),
+      ]) {
+        module.next = next;
+        final watch = Stopwatch()..start();
+
+        final (:outcome, :reply) = await signaling.exchange(
+          request,
+          transaction: 't1',
+          replyWait: const Duration(seconds: 5),
+        );
+
+        expect(outcome, kind);
+        expect(reply, isNull);
+        expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+        await Future<void>.delayed(Duration.zero);
+        expect(module.controller.hasListener, isFalse);
+      }
     });
   });
 

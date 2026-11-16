@@ -76,6 +76,11 @@ extension _SignalingEventMapping on Event {
       case UpdatedEvent():
         _logger.info('toCallEvent: UpdatedEvent');
         return _CallSignalingEvent.updated(line: event.line, callId: event.callId);
+      case UpdateDeclinedEvent():
+        // The server's word on our refusal of an update: heard by the refusal
+        // itself, on its transaction. The call stays as it was.
+        _logger.info('toCallEvent: UpdateDeclinedEvent code=${event.code} - nothing to do');
+        return null;
       case DecliningEvent():
         if (event.referId != null) {
           // The server's word on our own decline of a transfer, not a far
