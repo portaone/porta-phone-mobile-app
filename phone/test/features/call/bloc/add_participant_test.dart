@@ -6,6 +6,7 @@ import 'package:signaling/signaling.dart';
 
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 
 import 'call_bloc_harness.dart';
 
@@ -357,7 +358,7 @@ void main() {
           'v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n'
           'm=audio 9 UDP/TLS/RTP/SAVPF 9 8 13 126\r\nc=IN IP4 0.0.0.0\r\n'
           'a=rtpmap:9 G722/8000\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:13 CN/8000\r\na=rtpmap:126 telephone-event/8000\r\n';
-      h.seedEstablishedCall('a', line: 0, answerSdp: answer);
+      final peer = h.seedEstablishedCall('a', line: 0, answerSdp: answer);
       // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
       h.bloc.emit(
         h.bloc.state.copyWith(
@@ -384,6 +385,72 @@ void main() {
         sdp.split('\r\n').firstWhere((line) => line.startsWith('m=audio')),
         'm=audio 9 UDP/TLS/RTP/SAVPF 8 13 126',
       );
+      // What the leg sends is taken from the offer as set: G.722 is out of it
+      // too, not only out of the answer.
+      expect(
+        peer.remoteDescriptions.last.sdp!.split('\r\n').firstWhere((line) => line.startsWith('m=audio')),
+        'm=audio 9 UDP/TLS/RTP/SAVPF 8 13 126',
+      );
+    });
+
+    test('of the far end, answered by a leg, keeps a room codec the person disabled for ordinary calls', () async {
+      // PCMA is off in the person's list for ordinary calls and on in the
+      // room's. The far end re-offers G.722 and PCMA: the leg sends PCMA, the
+      // first room codec of the offer as set, so the answer must name it too,
+      // or the far end would be left with comfort noise and DTMF alone.
+      const ordinary = [
+        (option: RTPCodecProfile.opus, enabled: true),
+        (option: RTPCodecProfile.g722, enabled: true),
+        (option: RTPCodecProfile.pcmu, enabled: true),
+        (option: RTPCodecProfile.pcma, enabled: false),
+      ];
+      final settings = EncodingSettings(audioProfiles: ordinary);
+      h.close();
+      h = CallBlocHarness(
+        lines: 3,
+        capabilities: const CallCapabilitiesConfig(isConferenceEnabled: true),
+        sdpMunger: ModifyWithEncodingSettings(
+          _CustomSettings(settings),
+          const EncodingConfig(bypassConfig: false, configurationAllowed: true, defaultPresetOverride: _noOverride),
+          _CustomPreset(),
+        ),
+      );
+      h.seedSignalingReady();
+      const answer =
+          'v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n'
+          'm=audio 9 UDP/TLS/RTP/SAVPF 8 13 126\r\nc=IN IP4 0.0.0.0\r\n'
+          'a=rtpmap:8 PCMA/8000\r\na=rtpmap:13 CN/8000\r\na=rtpmap:126 telephone-event/8000\r\n';
+      final peer = h.seedEstablishedCall('a', line: 0, answerSdp: answer);
+      // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
+      h.bloc.emit(
+        h.bloc.state.copyWith(
+          conference: const ConferenceState(room: 7, phase: ConferencePhase.active, legs: {'a': 0}),
+        ),
+      );
+
+      h.signaling.emit(
+        const UpdatingCallEvent(
+          line: 0,
+          callId: 'a',
+          callee: '100',
+          caller: '200',
+          jsep: {
+            'type': 'offer',
+            'sdp':
+                'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 9 8 13 126\r\n'
+                'a=rtpmap:9 G722/8000\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:13 CN/8000\r\n'
+                'a=rtpmap:126 telephone-event/8000\r\n',
+          },
+        ),
+      );
+      await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().isNotEmpty);
+      final update = h.signaling.requests.whereType<UpdateRequest>().single;
+      h.signaling.emit(UpdatedEvent(transaction: update.transaction, line: update.line, callId: update.callId));
+      await pumpEventQueue();
+
+      String audioLine(String sdp) => sdp.split('\r\n').firstWhere((line) => line.startsWith('m=audio'));
+      expect(audioLine(peer.remoteDescriptions.last.sdp!), 'm=audio 9 UDP/TLS/RTP/SAVPF 8 13 126');
+      expect(audioLine(update.jsep['sdp'] as String), 'm=audio 9 UDP/TLS/RTP/SAVPF 8 13 126');
     });
 
     test('of a call outside the room renegotiating is left as it is', () async {
@@ -435,3 +502,36 @@ void main() {
     expect(h.bloc.state.minimized, isTrue);
   });
 }
+
+class _CustomSettings implements EncodingSettingsRepository {
+  _CustomSettings(this.settings);
+
+  final EncodingSettings settings;
+
+  @override
+  EncodingSettings getEncodingSettings() => settings;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _CustomPreset implements EncodingPresetRepository {
+  @override
+  EncodingPreset? getEncodingPreset({EncodingPreset? defaultValue}) => EncodingPreset.custom;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+const _noOverride = DefaultPresetOverride(
+  audioBitrate: null,
+  videoBitrate: null,
+  ptime: null,
+  maxptime: null,
+  opusSamplingRate: null,
+  opusBitrate: null,
+  opusStereo: null,
+  opusDtx: null,
+  removeStaticAudioRtpMaps: null,
+  remapTE8payloadTo101: null,
+);

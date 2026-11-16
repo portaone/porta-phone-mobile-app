@@ -223,6 +223,16 @@ void main() {
       expect(_payloads(sanitized(video, bypass: true), 'video'), '102');
     });
 
+    test('keeps the person\'s audio list off an offer to a call in a conference', () {
+      final noPcmu = profiles({RTPCodecProfile.g722: true, RTPCodecProfile.pcmu: false, RTPCodecProfile.opus: true});
+      final description = RTCSessionDescription(callerOffer, 'offer');
+      RemoteSdpSanitizer(settings: () => EncodingSettings(audioProfiles: noPcmu))
+          .apply(description, audioSettings: false);
+      // PCMU, disabled for ordinary calls, stays for the room; the codec this
+      // app does not know still goes.
+      expect(_payloads(description.sdp!, 'audio'), '9 111 0 101');
+    });
+
     test('drops only the codecs this app does not know when the deployment bypasses the settings', () {
       final out = sanitized(callerOffer, bypass: true);
       expect(_payloads(out, 'audio'), '9 111 0 101');
