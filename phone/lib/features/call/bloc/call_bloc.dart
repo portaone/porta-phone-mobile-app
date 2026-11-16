@@ -1278,6 +1278,48 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   Future<void> __onCallSignalingEventIncoming(_CallSignalingEventIncoming event, Emitter<CallState> emit) async {
     _logger.infoPretty(event.jsep?.sdp, tag: '__onCallSignalingEventIncoming');
 
+    // An offer with no voice codec the person enabled cannot carry the call:
+    // answered, it would go out with comfort noise and DTMF alone. It is
+    // refused at once with 488. A call that came by push already rings (or
+    // was answered) before the offer reaches this point: it is ended here as
+    // a failed call, not left to the server's hangup, which would report it
+    // as missed or leave an answered call waiting for media.
+    final offered = event.jsep;
+    if (offered != null && sdpSanitizer?.offersVoice(offered.toDescription()) == false) {
+      _logger.warning(
+        '__onCallSignalingEventIncoming: the offer has no voice codec the person enabled - '
+        'declining with $_noUsableCodec (callId: ${event.callId})',
+      );
+      try {
+        await _dispatchTerminationRequest(
+          request: QueuedTerminationRequest(
+            type: QueuedTerminationRequestType.decline,
+            line: event.line,
+            callId: event.callId,
+            code: _noUsableCodec,
+          ),
+          source: '__onCallSignalingEventIncoming',
+        ).timeout(const Duration(seconds: 1), onTimeout: () {});
+      } catch (e, s) {
+        callErrorReporter.handle(e, s, '__onCallSignalingEventIncoming no usable codec decline error');
+      }
+      final presented = state.retrieveActiveCall(event.callId);
+      if (presented != null) {
+        // It rang, so it leaves the trace of a call that rang: a row in the
+        // recents and, unanswered, the missed-call notice.
+        if (!presented.wasHungUp) {
+          final ended = presented.copyWith(hungUpTime: clock.now());
+          _addToRecents(ended);
+          emit(state.copyWithMappedActiveCall(event.callId, (_) => ended));
+          if (Platform.isAndroid && !ended.wasAccepted) {
+            _onMissedCall(event.callId, ended.displayName ?? ended.handle.value);
+          }
+        }
+        add(_ResetStateEvent.completeCall(event.callId, endReason: CallkeepEndCallReason.failed));
+      }
+      return;
+    }
+
     final handle = CallkeepHandle.number(event.caller);
 
     if (event.jsep != null) {
@@ -1598,24 +1640,34 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
-    callErrorReporter.handle(
-      CallHangup(
-        callId: event.callId,
-        code: event.code,
-        reason: event.reason,
-        cause: CallRefusalCause.named(event.cause),
-        serviceUnreachable: event.serviceUnreachable,
-        call: call,
-      ),
-      null,
-      '__onCallSignalingEventHangup',
-    );
-
     // The server confirms a termination this side asked for with a hangup:
     // the queued request has done its work and is not replayed. Whether it
     // was the user's decline is read before it goes: the end reported for a
     // call already gone from state says so (declinedByUser).
     final queued = queuedTerminationRequestsRepository.getAll;
+
+    // A call this side refused with a code of its own (488 for an offer with
+    // no usable codec) is ended by the server with that code: the hangup only
+    // confirms the refusal, and reported it would show the person a failed
+    // call for one that never rang.
+    final ownRefusal = queued.values.any(
+      (r) => r.callId == event.callId && r.type == QueuedTerminationRequestType.decline && r.code == event.code,
+    );
+    if (!ownRefusal) {
+      callErrorReporter.handle(
+        CallHangup(
+          callId: event.callId,
+          code: event.code,
+          reason: event.reason,
+          cause: CallRefusalCause.named(event.cause),
+          serviceUnreachable: event.serviceUnreachable,
+          call: call,
+        ),
+        null,
+        '__onCallSignalingEventHangup',
+      );
+    }
+
     final declinedByUser = queued.values.any((r) => r.callId == event.callId && r.declinedByUser);
     for (final request in queued.values) {
       if (request.callId == event.callId) queuedTerminationRequestsRepository.remove(request);
@@ -2656,6 +2708,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     return _room.takesConferenceCodecs(callId, description, joining: joining);
   }
 
+  /// The SIP status an incoming call is refused with when its offer has no
+  /// voice codec the person enabled: 488 Not Acceptable Here.
+  static const _noUsableCodec = 488;
+
   /// Applies one change the room asks for as one change of the state.
   ConferenceWrite _conferenceWrite(Emitter<CallState> emit) =>
       (update) => emit(_withConferenceUpdate(update));
@@ -2922,7 +2978,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
                   'elapsed=${DateTime.now().difference(offerWaitStart).inMilliseconds}ms',
                 );
               }
-              return activeCall?.incomingOffer != null;
+              // A call that left the state meanwhile - refused for its offer,
+              // or hung up by the far end - has no offer to wait for.
+              return activeCall == null || activeCall.incomingOffer != null;
             })
             .timeout(
               const Duration(seconds: 10),
@@ -2939,7 +2997,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         final offerWaitMs = DateTime.now().difference(offerWaitStart).inMilliseconds;
         _logger.info('__onMutationPerformAnswer: offer received after ${offerWaitMs}ms');
 
-        call = state.retrieveActiveCall(event.callId)!;
+        final offered = state.retrieveActiveCall(event.callId);
+        if (offered == null) {
+          _logger.info('__onMutationPerformAnswer: the call ended while its offer was awaited');
+          return;
+        }
+        call = offered;
       }
       final offer = call.incomingOffer!;
 

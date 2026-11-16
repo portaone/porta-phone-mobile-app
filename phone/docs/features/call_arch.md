@@ -381,6 +381,11 @@ run a different codec.
 - **This side's answer** keeps the order of the offer it answers (`ModifyWithEncodingSettings` does
   not reorder an answer, only removes the disabled codecs), so both directions run the caller's first
   codec. This side's own offers go in the person's order.
+- **An incoming call whose offer has no voice codec** the person enabled (or the app knows) is
+  declined at once with 488 (`RemoteSdpSanitizer.offersVoice`, `DeclineRequest.code`), before the
+  phone rings; answered, it would carry comfort noise and DTMF alone. A call that came by push
+  already rings when the offer arrives; it is ended as failed right after the decline. The code reaches
+  the caller only when Core passes `code` on to the media server (Janus sends 603 otherwise).
 
 ## Isolates
 
