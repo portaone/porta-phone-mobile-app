@@ -561,6 +561,10 @@ abstract final class CallMapper {
     // Capability-gated: the core says whether its conferences have a video room.
     final isConferenceVideoEnabled = systemInfo?.core.conferenceVideo ?? false;
 
+    // Capability-gated: a core without `decline_update` closes the socket on it
+    // instead of refusing, so the request goes only where the core names it.
+    final isUpdateDeclineEnabled = systemInfo?.core.declineUpdate ?? false;
+
     return CallConfig(
       capabilities: CallCapabilitiesConfig(
         isVideoCallEnabled: isVideoEnabled,
@@ -571,6 +575,7 @@ abstract final class CallMapper {
         isConferenceEnabled: isConferenceEnabled,
         isConferenceRejoinEnabled: isConferenceRejoinEnabled,
         isConferenceVideoEnabled: isConferenceVideoEnabled,
+        isUpdateDeclineEnabled: isUpdateDeclineEnabled,
       ),
       encoding: EncodingConfig(
         bypassConfig: encodingConfig.bypassConfig,

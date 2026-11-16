@@ -31,10 +31,12 @@ final class CallUpdateHistory {
   /// The update the client still owes an answer to, if the log has one.
   ///
   /// Of everything in the log only two entries decide: the client's own
-  /// `update` request closes the update before it, an [UpdatingCallEvent]
-  /// reached first is open. Which request closes which update is said by what
-  /// the update carries: an update that carries an offer is answered with an
-  /// answer, and one that carries no offer is answered with the offer the far
+  /// `update` request, or its refusal of an update (`decline_update`), closes
+  /// the update before it, an [UpdatingCallEvent] reached first is open. Which
+  /// request closes which update is said by what the update carries: an
+  /// update that carries an offer is answered with an answer or refused (the
+  /// far end got its answer, and a second refusal would find no update to
+  /// refuse), and one that carries no offer is answered with the offer the far
   /// end asked for. Requests the client sent for another reason - its own
   /// renegotiations - say nothing, and while an update is unanswered the
   /// server holds those back.
@@ -45,11 +47,15 @@ final class CallUpdateHistory {
   PendingCallUpdate? _findPending() {
     // The client's own requests, newest first: only the one that came after
     // the update closes it.
-    UpdateRequest? newestAnswer;
+    CallRequest? newestAnswer;
     UpdateRequest? newestOffer;
     for (final log in _logs) {
       if (log is CallRequestLog) {
         final request = log.callRequest;
+        if (request is DeclineUpdateRequest) {
+          newestAnswer ??= request;
+          continue;
+        }
         if (request is! UpdateRequest) continue;
         if (request.jsep['type'] == 'answer') {
           newestAnswer ??= request;
