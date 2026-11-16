@@ -10,6 +10,7 @@ class CoreInfo with Equatable {
     this.notificationDeletedRetentionDays,
     this.mobileRemoteLogging,
     this.conferenceVideo = false,
+    this.declineUpdate = false,
   });
 
   final Version version;
@@ -40,6 +41,12 @@ class CoreInfo with Equatable {
   /// video room could not be made goes on with audio only.
   final bool conferenceVideo;
 
+  /// Whether the core and its media server take `decline_update`, the refusal
+  /// of an update of the far end (`core.decline_update`). False for a core that
+  /// does not report it: such a core does not know the request and closes the
+  /// signaling on it, so the app must not send it there.
+  final bool declineUpdate;
+
   @override
   List<Object?> get props => [
     version,
@@ -47,6 +54,7 @@ class CoreInfo with Equatable {
     notificationDeletedRetentionDays,
     mobileRemoteLogging,
     conferenceVideo,
+    declineUpdate,
   ];
 
   @override

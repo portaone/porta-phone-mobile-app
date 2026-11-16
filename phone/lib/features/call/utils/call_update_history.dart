@@ -30,8 +30,10 @@ final class CallUpdateHistory {
 
   /// The update the client still owes an answer to, if the log has one.
   ///
-  /// Of everything in the log only two entries decide: the client's own
-  /// `update` request carrying an answer closes the update before it, an
+  /// Of everything in the log only three entries decide: the client's own
+  /// `update` request carrying an answer closes the update before it, and so
+  /// does its refusal of it (`decline_update`: the far end got its answer, and
+  /// a second refusal would find no update to refuse); an
   /// [UpdatingCallEvent] reached first is open - if it carries an offer to
   /// answer. Offers the client sent itself
   /// and the events they produced say nothing - while an update is unanswered
@@ -45,6 +47,7 @@ final class CallUpdateHistory {
       if (log is CallRequestLog) {
         final request = log.callRequest;
         if (request is UpdateRequest && request.jsep['type'] == 'answer') return null;
+        if (request is DeclineUpdateRequest) return null;
       } else if (log is CallEventLog) {
         final event = log.callEvent;
         // One with no offer is never answered, live or not: nothing is owed.

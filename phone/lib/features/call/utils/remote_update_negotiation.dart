@@ -21,6 +21,11 @@ enum CallUpdateAnswer {
   /// `updating`): it took it, and from here on its own log shows the update
   /// as answered.
   acknowledged,
+
+  /// The server took this side's refusal of the update (an offer with no
+  /// codec this side may use): the update is answered, and the call keeps
+  /// the media it had - nothing was negotiated by it.
+  declined,
 }
 
 /// One attempt to answer one update of the far end.
@@ -166,7 +171,7 @@ class RemoteUpdateNegotiation {
     final call = _calls[attempt.callId];
     if (call == null || !identical(call.open[attempt.ordinal], attempt)) return const [];
     call.open.remove(attempt.ordinal);
-    if (answer == CallUpdateAnswer.acknowledged) {
+    if (answer == CallUpdateAnswer.acknowledged || answer == CallUpdateAnswer.declined) {
       call.answered.add(attempt.ordinal);
     } else if (attempt._askedAgain case final update?) {
       return [AnswerUpdate(update, _begin(attempt.callId, attempt.ordinal)!)];
@@ -179,7 +184,8 @@ class RemoteUpdateNegotiation {
     if (putOff == null) return const [];
     final make = switch (answer) {
       CallUpdateAnswer.acknowledged => !putOff.unlessAnswered,
-      CallUpdateAnswer.notSent => true,
+      // A refusal negotiates nothing: a restored call still needs its offer.
+      CallUpdateAnswer.declined || CallUpdateAnswer.notSent => true,
       CallUpdateAnswer.refused || CallUpdateAnswer.lost => false,
     };
     return make ? [OfferOwn(attempt.callId, putOff.lineId)] : const [];

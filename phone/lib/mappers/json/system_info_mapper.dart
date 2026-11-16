@@ -47,6 +47,7 @@ mixin SystemInfoJsonMapper {
           ? mobileRemoteLoggingInfoFromMap(map['mobile_remote_logging'])
           : null,
       conferenceVideo: map['conference_video'] == true,
+      declineUpdate: map['decline_update'] == true,
     );
   }
 
@@ -59,6 +60,7 @@ mixin SystemInfoJsonMapper {
           ? mobileRemoteLoggingInfoToMap(coreInfo.mobileRemoteLogging!)
           : null,
       'conference_video': coreInfo.conferenceVideo,
+      'decline_update': coreInfo.declineUpdate,
     };
   }
 
