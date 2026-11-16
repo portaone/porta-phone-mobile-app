@@ -19,6 +19,8 @@ For the test itself load the `call-tests` skill.
    An offer of the client - made, installed, its reply settled - goes through the steps of
    `call_client_offer.dart`, which both a renegotiation and the answer to an update without an
    offer use; a new kind of offer uses them too rather than a copy of its own.
+   An offer of the far end this side cannot take (no voice codec the person enabled) is refused
+   in `call_codec_refusal.dart`, called from the handler that received it.
 3. React in the handler, not in the mapping: `toCallEvent` only translates. Make the decision in
    `CallBloc`, not in the plugin that carries it out.
 4. Keep a handler to checks and state writes. Whatever touches the peer connection, callkeep or
