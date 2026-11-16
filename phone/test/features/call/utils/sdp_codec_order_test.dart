@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/features/call/utils/utils.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/encoding_preset/encoding_preset_repository.dart';
+import 'package:webtrit_phone/repositories/encoding_settings/encoding_settings_repository.dart';
 
 /// The codecs of a call in both directions. libwebrtc sends the first codec of
 /// the remote offer it shares and answers in the offer's order, and the far
@@ -294,7 +297,103 @@ void main() {
       expect(_payloads(out, 'audio'), '9 111 0 101');
     });
   });
+
+  group('ModifyWithEncodingSettings', () {
+    // What libwebrtc answers to the sanitized offer: its order.
+    final answer = _sdp(
+      audio: '9 111 0 101',
+      audioLines: [
+        'a=rtpmap:9 G722/8000',
+        'a=rtpmap:111 opus/48000/2',
+        'a=rtpmap:0 PCMU/8000',
+        'a=rtpmap:101 telephone-event/8000',
+      ],
+    );
+
+    test('keeps the order of the offer in an answer', () {
+      final description = RTCSessionDescription(answer, 'answer');
+      munger(EncodingSettings(audioProfiles: defaults)).apply(description);
+      expect(_payloads(description.sdp!, 'audio'), '9 111 0 101');
+    });
+
+    test('still removes a disabled codec from an answer', () {
+      final noG722 = profiles({
+        RTPCodecProfile.opus: true,
+        RTPCodecProfile.g722: false,
+        RTPCodecProfile.pcmu: true,
+        RTPCodecProfile.telephoneEvent_8k: true,
+      });
+      final description = RTCSessionDescription(answer, 'answer');
+      munger(EncodingSettings(audioProfiles: noG722)).apply(description);
+      expect(_payloads(description.sdp!, 'audio'), '111 0 101');
+    });
+
+    test('puts an offer in the person\'s order', () {
+      final description = RTCSessionDescription(answer, 'offer');
+      munger(EncodingSettings(audioProfiles: defaults)).apply(description);
+      expect(_payloads(description.sdp!, 'audio'), '111 9 0 101');
+    });
+  });
+
+  group('an incoming call end to end', () {
+    // The sanitizer on the caller's offer, then the answer libwebrtc builds in
+    // that order, then the munger: the first codec of the offer as set (what
+    // this side sends) and of the answer (what the caller sends) are one.
+    for (final (name, offerPayloads, first) in [
+      ('G.722 first', '9 111 0 101', '9'),
+      ('PCMU first', '0 9 111 101', '0'),
+      ('opus first', '111 9 0 101', '111'),
+    ]) {
+      test('the caller with $name gets the same codec in both directions', () {
+        final offer = RTCSessionDescription(
+          callerOffer.replaceFirst(
+            'm=audio 9 UDP/TLS/RTP/SAVPF 9 111 0 18 101',
+            'm=audio 9 UDP/TLS/RTP/SAVPF $offerPayloads',
+          ),
+          'offer',
+        );
+        RemoteSdpSanitizer(settings: () => EncodingSettings(audioProfiles: defaults)).apply(offer);
+        final sent = _payloads(offer.sdp!, 'audio').split(' ').first;
+
+        final answer = RTCSessionDescription(offer.sdp, 'answer');
+        munger(EncodingSettings(audioProfiles: defaults)).apply(answer);
+        final received = _payloads(answer.sdp!, 'audio').split(' ').first;
+
+        expect(sent, first);
+        expect(received, sent);
+      });
+    }
+  });
 }
+
+ModifyWithEncodingSettings munger(EncodingSettings settings) {
+  final presets = _MockEncodingPresetRepository();
+  final custom = _MockEncodingSettingsRepository();
+  when(() => presets.getEncodingPreset()).thenReturn(EncodingPreset.custom);
+  when(() => custom.getEncodingSettings()).thenReturn(settings);
+  return ModifyWithEncodingSettings(
+    custom,
+    const EncodingConfig(bypassConfig: false, configurationAllowed: true, defaultPresetOverride: _override),
+    presets,
+  );
+}
+
+class _MockEncodingPresetRepository extends Mock implements EncodingPresetRepository {}
+
+class _MockEncodingSettingsRepository extends Mock implements EncodingSettingsRepository {}
+
+const _override = DefaultPresetOverride(
+  audioBitrate: null,
+  videoBitrate: null,
+  ptime: null,
+  maxptime: null,
+  opusSamplingRate: null,
+  opusBitrate: null,
+  opusStereo: null,
+  opusDtx: null,
+  removeStaticAudioRtpMaps: null,
+  remapTE8payloadTo101: null,
+);
 
 String _sdp({
   required String audio,
