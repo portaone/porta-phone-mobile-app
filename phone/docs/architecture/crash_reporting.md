@@ -51,6 +51,9 @@ The log keeps every one of these, recorded or not: both handlers write a `severe
 - A future you do not await needs its own error handler. Without one its failure is an uncaught
   error; a network failure is then dropped and anything else is recorded as a crash. See the
   `connect()` call in `MessagingBloc` for the shape.
+- Do not report what follows every drop of the network. A worker that runs again on the next
+  connect has nothing to say about a closed socket or a request nobody answered in time:
+  `MessagingSocketException.isConnectionLoss` is how the messaging sync workers tell.
 - A count is not a crash. An event recorded to see how often something happens is non-fatal, and
   is recorded from a function of its own: the console groups events by their top frames, so that
   is what keeps it one issue.
