@@ -27,20 +27,20 @@ $CallServiceStateCopyWith<CallServiceState> get copyWith => _$CallServiceStateCo
 @override
 bool operator ==(Object other) {
   final _this = this as CallServiceState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CallServiceState&&(identical(other.signalingClientStatus, _this.signalingClientStatus) || other.signalingClientStatus == _this.signalingClientStatus)&&(identical(other.registration, _this.registration) || other.registration == _this.registration)&&(identical(other.networkStatus, _this.networkStatus) || other.networkStatus == _this.networkStatus)&&const DeepCollectionEquality().equals(other.lastSignalingClientConnectError, _this.lastSignalingClientConnectError)&&const DeepCollectionEquality().equals(other.lastSignalingClientDisconnectError, _this.lastSignalingClientDisconnectError)&&(identical(other.lastSignalingDisconnectCode, _this.lastSignalingDisconnectCode) || other.lastSignalingDisconnectCode == _this.lastSignalingDisconnectCode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CallServiceState&&(identical(other.signalingClientStatus, _this.signalingClientStatus) || other.signalingClientStatus == _this.signalingClientStatus)&&(identical(other.registration, _this.registration) || other.registration == _this.registration)&&(identical(other.registrationIsCurrent, _this.registrationIsCurrent) || other.registrationIsCurrent == _this.registrationIsCurrent)&&(identical(other.networkStatus, _this.networkStatus) || other.networkStatus == _this.networkStatus)&&const DeepCollectionEquality().equals(other.lastSignalingClientConnectError, _this.lastSignalingClientConnectError)&&const DeepCollectionEquality().equals(other.lastSignalingClientDisconnectError, _this.lastSignalingClientDisconnectError)&&(identical(other.lastSignalingDisconnectCode, _this.lastSignalingDisconnectCode) || other.lastSignalingDisconnectCode == _this.lastSignalingDisconnectCode));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CallServiceState;
-  return Object.hash(runtimeType,_this.signalingClientStatus,_this.registration,_this.networkStatus,const DeepCollectionEquality().hash(_this.lastSignalingClientConnectError),const DeepCollectionEquality().hash(_this.lastSignalingClientDisconnectError),_this.lastSignalingDisconnectCode);
+  return Object.hash(runtimeType,_this.signalingClientStatus,_this.registration,_this.registrationIsCurrent,_this.networkStatus,const DeepCollectionEquality().hash(_this.lastSignalingClientConnectError),const DeepCollectionEquality().hash(_this.lastSignalingClientDisconnectError),_this.lastSignalingDisconnectCode);
 }
 
 @override
 String toString() {
   final _this = this as CallServiceState;
-  return 'CallServiceState(signalingClientStatus: ${_this.signalingClientStatus}, registration: ${_this.registration}, networkStatus: ${_this.networkStatus}, lastSignalingClientConnectError: ${_this.lastSignalingClientConnectError}, lastSignalingClientDisconnectError: ${_this.lastSignalingClientDisconnectError}, lastSignalingDisconnectCode: ${_this.lastSignalingDisconnectCode})';
+  return 'CallServiceState(signalingClientStatus: ${_this.signalingClientStatus}, registration: ${_this.registration}, registrationIsCurrent: ${_this.registrationIsCurrent}, networkStatus: ${_this.networkStatus}, lastSignalingClientConnectError: ${_this.lastSignalingClientConnectError}, lastSignalingClientDisconnectError: ${_this.lastSignalingClientDisconnectError}, lastSignalingDisconnectCode: ${_this.lastSignalingDisconnectCode})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CallServiceStateCopyWith<$Res>  {
   factory $CallServiceStateCopyWith(CallServiceState value, $Res Function(CallServiceState) _then) = _$CallServiceStateCopyWithImpl;
 @useResult
 $Res call({
- SignalingClientStatus signalingClientStatus, Registration? registration, NetworkStatus? networkStatus, Object? lastSignalingClientConnectError, Object? lastSignalingClientDisconnectError, int? lastSignalingDisconnectCode
+ SignalingClientStatus signalingClientStatus, Registration? registration, bool registrationIsCurrent, NetworkStatus? networkStatus, Object? lastSignalingClientConnectError, Object? lastSignalingClientDisconnectError, int? lastSignalingDisconnectCode
 });
 
 
@@ -68,11 +68,12 @@ class _$CallServiceStateCopyWithImpl<$Res>
 
 /// Create a copy of CallServiceState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? signalingClientStatus = null,Object? registration = freezed,Object? networkStatus = freezed,Object? lastSignalingClientConnectError = freezed,Object? lastSignalingClientDisconnectError = freezed,Object? lastSignalingDisconnectCode = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? signalingClientStatus = null,Object? registration = freezed,Object? registrationIsCurrent = null,Object? networkStatus = freezed,Object? lastSignalingClientConnectError = freezed,Object? lastSignalingClientDisconnectError = freezed,Object? lastSignalingDisconnectCode = freezed,}) {
   return _then(CallServiceState(
 signalingClientStatus: null == signalingClientStatus ? _self.signalingClientStatus : signalingClientStatus // ignore: cast_nullable_to_non_nullable
 as SignalingClientStatus,registration: freezed == registration ? _self.registration : registration // ignore: cast_nullable_to_non_nullable
-as Registration?,networkStatus: freezed == networkStatus ? _self.networkStatus : networkStatus // ignore: cast_nullable_to_non_nullable
+as Registration?,registrationIsCurrent: null == registrationIsCurrent ? _self.registrationIsCurrent : registrationIsCurrent // ignore: cast_nullable_to_non_nullable
+as bool,networkStatus: freezed == networkStatus ? _self.networkStatus : networkStatus // ignore: cast_nullable_to_non_nullable
 as NetworkStatus?,lastSignalingClientConnectError: freezed == lastSignalingClientConnectError ? _self.lastSignalingClientConnectError : lastSignalingClientConnectError ,lastSignalingClientDisconnectError: freezed == lastSignalingClientDisconnectError ? _self.lastSignalingClientDisconnectError : lastSignalingClientDisconnectError ,lastSignalingDisconnectCode: freezed == lastSignalingDisconnectCode ? _self.lastSignalingDisconnectCode : lastSignalingDisconnectCode // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
