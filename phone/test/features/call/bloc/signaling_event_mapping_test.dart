@@ -80,7 +80,13 @@ final _cases = <_Case>[
     'c1',
     487,
     'Terminated',
+    false,
   ]),
+  _Case(
+    HangupEvent(line: 0, callId: 'c1', code: 408, reason: 'Request Timeout', serviceUnreachable: true),
+    '_CallSignalingEventHangup',
+    [0, 'c1', 408, 'Request Timeout', true],
+  ),
   _Case(CallErrorEvent(line: 0, callId: 'c1', code: 491, reason: 'Pending'), '_CallSignalingEventCallError', [
     0,
     'c1',
@@ -168,15 +174,21 @@ final _cases = <_Case>[
   ),
 
   // The state of the account's SIP registration.
-  _Case(RegisteringEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.registering, null, null]),
-  _Case(RegisteredEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.registered, null, null]),
+  _Case(RegisteringEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.registering, null, null, false]),
+  _Case(RegisteredEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.registered, null, null, false]),
   _Case(RegistrationFailedEvent(code: 403, reason: 'Forbidden'), '_CallSignalingEventRegistration', [
     RegistrationStatus.registration_failed,
     403,
     'Forbidden',
+    false,
   ]),
-  _Case(UnregisteringEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.unregistering, null, null]),
-  _Case(UnregisteredEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.unregistered, null, null]),
+  _Case(
+    RegistrationFailedEvent(code: 408, reason: 'Request Timeout', serviceUnreachable: true),
+    '_CallSignalingEventRegistration',
+    [RegistrationStatus.registration_failed, 408, 'Request Timeout', true],
+  ),
+  _Case(UnregisteringEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.unregistering, null, null, false]),
+  _Case(UnregisteredEvent(), '_CallSignalingEventRegistration', [RegistrationStatus.unregistered, null, null, false]),
 
   // Presence and dialogs of the numbers the account watches.
   _Case(NumberPresenceUpdate(number: '100', presenceInfo: const []), '_GlobalEventNumberPresenceUpdate', [

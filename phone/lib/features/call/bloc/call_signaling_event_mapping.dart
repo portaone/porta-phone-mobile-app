@@ -46,12 +46,16 @@ extension _SignalingEventMapping on Event {
           jsep: JsepValue.fromOptional(event.jsep),
         );
       case HangupEvent():
-        _logger.info('toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}"');
+        _logger.info(
+          'toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}" '
+          'serviceUnreachable=${event.serviceUnreachable}',
+        );
         return _CallSignalingEvent.hangup(
           line: event.line,
           callId: event.callId,
           code: event.code,
           reason: event.reason,
+          serviceUnreachable: event.serviceUnreachable,
         );
       case CallErrorEvent():
         _logger.info('toCallEvent: CallErrorEvent');
@@ -157,6 +161,7 @@ extension _SignalingEventMapping on Event {
           RegistrationStatus.registration_failed,
           code: event.code,
           reason: event.reason,
+          serviceUnreachable: event.serviceUnreachable,
         );
       case UnregisteringEvent():
         _logger.info('toCallEvent: UnregisteringEvent');

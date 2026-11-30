@@ -258,6 +258,19 @@ final class CallInvalidNumberNotification extends MessageNotification {
   }
 }
 
+/// The phone service cannot serve the call: it did not answer it at all, or it keeps the
+/// account unregistered. Nobody was reached, and trying again later is the only advice that
+/// holds.
+final class CallServiceUnavailableNotification extends MessageNotification {
+  @override
+  String l10n(BuildContext context) {
+    return context.l10n.callStatus_serviceUnavailable;
+  }
+
+  @override
+  String? get identifier => notificationCallServiceUnavailableId;
+}
+
 /// Generic neutral fallback shown when an outgoing call fails for a reason we
 /// do not surface with a specific message.
 final class CallUnableToCompleteNotification extends MessageNotification {

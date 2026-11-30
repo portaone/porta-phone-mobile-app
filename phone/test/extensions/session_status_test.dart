@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -137,6 +138,38 @@ void main() {
 
       expect(texts.title, l10n.callStatus_connectError);
       expect(texts.appBar, l10n.sessionStatus_AppBar_waitingForConnection);
+    });
+  });
+
+  group('the semantics identifier of the session state', () {
+    test('a ready session is connected', () {
+      expect(
+        const SessionStatus(signalingStatus: CallStatus.ready).connectionStatusId,
+        mainAppBarConnectionStatusConnectedId,
+      );
+    });
+
+    test('a phone service that cannot serve the account has an identifier of its own', () {
+      const status = SessionStatus(
+        signalingStatus: CallStatus.connectIssue,
+        registrationRejection: RegistrationRejection.platformUnavailable,
+      );
+
+      expect(status.connectionStatusId, mainAppBarConnectionStatusServiceUnavailableId);
+    });
+
+    test('any other state on the way to a connection is connecting', () {
+      expect(
+        const SessionStatus(signalingStatus: CallStatus.connectIssue).connectionStatusId,
+        mainAppBarConnectionStatusConnectingId,
+      );
+      expect(
+        const SessionStatus(
+          signalingStatus: CallStatus.connectivityNone,
+          registrationRejection: RegistrationRejection.platformUnavailable,
+        ).connectionStatusId,
+        mainAppBarConnectionStatusConnectingId,
+      );
     });
   });
 
