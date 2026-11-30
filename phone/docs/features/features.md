@@ -11,6 +11,7 @@ under "Writing docs".
 | App update / version compatibility | [Overview](app-update.md)                       | Active - iOS soft update pending                 |
 | Call                               | [UX](call_ux.md) / [Architecture](call_arch.md) | Active - forked-call ringback open               |
 | Call history                       | [Overview](call_history.md)                     | Active - reached by walking back in date slices  |
+| Call reject codes                  | [Overview](call_reject_codes.md)                | Active - codes agreed with the operator's PortaSIP |
 | Call center                        | [Overview](call_center.md)                      | Active - queues behind a capability and an agent check |
 | Conference                         | [Overview](call_conference.md)                  | Active - the room, its legs, and what a call outside it does to it |
 | Conversation mute                  | [Overview](conversation_mute.md)                | Active - per capability, expiry derived locally  |

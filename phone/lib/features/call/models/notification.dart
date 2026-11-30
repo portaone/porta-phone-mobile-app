@@ -270,6 +270,30 @@ final class CallUnableToCompleteNotification extends MessageNotification {
   String? get identifier => notificationCallUnableToCompleteId;
 }
 
+/// The server refused an outgoing call because the account has not enough funds: the hangup
+/// carried the code agreed for that reason (`CallRejectCodesConfig.paymentRequired`).
+final class CallPaymentRequiredNotification extends MessageNotification {
+  @override
+  String l10n(BuildContext context) {
+    return context.l10n.signalingResponseCode_paymentRequired;
+  }
+
+  @override
+  String? get identifier => notificationCallPaymentRequiredId;
+}
+
+/// The server refused an outgoing call because the tariff has no rate for the dialed number: the
+/// hangup carried the code agreed for that reason (`CallRejectCodesConfig.destinationNotCovered`).
+final class CallDestinationNotCoveredNotification extends MessageNotification {
+  @override
+  String l10n(BuildContext context) {
+    return context.l10n.signalingResponseCode_destinationNotCovered;
+  }
+
+  @override
+  String? get identifier => notificationCallDestinationNotCoveredId;
+}
+
 @Deprecated.instantiate('will be removed, (see [app/notifications/models/notification.dart] for details)')
 final class SipRegistrationFailedNotification extends ErrorNotification {
   SipRegistrationFailedNotification({required this.knownCode, this.systemCode, this.systemReason});

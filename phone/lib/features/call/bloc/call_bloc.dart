@@ -122,6 +122,9 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
   /// Decides whether leaving the call screen moves an audio call to the loudspeaker.
   final SpeakerOnMinimize _speakerOnMinimize;
 
+  /// The message of an outgoing call refused with the operator's reason codes or a code unknown here.
+  final RefusedCallNotice _refusedCallNotice;
+
   /// How long a merge, or a rejoin the server took, may wait for the room's
   /// offer before this client gives the calls back; see
   /// the conference's assembly wait. Longer than the server's own deadline for a
@@ -243,9 +246,11 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     Timer Function(Duration, void Function())? roomCodecMoveTimer,
     Set<RTPCodec> conferenceAudioCodecs = EncodingConfig.defaultConferenceAudioCodecs,
     List<Enableble<RTPCodecProfile>>? Function()? conferenceAudioProfiles,
+    CallRejectCodesConfig rejectCodes = const CallRejectCodesConfig(),
   }) : _onMissedCall = onMissedCall,
        _connectivityService = connectivityService,
        _speakerOnMinimize = SpeakerOnMinimize(isEnabled: speakerOnMinimize ?? () => false),
+       _refusedCallNotice = RefusedCallNotice(rejectCodes),
        super(
          CallState(
            conferenceVideo: capabilities.isConferenceVideoEnabled,
@@ -1544,18 +1549,13 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     add(_CallMutationEvent.signalingAccepted(callId: event.callId, jsep: event.jsep));
   }
 
-  Future<void> __onCallSignalingEventHangup(_CallSignalingEventHangup event, Emitter<CallState> emit) async {
-    final code = SignalingResponseCode.values.byCode(event.code);
-    final call = state.retrieveActiveCall(event.callId);
-    _logger.info(
-      '__onCallSignalingEventHangup callId=${event.callId} '
-      'code=${event.code}(${code?.name}) reason="${event.reason}" '
-      'direction=${call?.direction.name} status=${call?.processingStatus.name}',
-    );
-
+  /// The message of a hangup the server ended with [code], for the codes the bloc names itself;
+  /// an unknown code goes to [RefusedCallNotice].
+  void _notifyHangup(_CallSignalingEventHangup event, SignalingResponseCode? code, ActiveCall? call) {
     switch (code) {
       case null:
-        break;
+        final unknown = _refusedCallNotice.unknownOf(event.code, call);
+        if (unknown != null) submitNotification(unknown);
       case SignalingResponseCode.declineCall:
         break;
       case SignalingResponseCode.normalUnspecified:
@@ -1589,6 +1589,23 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
             if (call != null) 'callStatus: ${call.processingStatus.name}',
           ],
         );
+    }
+  }
+
+  Future<void> __onCallSignalingEventHangup(_CallSignalingEventHangup event, Emitter<CallState> emit) async {
+    final code = SignalingResponseCode.values.byCode(event.code);
+    final call = state.retrieveActiveCall(event.callId);
+    _logger.info(
+      '__onCallSignalingEventHangup callId=${event.callId} '
+      'code=${event.code}(${code?.name}) reason="${event.reason}" '
+      'direction=${call?.direction.name} status=${call?.processingStatus.name}',
+    );
+
+    final reason = _refusedCallNotice.reasonOf(event.code, call);
+    if (reason != null) {
+      submitNotification(reason);
+    } else {
+      _notifyHangup(event, code, call);
     }
 
     // The server confirms a termination this side asked for with a hangup:

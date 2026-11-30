@@ -3231,6 +3231,14 @@
   "@signalingResponseCode_unableToComplete": {
     "description": "Generic neutral fallback shown when an outgoing call fails for an unrecognized reason."
   },
+  "signalingResponseCode_paymentRequired": "ยอดเงินในบัญชีของคุณไม่เพียงพอสำหรับการโทรนี้",
+  "@signalingResponseCode_paymentRequired": {
+    "description": "Shown when the server refuses an outgoing call because the account has not enough funds (the SIP code agreed for that reason in callConfig.rejectCodes, 402 by default)."
+  },
+  "signalingResponseCode_destinationNotCovered": "การโทรไปยังหมายเลขนี้ไม่รวมอยู่ในแพ็กเกจของคุณ",
+  "@signalingResponseCode_destinationNotCovered": {
+    "description": "Shown when the server refuses an outgoing call because the dialed destination is not covered by the account's tariff (the SIP code agreed for that reason in callConfig.rejectCodes, 499 by default)."
+  },
   "signalingResponseCode_wrongWebrtcState": "เกิดข้อผิดพลาดเกี่ยวกับการโทร โปรดวางสายและลองอีกครั้ง",
   "@signalingResponseCode_wrongWebrtcState": {
     "description": "Shown when a WebRTC operation is attempted in an invalid state (e.g. sending media before offer/answer exchange)."

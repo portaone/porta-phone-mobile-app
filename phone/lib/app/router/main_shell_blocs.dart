@@ -241,6 +241,7 @@ class MainShellBlocs extends StatelessWidget {
               peerConnectionPolicyApplier: pearConnectionPolicyApplier,
               sendPresenceSettings: featureAccess.sipPresenceConfig.hybridPresenceSupport,
               capabilities: featureAccess.callConfig.capabilities,
+              rejectCodes: featureAccess.callConfig.rejectCodes,
               speakerOnMinimize: () =>
                   callAudioSettingsRepository.resolveSpeakerOnMinimize(featureAccess.callConfig.audio),
               onCallEnded: PostCallRefresh(userInfoSync: userInfoSync, cdrsSync: cdrsSync).call,

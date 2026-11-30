@@ -16,6 +16,7 @@ navigation structure, and screen-specific behaviors.
 - [Call Configuration](#call-configuration)
   - [Transfer Configuration](#transfer-configuration)
   - [ICE Configuration](#ice-configuration)
+  - [Reject Codes Configuration](#reject-codes-configuration)
   - [Call Pull Video Strategy](#call-pull-video-strategy)
 - [Settings Configuration](#settings-configuration)
   - [Settings Sections](#settings-sections)
@@ -408,6 +409,7 @@ Embedded web resource tab.
 - `videoEnabled`: Enables video calls
 - `transfer`: Call forwarding settings
 - `ice`: How the certificate of a `turns:` relay is verified
+- `rejectCodes`: Which SIP code of a refused outgoing call stands for which reason
 
 ### Transfer Configuration
 
@@ -452,6 +454,29 @@ certificate for any name is accepted. It exists for a deployment whose TURN cert
 does not trust - self-signed, or from a private CA - and whose calls cannot wait for that to be
 fixed properly; call audio and video stay protected by DTLS-SRTP either way. How the library judges
 such a certificate is in [ice_servers.md](../architecture/ice_servers.md).
+
+### Reject Codes Configuration
+
+`callConfig.rejectCodes`:
+
+```json
+"rejectCodes": {
+  "paymentRequired": 402,
+  "destinationNotCovered": 499
+}
+```
+
+- `paymentRequired`: the code the operator's switch answers a call refused for want of funds with.
+  `402` by default. The app then says "There are not enough funds on your account to make this call."
+- `destinationNotCovered`: the code of a call to a number the tariff has no rate for. `499` by
+  default. The app then says "Calls to this number are not covered by your tariff plan."
+
+`0` turns a reason off (`null` reads as the default). The codes are an agreement with the
+operator, who sets the same ones in PortaSIP (voice service policy, `sip.response_code_overrides`);
+without that the switch answers every such refusal with 403 and the app shows the neutral "Unable
+to complete the call". The messages are shown only for an outgoing call refused before it is
+answered. Which billing reasons
+to map to each code, and which codes to avoid: [call_reject_codes.md](../features/call_reject_codes.md).
 
 ### Call Pull Video Strategy
 

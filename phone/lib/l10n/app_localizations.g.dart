@@ -6874,6 +6874,18 @@ abstract class AppLocalizations {
   /// **'Unable to complete the call.'**
   String get signalingResponseCode_unableToComplete;
 
+  /// Shown when the server refuses an outgoing call because the account has not enough funds (the SIP code agreed for that reason in callConfig.rejectCodes, 402 by default).
+  ///
+  /// In en, this message translates to:
+  /// **'There are not enough funds on your account to make this call.'**
+  String get signalingResponseCode_paymentRequired;
+
+  /// Shown when the server refuses an outgoing call because the dialed destination is not covered by the account's tariff (the SIP code agreed for that reason in callConfig.rejectCodes, 499 by default).
+  ///
+  /// In en, this message translates to:
+  /// **'Calls to this number are not covered by your tariff plan.'**
+  String get signalingResponseCode_destinationNotCovered;
+
   /// Shown when a WebRTC operation is attempted in an invalid state (e.g. sending media before offer/answer exchange).
   ///
   /// In en, this message translates to:
