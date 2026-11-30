@@ -144,6 +144,7 @@ class DiagnosticWatchCheckPage extends StatelessWidget {
     final onPressed = fix.onPressed;
     return WatchAction(
       label: fix.label,
+      semanticsLabel: fix.semanticsLabel,
       style: fix.style,
       identifier: fix.identifier,
       buttonKey: fix.buttonKey,

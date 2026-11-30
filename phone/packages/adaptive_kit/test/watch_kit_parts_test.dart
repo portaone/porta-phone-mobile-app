@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -352,6 +353,159 @@ void main() {
         }
         final last = tester.getRect(find.byKey(const Key('row 39')));
         expect(last.bottom, lessThanOrEqualTo(edge.top));
+      });
+
+      testWidgets('on $preset an edge at the end of a long list shows at its end, the last row clear of it', (
+        tester,
+      ) async {
+        preset.apply(tester);
+        var pressed = 0;
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        double opacity() => tester
+            .widget<Opacity>(find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(Opacity)).first)
+            .opacity;
+
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            wrap(
+              WatchScrollList.builder(
+                title: 'Jane Smith',
+                controller: controller,
+                itemCount: 40,
+                itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
+                edgeAtEnd: true,
+                edge: (context, overlay) => TextButton(
+                  key: const Key('edge'),
+                  style: overlay,
+                  onPressed: () => pressed++,
+                  child: const Text('Call'),
+                ),
+              ),
+            ),
+          ),
+          isEmpty,
+        );
+        await tester.pump();
+
+        // At the top of a long list the end is out of view: the button is away.
+        expect(opacity(), 0);
+        await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+        expect(pressed, 0);
+
+        for (var i = 0; i < 5; i++) {
+          controller.jumpTo(controller.position.maxScrollExtent);
+          await tester.pump();
+        }
+        expect(opacity(), 1);
+        final face = tester.getRect(find.byType(WatchScrollList));
+        final edge = tester.getRect(find.byKey(const Key('edge')));
+        expect(edge.bottom, lessThanOrEqualTo(face.bottom));
+        expect(edge.top, greaterThan(face.center.dy));
+        final last = tester.getRect(find.byKey(const Key('row 39')));
+        expect(last.bottom, lessThanOrEqualTo(edge.top));
+        await tester.tap(find.byKey(const Key('edge')));
+        expect(pressed, 1);
+
+        // Scrolled back from the end, it goes away again.
+        controller.jumpTo(0);
+        await tester.pump();
+        expect(opacity(), 0);
+
+        final reserved = WatchEdgeButton.reservedHeight(tester.element(find.byType(WatchScrollList)));
+
+        // A quarter in view it is a hint of what is coming: the tap on the
+        // row it is drawn over goes to the row.
+        controller.jumpTo(controller.position.maxScrollExtent - reserved * 3 / 4);
+        await tester.pump();
+        expect(opacity(), closeTo(0.25, 0.01));
+        await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+        expect(pressed, 1);
+
+        // Mostly in view it is the button: it takes the taps on it, none
+        // going through to the row under it.
+        controller.jumpTo(controller.position.maxScrollExtent - reserved / 4);
+        await tester.pump();
+        expect(opacity(), closeTo(0.75, 0.01));
+        await tester.tap(find.byKey(const Key('edge')));
+        expect(pressed, 2);
+      });
+
+      testWidgets('on $preset an edge at the end of a long list is read out at the end, not over the rows', (
+        tester,
+      ) async {
+        preset.apply(tester);
+        final handle = tester.ensureSemantics();
+        var pressed = 0;
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await pumpCollectingOverflows(
+          tester,
+          wrap(
+            WatchScrollList.builder(
+              controller: controller,
+              itemCount: 40,
+              itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
+              edgeAtEnd: true,
+              edge: (context, overlay) => WatchAction(
+                label: 'New',
+                semanticsLabel: 'New chat',
+                identifier: 'new',
+                onPressed: () => pressed++,
+              ).buildButton(overlay),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Out of sight it is not a node over the rows a finger explores.
+        expect(find.bySemanticsIdentifier('new'), findsNothing);
+
+        // Where a screen reader scrolls the list to, its end, it is there.
+        controller.jumpTo(controller.position.maxScrollExtent);
+        await tester.pump();
+        final node = tester.getSemantics(find.bySemanticsIdentifier('new'));
+        expect(node.getSemanticsData().label, 'New chat');
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(pressed, 1);
+        handle.dispose();
+      });
+
+      testWidgets('on $preset an edge at the end of a short list is there at rest', (tester) async {
+        preset.apply(tester);
+        var pressed = 0;
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            wrap(
+              WatchScrollList.builder(
+                title: 'Jane',
+                itemCount: 1,
+                itemBuilder: (context, index) => const SizedBox(height: 24),
+                edgeAtEnd: true,
+                edge: (context, overlay) => TextButton(
+                  key: const Key('edge'),
+                  style: overlay,
+                  onPressed: () => pressed++,
+                  child: const Text('Call'),
+                ),
+              ),
+            ),
+          ),
+          isEmpty,
+        );
+
+        // In the list's first frame already, not one frame after it.
+        expect(
+          tester
+              .widget<Opacity>(find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(Opacity)).first)
+              .opacity,
+          1,
+        );
+        await tester.tap(find.byKey(const Key('edge')));
+        expect(pressed, 1);
       });
     }
   });

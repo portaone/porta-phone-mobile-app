@@ -17,9 +17,20 @@ import 'watch_title.dart';
 /// [WatchActionLayout.primary] instead.
 @immutable
 class WatchAction {
-  const WatchAction({required this.label, required this.onPressed, this.style, this.identifier, this.buttonKey});
+  const WatchAction({
+    required this.label,
+    required this.onPressed,
+    this.semanticsLabel,
+    this.style,
+    this.identifier,
+    this.buttonKey,
+  });
 
   final String label;
+
+  /// What a screen reader hears, where the short word on the face is not the
+  /// whole name ("New" for "New chat"); the [label] when null.
+  final String? semanticsLabel;
 
   /// Null disables the button.
   final VoidCallback? onPressed;
@@ -36,13 +47,16 @@ class WatchAction {
   /// The edge button of this action: its button over [overlay], the edge
   /// button's size and shape, merged over [style].
   Widget buildButton(ButtonStyle overlay) {
+    final semanticsLabel = this.semanticsLabel;
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
     final button = OutlinedButton(
       key: buttonKey,
       onPressed: onPressed,
       style: overlay.merge(style),
-      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: semanticsLabel == null ? text : ExcludeSemantics(child: text),
     );
-    return identifier == null ? button : SemanticAction(identifier: identifier, child: button);
+    if (identifier == null && semanticsLabel == null) return button;
+    return SemanticAction(label: semanticsLabel, identifier: identifier, child: button);
   }
 }
 
