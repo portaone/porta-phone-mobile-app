@@ -175,6 +175,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   late final SignalingReconnect _reconnectController;
   Timer? _presenceInfoSyncTimer;
 
+  /// The registration the last lost session ended with, until the next session's handshake
+  /// reports its own. The state forgets it on a disconnect (see there); the reactions to a
+  /// registration change still compare against it, so that a reconnect neither repeats them
+  /// for the same failure nor misses a recovery from it.
+  Registration? _registrationBeforeDisconnect;
+
   late final CallPeerConnectionManager _callPeerConnectionManager;
   late final HandshakeProcessor _handshakeProcessor;
 
@@ -628,7 +634,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// has no equivalent, so the scenario cannot arise there.
   void _handleRegistrationChange(Change<CallState> change) {
     final newRegistration = change.nextState.callServiceState.registration;
-    final previousRegistration = change.currentState.callServiceState.registration;
+    final previousRegistration = change.currentState.callServiceState.registration ?? _registrationBeforeDisconnect;
+    if (newRegistration != null) _registrationBeforeDisconnect = null;
 
     if (newRegistration != previousRegistration && newRegistration != null) {
       _logger.fine('_onRegistrationChange: $newRegistration to $previousRegistration');
@@ -1088,7 +1095,14 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _logger.info('__onSignalingClientEventDisconnected: socket goes down');
     }
 
-    emit(newState);
+    // The registration was the lost session's. The next session's is known only from its own
+    // handshake: a failure left over from this one - the server was down, typically - would
+    // otherwise be taken for the next session's, and a call placed between its connect and its
+    // handshake would be refused on an outage the fresh handshake no longer reports. Cleared
+    // here, not on connect: the handshake is taken in outside the bloc's queue and can be
+    // applied before a queued connect would run, while a disconnect always precedes it.
+    _registrationBeforeDisconnect = state.callServiceState.registration ?? _registrationBeforeDisconnect;
+    emit(newState.copyWith(callServiceState: newState.callServiceState.copyWith(registration: null)));
   }
 
   // processing call push events
@@ -2338,7 +2352,14 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // linesCount > 0 so a real main line can be allocated below.
     final activeCallNow = currentState.retrieveActiveCall(event.callId);
     final hasUndefinedLine = activeCallNow?.line == _kUndefinedLine;
-    final needsWait = !currentState.isReadyForOutgoingCall || hasUndefinedLine;
+    // A registration the server already reported as failed, over a live socket, is
+    // the answer the wait below would wait for: the wait watches the states that
+    // come next, and while the server keeps the account unregistered no next state
+    // comes, so the user would watch the call screen for the whole timeout before
+    // being told the call cannot be placed.
+    final registrationAlreadyFailed =
+        currentState.isSignalingEstablished && currentState.callServiceState.registration?.status.isFailed == true;
+    final needsWait = !registrationAlreadyFailed && (!currentState.isReadyForOutgoingCall || hasUndefinedLine);
 
     if (needsWait) {
       // Force-reconnect ONLY when the wait is caused by an actual signaling
@@ -2387,8 +2408,34 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
     if (currentState.callServiceState.registration?.status.isRegistered != true) {
       _logger.info('__onCallPerformEventStarted account is not registered');
-      submitNotification(CallWhileUnregisteredNotification());
+      // When the refusal says the service itself cannot serve the account, asking the
+      // user to check their account status would send them looking for a fault that
+      // is not theirs.
+      final serviceDown =
+          currentState.callServiceState.registrationRejection == RegistrationRejection.platformUnavailable;
+      submitNotification(serviceDown ? CallServiceUnavailableNotification() : CallWhileUnregisteredNotification());
       event.fail();
+      // Failing the start is not enough on its own when it comes this early: Telecom
+      // accepts the connection right after, and keeps it dialing with the call screen
+      // up until the user hangs up. End it the way the offline branch above does.
+      final refusedCall = state.retrieveActiveCall(event.callId);
+      if (refusedCall?.processingStatus == CallProcessingStatus.outgoingCreated ||
+          refusedCall?.processingStatus == CallProcessingStatus.outgoingCreatedFromRefer ||
+          refusedCall?.processingStatus == CallProcessingStatus.outgoingConnectingToSignaling) {
+        // A call parked without a line (placed before the handshake) leaves the parking line
+        // here: the end the platform reports back would otherwise queue a decline of it for
+        // the next handshake, and the server would be sent a decline of a call it never saw.
+        emit(
+          state.copyWithMappedActiveCall(
+            event.callId,
+            (activeCall) => activeCall.copyWith(
+              hungUpTime: clock.now(),
+              line: activeCall.line == _kUndefinedLine ? null : activeCall.line,
+            ),
+          ),
+        );
+        callkeep.endCall(event.callId);
+      }
       return;
     }
 

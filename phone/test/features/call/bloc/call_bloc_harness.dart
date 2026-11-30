@@ -86,7 +86,7 @@ class CallBlocHarness {
       linesStateRepository: recordingLines,
       presenceInfoRepository: _FakePresenceInfoRepository(),
       dialogInfoRepository: _FakeDialogInfoRepository(),
-      presenceSettingsRepository: _FakePresenceSettingsRepository(),
+      presenceSettingsRepository: presenceSettings,
       queuedTerminationRequestsRepository: terminationQueue,
       resolveOutgoingFromNumber: resolveOutgoingFromNumber ?? (from, _) => from,
       onSessionMissedReported: () async {},
@@ -148,6 +148,7 @@ class CallBlocHarness {
   /// null when the test gave the bloc a reconnect of its own.
   SignalingReconnectController? reconnectPolicy;
   final FakeCallkeep callkeep = FakeCallkeep();
+  final FakePresenceSettingsRepository presenceSettings = FakePresenceSettingsRepository();
   final FakeQueuedTerminationRequestsRepository terminationQueue = FakeQueuedTerminationRequestsRepository();
   final RecordingCallErrorReporter errors = RecordingCallErrorReporter();
 
@@ -1270,7 +1271,13 @@ class _FakeDialogInfoRepository extends Fake implements DialogInfoRepository {
   Future<void> setInitialDialogInfo(List<DialogInfo> dialogInfo) async {}
 }
 
-class _FakePresenceSettingsRepository extends Fake implements PresenceSettingsRepository {}
+/// Counts the requests to send the presence settings again.
+class FakePresenceSettingsRepository extends Fake implements PresenceSettingsRepository {
+  int resets = 0;
+
+  @override
+  void resetLastSettingsSync() => resets++;
+}
 
 /// Records the termination requests the bloc queues for a later handshake.
 class FakeQueuedTerminationRequestsRepository extends Fake implements QueuedTerminationRequestsRepository {
