@@ -3,7 +3,7 @@
 `CallBloc` (`lib/features/call/bloc/call_bloc.dart`) is the central component of the entire app.
 It implements both `Bloc<CallEvent, CallState>` and `CallkeepDelegate`, making it the single point
 that bridges signaling, native call UI, WebRTC media, and the Flutter UI layer.
-Last reviewed: 2026-11-25.
+Last reviewed: 2026-11-30.
 
 The product/UX view lives in [`call_ux.md`](call_ux.md); incoming-call background scenarios with
 diagrams in [`../architecture/incoming_call_scenarios.md`](../architecture/incoming_call_scenarios.md); merging calls into a
@@ -704,3 +704,33 @@ have call context:
 
 So `onError` stays a pure logger by design; the "finalize the affected call" responsibility
 lives in the disconnect / hangup / ICE paths above, not in the catch-all.
+
+What the visible ICE issue is, and whether it is reported, is decided by `IceFailureDiagnosis`
+(`lib/features/call/utils/ice_failure_diagnosis.dart`) from the candidates the call gathered, the
+device connectivity and the ICE servers the call's peer connection was created with:
+
+| Gathered                        | TURN the call was offered | Shown to the person                  | Reported (non-fatal)                     |
+|---------------------------------|---------------------------|--------------------------------------|------------------------------------------|
+| a reflexive or relay candidate  | any                       | `iceFail`                            | nothing                                  |
+| host candidates only            | none, or over UDP alone   | `iceFailNoIcePath` (`...ViaVpn`)     | `ICE failed, WANNA TURN TCP/TLS`         |
+| host candidates only            | over TCP or TLS           | `iceFailNoIcePath` (`...ViaVpn`)     | `ICE failed, GOT TURN TCP/TLS, NO RELAY` |
+
+Host candidates alone mean the call learned no reflexive address: the STUN server did not answer
+in time. The usual reason is outgoing UDP closed by a firewall, and since the media server takes
+media over UDP only, such a call needed a relay over TCP or TLS. That is the likely cause, not
+the only one:
+
+- the STUN server alone is blocked or does not resolve, while UDP to the media server is open;
+- a VPN or an IPv6-only network keeps the STUN server out of reach;
+- the failure came before gathering finished;
+- a candidate filter set on the device dropped the other candidates.
+
+So the report counts the calls that probably needed such a relay, and carries the candidate list
+to tell the cases apart. It does not count every call a relay would have saved either: a call
+that learned a reflexive address and still failed - a restrictive or double NAT, closed media
+ports - is shown as `iceFail` and not reported.
+
+It is not a crash: it is recorded as non-fatal, and carries the candidates, the connectivity and
+the transports TURN was offered over (`turn:none`, `turn:udp,tls`, or `turn:unknown` when the
+connection was gone before its configuration could be read) - never the servers themselves,
+whose entries hold credentials.

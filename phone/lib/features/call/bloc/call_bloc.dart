@@ -5045,26 +5045,21 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
       // Additional error processing for diagnostics
       final connectivity = await Connectivity().checkConnectivity();
       if (connectivity.any((c) => c != ConnectivityResult.none)) {
-        final (host, relay, srflx) = activeCall.iceCandidates.typesCount;
-        _logger.warning('__onMutationIceConnectionFailed: candidates - srflx=$srflx, relay=$relay, host=$host');
-
-        var iceConnectionIssue = IceConnectionIssue.iceFail;
-        final noMediaPath = srflx == 0 && relay == 0 && host != 0;
-        final vpnActive = connectivity.any((e) => e == ConnectivityResult.vpn);
-
-        if (noMediaPath) {
-          reportWannaTurn(activeCall.iceCandidates, connectivity);
-          if (vpnActive) {
-            iceConnectionIssue = IceConnectionIssue.iceFailNoIcePathViaVpn;
-          } else {
-            iceConnectionIssue = IceConnectionIssue.iceFailNoIcePath;
-          }
-        }
+        final diagnosis = IceFailureDiagnosis(
+          candidates: activeCall.iceCandidates,
+          connectivity: connectivity,
+          rtcConfiguration: await _rtcConfigurationOf(activeCall.callId),
+        );
+        _logger.warning(
+          '__onMutationIceConnectionFailed: candidates - ${diagnosis.candidatesSummary}, turn=${diagnosis.turnOffer}, '
+          'issue=${diagnosis.issue.name}, finding=${diagnosis.finding?.name}',
+        );
+        diagnosis.report();
 
         emit(
           state.copyWithMappedActiveCall(
             activeCall.callId,
-            (call) => call.copyWith(iceConnectionIssue: iceConnectionIssue),
+            (call) => call.copyWith(iceConnectionIssue: diagnosis.issue),
           ),
         );
       }
@@ -5073,20 +5068,18 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     }
   }
 
-  // Special case for collect statistics about calls network issues that can be solved by adding TURN server
-  // WARN: Use separate function to create recognizable stack trace in crashlytics console
-  // TODO: remove or change name if TURN will be added
-  void reportWannaTurn(List<RTCIceCandidate> candidates, List<ConnectivityResult> connectivity) {
-    final stack = StackTrace.current;
-    final iceInfo = 'ices:${candidates.map((e) => e.candidate).join('\n')}';
-    final connectivityInfo = 'connections:${connectivity.map((e) => e.name).join(',')})';
-
-    CrashlyticsUtils.recordError(
-      'ICE failed, WANNA TURN',
-      stack: stack,
-      information: [iceInfo, connectivityInfo],
-      fatal: true,
-    );
+  /// The configuration the call's peer connection was created with, or null
+  /// when the connection is gone or was never built.
+  ///
+  /// Read from the connection rather than resolved again: what matters to the
+  /// diagnosis is what this call was given, not what the next one would get.
+  Future<Map<String, dynamic>?> _rtcConfigurationOf(String callId) async {
+    try {
+      return (await _callPeerConnectionManager.retrieve(callId, allowWaiting: false))?.getConfiguration;
+    } catch (e, s) {
+      _logger.fine('_rtcConfigurationOf($callId): not available', e, s);
+      return null;
+    }
   }
 
   Future<void> __onPeerConnectionEventIceCandidateIdentified(
