@@ -87,6 +87,113 @@ void main() {
         );
       });
 
+      testWidgets('on $preset a header stays where the list has it, empty, failed or loading', (tester) async {
+        preset.apply(tester);
+        var taps = 0;
+        Widget chip() => TextButton(key: const Key('chip'), onPressed: () => taps++, child: const Text('All'));
+
+        await pumpCollectingOverflows(
+          tester,
+          wrap(
+            WatchScrollList.builder(
+              title: 'Voicemail',
+              header: [chip()],
+              itemCount: 3,
+              itemBuilder: (context, index) => WatchListTile(title: 'Row $index'),
+            ),
+          ),
+        );
+        final onList = tester.getRect(find.byKey(const Key('chip')));
+        final titleOnList = tester.getRect(find.text('Voicemail'));
+
+        final pages = {
+          'empty with an edge button': WatchStatePage(
+            title: 'Voicemail',
+            header: [chip()],
+            icon: const Icon(Icons.voicemail, key: Key('icon')),
+            message: 'No saved',
+            hint: 'Two lines of a hint that wrap',
+            action: WatchAction(label: 'Refresh', onPressed: () {}),
+          ),
+          'failed without one': WatchStatePage(
+            title: 'Voicemail',
+            header: [chip()],
+            icon: const Icon(Icons.error_outline, key: Key('icon')),
+            message: 'Failed',
+          ),
+          'loading': WatchStatePage.loading(title: 'Voicemail', header: [chip()], progressLabel: 'Loading'),
+        };
+        for (final MapEntry(key: name, value: page) in pages.entries) {
+          expect(await pumpCollectingOverflows(tester, wrap(page)), isEmpty, reason: name);
+          final header = tester.getRect(find.byKey(const Key('chip')));
+          expect(header, rectMoreOrLessEquals(onList, epsilon: 0.5), reason: name);
+          // The title is centred text: its line, not its box, has to match.
+          final title = tester.getRect(find.text('Voicemail'));
+          expect(title.top, moreOrLessEquals(titleOnList.top, epsilon: 0.5), reason: name);
+          expect(title.center.dx, moreOrLessEquals(titleOnList.center.dx, epsilon: 0.5), reason: name);
+          // Under a header the state is its message, without the icon.
+          expect(find.byKey(const Key('icon')), findsNothing, reason: name);
+          final state = switch (name) {
+            'loading' => find.byType(CircularProgressIndicator),
+            'failed without one' => find.text('Failed'),
+            _ => find.text('No saved'),
+          };
+          expect(header.bottom, lessThanOrEqualTo(tester.getRect(state).top), reason: name);
+          final edge = find.byType(WatchEdgeButton);
+          if (edge.evaluate().isNotEmpty) {
+            expect(header.bottom, lessThanOrEqualTo(tester.getRect(edge).top), reason: name);
+          }
+        }
+
+        await tester.tap(find.byKey(const Key('chip')));
+        expect(taps, 1);
+      });
+
+      testWidgets('on $preset with a large font the state under a header scrolls into view, nothing cut', (
+        tester,
+      ) async {
+        preset.apply(tester);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            wrap(
+              WatchStatePage(
+                title: 'Contacts',
+                header: [TextButton(key: const Key('chip'), onPressed: () {}, child: const Text('Your phone'))],
+                message: 'No contacts',
+                hint: 'Contacts saved on the phone show here',
+                action: WatchAction(label: 'Refresh', onPressed: () {}),
+              ),
+            ),
+          ),
+          isEmpty,
+        );
+
+        // The page scrolls as one: at its end the whole state is above the
+        // edge button, the title and the chip scrolled away as on the list.
+        final page = tester.state<ScrollableState>(
+          find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)),
+        );
+        expect(page.position.maxScrollExtent, greaterThan(0));
+        // On the way the message comes to the top of the page's room - on the
+        // smallest face at this size it is taller than the room, and scrolls.
+        await tester.ensureVisible(find.text('No contacts', skipOffstage: false));
+        await tester.pumpAndSettle();
+        final room = tester.getRect(find.byType(CustomScrollView));
+        final message = tester.getRect(find.text('No contacts'));
+        expect(message.top, moreOrLessEquals(room.top, epsilon: 1));
+        page.position.jumpTo(page.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        final edge = tester.getRect(find.byType(WatchEdgeButton));
+        expect(
+          tester.getRect(find.text('Contacts saved on the phone show here')).bottom,
+          lessThanOrEqualTo(edge.top + 0.01),
+        );
+      });
+
       testWidgets('on $preset the loading state is a spinner with its hint and no action', (tester) async {
         preset.apply(tester);
         expect(

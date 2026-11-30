@@ -213,15 +213,25 @@ void main() {
       expect(find.byType(WatchStatePage), findsOneWidget);
     });
 
-    testWidgets('on $preset no missed calls says so and leads back to all of them', (tester) async {
+    testWidgets('on $preset no missed calls keeps the chip in place; the next tap on it shows all of them', (
+      tester,
+    ) async {
       preset.apply(tester);
       statesAre(CdrsListState(records: records, isLoading: false), const CdrsListState(isLoading: false));
       await pumpCollectingOverflows(tester, app());
-      await tester.tap(find.byKey(recentsWatchFilterKey));
+      final onList = tester.getRect(find.byKey(recentsWatchFilterKey));
+      await tester.tapAt(onList.center);
       await tester.pumpAndSettle();
 
-      expect(find.text('No missed calls'), findsOneWidget);
-      await tester.tap(find.byType(WatchEdgeButton));
+      final message = find.text('No missed calls');
+      expect(message, findsOneWidget);
+      final chip = tester.getRect(find.byKey(recentsWatchFilterKey));
+      expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
+      expect(chip.bottom, lessThanOrEqualTo(tester.getRect(message).top));
+      // The history can be asked again: Refresh on the edge, where a phone pulls.
+      expect(find.bySemanticsIdentifier(recentsWatchRefreshId), findsOneWidget);
+
+      await tester.tapAt(onList.center);
       await tester.pumpAndSettle();
       expect(find.text('callee 1'), findsOneWidget);
     });

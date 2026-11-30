@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
-import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -11,13 +10,13 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import '../extensions/extensions.dart';
 
 /// A recents list on a watch: the section's title, one chip that flips the
-/// filter, and a row per call; no app bar, tabs or actions button - a face has
-/// room for none of them.
+/// filter ([WatchSectionChip]), and a row per call; no app bar, tabs or
+/// actions button - a face has room for none of them.
 ///
-/// On the way it is a loading page, and with nothing to show a state page
-/// whose edge button goes back to the first filter when another is shown, so a
-/// list of no missed calls is never a dead end - or, on the first filter of a
-/// list that can be asked again, refreshes it.
+/// On the way it is a loading page, and with nothing to show a state page;
+/// both keep the chip where the list has it, so the next tap on it shows the
+/// next filter and a list of no missed calls is never a dead end. A list that
+/// can be asked again has Refresh on the edge of its empty page.
 class RecentsWatchBody extends StatelessWidget {
   const RecentsWatchBody({
     super.key,
@@ -48,36 +47,45 @@ class RecentsWatchBody extends StatelessWidget {
   final ScrollController? controller;
 
   /// Asks for the list again, for a list that comes from a server: offered on
-  /// the edge button of an empty first filter, where a phone pulls to
-  /// refresh.
+  /// the edge button of an empty list, where a phone pulls to refresh.
   final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final section = this.section;
+    final chip = section.choosable
+        ? WatchSectionChip(
+            section: section,
+            buttonKey: recentsWatchFilterKey,
+            identifier: recentsWatchFilterId,
+            label: (filter) => filter.l10n(context),
+            icon: (_) => Icons.filter_list,
+            semanticsLabel: (label) => '${context.l10n.recents_FilterPicker_label}: $label',
+          )
+        : null;
+
     if (loading) {
-      return WatchStatePage.loading(title: section.title, progressLabel: context.l10n.common_SemanticsLabel_loading);
+      return WatchStatePage.loading(
+        title: section.title,
+        header: [?chip],
+        progressLabel: context.l10n.common_SemanticsLabel_loading,
+      );
     }
 
-    final first = section.options.first;
     if (itemCount == 0) {
+      final onRefresh = this.onRefresh;
       return WatchStatePage(
         title: section.title,
+        header: [?chip],
         icon: const Icon(Icons.history),
         message: emptyMessage,
-        action: switch (onRefresh) {
-          _ when section.selected != first => WatchAction(
-            label: first.l10n(context),
-            identifier: first.tabId,
-            onPressed: () => section.onSelected(first),
-          ),
-          final onRefresh? => WatchAction(
-            label: context.l10n.common_SemanticsLabel_refresh,
-            identifier: recentsWatchRefreshId,
-            onPressed: onRefresh,
-          ),
-          null => null,
-        },
+        action: onRefresh == null
+            ? null
+            : WatchAction(
+                label: context.l10n.common_SemanticsLabel_refresh,
+                identifier: recentsWatchRefreshId,
+                onPressed: onRefresh,
+              ),
       );
     }
 
@@ -86,33 +94,12 @@ class RecentsWatchBody extends StatelessWidget {
       // The filter over the rows, and the bar every list on a watch puts
       // between its controls and its rows.
       header: [
-        if (section.choosable) ...[RecentsWatchFilterChip(section: section), const WatchSeparator()],
+        if (chip != null) ...[chip, const WatchSeparator()],
       ],
       spacing: context.adaptiveMetrics.gap,
       controller: controller,
       itemCount: itemCount,
       itemBuilder: itemBuilder,
-    );
-  }
-}
-
-/// The filter of a recents list on a watch: one pill naming the filter shown;
-/// a tap moves to the next one, so with All and Missed it flips between them.
-class RecentsWatchFilterChip extends StatelessWidget {
-  const RecentsWatchFilterChip({super.key, required this.section});
-
-  final WatchSection<RecentsVisibilityFilter> section;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = section.selected.l10n(context);
-    return WatchPillButton(
-      buttonKey: recentsWatchFilterKey,
-      identifier: recentsWatchFilterId,
-      icon: Icons.filter_list,
-      label: label,
-      semanticsLabel: '${context.l10n.recents_FilterPicker_label}: $label',
-      onPressed: () => section.onSelected(section.next),
     );
   }
 }

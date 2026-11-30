@@ -113,10 +113,12 @@ class ContactsWatchEmpty {
 }
 
 /// One list of a contacts section on a watch - an address book, or the
-/// favourites - : the section's title, the search, the chip that shows
-/// another list, and a row per entry - no tabs, no app bar. On its way it is a loading page; with nothing to list, a state page
-/// that keeps the chip, so another book is a tap away - and a search that
-/// finds nothing stays the list, so the query can be changed.
+/// favourites - : the section's title, the chip that shows another list,
+/// the search as a button under it, and a row per entry - no tabs, no app
+/// bar. The chip stays where it is on every state: on its way the list is a
+/// loading page, with nothing to list a state page with the chip on top and
+/// its own action on the edge, and a search that finds nothing stays the
+/// list, so the query can be changed.
 class ContactsWatchBody extends StatelessWidget {
   const ContactsWatchBody({
     super.key,
@@ -148,13 +150,38 @@ class ContactsWatchBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final section = ContactsWatchScope.of(context);
-    final chip = section.choosable ? ContactsWatchSourceChip(section: section) : null;
-
-    // Keyed by the book shown: every book in the stack keeps a field of its
-    // own, and one built before a search in another book would show the old
-    // query over rows filtered by the new one. Changing the book rebuilds it
-    // from the query the screen holds; typing in it does not.
-    final header = [ContactsWatchToolbar(key: ValueKey(section.selected), section: section), const WatchSeparator()];
+    final l10n = context.l10n;
+    final contactsBloc = context.read<ContactsBloc>();
+    // In place of the tabs or the chooser: the address book shown, or the
+    // favourites.
+    final chip = section.choosable
+        ? WatchSectionChip(
+            section: section,
+            buttonKey: contactsWatchSourceKey,
+            identifier: contactsWatchSourceId,
+            label: (selection) => selection.l10n(context),
+            icon: (selection) => selection.icon,
+            semanticsLabel: (label) => '${l10n.contacts_ContactsScreen_sourceSemanticsLabel}: $label',
+          )
+        : null;
+    // The search is the list's action, a button under the chip. Keyed by the
+    // book shown: every book in the stack keeps a field of its own, and one
+    // built before a search in another book would show the old query over
+    // rows filtered by the new one. Changing the book rebuilds it from the
+    // query the screen holds; typing in it does not.
+    final search = WatchSearchRow(
+      key: ValueKey(section.selected),
+      initialQuery: contactsBloc.state.search,
+      onChanged: (value) => contactsBloc.add(ContactsSearchChanged(value)),
+      onSubmitted: (value) => contactsBloc.add(ContactsSearchSubmitted(value)),
+      searchLabel: l10n.contacts_ContactsScreen_searchSemanticsLabel,
+      clearLabel: l10n.contacts_SemanticsLabel_clearSearch,
+      fieldKey: contactsSearchInputKey,
+      searchIdentifier: contactsSearchInputId,
+      clearKey: contactsSearchInputClearKey,
+      clearIdentifier: contactsSearchInputClearId,
+    );
+    final header = [?chip, search, const WatchSeparator()];
 
     // A search that finds nothing stays the list, its rows saying so: a
     // state page would rebuild the field being typed in, and the watch
@@ -170,18 +197,20 @@ class ContactsWatchBody extends StatelessWidget {
       );
     }
 
+    // On its way or empty there is nothing to search: the chip stays on top
+    // where the list has it, the state's own action is on the edge.
     if (loading) {
       return WatchStatePage.loading(
         title: section.title,
-        footer: [?chip],
-        progressLabel: context.l10n.common_SemanticsLabel_loading,
+        header: [?chip],
+        progressLabel: l10n.common_SemanticsLabel_loading,
       );
     }
 
     if (itemCount == 0) {
       return WatchStatePage(
         title: section.title,
-        footer: [?chip],
+        header: [?chip],
         icon: Icon(empty.icon),
         message: empty.message,
         hint: empty.hint,
@@ -229,75 +258,6 @@ class ContactsWatchFavorites extends StatelessWidget {
               hint: l10n.favorites_Watch_emptyHint,
               icon: Icons.star_outline,
             ),
-    );
-  }
-}
-
-/// The list chip of a contacts section on a watch, in place of the tabs or
-/// the chooser: one pill naming the address book shown, or the favourites; a
-/// tap moves to the next one.
-class ContactsWatchSourceChip extends StatelessWidget {
-  const ContactsWatchSourceChip({super.key, required this.section, this.round = false});
-
-  final WatchSection<ContactsListSelection> section;
-
-  /// Only the book's icon, in a round button: beside a query, which takes the
-  /// rest of the row.
-  final bool round;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = section.selected.l10n(context);
-    final name = '${context.l10n.contacts_ContactsScreen_sourceSemanticsLabel}: $label';
-    final icon = section.selected.icon;
-    void showNext() => section.onSelected(section.next);
-
-    if (round) {
-      return WatchRoundButton(
-        buttonKey: contactsWatchSourceKey,
-        identifier: contactsWatchSourceId,
-        label: name,
-        icon: Icon(icon),
-        size: WatchPill.height,
-        width: WatchPill.height,
-        onPressed: showNext,
-      );
-    }
-    return WatchPillButton(
-      buttonKey: contactsWatchSourceKey,
-      identifier: contactsWatchSourceId,
-      icon: icon,
-      label: label,
-      semanticsLabel: name,
-      onPressed: showNext,
-    );
-  }
-}
-
-/// The row over a contacts list on a watch ([WatchSearchRow]): the search and
-/// the address book side by side - a round search button and the book as a
-/// pill, or the query as a pill and the book as a round button; with one book
-/// the search takes the row. Same keys and ids as the phone's box.
-class ContactsWatchToolbar extends StatelessWidget {
-  const ContactsWatchToolbar({super.key, required this.section});
-
-  final WatchSection<ContactsListSelection> section;
-
-  @override
-  Widget build(BuildContext context) {
-    final contactsBloc = context.read<ContactsBloc>();
-    final l10n = context.l10n;
-    return WatchSearchRow(
-      initialQuery: contactsBloc.state.search,
-      onChanged: (value) => contactsBloc.add(ContactsSearchChanged(value)),
-      onSubmitted: (value) => contactsBloc.add(ContactsSearchSubmitted(value)),
-      chooser: section.choosable ? ({required round}) => ContactsWatchSourceChip(section: section, round: round) : null,
-      searchLabel: l10n.contacts_ContactsScreen_searchSemanticsLabel,
-      clearLabel: l10n.contacts_SemanticsLabel_clearSearch,
-      fieldKey: contactsSearchInputKey,
-      searchIdentifier: contactsSearchInputId,
-      clearKey: contactsSearchInputClearKey,
-      clearIdentifier: contactsSearchInputClearId,
     );
   }
 }

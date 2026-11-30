@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'adaptive_metrics.dart';
@@ -26,9 +28,12 @@ import 'watch_title.dart';
 /// a call history, contacts: the rows are built as they scroll into view,
 /// after the title and an optional [header] (a filter), and a [controller]
 /// lets the screen load more as the end comes near. With an [edge], the
-/// list is a page of one thing with its one action - the calls with a
-/// number and the call - and fades out above the edge button instead of
-/// into the bottom of the face.
+/// page's one action is the edge button: the calls with a number and the
+/// call, the list fading out above it. With [edgeScrollsAway] it gets out of
+/// the way of the rows being read - the chats and New chat: there at the
+/// start of the list and at its end (always, under a short list); while a
+/// long list is scrolled through it shrinks and fades away, and the rows run
+/// to the bottom of the face.
 class WatchScrollList extends StatelessWidget {
   const WatchScrollList({
     super.key,
@@ -42,6 +47,7 @@ class WatchScrollList extends StatelessWidget {
        itemBuilder = null,
        controller = null,
        edge = null,
+       edgeScrollsAway = false,
        reverse = false;
 
   const WatchScrollList.builder({
@@ -53,6 +59,7 @@ class WatchScrollList extends StatelessWidget {
     this.spacing = 0,
     this.controller,
     this.edge,
+    this.edgeScrollsAway = false,
     this.reverse = false,
   }) : children = const [],
        bottom = null,
@@ -88,6 +95,14 @@ class WatchScrollList extends StatelessWidget {
   /// Builds the edge button of a [WatchScrollList.builder] over [overlay], the
   /// edge button's size and shape, to merge over the screen's own style.
   final Widget Function(BuildContext context, ButtonStyle overlay)? edge;
+
+  /// Whether the [edge] button goes away while the list is scrolled through
+  /// and is there at its start and its end - for a list of many rows with an
+  /// action of its own (the chats and New chat), reached on opening the list
+  /// without scrolling it to its end - rather than staying on the bottom of
+  /// the face, over the rows, as the one action of a page about one thing
+  /// does (a contact and Call).
+  final bool edgeScrollsAway;
 
   /// Row 0 at the bottom, the list opening there and scrolling up to the
   /// older rows and the title - a conversation, newest message last.
@@ -161,31 +176,28 @@ class WatchScrollList extends StatelessWidget {
     final edge = this.edge;
     final reserved = edge == null ? 0.0 : WatchEdgeButton.reservedHeight(context);
     final padding = context.watchListPadding(minBottom: reserved + _fadeHeight + gap);
-    final list = WatchFadeMask(
-      bottomInset: reserved,
-      fadeHeight: _fadeHeight,
-      child: reverse
-          ? _reversed(padding, lead, itemBuilder)
-          : ListView.builder(
-              controller: controller,
-              padding: padding,
-              itemCount: lead.length + itemCount,
-              itemBuilder: (context, index) {
-                if (index < lead.length) return lead[index];
-                final row = index - lead.length;
-                final child = itemBuilder(context, row);
-                if (row == 0 || spacing == 0) return child;
-                return Padding(
-                  padding: EdgeInsets.only(top: spacing),
-                  child: child,
-                );
-              },
-            ),
-    );
-    if (edge == null) return list;
+    final list = reverse
+        ? _reversed(padding, lead, itemBuilder)
+        : ListView.builder(
+            controller: controller,
+            padding: padding,
+            itemCount: lead.length + itemCount,
+            itemBuilder: (context, index) {
+              if (index < lead.length) return lead[index];
+              final row = index - lead.length;
+              final child = itemBuilder(context, row);
+              if (row == 0 || spacing == 0) return child;
+              return Padding(
+                padding: EdgeInsets.only(top: spacing),
+                child: child,
+              );
+            },
+          );
+    if (edge != null && edgeScrollsAway) return _EdgeScrollingAway(reserved: reserved, list: list, edge: edge);
+    if (edge == null) return WatchFadeMask(fadeHeight: _fadeHeight, child: list);
     return Stack(
       children: [
-        list,
+        WatchFadeMask(bottomInset: reserved, fadeHeight: _fadeHeight, child: list),
         Align(
           alignment: Alignment.bottomCenter,
           child: WatchEdgeButton(builder: edge),
@@ -227,6 +239,96 @@ class WatchScrollList extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The edge button of a [WatchScrollList.builder] that gets out of the way
+/// of the rows being read: there at the start of the list and at its end -
+/// always, under a list that does not fill the face - and gone while the
+/// list is scrolled through, the list fading into the bottom of the face
+/// instead of above it. It fades and shrinks away, and back, as the near
+/// end leaves the view or comes into it. Away, taps go to the row under it
+/// and a screen reader does not find it over the rows; it reaches it at
+/// either end of the list, where scrolling brings it back.
+class _EdgeScrollingAway extends StatefulWidget {
+  const _EdgeScrollingAway({required this.reserved, required this.list, required this.edge});
+
+  /// The room the edge button takes at the bottom of the face.
+  final double reserved;
+
+  /// The scrolling list.
+  final Widget list;
+
+  final Widget Function(BuildContext context, ButtonStyle overlay) edge;
+
+  @override
+  State<_EdgeScrollingAway> createState() => _EdgeScrollingAwayState();
+}
+
+class _EdgeScrollingAwayState extends State<_EdgeScrollingAway> {
+  static const _duration = Duration(milliseconds: 200);
+
+  /// Whether an end of the list is in view. A list opens at an end, so the
+  /// button is there in its first frame.
+  bool _shown = true;
+
+  bool _follow(ScrollMetrics metrics, int depth) {
+    // The list's own scrolling only: not a text field's inside a row.
+    if (depth == 0 && metrics.axis == Axis.vertical) {
+      // Within half the button's room of the start or the end.
+      final shown = math.min(metrics.extentBefore, metrics.extentAfter) <= widget.reserved / 2;
+      if (shown != _shown) setState(() => _shown = shown);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _shown;
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : _duration;
+    // Scrolled, or the list grew or shrank under a still end.
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) => _follow(notification.metrics, notification.depth),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) => _follow(notification.metrics, notification.depth),
+        child: Stack(
+          children: [
+            // The fade follows the button down and up, in the same time.
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: shown ? widget.reserved : 0),
+              duration: duration,
+              builder: (context, inset, list) =>
+                  WatchFadeMask(bottomInset: inset, fadeHeight: WatchScrollList._fadeHeight, child: list!),
+              child: widget.list,
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              // Away, nothing reaches it: not a touch, not a screen reader,
+              // not the focus a keyboard or a crown moves.
+              child: IgnorePointer(
+                ignoring: !shown,
+                child: ExcludeFocus(
+                  excluding: !shown,
+                  child: ExcludeSemantics(
+                    excluding: !shown,
+                    child: AnimatedOpacity(
+                      opacity: shown ? 1 : 0,
+                      duration: duration,
+                      child: AnimatedScale(
+                        scale: shown ? 1 : 0.8,
+                        alignment: Alignment.bottomCenter,
+                        duration: duration,
+                        child: WatchEdgeButton(builder: widget.edge),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

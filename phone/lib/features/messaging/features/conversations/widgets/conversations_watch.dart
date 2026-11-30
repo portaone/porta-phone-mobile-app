@@ -13,16 +13,17 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
-/// The conversations on a watch: the section's title, one row of the search
-/// and the list pill (Messages, SMS - in place of the tabs), the bar, and a
-/// row per conversation; New chat (New SMS) closes the list. No app bar, no
-/// floating button, no swipe: deleting or leaving a conversation stays on the
-/// phone.
+/// The conversations on a watch: the section's title, the list pill
+/// (Messages, SMS - in place of the tabs), the search as a button under it,
+/// the bar and a row per conversation; New chat (New SMS) is the edge button,
+/// there at the start and the end of the list. No app bar, no floating button, no swipe:
+/// deleting or leaving a conversation stays on the phone.
 ///
-/// On its way the list is a loading page, saying how the chat connection
-/// stands while it is not up; with no conversations, a state page with the
-/// pill under it and New chat on the edge; a search that finds nothing stays
-/// the list, a line saying so, so the field being typed in is not rebuilt.
+/// The pill stays where it is on every state. On its way the list is a
+/// loading page, saying how the chat connection stands while it is not up;
+/// with no conversations, a state page with the pill on top and New chat on
+/// the edge; a search that finds nothing stays the list, a line saying so,
+/// so the field being typed in is not rebuilt.
 class ConversationsWatchBody extends StatelessWidget {
   const ConversationsWatchBody({
     super.key,
@@ -46,21 +47,37 @@ class ConversationsWatchBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final tab = section.selected;
-    final chip = section.choosable ? ConversationsWatchListChip(section: section) : null;
+    // In place of the tabs: Messages or SMS.
+    final chip = section.choosable
+        ? WatchSectionChip(
+            section: section,
+            buttonKey: conversationsWatchListKey,
+            identifier: conversationsWatchListId,
+            label: (tab) => tab.l10n(l10n),
+            icon: (tab) => switch (tab) {
+              ConversationsTab.chat => Icons.chat_bubble_outline,
+              ConversationsTab.sms => Icons.sms_outlined,
+            },
+            // What the pill is as well as what it shows, as the contacts' source pill.
+            semanticsLabel: (label) => '${l10n.messaging_Watch_list}: $label',
+          )
+        : null;
     // A short word on the face; the pill's full name for a screen reader.
     final (newLabel, newName) = switch (tab) {
       ConversationsTab.chat => (l10n.messaging_Watch_newChat, l10n.messaging_SemanticsLabel_newChat),
       ConversationsTab.sms => (l10n.messaging_Watch_newSms, l10n.messaging_SemanticsLabel_newSms),
     };
+    final searchLabel = switch (tab) {
+      ConversationsTab.chat => l10n.messaging_Watch_search,
+      ConversationsTab.sms => l10n.messaging_Watch_searchSms,
+    };
+    // The search is the list's other action, a button under the pill.
     final header = [
+      ?chip,
       WatchSearchRow(
         initialQuery: query,
         onChanged: onSearch,
-        chooser: chip == null ? null : ({required round}) => ConversationsWatchListChip(section: section, round: round),
-        searchLabel: switch (tab) {
-          ConversationsTab.chat => l10n.messaging_Watch_search,
-          ConversationsTab.sms => l10n.messaging_Watch_searchSms,
-        },
+        searchLabel: searchLabel,
         clearLabel: l10n.contacts_SemanticsLabel_clearSearch,
         fieldKey: conversationsSearchInputKey,
         searchIdentifier: conversationsSearchInputId,
@@ -103,11 +120,19 @@ class ConversationsWatchBody extends StatelessWidget {
       },
     };
     final status = context.select((MessagingBloc bloc) => bloc.state.status);
+    // One action, on the empty page and on the list: the short word on the
+    // face, the full name for a screen reader.
+    final newConversation = WatchAction(
+      label: newLabel,
+      semanticsLabel: newName,
+      identifier: conversationsNewId,
+      onPressed: onNew,
+    );
 
     if (loading) {
       return WatchStatePage.loading(
         title: section.title,
-        footer: [?chip],
+        header: [?chip],
         hint: status.l10n(l10n),
         progressLabel: l10n.common_SemanticsLabel_loading,
       );
@@ -116,75 +141,25 @@ class ConversationsWatchBody extends StatelessWidget {
     if (none) {
       return WatchStatePage(
         title: section.title,
-        footer: [?chip],
+        header: [?chip],
         icon: const Icon(Icons.chat_bubble_outline),
         message: l10n.messaging_ConversationsScreen_empty,
         hint: status.l10n(l10n),
-        action: WatchAction(label: newLabel, identifier: conversationsNewId, onPressed: onNew),
+        action: newConversation,
       );
     }
 
     return WatchScrollList.builder(
       title: section.title,
       header: header,
+      // New chat is the list's action: the edge button, there on opening the
+      // list and at its end, away while the chats are scrolled through.
+      edgeScrollsAway: true,
+      edge: (context, overlay) => newConversation.buildButton(overlay),
       spacing: context.adaptiveMetrics.gap,
-      itemCount: count + 1,
-      itemBuilder: (context, index) {
-        if (index < count) return tile(context, index);
-        if (count == 0) return WatchListNote(l10n.messaging_Watch_notFound);
-        return WatchPillButton(
-          identifier: conversationsNewId,
-          icon: Icons.add,
-          label: newLabel,
-          semanticsLabel: newName,
-          onPressed: onNew,
-        );
-      },
-    );
-  }
-}
-
-/// The list pill of the conversations on a watch, in place of the tabs: one
-/// pill naming the list shown, Messages or SMS; a tap shows the other.
-class ConversationsWatchListChip extends StatelessWidget {
-  const ConversationsWatchListChip({super.key, required this.section, this.round = false});
-
-  final WatchSection<ConversationsTab> section;
-
-  /// Only the list's icon, in a round button: beside a query, which takes the
-  /// rest of the row.
-  final bool round;
-
-  @override
-  Widget build(BuildContext context) {
-    final tab = section.selected;
-    final label = tab.l10n(context.l10n);
-    // What the pill is as well as what it shows, as the contacts' source pill.
-    final name = '${context.l10n.messaging_Watch_list}: $label';
-    final icon = switch (tab) {
-      ConversationsTab.chat => Icons.chat_bubble_outline,
-      ConversationsTab.sms => Icons.sms_outlined,
-    };
-    void showNext() => section.onSelected(section.next);
-
-    if (round) {
-      return WatchRoundButton(
-        buttonKey: conversationsWatchListKey,
-        identifier: conversationsWatchListId,
-        label: name,
-        icon: Icon(icon),
-        size: WatchPill.height,
-        width: WatchPill.height,
-        onPressed: showNext,
-      );
-    }
-    return WatchPillButton(
-      buttonKey: conversationsWatchListKey,
-      identifier: conversationsWatchListId,
-      icon: icon,
-      label: label,
-      semanticsLabel: name,
-      onPressed: showNext,
+      // A search that finds nothing stays the list, a line saying so.
+      itemCount: count == 0 ? 1 : count,
+      itemBuilder: (context, index) => count == 0 ? WatchListNote(l10n.messaging_Watch_notFound) : tile(context, index),
     );
   }
 }
