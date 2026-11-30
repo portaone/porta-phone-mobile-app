@@ -6,6 +6,7 @@ export 'pc_exceptions.dart';
 export 'call_error_reporter.dart';
 export 'compact_auto_reset_controller.dart';
 export 'contact_resolver.dart';
+export 'ice_failure_diagnosis.dart';
 export 'ice_filter.dart';
 export 'logging_rtp_traffic_monitor_delegate.dart';
 export 'offer_holds.dart';
