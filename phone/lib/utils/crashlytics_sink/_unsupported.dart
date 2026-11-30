@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 // Fallback Crashlytics sink for platforms with neither dart:io nor dart:js.
 // Telemetry is best-effort, so every operation is a no-op (never throws).
 
@@ -15,3 +17,5 @@ Future<void> crashlyticsRecordError(
   bool fatal = false,
   bool printDetails = false,
 }) => Future.value();
+
+Future<void> crashlyticsRecordFlutterError(FlutterErrorDetails details, {bool fatal = false}) => Future.value();

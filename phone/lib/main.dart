@@ -74,9 +74,7 @@ void main() {
 
       FlutterError.onError = (details) {
         logger.severe('FlutterError', details.exception, details.stack);
-        if (!kIsWeb && !kDebugMode) {
-          FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-        }
+        CrashlyticsUtils.recordFlutterError(details);
       };
 
       Logger.root.onRecord.listen(_onRootLogRecord);
@@ -87,9 +85,7 @@ void main() {
     (error, stackTrace) {
       startupTrace.finish();
       logger.severe('runZonedGuarded', error, stackTrace);
-      if (!kIsWeb) {
-        FirebaseCrashlytics.instance.recordError(error, stackTrace, fatal: true);
-      }
+      CrashlyticsUtils.recordUncaughtError(error, stackTrace);
     },
   );
 }
