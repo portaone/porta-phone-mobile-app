@@ -294,6 +294,23 @@ const _$AppConfigJsonSchema = {
         },
       },
     },
+    'AppConfigCallRejectCodes': {
+      'type': 'object',
+      'properties': {
+        'paymentRequired': {
+          'type': 'integer',
+          'description':
+              'The code of a call refused for want of funds (`zero_balance`, `insufficient_balance`,\n`credit_limit`, `funds_locked`, `spend_limit_exceeded`). `0` turns it off.',
+          'default': 402,
+        },
+        'destinationNotCovered': {
+          'type': 'integer',
+          'description':
+              'The code of a call to a number the tariff has no rate for (`cld_blocked`). `0` turns it off.',
+          'default': 499,
+        },
+      },
+    },
     'AppConfigCall': {
       'type': 'object',
       'properties': {
@@ -303,6 +320,11 @@ const _$AppConfigJsonSchema = {
         'peerConnection': {r'$ref': r'#/$defs/AppConfigPeerConnection'},
         'ice': {r'$ref': r'#/$defs/AppConfigIce'},
         'audio': {r'$ref': r'#/$defs/AppConfigCallAudio'},
+        'rejectCodes': {
+          r'$ref': r'#/$defs/AppConfigCallRejectCodes',
+          'description':
+              "The SIP codes the operator's switch answers a refused outgoing call with, per reason.",
+        },
       },
     },
     'AppConfigContactDetailsActions': {
@@ -565,6 +587,11 @@ AppConfigCall _$AppConfigCallFromJson(
   audio: json['audio'] == null
       ? const AppConfigCallAudio()
       : AppConfigCallAudio.fromJson(json['audio'] as Map<String, dynamic>),
+  rejectCodes: json['rejectCodes'] == null
+      ? const AppConfigCallRejectCodes()
+      : AppConfigCallRejectCodes.fromJson(
+          json['rejectCodes'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$AppConfigCallToJson(AppConfigCall instance) =>
@@ -575,7 +602,23 @@ Map<String, dynamic> _$AppConfigCallToJson(AppConfigCall instance) =>
       'peerConnection': instance.peerConnection.toJson(),
       'ice': instance.ice.toJson(),
       'audio': instance.audio.toJson(),
+      'rejectCodes': instance.rejectCodes.toJson(),
     };
+
+AppConfigCallRejectCodes _$AppConfigCallRejectCodesFromJson(
+  Map<String, dynamic> json,
+) => AppConfigCallRejectCodes(
+  paymentRequired: (json['paymentRequired'] as num?)?.toInt() ?? 402,
+  destinationNotCovered:
+      (json['destinationNotCovered'] as num?)?.toInt() ?? 499,
+);
+
+Map<String, dynamic> _$AppConfigCallRejectCodesToJson(
+  AppConfigCallRejectCodes instance,
+) => <String, dynamic>{
+  'paymentRequired': instance.paymentRequired,
+  'destinationNotCovered': instance.destinationNotCovered,
+};
 
 AppConfigTransfer _$AppConfigTransferFromJson(Map<String, dynamic> json) =>
     AppConfigTransfer(

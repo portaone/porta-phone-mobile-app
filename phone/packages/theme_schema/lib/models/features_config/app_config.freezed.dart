@@ -1764,20 +1764,20 @@ $AppConfigCallCopyWith<AppConfigCall> get copyWith => _$AppConfigCallCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as AppConfigCall;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfigCall&&(identical(other.videoEnabled, _this.videoEnabled) || other.videoEnabled == _this.videoEnabled)&&(identical(other.transfer, _this.transfer) || other.transfer == _this.transfer)&&(identical(other.encoding, _this.encoding) || other.encoding == _this.encoding)&&(identical(other.peerConnection, _this.peerConnection) || other.peerConnection == _this.peerConnection)&&(identical(other.ice, _this.ice) || other.ice == _this.ice)&&(identical(other.audio, _this.audio) || other.audio == _this.audio));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfigCall&&(identical(other.videoEnabled, _this.videoEnabled) || other.videoEnabled == _this.videoEnabled)&&(identical(other.transfer, _this.transfer) || other.transfer == _this.transfer)&&(identical(other.encoding, _this.encoding) || other.encoding == _this.encoding)&&(identical(other.peerConnection, _this.peerConnection) || other.peerConnection == _this.peerConnection)&&(identical(other.ice, _this.ice) || other.ice == _this.ice)&&(identical(other.audio, _this.audio) || other.audio == _this.audio)&&(identical(other.rejectCodes, _this.rejectCodes) || other.rejectCodes == _this.rejectCodes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppConfigCall;
-  return Object.hash(runtimeType,_this.videoEnabled,_this.transfer,_this.encoding,_this.peerConnection,_this.ice,_this.audio);
+  return Object.hash(runtimeType,_this.videoEnabled,_this.transfer,_this.encoding,_this.peerConnection,_this.ice,_this.audio,_this.rejectCodes);
 }
 
 @override
 String toString() {
   final _this = this as AppConfigCall;
-  return 'AppConfigCall(videoEnabled: ${_this.videoEnabled}, transfer: ${_this.transfer}, encoding: ${_this.encoding}, peerConnection: ${_this.peerConnection}, ice: ${_this.ice}, audio: ${_this.audio})';
+  return 'AppConfigCall(videoEnabled: ${_this.videoEnabled}, transfer: ${_this.transfer}, encoding: ${_this.encoding}, peerConnection: ${_this.peerConnection}, ice: ${_this.ice}, audio: ${_this.audio}, rejectCodes: ${_this.rejectCodes})';
 }
 
 
@@ -1788,7 +1788,7 @@ abstract mixin class $AppConfigCallCopyWith<$Res>  {
   factory $AppConfigCallCopyWith(AppConfigCall value, $Res Function(AppConfigCall) _then) = _$AppConfigCallCopyWithImpl;
 @useResult
 $Res call({
- bool videoEnabled, AppConfigTransfer transfer, AppConfigEncoding encoding, AppConfigPeerConnection peerConnection, AppConfigIce ice, AppConfigCallAudio audio
+ bool videoEnabled, AppConfigTransfer transfer, AppConfigEncoding encoding, AppConfigPeerConnection peerConnection, AppConfigIce ice, AppConfigCallAudio audio, AppConfigCallRejectCodes rejectCodes
 });
 
 
@@ -1805,7 +1805,7 @@ class _$AppConfigCallCopyWithImpl<$Res>
 
 /// Create a copy of AppConfigCall
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? videoEnabled = null,Object? transfer = null,Object? encoding = null,Object? peerConnection = null,Object? ice = null,Object? audio = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? videoEnabled = null,Object? transfer = null,Object? encoding = null,Object? peerConnection = null,Object? ice = null,Object? audio = null,Object? rejectCodes = null,}) {
   return _then(AppConfigCall(
 videoEnabled: null == videoEnabled ? _self.videoEnabled : videoEnabled // ignore: cast_nullable_to_non_nullable
 as bool,transfer: null == transfer ? _self.transfer : transfer // ignore: cast_nullable_to_non_nullable
@@ -1813,7 +1813,8 @@ as AppConfigTransfer,encoding: null == encoding ? _self.encoding : encoding // i
 as AppConfigEncoding,peerConnection: null == peerConnection ? _self.peerConnection : peerConnection // ignore: cast_nullable_to_non_nullable
 as AppConfigPeerConnection,ice: null == ice ? _self.ice : ice // ignore: cast_nullable_to_non_nullable
 as AppConfigIce,audio: null == audio ? _self.audio : audio // ignore: cast_nullable_to_non_nullable
-as AppConfigCallAudio,
+as AppConfigCallAudio,rejectCodes: null == rejectCodes ? _self.rejectCodes : rejectCodes // ignore: cast_nullable_to_non_nullable
+as AppConfigCallRejectCodes,
   ));
 }
 
@@ -1822,6 +1823,198 @@ as AppConfigCallAudio,
 
 /// Adds pattern-matching-related methods to [AppConfigCall].
 extension AppConfigCallPatterns on AppConfigCall {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$AppConfigCallRejectCodes {
+
+
+/// Create a copy of AppConfigCallRejectCodes
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AppConfigCallRejectCodesCopyWith<AppConfigCallRejectCodes> get copyWith => _$AppConfigCallRejectCodesCopyWithImpl<AppConfigCallRejectCodes>(this as AppConfigCallRejectCodes, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AppConfigCallRejectCodes;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfigCallRejectCodes&&(identical(other.paymentRequired, _this.paymentRequired) || other.paymentRequired == _this.paymentRequired)&&(identical(other.destinationNotCovered, _this.destinationNotCovered) || other.destinationNotCovered == _this.destinationNotCovered));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AppConfigCallRejectCodes;
+  return Object.hash(runtimeType,_this.paymentRequired,_this.destinationNotCovered);
+}
+
+@override
+String toString() {
+  final _this = this as AppConfigCallRejectCodes;
+  return 'AppConfigCallRejectCodes(paymentRequired: ${_this.paymentRequired}, destinationNotCovered: ${_this.destinationNotCovered})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AppConfigCallRejectCodesCopyWith<$Res>  {
+  factory $AppConfigCallRejectCodesCopyWith(AppConfigCallRejectCodes value, $Res Function(AppConfigCallRejectCodes) _then) = _$AppConfigCallRejectCodesCopyWithImpl;
+@useResult
+$Res call({
+ int paymentRequired, int destinationNotCovered
+});
+
+
+
+
+}
+/// @nodoc
+class _$AppConfigCallRejectCodesCopyWithImpl<$Res>
+    implements $AppConfigCallRejectCodesCopyWith<$Res> {
+  _$AppConfigCallRejectCodesCopyWithImpl(this._self, this._then);
+
+  final AppConfigCallRejectCodes _self;
+  final $Res Function(AppConfigCallRejectCodes) _then;
+
+/// Create a copy of AppConfigCallRejectCodes
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? paymentRequired = null,Object? destinationNotCovered = null,}) {
+  return _then(AppConfigCallRejectCodes(
+paymentRequired: null == paymentRequired ? _self.paymentRequired : paymentRequired // ignore: cast_nullable_to_non_nullable
+as int,destinationNotCovered: null == destinationNotCovered ? _self.destinationNotCovered : destinationNotCovered // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AppConfigCallRejectCodes].
+extension AppConfigCallRejectCodesPatterns on AppConfigCallRejectCodes {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

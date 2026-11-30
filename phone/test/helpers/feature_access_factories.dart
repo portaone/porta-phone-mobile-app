@@ -103,6 +103,7 @@ AppConfig createMockAppConfig() {
   when(() => audio.speakerOnMinimize).thenReturn(true);
   when(() => audio.speakerOnMinimizeConfigurable).thenReturn(false);
   when(() => audio.voiceNoiseReduction).thenReturn(false);
+  when(() => call.rejectCodes).thenReturn(const AppConfigCallRejectCodes());
 
   when(() => contacts.details).thenReturn(contactDetails);
   when(() => contactDetails.actions).thenReturn(contactActions);

@@ -297,6 +297,7 @@ class AppConfigCall with _$AppConfigCall {
     this.peerConnection = const AppConfigPeerConnection(),
     this.ice = const AppConfigIce(),
     this.audio = const AppConfigCallAudio(),
+    this.rejectCodes = const AppConfigCallRejectCodes(),
   });
 
   final bool videoEnabled;
@@ -311,9 +312,33 @@ class AppConfigCall with _$AppConfigCall {
 
   final AppConfigCallAudio audio;
 
+  /// The SIP codes the operator's switch answers a refused outgoing call with, per reason.
+  final AppConfigCallRejectCodes rejectCodes;
+
   factory AppConfigCall.fromJson(Map<String, Object?> json) => _$AppConfigCallFromJson(json);
 
   Map<String, Object?> toJson() => _$AppConfigCallToJson(this);
+}
+
+/// The SIP response codes the operator's PortaSIP answers a refused outgoing call with, per
+/// billing reason: set there by the voice service policy attribute `sip.response_code_overrides`
+/// (without it every such refusal is 403). The app names the reason when a hangup carries one of
+/// these codes; `0` turns a reason off, and its code then gets the neutral message.
+@freezed
+@JsonSerializable(explicitToJson: true)
+class AppConfigCallRejectCodes with _$AppConfigCallRejectCodes {
+  const AppConfigCallRejectCodes({this.paymentRequired = 402, this.destinationNotCovered = 499});
+
+  /// The code of a call refused for want of funds (`zero_balance`, `insufficient_balance`,
+  /// `credit_limit`, `funds_locked`, `spend_limit_exceeded`). `0` turns it off.
+  final int paymentRequired;
+
+  /// The code of a call to a number the tariff has no rate for (`cld_blocked`). `0` turns it off.
+  final int destinationNotCovered;
+
+  factory AppConfigCallRejectCodes.fromJson(Map<String, Object?> json) => _$AppConfigCallRejectCodesFromJson(json);
+
+  Map<String, Object?> toJson() => _$AppConfigCallRejectCodesToJson(this);
 }
 
 @freezed

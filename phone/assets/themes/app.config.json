@@ -374,6 +374,11 @@
       "speakerOnMinimize": true,
       "speakerOnMinimizeConfigurable": true,
       "voiceNoiseReduction": false
+    },
+    "__rejectCodes": "SIP response codes of an outgoing call refused before it is answered, mapped to the reason the app shows. They must match the mapping set on the operator's PortaSIP side: voice service policy attribute 'sip.response_code_overrides' (PortaBilling admin: Service policy > Voice calls > Response codes, 'Custom SIP response code mapping', one code per call rejection reason; the policy is chosen in the Service policy field of the product or account). 'paymentRequired' (default 402): not enough funds - map zero_balance, insufficient_balance, credit_limit, funds_locked, spend_limit_exceeded. 'destinationNotCovered' (default 499): the tariff has no rate for the number - map cld_blocked. 0 turns a reason off; null or omitted means the default. Without the mapping PortaSIP answers every such refusal with 403 and the app shows the neutral 'Unable to complete the call'. Details: docs/features/call_reject_codes.md.",
+    "rejectCodes": {
+      "paymentRequired": 402,
+      "destinationNotCovered": 499
     }
   },
   "contacts": {

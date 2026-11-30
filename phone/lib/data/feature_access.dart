@@ -606,6 +606,10 @@ abstract final class CallMapper {
         speakerOnMinimizeConfigurable: audioConfig.speakerOnMinimizeConfigurable,
         voiceNoiseReduction: audioConfig.voiceNoiseReduction,
       ),
+      rejectCodes: CallRejectCodesConfig(
+        paymentRequired: rawCallConfig.rejectCodes.paymentRequired,
+        destinationNotCovered: rawCallConfig.rejectCodes.destinationNotCovered,
+      ),
       peerConnection: PeerConnectionSettings(
         negotiationSettings: NegotiationSettings(
           includeInactiveVideoInOfferAnswer: peerConnectionConfig.negotiation.includeInactiveVideoInOfferAnswer,
