@@ -69,7 +69,17 @@ class VoicemailWatchList extends StatelessWidget {
       selected: view.filter,
       onSelected: cubit.setFilter,
     );
-    final chip = [if (section.choosable) VoicemailWatchFilterChip(section: section)];
+    final chip = [
+      if (section.choosable)
+        WatchSectionChip(
+          section: section,
+          buttonKey: voicemailWatchFilterKey,
+          identifier: voicemailWatchFilterId,
+          label: (filter) => filter.label(context),
+          icon: (_) => Icons.filter_list,
+          semanticsLabel: l10n.voicemail_SemanticsLabel_filter,
+        ),
+    ];
 
     if (view.isFeatureNotSupported) {
       return WatchStatePage(
@@ -131,27 +141,6 @@ class VoicemailWatchList extends StatelessWidget {
           onTap: () => openVoicemailWatchPage(context, voicemail),
         );
       },
-    );
-  }
-}
-
-/// The filter of the voicemail list on a watch: one pill naming the filter
-/// shown; a tap moves to the next one.
-class VoicemailWatchFilterChip extends StatelessWidget {
-  const VoicemailWatchFilterChip({super.key, required this.section});
-
-  final WatchSection<VoicemailFilter> section;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = section.selected.label(context);
-    return WatchPillButton(
-      buttonKey: voicemailWatchFilterKey,
-      identifier: voicemailWatchFilterId,
-      icon: Icons.filter_list,
-      label: label,
-      semanticsLabel: context.l10n.voicemail_SemanticsLabel_filter(label),
-      onPressed: () => section.onSelected(section.next),
     );
   }
 }
