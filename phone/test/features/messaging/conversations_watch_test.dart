@@ -177,29 +177,50 @@ void main() {
   }
 
   for (final preset in watchPresets) {
-    testWidgets('on $preset the chats are rows under one row of search and the list pill', (tester) async {
+    testWidgets('on $preset the chats are rows under the list pill and the search button, New chat on the edge', (
+      tester,
+    ) async {
       preset.apply(tester);
       shown(list);
       expect(await pumpCollectingOverflows(tester, app()), isEmpty);
 
       expect(find.text('Chats'), findsOneWidget);
-      expect(find.bySemanticsIdentifier(conversationsSearchInputId), findsOneWidget);
-      expect(find.bySemanticsIdentifier(conversationsWatchListId), findsOneWidget);
-      expect(find.byType(WatchSeparator), findsOneWidget);
+      final pill = tester.getRect(find.byKey(conversationsWatchListKey));
+      expect(
+        pill.center.dx,
+        moreOrLessEquals(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2, epsilon: 1),
+      );
+      final search = tester.getRect(find.byType(WatchSearchRow));
+      expect(pill.bottom, lessThanOrEqualTo(search.top));
+      expect(search.bottom, lessThanOrEqualTo(tester.getRect(find.byType(WatchSeparator)).top));
+      expect(find.descendant(of: find.byType(WatchSearchRow), matching: find.text('Search chats')), findsOneWidget);
+      // New chat, the list's action, is the edge button.
+      expect(find.descendant(of: find.byType(WatchEdgeButton), matching: find.text('New chat')), findsOneWidget);
       expect(find.text('Team'), findsOneWidget);
       expect(find.text('See you at five'), findsOneWidget);
-      expect(find.text('No messages yet'), findsOneWidget);
+      expect(find.text('No messages yet', skipOffstage: false), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('on $preset no conversations is a state page with the pill and New chat on the edge', (tester) async {
+    testWidgets('on $preset no conversations keeps the pill where the list has it, New chat on the edge', (
+      tester,
+    ) async {
       preset.apply(tester);
+      shown(list);
+      await pumpCollectingOverflows(tester, app());
+      final onList = tester.getRect(find.byKey(conversationsWatchListKey));
+
+      // A tree of its own: the mocked cubits do not emit the change.
+      await tester.pumpWidget(const SizedBox());
       shown(const []);
       expect(await pumpCollectingOverflows(tester, app()), isEmpty);
 
       expect(find.text('No conversations started yet'), findsOneWidget);
-      expect(find.bySemanticsIdentifier(conversationsWatchListId), findsOneWidget);
+      final pill = tester.getRect(find.byKey(conversationsWatchListKey));
+      expect(pill, rectMoreOrLessEquals(onList, epsilon: 0.5));
+      expect(pill.bottom, lessThanOrEqualTo(tester.getRect(find.text('No conversations started yet')).top));
       expect(find.bySemanticsIdentifier(conversationsNewId), findsOneWidget);
+      expect(find.text('Search chats'), findsNothing);
     });
   }
 
@@ -230,7 +251,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('New chat closes the list, and the pill shows the other list', (tester) async {
+  testWidgets('New chat is the edge button, and the pill shows the other list', (tester) async {
     final handle = tester.ensureSemantics();
     watchPresets.first.apply(tester);
     shown(list);
@@ -239,19 +260,17 @@ void main() {
     await tester.pumpWidget(app(onNew: () => started++, onSelected: (tab) => selected = tab));
     await tester.pump();
 
-    await tester.scrollUntilVisible(
-      find.bySemanticsIdentifier(conversationsNewId),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // New chat waits at the end of the list, as Material 3's edge button.
+    final scrollable = find
+        .byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down)
+        .first;
+    await tester.drag(scrollable, const Offset(0, -600));
+    await tester.pumpAndSettle();
     await tapViaSemantics(tester, find.bySemanticsIdentifier(conversationsNewId));
     expect(started, 1);
+    await tester.drag(scrollable, const Offset(0, 600));
+    await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.bySemanticsIdentifier(conversationsWatchListId),
-      -100,
-      scrollable: find.byType(Scrollable).first,
-    );
     // Said as what it is, as the contacts' source pill.
     expect(find.bySemanticsLabel('List: Messages'), findsOneWidget);
     await tapViaSemantics(tester, find.bySemanticsIdentifier(conversationsWatchListId));
@@ -259,14 +278,14 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('with one list there is no pill: the search takes the row', (tester) async {
+  testWidgets('with one list there is no pill; the search button heads the list', (tester) async {
     watchPresets.first.apply(tester);
     shown(list);
     await tester.pumpWidget(app(tabs: const [ConversationsTab.chat]));
     await tester.pump();
 
     expect(find.bySemanticsIdentifier(conversationsWatchListId), findsNothing);
-    expect(find.text('Search chats'), findsOneWidget);
+    expect(find.descendant(of: find.byType(WatchSearchRow), matching: find.text('Search chats')), findsOneWidget);
   });
 
   testWidgets('on its way the list says how the chat connection stands', (tester) async {
@@ -279,7 +298,7 @@ void main() {
     expect(find.text('Connecting to chats'), findsOneWidget);
   });
 
-  testWidgets('a search that finds nothing stays the list, a line saying so', (tester) async {
+  testWidgets('a search that finds nothing stays the list, a line saying so, New chat at hand', (tester) async {
     watchPresets.first.apply(tester);
     shown(list, toShow: const []);
     await tester.pumpWidget(app(query: 'zz'));
@@ -287,7 +306,17 @@ void main() {
 
     expect(find.text('No conversations found'), findsOneWidget);
     expect(find.bySemanticsIdentifier(conversationsSearchInputId), findsOneWidget);
-    expect(find.bySemanticsIdentifier(conversationsNewId), findsNothing);
+    // The query on the search button, with its cross to clear it.
+    expect(
+      find.descendant(
+        of: find.byType(WatchSearchRow),
+        matching: find.byWidgetPredicate((widget) => widget is Text && widget.data == 'zz'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsIdentifier(conversationsSearchInputClearId), findsOneWidget);
+    // Nothing found under the query: a new chat is the way on.
+    expect(find.bySemanticsIdentifier(conversationsNewId), findsOneWidget);
   });
 
   testWidgets('the query cleared before the lists narrow back stays the list, not the empty page', (tester) async {

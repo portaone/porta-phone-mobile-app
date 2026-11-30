@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -352,6 +353,219 @@ void main() {
         }
         final last = tester.getRect(find.byKey(const Key('row 39')));
         expect(last.bottom, lessThanOrEqualTo(edge.top));
+      });
+
+      testWidgets(
+        'on $preset an edge that scrolls away is there at the start and the end of a long list, away in between',
+        (tester) async {
+          preset.apply(tester);
+          var pressed = 0;
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          // The button's own focus, the one a keyboard or a crown moves.
+          FocusNode focus() =>
+              Focus.of(tester.element(find.descendant(of: find.byKey(const Key('edge')), matching: find.byType(Text))));
+          double opacity() => tester
+              .widget<AnimatedOpacity>(
+                find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(AnimatedOpacity)),
+              )
+              .opacity;
+
+          expect(
+            await pumpCollectingOverflows(
+              tester,
+              wrap(
+                WatchScrollList.builder(
+                  title: 'Jane Smith',
+                  controller: controller,
+                  itemCount: 40,
+                  itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
+                  edgeScrollsAway: true,
+                  edge: (context, overlay) => TextButton(
+                    key: const Key('edge'),
+                    style: overlay,
+                    onPressed: () => pressed++,
+                    child: const Text('Call'),
+                  ),
+                ),
+              ),
+            ),
+            isEmpty,
+          );
+          await tester.pump();
+
+          // Opening a long list, it is there: no scrolling to the end to reach it.
+          expect(opacity(), 1);
+          await tester.tap(find.byKey(const Key('edge')));
+          expect(pressed, 1);
+
+          // Scrolled into the middle, it is away, and a tap goes to the row.
+          controller.jumpTo(controller.position.maxScrollExtent / 2);
+          await tester.pumpAndSettle();
+          expect(opacity(), 0);
+          expect(focus().canRequestFocus, isFalse);
+          await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+          expect(pressed, 1);
+
+          for (var i = 0; i < 5; i++) {
+            controller.jumpTo(controller.position.maxScrollExtent);
+            await tester.pump();
+          }
+          await tester.pumpAndSettle();
+          expect(opacity(), 1);
+          expect(focus().canRequestFocus, isTrue);
+          final face = tester.getRect(find.byType(WatchScrollList));
+          final edge = tester.getRect(find.byKey(const Key('edge')));
+          expect(edge.bottom, lessThanOrEqualTo(face.bottom));
+          expect(edge.top, greaterThan(face.center.dy));
+          final last = tester.getRect(find.byKey(const Key('row 39')));
+          expect(last.bottom, lessThanOrEqualTo(edge.top));
+          await tester.tap(find.byKey(const Key('edge')));
+          expect(pressed, 2);
+
+          final reserved = WatchEdgeButton.reservedHeight(tester.element(find.byType(WatchScrollList)));
+
+          // More than half its room from the end, it goes: the tap at once,
+          // while it still fades, goes to the row it is drawn over.
+          controller.jumpTo(controller.position.maxScrollExtent - reserved * 3 / 4);
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+          expect(pressed, 2);
+          await tester.pumpAndSettle();
+          expect(opacity(), 0);
+
+          // Within half its room it comes back, and takes the taps on it at
+          // once, none going through to the row under it.
+          controller.jumpTo(controller.position.maxScrollExtent - reserved / 4);
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('edge')));
+          expect(pressed, 3);
+          await tester.pumpAndSettle();
+          expect(opacity(), 1);
+        },
+      );
+
+      testWidgets('on $preset an edge that scrolls away is read out at the ends of a long list, not over the rows', (
+        tester,
+      ) async {
+        preset.apply(tester);
+        final handle = tester.ensureSemantics();
+        var pressed = 0;
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await pumpCollectingOverflows(
+          tester,
+          wrap(
+            WatchScrollList.builder(
+              controller: controller,
+              itemCount: 40,
+              itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
+              edgeScrollsAway: true,
+              edge: (context, overlay) => WatchAction(
+                label: 'New',
+                semanticsLabel: 'New chat',
+                identifier: 'new',
+                onPressed: () => pressed++,
+              ).buildButton(overlay),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // The nodes a screen reader has now, not the widgets built.
+        final read = find.semantics.byPredicate((node) => node.identifier == 'new');
+
+        // On opening the list it is there to be read out.
+        expect(read, findsOne);
+
+        // Out of sight in the middle it is not a node over the rows a finger
+        // explores.
+        controller.jumpTo(controller.position.maxScrollExtent / 2);
+        await tester.pumpAndSettle();
+        expect(read, findsNothing);
+
+        // Where a screen reader scrolls the list to, its end, it is there.
+        controller.jumpTo(controller.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        final node = tester.getSemantics(find.bySemanticsIdentifier('new'));
+        expect(node.getSemanticsData().label, 'New chat');
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        await tester.pump();
+        expect(pressed, 1);
+        handle.dispose();
+      });
+
+      testWidgets('on $preset under the chip and the search the first row is in view on opening', (tester) async {
+        preset.apply(tester);
+        await tester.pumpWidget(
+          wrap(
+            WatchScrollList.builder(
+              title: 'Contacts',
+              header: [
+                WatchPillButton(
+                  label: 'Cloud PBX',
+                  semanticsLabel: 'Source',
+                  icon: Icons.cloud_outlined,
+                  onPressed: () {},
+                ),
+                WatchSearchRow(
+                  initialQuery: '',
+                  onChanged: (_) {},
+                  searchLabel: 'Search contacts',
+                  clearLabel: 'Clear',
+                ),
+                const WatchSeparator(),
+              ],
+              itemCount: 10,
+              itemBuilder: (context, index) => WatchListTile(key: Key('row $index'), title: 'Row $index'),
+            ),
+          ),
+        );
+
+        // At least the top of it shows above the bottom fade, so the face
+        // says there is a list below: on the smallest round face a strip of
+        // it, on the larger ones all of it.
+        final face = tester.getRect(find.byType(WatchScrollList));
+        final row = tester.getRect(find.byKey(const Key('row 0')));
+        final fadeStart = face.bottom - 26; // the list's fade band
+        expect(fadeStart - row.top, greaterThan(row.height * 0.1));
+      });
+
+      testWidgets('on $preset an edge that scrolls away is there at rest under a short list', (tester) async {
+        preset.apply(tester);
+        var pressed = 0;
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            wrap(
+              WatchScrollList.builder(
+                title: 'Jane',
+                itemCount: 1,
+                itemBuilder: (context, index) => const SizedBox(height: 24),
+                edgeScrollsAway: true,
+                edge: (context, overlay) => TextButton(
+                  key: const Key('edge'),
+                  style: overlay,
+                  onPressed: () => pressed++,
+                  child: const Text('Call'),
+                ),
+              ),
+            ),
+          ),
+          isEmpty,
+        );
+
+        // In the list's first frame already, not one frame after it.
+        expect(
+          tester
+              .widget<AnimatedOpacity>(
+                find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(AnimatedOpacity)),
+              )
+              .opacity,
+          1,
+        );
+        await tester.tap(find.byKey(const Key('edge')));
+        expect(pressed, 1);
       });
     }
   });
