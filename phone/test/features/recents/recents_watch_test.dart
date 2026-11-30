@@ -180,17 +180,30 @@ void main() {
       expect(find.text('Recents'), findsOneWidget);
     });
 
-    testWidgets('on $preset no missed calls says so and leads back to all of them', (tester) async {
+    testWidgets('on $preset no missed calls keeps the chip where the list has it; the next tap on it shows all', (
+      tester,
+    ) async {
       preset.apply(tester);
-      stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.missed));
+      stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.all));
+      await pumpCollectingOverflows(tester, app());
+      final onList = tester.getRect(find.byKey(recentsWatchFilterKey));
 
+      // A tree of its own: the mocked bloc does not emit the change.
+      await tester.pumpWidget(const SizedBox());
+      stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.missed));
       expect(await pumpCollectingOverflows(tester, app()), isEmpty);
 
       expect(find.byType(WatchStatePage), findsOneWidget);
-      expect(find.textContaining('no missed recent calls'), findsOneWidget);
-      await tester.tap(find.byType(WatchEdgeButton));
-      await tester.pump();
+      final message = find.textContaining('no missed recent calls');
+      expect(message, findsOneWidget);
+      final chip = tester.getRect(find.byKey(recentsWatchFilterKey));
+      expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
+      expect(chip.bottom, lessThanOrEqualTo(tester.getRect(message).top));
+      // The device's call log cannot be asked again: nothing on the edge.
+      expect(find.byType(WatchEdgeButton), findsNothing);
 
+      await tester.tapAt(onList.center);
+      await tester.pump();
       verify(() => recentsBloc.add(const RecentsFiltered(RecentsVisibilityFilter.all))).called(1);
     });
   }
