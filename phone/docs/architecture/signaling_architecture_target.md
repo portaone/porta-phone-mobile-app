@@ -222,7 +222,8 @@ Lives in `lib/services/signaling/signaling_reconnect_controller.dart`; `MainShel
 when the session goes. `CallBloc` holds it only as `SignalingReconnect` - the six `notify*` calls.
 A failure it gives up waiting on goes to `reportSignalingFailure`
 (`lib/services/signaling/signaling_failure_report.dart`): log, and Crashlytics for the unexpected
-codes.
+codes. A connect attempt that never got a socket has no code at all and is only logged: it
+follows every loss of the network, and a report of it would carry nothing.
 
 **Constructor:**
 

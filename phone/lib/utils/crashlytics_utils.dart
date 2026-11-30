@@ -104,9 +104,25 @@ class CrashlyticsUtils {
     bool skipNetwork = true,
   }) async {
     if (kDebugMode && skipInDebug) return;
-    if (skipNetwork && _isTransientNetworkError(exception)) return;
+    if (!isWorthRecording(exception, skipNetwork: skipNetwork)) return;
 
     await crashlyticsRecordError(exception, stack, reason: reason, information: information, fatal: fatal);
+  }
+
+  /// Whether [recordError] records [exception].
+  ///
+  /// A network failure says the device was offline, not that anything is
+  /// broken, and is dropped unless the caller sets [skipNetwork] to false.
+  ///
+  /// A [SessionRejection] is dropped whatever the caller says: it is the
+  /// server ending the session, the session's owner acts on every one of them,
+  /// and it reaches the `catch` of whichever request happened to be in flight -
+  /// a place that can only report it as a failure of its own.
+  static bool isWorthRecording(Object? exception, {bool skipNetwork = true}) {
+    if (exception is SessionRejection) return false;
+    if (skipNetwork && exception != null && _isTransientNetworkError(exception)) return false;
+
+    return true;
   }
 
   /// [ClientException] is what the HTTP client throws for a connection it
@@ -125,9 +141,10 @@ class CrashlyticsUtils {
   /// real ones:
   ///
   /// - a network failure says the device was offline, not that the app is
-  ///   broken, and is not recorded - as [recordError] does not record it;
+  ///   broken, and is not recorded;
   /// - a [SessionRejection] is the server ending the session, which the
-  ///   session's owner already acts on, and is not recorded either;
+  ///   session's owner already acts on, and is not recorded either - the two
+  ///   that [isWorthRecording] drops for an error a feature caught;
   /// - any other answer of the server is worth seeing, but the app went on;
   /// - an image that failed to load is the same: its source is outside the
   ///   app, so a missing picture is not recorded and a broken one is never a
@@ -135,7 +152,7 @@ class CrashlyticsUtils {
   ///   failure is told from the same exception thrown elsewhere;
   /// - everything else is a defect and stays fatal, so that it is noticed.
   static UncaughtErrorReport uncaughtErrorReport(Object error, {String? library}) {
-    if (_isTransientNetworkError(error) || error is SessionRejection) return UncaughtErrorReport.skip;
+    if (!isWorthRecording(error)) return UncaughtErrorReport.skip;
     if (error is RequestFailure) return UncaughtErrorReport.nonFatal;
 
     if (library == _imageResourceLibrary) {
