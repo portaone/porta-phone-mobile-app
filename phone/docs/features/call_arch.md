@@ -676,8 +676,13 @@ The block acts only while the app is `paused` / `detached` / `inactive`:
 | Transition (while backgrounded) | Call into controller                     | Why                                                                                                                 |
 |---------------------------------|------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | call became active, socket down | `notifyForceReconnect()`                 | reconnect now so signaling can carry the call, instead of waiting for the next lifecycle/network event              |
-| active-call presence changed    | `notifyHasActiveCalls(...)`              | refresh the active-call guard so a background reconnect can fire during the call; disconnect if the call just ended |
-| last call ended                 | `notifyAppPaused(hasActiveCalls: false)` | move to the paused-no-calls state so the controller stops holding the connection open                               |
+| active-call presence changed    | `notifyHasActiveCalls(...)`              | refresh the active-call guard so a background reconnect can fire during the call; when the call just ended, stop reconnecting and keep the connection |
+| last call ended                 | `notifyAppPaused(hasActiveCalls: false)` | move to the paused-no-calls state: no reconnects, the open connection kept until the system closes it               |
+
+A call that ends in the background leaves signaling as an app put in the background without a
+call leaves it: open, not reconnected. The next incoming call can arrive over that connection
+before its push; Core sends the push whether or not a connection is open, so a connection the
+system closed silently loses no call.
 
 The reconnect/notification policy itself stays in `SignalingReconnectController`, owned by the
 session (`MainShell`, `lib/services/signaling`); `onChange` only feeds it lifecycle edges.

@@ -204,15 +204,20 @@ class SignalingReconnectController implements SignalingReconnect {
   /// When [hasActiveCalls] is true the app-active guard is bypassed so that
   /// reconnects triggered by [SignalingConnectionFailed] or an unexpected
   /// [SignalingDisconnected] can still fire during a background call.
-  /// When [hasActiveCalls] is false and the app is not active, disconnects
-  /// immediately - the call ended while backgrounded so signaling is no
-  /// longer needed.
+  /// When [hasActiveCalls] turns false with the app not active, the
+  /// controller does what [notifyAppPaused] does without calls: it stops
+  /// reconnecting and keeps the connection. A call that ended in the
+  /// background leaves signaling as an app put in the background leaves it:
+  /// open until the system closes it, so the next incoming call can arrive
+  /// over it, sooner than its push. Core sends the push of an incoming call
+  /// whether or not a connection is open, so a connection the system closed
+  /// silently loses no call.
   @override
   void notifyHasActiveCalls({required bool hasActiveCalls}) {
     _logger.fine('notifyHasActiveCalls hasActiveCalls=$hasActiveCalls');
     _hasActiveCalls = hasActiveCalls;
     if (!hasActiveCalls && !_appActive) {
-      _disconnect();
+      notifyAppPaused(hasActiveCalls: false);
     }
   }
 
