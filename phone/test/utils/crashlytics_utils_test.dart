@@ -67,6 +67,50 @@ void main() {
     });
   });
 
+  group('an error a feature caught and asks to record', () {
+    test('a session the server no longer has is expected, and is not recorded', () {
+      final error = SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401);
+
+      expect(CrashlyticsUtils.isWorthRecording(error), isFalse);
+    });
+
+    test('a user the server no longer has ends the session the same way', () {
+      final error = UserNotFoundException(url: _url, requestId: 'request-id', statusCode: 404);
+
+      expect(CrashlyticsUtils.isWorthRecording(error), isFalse);
+    });
+
+    test('a network failure is not recorded', () {
+      expect(CrashlyticsUtils.isWorthRecording(const SocketException('Connection refused')), isFalse);
+    });
+
+    test('a network failure is recorded when the caller asks for it', () {
+      const error = SocketException('Connection refused');
+
+      expect(CrashlyticsUtils.isWorthRecording(error, skipNetwork: false), isTrue);
+    });
+
+    test('a session rejection is not recorded even then: it is never about the network', () {
+      final error = SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401);
+
+      expect(CrashlyticsUtils.isWorthRecording(error, skipNetwork: false), isFalse);
+    });
+
+    test('any other answer of the server is recorded', () {
+      final error = RequestFailure(url: _url, requestId: 'request-id', statusCode: 500);
+
+      expect(CrashlyticsUtils.isWorthRecording(error), isTrue);
+    });
+
+    test('a defect of the app is recorded', () {
+      expect(CrashlyticsUtils.isWorthRecording(StateError('bad state')), isTrue);
+    });
+
+    test('an error that is not an exception object is recorded', () {
+      expect(CrashlyticsUtils.isWorthRecording('ICE failed'), isTrue);
+    });
+  });
+
   group('an error the framework reports while loading an image', () {
     const imageLibrary = 'image resource service';
 

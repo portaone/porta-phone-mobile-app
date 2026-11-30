@@ -17,13 +17,26 @@ So what an error is recorded as is decided in `CrashlyticsUtils`
 
 | Path | Where | Recorded by |
 | --- | --- | --- |
-| An error a feature caught and wants seen | any `catch` | `CrashlyticsUtils.recordError`, non-fatal unless the caller says otherwise |
+| An error a feature caught and wants seen | any `catch` | `CrashlyticsUtils.recordError`, non-fatal unless the caller says otherwise; see below for what it drops |
 | An error nothing caught | `runZonedGuarded` in `lib/main.dart` | `CrashlyticsUtils.recordUncaughtError` |
 | An error the framework caught: a build, a gesture, an image | `FlutterError.onError` in `lib/main.dart` | `CrashlyticsUtils.recordFlutterError` |
 | An error nothing caught in the push isolate | `_recordBackgroundError` in `lib/bootstrap.dart` | `CrashlyticsUtils.recordUncaughtError` |
 | A `severe` log line of the call plugin | `_onRootLogRecord` in `lib/main.dart` | `FirebaseCrashlytics` directly, non-fatal |
 
 None of them records anything in a debug build, unless a caller of `recordError` asks for it.
+
+## What a caught error is recorded as
+
+`recordError` records what it is given, with two exceptions that `CrashlyticsUtils.isWorthRecording`
+names:
+
+- a network failure (`SocketException`, `TimeoutException`, `TlsException`, `ClientException`),
+  unless the caller passes `skipNetwork: false`;
+- a `SessionRejection`, always. It is the server ending the session, `MainShell` acts on every
+  one, and it lands in the `catch` of whichever request was in flight - which could only report
+  it as a failure of its own.
+
+So a `catch` that reports with `recordError` needs no branch of its own for either.
 
 ## What an uncaught error is recorded as
 
