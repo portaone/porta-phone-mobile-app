@@ -493,6 +493,25 @@ void main() {
       });
     });
 
+    test('the last call ending in the background keeps the connection, skips reconnect', () {
+      fakeAsync((async) {
+        final module = _FakeSignalingModule();
+        addTearDown(module.dispose);
+        module.isConnected = true;
+        final controller = SignalingReconnectController(signalingModule: module);
+        addTearDown(controller.dispose);
+
+        controller.notifyAppPaused(hasActiveCalls: false);
+        controller.notifyHasActiveCalls(hasActiveCalls: true);
+        controller.notifyHasActiveCalls(hasActiveCalls: false);
+        expect(module.disconnectCalls, 0);
+
+        module.emit(_failed());
+        async.elapse(const Duration(minutes: 1));
+        expect(module.connectCalls, 0);
+      });
+    });
+
     test('notifyAppPaused with active calls — does not disconnect, reconnect still fires', () {
       fakeAsync((async) {
         final module = _FakeSignalingModule();
