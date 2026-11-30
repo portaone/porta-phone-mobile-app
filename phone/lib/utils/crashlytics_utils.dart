@@ -3,8 +3,23 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show NetworkImageLoadException;
+
+import 'package:api/api.dart';
 
 import 'crashlytics_sink/crashlytics_sink.dart';
+
+/// How an error that nothing caught is recorded.
+enum UncaughtErrorReport {
+  /// Not recorded: it says nothing about the app.
+  skip,
+
+  /// Recorded, but not as a crash: the app went on.
+  nonFatal,
+
+  /// Recorded as a crash: a defect of the app.
+  fatal,
+}
 
 /// Small helper around Firebase Crashlytics for consistent context logging.
 ///
@@ -94,8 +109,71 @@ class CrashlyticsUtils {
     await crashlyticsRecordError(exception, stack, reason: reason, information: information, fatal: fatal);
   }
 
+  /// [ClientException] is what the HTTP client throws for a connection it
+  /// lost; its socket failures are [SocketException]s as well, the rest are not.
   static bool _isTransientNetworkError(Object error) =>
-      error is SocketException || error is TimeoutException || error is TlsException;
+      error is SocketException || error is TimeoutException || error is TlsException || error is ClientException;
+
+  /// The library the framework names when it reports an image that failed to
+  /// load or decode.
+  static const _imageResourceLibrary = 'image resource service';
+
+  /// Decides how an error that reached a global handler is recorded.
+  ///
+  /// The global handlers see every error no code caught, and most of those do
+  /// not take the app down, so recording all of them as crashes buries the
+  /// real ones:
+  ///
+  /// - a network failure says the device was offline, not that the app is
+  ///   broken, and is not recorded - as [recordError] does not record it;
+  /// - a [SessionRejection] is the server ending the session, which the
+  ///   session's owner already acts on, and is not recorded either;
+  /// - any other answer of the server is worth seeing, but the app went on;
+  /// - an image that failed to load is the same: its source is outside the
+  ///   app, so a missing picture is not recorded and a broken one is never a
+  ///   crash. [library] is `FlutterErrorDetails.library`, which is how such a
+  ///   failure is told from the same exception thrown elsewhere;
+  /// - everything else is a defect and stays fatal, so that it is noticed.
+  static UncaughtErrorReport uncaughtErrorReport(Object error, {String? library}) {
+    if (_isTransientNetworkError(error) || error is SessionRejection) return UncaughtErrorReport.skip;
+    if (error is RequestFailure) return UncaughtErrorReport.nonFatal;
+
+    if (library == _imageResourceLibrary) {
+      return error is NetworkImageLoadException ? UncaughtErrorReport.skip : UncaughtErrorReport.nonFatal;
+    }
+
+    return UncaughtErrorReport.fatal;
+  }
+
+  /// Records an error no code caught - one that reached the zone's handler -
+  /// as [uncaughtErrorReport] decides.
+  static Future<void> recordUncaughtError(Object error, StackTrace stack, {Object? reason}) async {
+    if (kDebugMode) return;
+
+    switch (uncaughtErrorReport(error)) {
+      case UncaughtErrorReport.skip:
+        return;
+      case UncaughtErrorReport.nonFatal:
+        await crashlyticsRecordError(error, stack, reason: reason);
+      case UncaughtErrorReport.fatal:
+        await crashlyticsRecordError(error, stack, reason: reason, fatal: true);
+    }
+  }
+
+  /// Records an error the framework caught and reported, as
+  /// [uncaughtErrorReport] decides.
+  static Future<void> recordFlutterError(FlutterErrorDetails details) async {
+    if (kDebugMode) return;
+
+    switch (uncaughtErrorReport(details.exception, library: details.library)) {
+      case UncaughtErrorReport.skip:
+        return;
+      case UncaughtErrorReport.nonFatal:
+        await crashlyticsRecordFlutterError(details);
+      case UncaughtErrorReport.fatal:
+        await crashlyticsRecordFlutterError(details, fatal: true);
+    }
+  }
 
   /// Used for reporting errors manually triggered by the user via the
   /// "report a problem" feature. This is not for silent/automatic error

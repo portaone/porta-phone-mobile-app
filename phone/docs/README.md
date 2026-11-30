@@ -42,6 +42,7 @@ has its own `README.md` saying what belongs there; this page lists everything at
 | [adaptive_layout.md](architecture/adaptive_layout.md) | Giving a screen another arrangement: device class (watch, handset, large) and orientation |
 | [bloc_async_state.md](architecture/bloc_async_state.md) | Loading several things at once in a Cubit or Bloc: stale `state` after `await`, emit after `close()` |
 | [core_error_codes.md](architecture/core_error_codes.md) | How Core translates adapter refusals, and which codes the app turns into a logout |
+| [crash_reporting.md](architecture/crash_reporting.md) | What goes to Crashlytics as a crash, as a non-fatal event, or not at all |
 | [data_refresh.md](architecture/data_refresh.md) | How a user asks a list to fetch again, screen by screen |
 | [dependency_ownership.md](architecture/dependency_ownership.md) | Which objects the startup path creates, which the widget tree creates, and who releases them |
 | [destination_picking.md](architecture/destination_picking.md) | How a feature sends the user to the lists to pick a person |

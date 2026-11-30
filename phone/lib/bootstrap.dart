@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:logging/logging.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -562,13 +561,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> _recordBackgroundError(Object error, StackTrace stack, Logger logger) async {
   logger.severe('Unhandled background error', error, stack);
 
-  await FirebaseCrashlytics.instance.recordFlutterFatalError(
-    FlutterErrorDetails(
-      exception: error,
-      stack: stack,
-      context: ErrorDescription('Firebase background handler logic failure'),
-    ),
-  );
+  await CrashlyticsUtils.recordUncaughtError(error, stack, reason: 'Firebase background handler logic failure');
 }
 
 /// Core logic for processing background messages.

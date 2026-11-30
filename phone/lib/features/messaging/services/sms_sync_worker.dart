@@ -276,15 +276,9 @@ class SmsSyncWorker {
   }
 
   void _handleError(Object error, StackTrace stack, String context) {
-    if (error is MessagingSocketException) {
-      switch (error.code) {
-        case kPhxSocketClosedCode:
-          _logger.warning('Socket closed, likely due to connectivity issues', error, stack);
-          return;
-        case kPhxChannelClosedCode:
-          _logger.warning('Channel closed, likely due to connectivity issues', error, stack);
-          return;
-      }
+    if (error is MessagingSocketException && error.isConnectionLoss) {
+      _logger.warning('[$context] Lost to the connection (${error.code}), likely connectivity issues', error, stack);
+      return;
     }
     _logger.severe('[$context] An error occurred: $error', error, stack);
     CrashlyticsUtils.recordError(error, stack: stack, reason: 'SmsSyncWorker: $context');

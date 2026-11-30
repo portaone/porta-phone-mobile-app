@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 // Native Crashlytics sink: forwards to FirebaseCrashlytics.instance.
@@ -24,3 +26,6 @@ Future<void> crashlyticsRecordError(
   fatal: fatal,
   printDetails: printDetails,
 );
+
+Future<void> crashlyticsRecordFlutterError(FlutterErrorDetails details, {bool fatal = false}) =>
+    FirebaseCrashlytics.instance.recordFlutterError(details, fatal: fatal);

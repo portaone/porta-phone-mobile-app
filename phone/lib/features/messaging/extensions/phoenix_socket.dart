@@ -901,7 +901,7 @@ extension PhoenixChannelExt on PhoenixChannel {
     if (e is ChannelTimeoutException) {
       final response = e.response.response;
 
-      return {...response, 'code': 'timeout'};
+      return {...response, 'code': kPhxTimeoutCode};
     }
 
     if (e is PhoenixException) {
@@ -1219,6 +1219,14 @@ class MessagingSocketException with EquatableMixin implements Exception {
   /// Server side error code
   late final code = details['code']?.toString() ?? details['reason']?.toString() ?? kPhxUnknownErrorCode;
 
+  /// Whether the request was lost to the connection rather than refused: the
+  /// socket or the channel closed under it, or no answer came in time.
+  ///
+  /// These follow every drop of the network and say nothing about the app or
+  /// the server, so a worker that simply runs again on the next connect has
+  /// nothing to report.
+  bool get isConnectionLoss => code == kPhxSocketClosedCode || code == kPhxChannelClosedCode || code == kPhxTimeoutCode;
+
   MessagingSocketException(this.message, {required this.details, required this.topic});
 
   @override
@@ -1231,4 +1239,5 @@ class MessagingSocketException with EquatableMixin implements Exception {
 const kPhxChannelClosedCode = 'channel_closed';
 const kPhxSocketClosedCode = 'socket_closed';
 const kPhxSocketErrorCode = 'socket_error';
+const kPhxTimeoutCode = 'timeout';
 const kPhxUnknownErrorCode = 'unknown_error';
