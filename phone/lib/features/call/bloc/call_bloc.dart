@@ -871,8 +871,17 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   // processing the registration event change
 
+  /// A registration reported by the handshake or by an event of the connection the app has
+  /// now, so it is this connection's ([CallServiceState.registrationIsCurrent]).
   Future<void> _onRegistrationChange(_RegistrationChange event, Emitter<CallState> emit) async {
-    emit(state.copyWith(callServiceState: state.callServiceState.copyWith(registration: event.registration)));
+    emit(
+      state.copyWith(
+        callServiceState: state.callServiceState.copyWith(
+          registration: event.registration,
+          registrationIsCurrent: true,
+        ),
+      ),
+    );
   }
 
   // processing the handling of the app state
@@ -1108,7 +1117,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _logger.info('__onSignalingClientEventDisconnected: socket goes down');
     }
 
-    emit(newState);
+    // The registration stays the last one the server reported, but it is no longer this
+    // connection's: a failure left over from the lost one - the server was down, typically -
+    // must not refuse a call placed between the next connect and its handshake. Marked here,
+    // not on connect: the handshake is taken in outside the bloc's queue and can be applied
+    // before a queued connect would run, while a disconnect always precedes it.
+    emit(newState.copyWith(callServiceState: newState.callServiceState.copyWith(registrationIsCurrent: false)));
   }
 
   // processing call push events
@@ -2358,7 +2372,16 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // linesCount > 0 so a real main line can be allocated below.
     final activeCallNow = currentState.retrieveActiveCall(event.callId);
     final hasUndefinedLine = activeCallNow?.line == _kUndefinedLine;
-    final needsWait = !currentState.isReadyForOutgoingCall || hasUndefinedLine;
+    // A registration the server already reported as failed, over a live socket, is
+    // the answer the wait below would wait for: the wait watches the states that
+    // come next, and while the server keeps the account unregistered no next state
+    // comes, so the user would watch the call screen for the whole timeout before
+    // being told the call cannot be placed.
+    final registrationAlreadyFailed =
+        currentState.isSignalingEstablished &&
+        currentState.callServiceState.registrationIsCurrent &&
+        currentState.callServiceState.registration?.status.isFailed == true;
+    final needsWait = !registrationAlreadyFailed && (!currentState.isReadyForOutgoingCall || hasUndefinedLine);
 
     if (needsWait) {
       // Force-reconnect ONLY when the wait is caused by an actual signaling
@@ -2407,8 +2430,34 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
     if (currentState.callServiceState.registration?.status.isRegistered != true) {
       _logger.info('__onCallPerformEventStarted account is not registered');
-      submitNotification(CallWhileUnregisteredNotification());
+      // When the refusal says the service itself cannot serve the account, asking the
+      // user to check their account status would send them looking for a fault that
+      // is not theirs.
+      final serviceDown =
+          currentState.callServiceState.registrationRejection == RegistrationRejection.platformUnavailable;
+      submitNotification(serviceDown ? CallServiceUnavailableNotification() : CallWhileUnregisteredNotification());
       event.fail();
+      // Failing the start is not enough on its own when it comes this early: Telecom
+      // accepts the connection right after, and keeps it dialing with the call screen
+      // up until the user hangs up. End it the way the offline branch above does.
+      final refusedCall = state.retrieveActiveCall(event.callId);
+      if (refusedCall?.processingStatus == CallProcessingStatus.outgoingCreated ||
+          refusedCall?.processingStatus == CallProcessingStatus.outgoingCreatedFromRefer ||
+          refusedCall?.processingStatus == CallProcessingStatus.outgoingConnectingToSignaling) {
+        // A call parked without a line (placed before the handshake) leaves the parking line
+        // here: the end the platform reports back would otherwise queue a decline of it for
+        // the next handshake, and the server would be sent a decline of a call it never saw.
+        emit(
+          state.copyWithMappedActiveCall(
+            event.callId,
+            (activeCall) => activeCall.copyWith(
+              hungUpTime: clock.now(),
+              line: activeCall.line == _kUndefinedLine ? null : activeCall.line,
+            ),
+          ),
+        );
+        callkeep.endCall(event.callId);
+      }
       return;
     }
 
