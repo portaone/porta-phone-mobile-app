@@ -67,6 +67,26 @@ void main() {
     expect(StateHandshake.fromJson(json.decode(stateHandshakeJson) as Map<String, dynamic>), equals(stateHandshake));
   });
 
+  test('$StateHandshake fromJson keeps the mark of a registration that failed on the service', () {
+    final marked = json.decode(stateHandshakeJson) as Map<String, dynamic>;
+    marked['registration'] = {
+      'status': 'registration_failed',
+      'code': 408,
+      'reason': 'Request Timeout',
+      'service_unreachable': true,
+    };
+
+    expect(
+      StateHandshake.fromJson(marked).registration,
+      const Registration(
+        status: RegistrationStatus.registration_failed,
+        code: 408,
+        reason: 'Request Timeout',
+        serviceUnreachable: true,
+      ),
+    );
+  });
+
   test('$StateHandshake fromJson with dialog_infos state "trying" does not throw', () {
     final jsonWithTrying =
         json.decode('''

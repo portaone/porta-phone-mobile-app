@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/theme/styles/styles.dart';
@@ -98,5 +99,19 @@ extension SessionStatusKey on SessionStatus {
       CallStatus.inProgress => const Key('session_status_inProgress'),
       CallStatus.ready => const Key('session_status_ready'),
     };
+  }
+}
+
+extension SessionStatusSemantics on SessionStatus {
+  /// The semantics identifier of the session state on the main screen: ready, the phone service
+  /// unavailable - the state the app bar words as such - or anything else on the way to a
+  /// connection. The same choice as [SessionStatusL10n.appBarl10n] makes for the words.
+  String get connectionStatusId {
+    if (isReady) return mainAppBarConnectionStatusConnectedId;
+    if (signalingStatus == CallStatus.connectIssue &&
+        registrationRejection == RegistrationRejection.platformUnavailable) {
+      return mainAppBarConnectionStatusServiceUnavailableId;
+    }
+    return mainAppBarConnectionStatusConnectingId;
   }
 }

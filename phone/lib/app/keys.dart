@@ -83,6 +83,12 @@ const mainAppBarKey = Key(mainAppBarId);
 /// untranslated "connected" would be read out ahead of the screen's name.
 const String mainAppBarConnectionStatusConnectedId = 'mainAppBarConnectionStatusConnected';
 const String mainAppBarConnectionStatusConnectingId = 'mainAppBarConnectionStatusConnecting';
+
+/// The session state that says the phone service cannot serve the account
+/// right now, in place of [mainAppBarConnectionStatusConnectingId]: the app is
+/// not waiting for a connection of its own, the service refused or never
+/// answered.
+const String mainAppBarConnectionStatusServiceUnavailableId = 'mainAppBarConnectionStatusServiceUnavailable';
 const String settingsLogoutButtonId = 'settingsLogoutButton';
 const settingsLogoutButtonKey = Key(settingsLogoutButtonId);
 
@@ -319,6 +325,11 @@ const String notificationConferenceRoomFullId = 'notificationConferenceRoomFull'
 /// neutral message of a call the server refused; it carries this id instead
 /// of [appSnackBarId], so a flow can tell it from any other message.
 const String notificationCallUnableToCompleteId = 'notificationCallUnableToComplete';
+
+/// The snack bar saying that the phone service cannot serve the call right
+/// now; it carries this id instead of [appSnackBarId], so a flow can tell it
+/// from any other message.
+const String notificationCallServiceUnavailableId = 'notificationCallServiceUnavailable';
 const String actionPadTransferId = 'actionPadTransfer';
 const String actionPadVoiceCallId = 'actionPadVoiceCall';
 const String callActionsAcceptId = 'callActionsAccept';

@@ -1566,11 +1566,18 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final call = state.retrieveActiveCall(event.callId);
     _logger.info(
       '__onCallSignalingEventHangup callId=${event.callId} '
-      'code=${event.code}(${code?.name}) reason="${event.reason}" '
+      'code=${event.code}(${code?.name}) reason="${event.reason}" serviceUnreachable=${event.serviceUnreachable} '
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
     switch (code) {
+      // The server says the phone service never took the call; the code is its own SIP stack's.
+      // A call the user already hung up ends silently: its SIP transaction can outlive it by
+      // up to half a minute, and the message would then appear over whatever is on screen.
+      case _ when event.serviceUnreachable:
+        if (call != null && call.hungUpTime == null) {
+          submitNotification(CallServiceUnavailableNotification());
+        }
       case null:
         break;
       case SignalingResponseCode.declineCall:
@@ -1834,7 +1841,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _CallSignalingEventRegistration event,
     Emitter<CallState> emit,
   ) async {
-    final registration = Registration(status: event.status, code: event.code, reason: event.reason);
+    final registration = Registration(
+      status: event.status,
+      code: event.code,
+      reason: event.reason,
+      serviceUnreachable: event.serviceUnreachable,
+    );
     add(_RegistrationChange(registration: registration));
   }
 
