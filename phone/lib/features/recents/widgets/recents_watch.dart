@@ -11,8 +11,8 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import '../extensions/extensions.dart';
 
 /// A recents list on a watch: the section's title, one chip that flips the
-/// filter, and a row per call; no app bar, tabs or actions button - a face has
-/// room for none of them.
+/// filter ([WatchSectionChip]), and a row per call; no app bar, tabs or
+/// actions button - a face has room for none of them.
 ///
 /// On the way it is a loading page, and with nothing to show a state page
 /// whose edge button goes back to the first filter when another is shown, so a
@@ -86,33 +86,22 @@ class RecentsWatchBody extends StatelessWidget {
       // The filter over the rows, and the bar every list on a watch puts
       // between its controls and its rows.
       header: [
-        if (section.choosable) ...[RecentsWatchFilterChip(section: section), const WatchSeparator()],
+        if (section.choosable) ...[
+          WatchSectionChip(
+            section: section,
+            buttonKey: recentsWatchFilterKey,
+            identifier: recentsWatchFilterId,
+            label: (filter) => filter.l10n(context),
+            icon: (_) => Icons.filter_list,
+            semanticsLabel: (label) => '${context.l10n.recents_FilterPicker_label}: $label',
+          ),
+          const WatchSeparator(),
+        ],
       ],
       spacing: context.adaptiveMetrics.gap,
       controller: controller,
       itemCount: itemCount,
       itemBuilder: itemBuilder,
-    );
-  }
-}
-
-/// The filter of a recents list on a watch: one pill naming the filter shown;
-/// a tap moves to the next one, so with All and Missed it flips between them.
-class RecentsWatchFilterChip extends StatelessWidget {
-  const RecentsWatchFilterChip({super.key, required this.section});
-
-  final WatchSection<RecentsVisibilityFilter> section;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = section.selected.l10n(context);
-    return WatchPillButton(
-      buttonKey: recentsWatchFilterKey,
-      identifier: recentsWatchFilterId,
-      icon: Icons.filter_list,
-      label: label,
-      semanticsLabel: '${context.l10n.recents_FilterPicker_label}: $label',
-      onPressed: () => section.onSelected(section.next),
     );
   }
 }

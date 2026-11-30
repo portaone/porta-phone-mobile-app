@@ -65,4 +65,5 @@ export 'watch_dial_keys.dart';
 export 'watch_logo.dart';
 export 'watch_open_on_phone.dart';
 export 'watch_section.dart';
+export 'watch_section_chip.dart';
 export 'webview/webview.dart';
