@@ -82,6 +82,16 @@ extension ScreenShapeContext on BuildContext {
     final inset = adaptiveMetrics.inset;
     return EdgeInsets.fromLTRB(inset, inset, inset, math.max(inset, minBottom));
   }
+
+  /// How far in from the window's side the edge of a round face is, [top]
+  /// below its top edge: what a row placed to a side there keeps clear of.
+  /// None on a rectangular face, nor at the middle of a round one and below.
+  double watchSideInsetAt(double top) {
+    if (!isRoundScreen) return 0;
+    final radius = MediaQuery.sizeOf(this).shortestSide / 2;
+    if (top >= radius) return 0;
+    return radius - roundChordHalf(radius, radius - math.max(0, top));
+  }
 }
 
 /// Whether a watch screen's body shrinks for the keyboard: it does not. The
@@ -92,6 +102,11 @@ const watchResizesForKeyboard = false;
 /// The inset that keeps content inside the square inscribed in a round face
 /// of [diameter]: (1 - 1 / sqrt 2) / 2 of it, 28 on a 192 face.
 double roundSafeInset(double diameter) => diameter * 0.1464;
+
+/// Half the width of a round face of [radius] at [offset] above or below its
+/// centre; a circle being the same both ways, also half its height at
+/// [offset] to a side. Nothing past the face's edge.
+double roundChordHalf(double radius, double offset) => math.sqrt(math.max(0, radius * radius - offset * offset));
 
 // A list is wider than the inscribed square would make it: its items are
 // pills, whose rounded ends fit into the curve, and the rows the face shows

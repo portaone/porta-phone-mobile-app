@@ -16,7 +16,8 @@ import 'watch_title.dart';
 /// The counterpart of `WatchActionLayout`, for a menu or a list of choices.
 ///
 /// With [bottom], the list is split: [children] are centred in the room
-/// left above, and [bottom] - the choices - sit on the bottom of the face,
+/// left above - or placed there by [childrenAlignment], a small header kept
+/// on top - and [bottom] - the choices - sit on the bottom of the face,
 /// where a thumb reaches and where the edge button sits on other screens.
 /// When the two do not fit together, the whole scrolls as one column.
 ///
@@ -39,6 +40,7 @@ class WatchScrollList extends StatelessWidget {
     super.key,
     required this.children,
     this.bottom,
+    this.childrenAlignment = Alignment.center,
     this.title,
     this.spacing = 0,
     this.opaque = false,
@@ -63,6 +65,7 @@ class WatchScrollList extends StatelessWidget {
     this.reverse = false,
   }) : children = const [],
        bottom = null,
+       childrenAlignment = Alignment.center,
        opaque = false;
 
   /// The rows, all built at once.
@@ -70,6 +73,9 @@ class WatchScrollList extends StatelessWidget {
 
   /// The choices pinned to the bottom of the face.
   final List<Widget>? bottom;
+
+  /// Where [children] sit in the room left above [bottom].
+  final AlignmentGeometry childrenAlignment;
 
   /// The list's title, on top of it, scrolling away with it.
   final String? title;
@@ -138,14 +144,18 @@ class WatchScrollList extends StatelessWidget {
       // would dim the last choice at rest.
       return CustomScrollView(
         slivers: [
-          SliverPadding(
-            padding: context.watchListPadding(),
-            sliver: SliverFillRemaining(
-              hasScrollBody: false,
+          SliverFillRemaining(
+            hasScrollBody: false,
+            // The padding inside what fills the face, not around it: the
+            // choices then rest clear of the bottom edge, where a round face
+            // narrows, and a column that fits has nothing to scroll.
+            child: Padding(
+              padding: context.watchListPadding(),
               child: Column(
                 children: [
                   Expanded(
-                    child: Center(
+                    child: Align(
+                      alignment: childrenAlignment,
                       child: Column(mainAxisSize: MainAxisSize.min, children: children),
                     ),
                   ),
