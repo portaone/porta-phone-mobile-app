@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "32d32e44_1b391391",
+        "filename": "phone/lib/models/feature_access/call_reject_codes_config.dart",
+        "patchSetId": 1
+      },
+      "lineNbr": 8,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-01T07:23:48Z",
+      "side": 1,
+      "message": "Thanks for this. Handling the refusal reason on the client is the right place, but I don\u0027t think the code-to-reason mapping should live in the brand\u0027s app.config.json.\n\nThe mapping is set in PortaBilling (voice service policy, sip.response_code_overrides), and the policy is chosen per product or per account. A brand config baked into the build has three problems:\n\n- It duplicates the operator\u0027s setting, and nothing keeps the two in sync. If the operator changes the mapping, we need a new app build.\n- It is one value for the whole brand, while accounts under the same brand can have different policies, or none.\n- The defaults (402/499) are on even when the operator mapped nothing. A 402 from somewhere else in the path, such as a vendor reporting its own balance, would then show \"insufficient funds\" to the user.\n\nProposal: the adapter owns the mapping. It resolves the account\u0027s service policy (account, or the product if the account has none), reads sip.response_code_overrides and caches the parsed result by policy id with a TTL. Policies rarely change, so that costs about one PortaBilling request per policy per TTL, not one per user or per call. There are two ways to get it to the app, open for discussion:\n\na) In user-info, e.g. \"call_reject_codes\": {\"payment_required\": 402, \"destination_not_covered\": 499}, leaving out reasons with no mapping. UserInfoSyncWorker already polls user-info on an interval and right after a call, so the app makes no new request. CallBloc checks the hangup code against the cached UserInfo, and CallRejectCodesConfig can stay as the model with a different source.\nb) Only when a call is actually refused: signaling asks the adapter to resolve the hangup code into a reason and sends that reason in the hangup event. The app then knows no codes at all and only maps a reason to a message. Nothing is sent on calls that go through, but core needs a change.\n\nEither way the fallback is the same. An old adapter, or an account with no mapping, gives the app nothing, so every reason is off and the app keeps today\u0027s neutral \"Unable to complete the call\" on 403. No defaults are built into the app.\n\nIf we need this before the adapter part is ready, the app-config route is fine as a stopgap, but with both codes defaulting to 0 (off). Then a deployment that configured nothing cannot be affected, and the move to the adapter goes into the ticket.\n\nTwo smaller points:\n- 402 and 499 are not in SignalingResponseCode, so byCode() returns null and the hangup currently shows no message at all. The consumer has to check these codes before the enum lookup. Otherwise an operator who sets the mapping early gets silent call drops instead of today\u0027s neutral message.\n- docs/features/call_reject_codes.md is referenced in the commit message, the __rejectCodes note and the class doc, but it is not in this change or on master.",
+      "revId": "0d7c4ef496ca8238edf9f09d6d8a664178e2f24b",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
