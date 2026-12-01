@@ -3817,6 +3817,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signalingResponseCode_unableToComplete => 'Impossibile completare la chiamata.';
 
   @override
+  String get signalingResponseCode_paymentRequired =>
+      'Il credito sul tuo account non è sufficiente per effettuare questa chiamata.';
+
+  @override
+  String get signalingResponseCode_destinationNotCovered =>
+      'Le chiamate verso questo numero non sono incluse nel tuo piano tariffario.';
+
+  @override
   String get signalingResponseCode_wrongWebrtcState =>
       'Si è verificato un errore relativo alla chiamata. Riaggancia e riprova.';
 

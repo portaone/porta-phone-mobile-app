@@ -46,12 +46,15 @@ extension _SignalingEventMapping on Event {
           jsep: JsepValue.fromOptional(event.jsep),
         );
       case HangupEvent():
-        _logger.info('toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}"');
+        _logger.info(
+          'toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}" cause=${event.cause}',
+        );
         return _CallSignalingEvent.hangup(
           line: event.line,
           callId: event.callId,
           code: event.code,
           reason: event.reason,
+          cause: event.cause,
         );
       case CallErrorEvent():
         _logger.info('toCallEvent: CallErrorEvent');

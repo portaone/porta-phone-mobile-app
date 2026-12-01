@@ -1256,8 +1256,8 @@ class RecordingCallErrorReporter implements CallErrorReporter {
   void handle(Object error, StackTrace? stack, String context) => errors.add(error);
 
   @override
-  void handleHangup(String callId, int code, String reason, {ActiveCall? call}) =>
-      _hangups.handleHangup(callId, code, reason, call: call);
+  void handleHangup(String callId, int code, String reason, {CallRefusalCause? cause, ActiveCall? call}) =>
+      _hangups.handleHangup(callId, code, reason, cause: cause, call: call);
 }
 
 class _FakeCallkeepPlatform extends WebtritCallkeepPlatform {

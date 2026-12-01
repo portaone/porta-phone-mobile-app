@@ -1546,11 +1546,17 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final call = state.retrieveActiveCall(event.callId);
     _logger.info(
       '__onCallSignalingEventHangup callId=${event.callId} '
-      'code=${event.code}(${code?.name}) reason="${event.reason}" '
+      'code=${event.code}(${code?.name}) reason="${event.reason}" cause=${event.cause} '
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
-    callErrorReporter.handleHangup(event.callId, event.code, event.reason, call: call);
+    callErrorReporter.handleHangup(
+      event.callId,
+      event.code,
+      event.reason,
+      cause: CallRefusalCause.named(event.cause),
+      call: call,
+    );
 
     // The server confirms a termination this side asked for with a hangup:
     // the queued request has done its work and is not replayed. Whether it
