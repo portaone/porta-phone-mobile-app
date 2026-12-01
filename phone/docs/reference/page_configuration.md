@@ -101,7 +101,8 @@ Top-level keys inside `login`:
       "buttonSignupStyleType": "primary",
       "watch": {
         "layout": "brandFirst",
-        "actionAlignment": "bottom"
+        "actionAlignment": "bottom",
+        "logoRender": { "scale": 1.5, "padding": { "top": 4 }, "alignment": "center" }
       }
     }
   }
@@ -134,6 +135,13 @@ Top-level keys inside `login`:
     the face holds the column: `bottom` (the default) on the bottom of the face, the spare room
     under the logo; `top` right under the logo, the spare room below. A column that scrolls
     starts the same either way.
+  - `logoRender` - the logo on the watch, the keys of `mainLogo.render` in the watch's terms:
+    `scale` multiplies the height the arrangement gives the logo (28 dp over the buttons or a
+    list, 46-56 dp in the middle of a brand-first face), kept within 0.5-2, and a set scale grows
+    a smaller picture to that height; `padding` is room around it in dp, a negative inset counting
+    as none; `alignment` places it across the face. `fit` is not read. A logo that takes more room
+    than the face has makes an action-first column scroll. Without the key the logo keeps its
+    arrangement's height, no padding, centred.
   See [adaptive_layout.md](../architecture/adaptive_layout.md#screens-with-a-watch-arrangement).
 
 ---

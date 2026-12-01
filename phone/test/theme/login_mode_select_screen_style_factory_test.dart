@@ -85,4 +85,20 @@ void main() {
     final style = LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!;
     expect(style.watchActionAlignment, LoginModeSelectWatchAlignment.top);
   });
+
+  test('the watch logo render is the one the theme names', () {
+    const config = LoginModeSelectPageConfig(
+      watch: LoginModeSelectWatchConfig(
+        logoRender: ImageRenderSpec(
+          scale: 1.5,
+          padding: PaddingConfig(top: 4, bottom: 8),
+          alignment: AlignmentConfig.centerLeft,
+        ),
+      ),
+    );
+    final style = LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!;
+    expect(style.watchLogoScale, 1.5);
+    expect(style.watchLogoPadding, const EdgeInsets.only(top: 4, bottom: 8));
+    expect(style.watchLogoAlignment, Alignment.centerLeft);
+  });
 }

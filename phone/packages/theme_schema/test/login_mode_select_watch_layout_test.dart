@@ -44,9 +44,30 @@ void main() {
     );
 
     final json = original.toJson();
-    expect(json['watch'], {'layout': 'actionFirst', 'actionAlignment': 'top'});
+    expect(json['watch'], allOf(containsPair('layout', 'actionFirst'), containsPair('actionAlignment', 'top')));
     final restored = LoginModeSelectPageConfig.fromJson(json).watch;
     expect(restored.layout, LoginModeSelectWatchLayout.actionFirst);
     expect(restored.actionAlignment, LoginModeSelectWatchAlignment.top);
+  });
+
+  group('LoginModeSelectWatchConfig.logoRender', () {
+    test('a theme that says nothing keeps the arrangement\'s logo', () {
+      expect(watch(const {}).logoRender, isNull);
+    });
+
+    test('reads the same render keys as mainLogo', () {
+      final render = watch({
+        'logoRender': {
+          'scale': 1.5,
+          'padding': {'top': 4, 'bottom': 8},
+          'alignment': 'centerLeft',
+        },
+      }).logoRender!;
+
+      expect(render.scale, 1.5);
+      expect(render.padding?.top, 4);
+      expect(render.padding?.bottom, 8);
+      expect(render.alignment, AlignmentConfig.centerLeft);
+    });
   });
 }
