@@ -395,4 +395,71 @@ void main() {
       });
     }
   });
+
+  group('a cap on the greeting\'s lines', () {
+    LoginModeSelectScreenStyle Function(LoginModeSelectScreenStyle) cap(int lines) =>
+        (style) => style.copyWith(watchGreetingMaxLines: lines);
+
+    for (final preset in watchPresets) {
+      testWidgets('on $preset a note past the cap is cut there with a way to the rest, read whole', (tester) async {
+        final handle = tester.ensureSemantics();
+        preset.apply(tester);
+        expect(await pumpCollectingOverflows(tester, landing(greeting: _note, restyle: cap(3))), isEmpty);
+
+        expect(tester.widget<Text>(noteText()).maxLines, 3);
+        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+        expect(signUp(tester).bottom, lessThanOrEqualTo(tester.getRect(noteText()).top));
+        expectTapTargetSemantics(
+          tester,
+          find.bySemanticsIdentifier(loginModeScreenGreetingId),
+          label: _note,
+          identifier: loginModeScreenGreetingId,
+        );
+        handle.dispose();
+      });
+
+      testWidgets('on $preset a greeting within the cap stays whole, with no way on', (tester) async {
+        preset.apply(tester);
+        expect(await pumpCollectingOverflows(tester, landing(restyle: cap(3))), isEmpty);
+
+        expect(tester.widget<Text>(find.text('WebTrit')).maxLines, isNull);
+        expect(find.byIcon(Icons.chevron_right), findsNothing);
+      });
+
+      testWidgets('on $preset a cap below one is no cap', (tester) async {
+        preset.apply(tester);
+        await pumpCollectingOverflows(tester, landing(greeting: _note, restyle: cap(0)));
+
+        expect(tester.widget<Text>(noteText()).maxLines, isNull);
+        expect(find.byIcon(Icons.chevron_right), findsNothing);
+      });
+
+      testWidgets('on $preset the brand-first landing shows no more lines than the cap', (tester) async {
+        preset.apply(tester);
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            landing(greeting: _note, layout: LoginModeSelectWatchLayout.brandFirst, restyle: cap(2)),
+          ),
+          isEmpty,
+        );
+
+        expect(tester.widget<Text>(noteText()).maxLines, lessThanOrEqualTo(2));
+        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      });
+
+      testWidgets('on $preset several ways in keep the cap too', (tester) async {
+        preset.apply(tester);
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            landing(launchButtons: [_signUp, _partner], greeting: _note, restyle: cap(2)),
+          ),
+          isEmpty,
+        );
+
+        expect(tester.widget<Text>(noteText()).maxLines, 2);
+      });
+    }
+  });
 }

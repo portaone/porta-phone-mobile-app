@@ -24,6 +24,7 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     this.watchLogoScale,
     this.watchLogoPadding,
     this.watchLogoAlignment,
+    this.watchGreetingMaxLines,
   });
 
   final BackgroundStyle? background;
@@ -60,6 +61,10 @@ class LoginModeSelectScreenStyle with Diagnosticable {
   /// Where the watch's logo sits across the face; null centres it.
   final AlignmentGeometry? watchLogoAlignment;
 
+  /// The most lines of the greeting a watch landing shows before cutting it
+  /// with a way to the rest; null leaves it to the arrangement.
+  final int? watchGreetingMaxLines;
+
   LoginModeSelectScreenStyle copyWith({
     BackgroundStyle? background,
     ElevatedButtonStyleType? signInTypeButton,
@@ -77,6 +82,7 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     double? watchLogoScale,
     EdgeInsets? watchLogoPadding,
     AlignmentGeometry? watchLogoAlignment,
+    int? watchGreetingMaxLines,
   }) {
     return LoginModeSelectScreenStyle(
       background: background ?? this.background,
@@ -95,6 +101,7 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       watchLogoScale: watchLogoScale ?? this.watchLogoScale,
       watchLogoPadding: watchLogoPadding ?? this.watchLogoPadding,
       watchLogoAlignment: watchLogoAlignment ?? this.watchLogoAlignment,
+      watchGreetingMaxLines: watchGreetingMaxLines ?? this.watchGreetingMaxLines,
     );
   }
 
@@ -119,6 +126,7 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       watchLogoScale: b.watchLogoScale ?? a.watchLogoScale,
       watchLogoPadding: b.watchLogoPadding ?? a.watchLogoPadding,
       watchLogoAlignment: b.watchLogoAlignment ?? a.watchLogoAlignment,
+      watchGreetingMaxLines: b.watchGreetingMaxLines ?? a.watchGreetingMaxLines,
     );
   }
 
@@ -140,6 +148,7 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       watchLogoScale: LerpTools.lerpDouble(a?.watchLogoScale, b?.watchLogoScale, t),
       watchLogoPadding: EdgeInsets.lerp(a?.watchLogoPadding, b?.watchLogoPadding, t),
       watchLogoAlignment: AlignmentGeometry.lerp(a?.watchLogoAlignment, b?.watchLogoAlignment, t),
+      watchGreetingMaxLines: t < 0.5 ? a?.watchGreetingMaxLines : b?.watchGreetingMaxLines,
     );
   }
 
@@ -162,5 +171,6 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     properties.add(DoubleProperty('watchLogoScale', watchLogoScale));
     properties.add(DiagnosticsProperty<EdgeInsets?>('watchLogoPadding', watchLogoPadding));
     properties.add(DiagnosticsProperty<AlignmentGeometry?>('watchLogoAlignment', watchLogoAlignment));
+    properties.add(IntProperty('watchGreetingMaxLines', watchGreetingMaxLines));
   }
 }

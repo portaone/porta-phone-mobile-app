@@ -223,6 +223,7 @@ class LoginModeSelectWatchConfig with _$LoginModeSelectWatchConfig {
     this.layout = LoginModeSelectWatchLayout.brandFirst,
     this.actionAlignment = LoginModeSelectWatchAlignment.bottom,
     this.logoRender,
+    this.greetingMaxLines,
   });
 
   /// How the landing is arranged.
@@ -242,6 +243,12 @@ class LoginModeSelectWatchConfig with _$LoginModeSelectWatchConfig {
   /// places it across the face. `fit` is not read: the logo is fitted to its
   /// height. Null keeps the arrangement's own logo.
   final ImageRenderSpec? logoRender;
+
+  /// The most lines of the greeting the landing shows: a longer one is cut
+  /// there and opens whole on a page of its own. Null, or less than one,
+  /// leaves it to the arrangement - whole where the face scrolls, as many
+  /// lines as fit where it does not.
+  final int? greetingMaxLines;
 
   factory LoginModeSelectWatchConfig.fromJson(Map<String, Object?> json) => _$LoginModeSelectWatchConfigFromJson(json);
 
