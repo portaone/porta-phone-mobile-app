@@ -102,7 +102,8 @@ Top-level keys inside `login`:
       "watch": {
         "layout": "brandFirst",
         "actionAlignment": "bottom",
-        "logoRender": { "scale": 1.5, "padding": { "top": 4 }, "alignment": "center" }
+        "logoRender": { "scale": 1.5, "padding": { "top": 4 }, "alignment": "center" },
+        "greetingMaxLines": 3
       }
     }
   }
@@ -130,7 +131,8 @@ Top-level keys inside `login`:
     first, as one column: the logo at 28 dp on top, the launch buttons as pills under it, the
     custom-core sign-in of a demo build last, then the greeting at 13 dp on its plate (the
     `background*` keys of `greetingTextStyle`). A column the face does not hold - a long note -
-    scrolls: the way in is on the face at rest and the note is read whole under it, with no cut.
+    scrolls: the way in is on the face at rest and the note is read whole under it, unless
+    `greetingMaxLines` cuts it.
   - `actionAlignment` - with `layout: actionFirst`, where the buttons and the greeting rest when
     the face holds the column: `bottom` (the default) on the bottom of the face, the spare room
     under the logo; `top` right under the logo, the spare room below. A column that scrolls
@@ -142,6 +144,11 @@ Top-level keys inside `login`:
     as none; `alignment` places it across the face. `fit` is not read. A logo that takes more room
     than the face has makes an action-first column scroll. Without the key the logo keeps its
     arrangement's height, no padding, centred.
+  - `greetingMaxLines` - the most lines of the greeting the landing shows. A longer one is cut
+    there with a chevron, and a tap opens it whole on a page that scrolls; one within the cap is
+    not touched. Without the key, or below 1, the arrangement decides: an action-first column and
+    the brand-first list show the greeting whole and scroll, the brand-first face with one button
+    shows as many lines as fit above it. That face still never shows more lines than fit.
   See [adaptive_layout.md](../architecture/adaptive_layout.md#screens-with-a-watch-arrangement).
 
 ---

@@ -101,4 +101,17 @@ void main() {
     expect(style.watchLogoPadding, const EdgeInsets.only(top: 4, bottom: 8));
     expect(style.watchLogoAlignment, Alignment.centerLeft);
   });
+
+  test('the cap on the watch greeting is the one the theme names, none without it', () {
+    const config = LoginModeSelectPageConfig(watch: LoginModeSelectWatchConfig(greetingMaxLines: 3));
+    expect(LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!.watchGreetingMaxLines, 3);
+    expect(
+      LoginModeSelectScreenStyleFactory(
+        const LoginModeSelectPageConfig(),
+        colors,
+        null,
+      ).create().primary!.watchGreetingMaxLines,
+      isNull,
+    );
+  });
 }
