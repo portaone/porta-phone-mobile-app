@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_lifecycle_aware.dart';
+
 /// Builds its child with the answer to "is a screen reader in use", ignoring
 /// the moments when the platform cannot be trusted with that question.
 ///
@@ -19,21 +21,9 @@ class ScreenReaderBuilder extends StatefulWidget {
   State<ScreenReaderBuilder> createState() => _ScreenReaderBuilderState();
 }
 
-class _ScreenReaderBuilderState extends State<ScreenReaderBuilder> with WidgetsBindingObserver {
+class _ScreenReaderBuilderState extends State<ScreenReaderBuilder> with AppLifecycleAware {
   /// The last trustworthy answer; null until the first reading.
   bool? _screenReaderOn;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
 
   @override
   void didChangeDependencies() {
@@ -44,13 +34,12 @@ class _ScreenReaderBuilderState extends State<ScreenReaderBuilder> with WidgetsB
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     if (state == AppLifecycleState.resumed) setState(_read);
   }
 
   void _read() {
-    if (_screenReaderOn != null && WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    if (_screenReaderOn != null && !isAppInForeground) return;
     _screenReaderOn = MediaQuery.accessibleNavigationOf(context);
   }
 

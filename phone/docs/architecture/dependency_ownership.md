@@ -2,7 +2,7 @@
 
 Which objects the startup path creates, which the widget tree creates, and who is
 allowed to shut each of them down.
-Last reviewed: 2026-09-06.
+Last reviewed: 2026-11-27.
 
 ## The rule
 
@@ -73,7 +73,7 @@ Two consequences worth spelling out:
 | `CachedRemoteConfigService` | remote-config subscription + broadcast controller | `FeatureAccessStreamFactory`, `ConnectivityLifecycleService` | the application |
 | `SessionCleanupWorker` | connectivity subscription taken in its constructor | `SessionRepository` | its owner, the session repository |
 | `AppLogger` | the remote logging service behind it | - | the application |
-| `AppLifecycle` | registers itself as a `WidgetsBindingObserver` | - | the application |
+| `AppLifecycle` (`PlatformAppLifecycle.forProcess`) | one `PlatformAppLifecycle` per process, the app's one `WidgetsBindingObserver` of the lifecycle; the tree gets a view of it that is not `Disposable` | `PollingService`, `SignalingReconnectController`, `CallBloc`, the database holder, screens through `context.read` | never released: the lifecycle is the process's, and a host that hands a mounted root new dependencies would otherwise leave the old run's listeners on a released source |
 | `Callkeep` | native singleton; the shell installs and removes its own listeners | `MainShell` | the shell, for its own listeners |
 | `FeatureAccessStreamFactory` | none itself; each `create()` call opens a stream over system info and remote config | `RootApp` | the `StreamProvider` cancels the subscription |
 | `AppInfo` | app-id change subscription; also releases a disposable app-id provider | metadata, auth and compatibility consumers | the application (or startup wave before registration) |
@@ -86,7 +86,7 @@ Two consequences worth spelling out:
 | the preference-backed repositories | `RootApp.build` | nothing to release |
 | `AppCompatibilityResolver`, `SignalingServiceFactory` | `RootApp.build`, both const | nothing to release |
 | `FirebaseMessaging` | `RootApp.build`, plugin singleton | nothing to release |
-| `AppDatabaseLifecycleHolder` and `AppDatabase` | `RootApp.build` | itself - it owns the client connection and its lifecycle observer; drift's database server, shared with the background isolates, shuts down after its last client |
+| `AppDatabaseLifecycleHolder` and `AppDatabase` | `RootApp.build` | itself - it owns the client connection and its listener on `AppLifecycle`; drift's database server, shared with the background isolates, shuts down after its last client |
 | `PollingService`, `CdrsSync`, `ExternalContactsSync`, session services | `main_shell_services.dart` | the same provider; each sync owner releases its worker and task |
 | `PrivateGatewayRepository` | `main_shell_repositories.dart` | the same provider |
 | the session's `WebtritApiClient` and its session-rejection subscription | `main_shell.dart` | the shell cancels the subscription; the client itself is not closed |

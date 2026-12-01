@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
+import '../mocks/fake_app_lifecycle.dart';
 import '../mocks/fake_connectivity_service.dart';
 import '../mocks/mock_refreshable_repository.dart';
 
@@ -25,7 +26,10 @@ class _CountingJitter implements Jitter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late FakeConnectivityService connectivity;
+  late FakeAppLifecycle lifecycle;
   late PollingService service;
+
+  setUp(() => lifecycle = FakeAppLifecycle());
 
   PollingTaskHandle start(
     FakeAsync async,
@@ -37,6 +41,7 @@ void main() {
     connectivity = FakeConnectivityService(initialConnected: true);
     service = PollingService(
       connectivityService: connectivity,
+      appLifecycle: lifecycle,
       options: PollingOptions(jitterRatio: 0, leadingRefreshMinAgeCap: cap),
       jitter: jitter,
     );
@@ -78,9 +83,9 @@ void main() {
       final handle = start(async, task, jitter: jitter);
       final completed = handle.state;
       async.elapse(const Duration(seconds: 3));
-      service.didChangeAppLifecycleState(AppLifecycleState.paused);
+      lifecycle.current = AppLifecycleState.paused;
       async.elapse(const Duration(seconds: 3));
-      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      lifecycle.current = AppLifecycleState.resumed;
       async.flushMicrotasks();
       expect(task.calls, 1);
       expect(handle.state, same(completed));
@@ -237,8 +242,8 @@ void main() {
       start(async, task, interval: const Duration(minutes: 5));
       async.elapse(const Duration(seconds: 29));
       connectivity.nextCheckDelay = const Duration(seconds: 2);
-      service.didChangeAppLifecycleState(AppLifecycleState.paused);
-      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      lifecycle.current = AppLifecycleState.paused;
+      lifecycle.current = AppLifecycleState.resumed;
       async.flushMicrotasks();
       expect(task.calls, 1);
       async.elapse(const Duration(seconds: 2));
@@ -281,8 +286,8 @@ void main() {
       start(async, task);
       final beforeSuccess = clock.now().subtract(const Duration(seconds: 1));
       withClock(Clock.fixed(beforeSuccess), () {
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.paused;
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
       });
       expect(task.calls, 2);
@@ -295,6 +300,7 @@ void main() {
       expect(
         () => PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(leadingRefreshMinAgeCap: Duration(seconds: -1)),
         ),
         throwsArgumentError,

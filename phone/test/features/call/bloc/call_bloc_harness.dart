@@ -16,6 +16,8 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
+import '../../../mocks/fake_app_lifecycle.dart';
+
 /// A real [CallBloc] with every collaborator that reaches outside the process
 /// replaced by a fake the test controls: signaling answers when and how the
 /// test says, callkeep and the peer connection record what they were asked,
@@ -65,7 +67,9 @@ class CallBlocHarness {
     OutgoingFromNumberResolver? resolveOutgoingFromNumber,
     SignalingReconnect? signalingReconnect,
     bool screenShareSupported = true,
-  }) : peerFactory = peerConnectionFactory ?? FakePeerConnectionFactory() {
+    FakeAppLifecycle? appLifecycle,
+  }) : peerFactory = peerConnectionFactory ?? FakePeerConnectionFactory(),
+       appLifecycle = appLifecycle ?? FakeAppLifecycle() {
     TestWidgetsFlutterBinding.ensureInitialized();
     screen.isSupported = screenShareSupported;
     installPlatformStubs();
@@ -102,11 +106,13 @@ class CallBlocHarness {
           signalingReconnect ??
           (reconnectPolicy = SignalingReconnectController(
             signalingModule: signaling,
+            appLifecycle: this.appLifecycle,
             onConnectionFailed: reportSignalingFailure,
           )),
       signalingEvents: inbound.call,
       callPeerConnectionManager: peers,
       connectivityService: _FakeConnectivityService(),
+      appLifecycle: this.appLifecycle,
       roomOfferDeadlineTimer: offerDeadline?.createTimer,
       renegotiationReplayTimer: renegotiationReplayTimer,
       pullResumeTimer: pullResumeTimer,
@@ -128,6 +134,11 @@ class CallBlocHarness {
 
   late final CallBloc bloc;
   final FakeSignalingModule signaling = FakeSignalingModule();
+
+  /// Where the app is, for the bloc and the reconnect policy alike: in front
+  /// unless the test gave one that starts elsewhere; a test moves it with
+  /// [FakeAppLifecycle.current].
+  final FakeAppLifecycle appLifecycle;
 
   /// The bloc takes [signaling]'s events through the session's routing, as in
   /// the app.

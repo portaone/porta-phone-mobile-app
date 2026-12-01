@@ -14,6 +14,7 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/feature_access_factories.dart';
 
 class MockContactsExternalTabBloc extends MockBloc<ContactsExternalTabEvent, ContactsExternalTabState>
@@ -57,6 +58,7 @@ class ContactsTabHarness {
   final localBloc = MockContactsLocalTabBloc();
   final callBloc = MockCallBloc();
   final callRoutingCubit = MockCallRoutingCubit();
+  final appLifecycle = FakeAppLifecycle();
 
   /// The status bar the hosted variant pretends to have. Any non-zero figure
   /// does; a spinner placed by the screen edge fails the same way at 20 as at
@@ -103,6 +105,7 @@ class ContactsTabHarness {
           providers: [
             BlocProvider<CallBloc>.value(value: callBloc),
             BlocProvider<CallRoutingCubit>.value(value: callRoutingCubit),
+            Provider<AppLifecycle>.value(value: appLifecycle),
           ],
           child: CallControllerScope(
             controller: CallController(callBloc: callBloc),

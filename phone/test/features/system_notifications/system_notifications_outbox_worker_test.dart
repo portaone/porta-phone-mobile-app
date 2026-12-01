@@ -11,6 +11,7 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../mocks/fake_connectivity_service.dart';
 
 class MockSystemNotificationsLocalRepository extends Mock implements SystemNotificationsLocalRepository {}
@@ -296,6 +297,7 @@ void main() {
         final connectivity = FakeConnectivityService(initialConnected: true);
         final polling = PollingService(
           connectivityService: connectivity,
+          appLifecycle: FakeAppLifecycle(),
           options: const PollingOptions(jitterRatio: 0),
         );
         final outbox = SystemNotificationsOutbox(
@@ -332,6 +334,7 @@ void main() {
         final connectivity = FakeConnectivityService(initialConnected: true);
         final polling = PollingService(
           connectivityService: connectivity,
+          appLifecycle: FakeAppLifecycle(),
           options: const PollingOptions(jitterRatio: 0),
         );
         final outbox = SystemNotificationsOutbox(

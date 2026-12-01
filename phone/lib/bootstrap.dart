@@ -267,10 +267,11 @@ Future<AppDependencies> _bootstrap({
     nativeLogForwarder.start();
   }
 
-  // In master mode the instance adds itself as a WidgetsBindingObserver; it is
-  // registered below so the registry takes it back off when it is released.
-  // Background isolates build their own via initSlave.
-  deps.keep(await trace.measure('app-lifecycle', AppLifecycle.initMaster));
+  // The one source of the app lifecycle for the main isolate, shared so the tree
+  // reads it. It lives as long as the process: the view forProcess returns is
+  // not Disposable, so the registry never releases it and its binding observer
+  // stays. Background isolates read its mirror through AppLifecycleSnapshot.
+  deps.share<AppLifecycle>(await trace.measure('app-lifecycle', PlatformAppLifecycle.forProcess));
 
   // ConnectivityService - owns the `Connectivity()` plugin subscription used by
   // the call subsystem (other features still keep their own direct subscriptions).
@@ -721,8 +722,7 @@ void workManagerDispatcher() {
     }
 
     // Skip execution if the app is in the foreground
-    final appLifecycle = await AppLifecycle.initSlave();
-    if (appLifecycle.getLifecycleState() == AppLifecycleState.resumed) {
+    if (isAppLifecycleForeground(await AppLifecycleSnapshot.read())) {
       return true;
     }
 

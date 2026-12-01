@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/features/settings/features/diagnostic/diagnostic.dart';
@@ -21,6 +22,7 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/screen_presets.dart';
 
@@ -36,6 +38,7 @@ void main() {
   late _MockDiagnosticCubit diagnostic;
   late _MockNetworkTesterCubit network;
   late _MockAppBloc appBloc;
+  late FakeAppLifecycle lifecycle;
 
   final microphone = PermissionWithStatus(Permission.microphone, PermissionStatus.denied);
   final camera = PermissionWithStatus(Permission.camera, PermissionStatus.granted);
@@ -46,6 +49,8 @@ void main() {
     diagnostic = _MockDiagnosticCubit();
     network = _MockNetworkTesterCubit();
     appBloc = _MockAppBloc();
+    lifecycle = FakeAppLifecycle();
+    when(() => diagnostic.fetchStatuses()).thenAnswer((_) async {});
     when(() => diagnostic.state).thenReturn(
       DiagnosticState(
         permissions: [camera, microphone],
@@ -94,6 +99,7 @@ void main() {
           child: MultiProvider(
             providers: [
               BlocProvider<DiagnosticCubit>.value(value: diagnostic),
+              Provider<AppLifecycle>.value(value: lifecycle),
               BlocProvider<NetworkTesterCubit>.value(value: network),
               BlocProvider<AppBloc>.value(value: appBloc),
               Provider<DiagnosticScreenContext>.value(
@@ -182,5 +188,36 @@ void main() {
     await tapViaSemantics(tester, find.bySemanticsLabel('Run again'));
     verify(() => network.refresh()).called(1);
     handle.dispose();
+  });
+
+  // A permission is granted on the system settings screen, which the fix of a
+  // failing check opens: the statuses are read again when the user is back.
+  group('coming back to the app', () {
+    testWidgets('reads the statuses again', (tester) async {
+      watchPresets.last.apply(tester);
+      await tester.pumpWidget(app());
+      verifyNever(() => diagnostic.fetchStatuses());
+
+      lifecycle.current = AppLifecycleState.paused;
+      lifecycle.current = AppLifecycleState.resumed;
+
+      verify(() => diagnostic.fetchStatuses()).called(1);
+    });
+
+    testWidgets('and leaving the front reads nothing: inactive, hidden, paused, detached', (tester) async {
+      watchPresets.last.apply(tester);
+      await tester.pumpWidget(app());
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.detached,
+      ]) {
+        lifecycle.current = state;
+      }
+
+      verifyNever(() => diagnostic.fetchStatuses());
+    });
   });
 }

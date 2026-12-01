@@ -25,6 +25,8 @@ import 'package:webtrit_phone/models/voicemail/user_voicemail.dart';
 import 'package:webtrit_phone/models/voicemail/voicemail_filter.dart';
 import 'package:webtrit_phone/utils/view_params/presence_view_params.dart';
 
+import '../../../mocks/fake_app_lifecycle.dart';
+
 class _MockVoicemailCubit extends MockCubit<VoicemailState> implements VoicemailCubit {}
 
 class _MockVoicemailSessionCubit extends MockCubit<VoicemailSessionState> implements VoicemailSessionCubit {}
@@ -60,6 +62,7 @@ void main() {
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
   late VoicemailPlaybackController controller;
+  late FakeAppLifecycle appLifecycle;
 
   setUp(() {
     cubit = _MockVoicemailCubit();
@@ -76,7 +79,12 @@ void main() {
     when(() => player.positionStream).thenAnswer((_) => Stream.value(Duration.zero));
     when(() => player.duration).thenReturn(const Duration(seconds: 10));
 
-    controller = VoicemailPlaybackController(player: player, setupAudioSession: () async {});
+    appLifecycle = FakeAppLifecycle();
+    controller = VoicemailPlaybackController(
+      appLifecycle: appLifecycle,
+      player: player,
+      setupAudioSession: () async {},
+    );
   });
 
   tearDown(() async {
@@ -99,6 +107,7 @@ void main() {
               mediaHeaders: const {},
             ),
           ),
+          Provider<AppLifecycle>.value(value: appLifecycle),
           ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
         ],
         child: PresenceViewParams(
@@ -277,10 +286,6 @@ void main() {
       when(() => player.seek(any())).thenAnswer((_) async {});
     });
 
-    tearDown(() {
-      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    });
-
     /// The message is in the player: played to the end, or left part-way.
     Future<void> listen(WidgetTester tester, {required bool playedOut, Widget? on}) async {
       when(() => player.playing).thenReturn(false);
@@ -308,7 +313,7 @@ void main() {
     testWidgets('when the app goes to the background', (tester) async {
       await listen(tester, playedOut: true);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      appLifecycle.current = AppLifecycleState.paused;
 
       verify(() => cubit.forgetHeardByListening()).called(1);
     });
@@ -330,7 +335,7 @@ void main() {
     testWidgets('not when the screen locks in the middle of a message', (tester) async {
       await listen(tester, playedOut: false);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      appLifecycle.current = AppLifecycleState.paused;
 
       // The app stops the sound in the background. The message was not
       // listened to, so it has to be there to go back to.

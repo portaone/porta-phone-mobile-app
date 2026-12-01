@@ -7,6 +7,7 @@ import 'package:signaling/signaling.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import '../../../mocks/fake_app_lifecycle.dart';
 import '../bloc/call_bloc_harness.dart';
 
 /// The room's video as `CallBloc` runs it: when the session is asked for the
@@ -18,8 +19,9 @@ const _videoOffer = {'type': 'offer', 'sdp': 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\
 
 ConferenceParticipant _participant(String callId, int line) => ConferenceParticipant(line: line, callId: callId);
 
-CallBlocHarness _harness({UserMediaBuilder? media}) => CallBlocHarness(
+CallBlocHarness _harness({UserMediaBuilder? media, FakeAppLifecycle? appLifecycle}) => CallBlocHarness(
   userMediaBuilder: media,
+  appLifecycle: appLifecycle,
   lines: 3,
   capabilities: const CallCapabilitiesConfig(
     isConferenceEnabled: true,
@@ -213,8 +215,8 @@ void main() {
 
       expect(h.notifications.whereType<ConferenceRefusedNotification>(), hasLength(1));
       final asked = sent<ConferenceVideoPublishRequest>().length;
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.paused);
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      h.appLifecycle.current = AppLifecycleState.paused;
+      h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(asked), reason: 'the camera is not wanted any more');
     });
@@ -235,8 +237,8 @@ void main() {
       expect(h.notifications.whereType<ConferenceRoomFullNotification>().map((n) => n.limit), [2]);
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'a full room is not asked again');
       expect(h.bloc.state.conference.selfVideo, isNull, reason: 'the camera control shows it off');
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.paused);
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      h.appLifecycle.current = AppLifecycleState.paused;
+      h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'the camera is not wanted any more');
     });
@@ -254,9 +256,7 @@ void main() {
       // The bloc starts where the app is - a call push in the background -
       // and no change of the lifecycle follows for it to hear.
       await h.close();
-      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      addTearDown(() => TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
-      h = _harness();
+      h = _harness(appLifecycle: FakeAppLifecycle(initial: AppLifecycleState.paused));
       h.bloc.add(const CallStarted());
       await pumpEventQueue();
 
@@ -264,7 +264,7 @@ void main() {
       expect(sent<ConferenceVideoPublishRequest>(), isEmpty);
       expect(h.notifications.whereType<CallUserMediaErrorNotification>(), isEmpty);
 
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
     });
@@ -273,11 +273,11 @@ void main() {
       await _roomUp(h, videoLeg: true);
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
 
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.paused);
+      h.appLifecycle.current = AppLifecycleState.paused;
       await pumpEventQueue();
       expect(sent<ConferenceVideoUnpublishRequest>(), hasLength(1));
 
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(2));
     });
@@ -562,12 +562,12 @@ void main() {
       await _roomUp(h);
       await shareFromLeg('a');
 
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.paused);
+      h.appLifecycle.current = AppLifecycleState.paused;
       await pumpEventQueue();
 
       expect(sent<ConferenceVideoUnpublishRequest>(), isEmpty, reason: 'the person shares what they look at elsewhere');
       expect(h.bloc.state.roomScreenShare, ScreenShareStatus.sharing);
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
     });
 
@@ -658,8 +658,8 @@ void main() {
       await pumpEventQueue();
       expect(sent<ConferenceVideoUnpublishRequest>(), hasLength(1));
 
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.paused);
-      h.bloc.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      h.appLifecycle.current = AppLifecycleState.paused;
+      h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'the user turned it off');
     });

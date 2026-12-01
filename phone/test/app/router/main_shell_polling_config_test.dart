@@ -18,6 +18,7 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/feature_access_factories.dart';
 import '../../mocks/fake_connectivity_service.dart';
 import '../../mocks/feature_access_mocks.dart';
@@ -330,6 +331,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('shell stops polling while the app is out of front and reads again once it is back', (tester) async {
+    final userRepository = _UserRepository();
+    final lifecycle = FakeAppLifecycle();
+    final (connectivity, _) = await _pumpShell(tester, userRepositoryMock: userRepository, appLifecycle: lifecycle);
+
+    connectivity.setConnected(true);
+    await tester.pump();
+    verify(() => userRepository.getRemoteInfo()).called(1);
+
+    // Out of front - inactive and hidden on the way, then paused - no tick
+    // runs, however long the app stays there.
+    lifecycle.current = AppLifecycleState.inactive;
+    lifecycle.current = AppLifecycleState.hidden;
+    lifecycle.current = AppLifecycleState.paused;
+    final seconds = EnvironmentConfig.USER_REPOSITORY_POLLING_INTERVAL_SECONDS;
+    await tester.pump(Duration(seconds: seconds * 3));
+    verifyNever(() => userRepository.getRemoteInfo());
+
+    lifecycle.current = AppLifecycleState.resumed;
+    await tester.pump();
+    verify(() => userRepository.getRemoteInfo()).called(1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (ttl, tickProbes) in <(int, int)>[(3600, 0), (5, 3)]) {
     testWidgets('shell snapshots reachability ttl ${ttl}s: $tickProbes probes over 3 ticks', (tester) async {
       // A 10 s user interval with zero jitter makes the user task tick exactly
@@ -468,6 +496,7 @@ Future<(FakeConnectivityService, PollingService)> _pumpShell(
   List<SingleChildWidget> extraProviders = const [],
   bool readContactsSync = false,
   _UserRepository? userRepositoryMock,
+  FakeAppLifecycle? appLifecycle,
 }) async {
   final connectivity = FakeConnectivityService();
   addTearDown(connectivity.dispose);
@@ -489,6 +518,7 @@ Future<(FakeConnectivityService, PollingService)> _pumpShell(
       providers: [
         Provider<FeatureAccess>.value(value: featureAccess ?? featureAccessFor(createMockSystemInfo())),
         Provider<ConnectivityService>.value(value: connectivity),
+        Provider<AppLifecycle>.value(value: appLifecycle ?? FakeAppLifecycle()),
         Provider<UserRepository>.value(value: userRepository),
         Provider<SystemInfoRepository>.value(value: systemInfoRepository),
         // Where the notifications sync keeps the record of its last sync.

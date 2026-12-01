@@ -5,10 +5,14 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:provider/provider.dart';
+
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/permissions/permissions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/helpers.dart';
 
 class _MockPermissionsCubit extends MockCubit<PermissionsState> implements PermissionsCubit {}
@@ -25,7 +29,10 @@ void main() {
       locale: const Locale('en'),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: BlocProvider<PermissionsCubit>.value(value: cubit, child: const PermissionsScreen()),
+      home: Provider<AppLifecycle>.value(
+        value: FakeAppLifecycle(),
+        child: BlocProvider<PermissionsCubit>.value(value: cubit, child: const PermissionsScreen()),
+      ),
     );
   }
 

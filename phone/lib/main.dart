@@ -213,7 +213,7 @@ class _RootAppState extends State<RootApp> {
         // on both hosts initializing Firebase before the shell mounts (both
         // do today).
         Provider<FirebaseMessaging>(create: (_) => FirebaseMessaging.instance),
-        // Provides a lifecycle-aware holder that attaches a WidgetsBindingObserver and owns the DB instance.
+        // Provides a lifecycle-aware holder that follows AppLifecycle and owns the DB instance.
         // This provider may stay lazy; it will be created when `AppDatabase` is first requested.
         Provider<AppDatabaseLifecycleHolder>(
           create: _createAppDatabaseLifecycleHolder,
@@ -290,7 +290,7 @@ class _RootAppState extends State<RootApp> {
       directoryPath: appPath.applicationDocumentsPath,
       tempDirectoryPath: appPath.temporaryPath,
     );
-    return AppDatabaseLifecycleHolder(db)..attach();
+    return AppDatabaseLifecycleHolder(db, appLifecycle: context.read<AppLifecycle>())..attach();
   }
 
   Future<void> _disposeAppDatabaseLifecycleHolder(BuildContext _, AppDatabaseLifecycleHolder holder) async {
@@ -303,23 +303,23 @@ class _RootAppState extends State<RootApp> {
 ///
 /// Closing it closes this client only: the database server goes on serving the
 /// background isolates connected to it, and shuts down after the last of them.
-class AppDatabaseLifecycleHolder with WidgetsBindingObserver {
-  AppDatabaseLifecycleHolder(this.db);
+class AppDatabaseLifecycleHolder {
+  AppDatabaseLifecycleHolder(this.db, {required AppLifecycle appLifecycle}) : _appLifecycleState = appLifecycle.state;
 
   final AppDatabase db;
+  final ValueListenable<AppLifecycleState?> _appLifecycleState;
 
-  void attach() => WidgetsBinding.instance.addObserver(this);
+  void attach() => _appLifecycleState.addListener(_onAppLifecycleStateChanged);
 
-  void detach() => WidgetsBinding.instance.removeObserver(this);
+  void detach() => _appLifecycleState.removeListener(_onAppLifecycleStateChanged);
 
   Future<void> dispose() async {
     detach();
     await db.close();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.detached) {
+  void _onAppLifecycleStateChanged() {
+    if (_appLifecycleState.value == AppLifecycleState.detached) {
       // Close the main-isolate client connection; the server isolate stays alive
       // while any other client is connected.
       unawaited(db.close());

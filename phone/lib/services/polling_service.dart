@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:clock/clock.dart';
-import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
 import 'package:rxdart/rxdart.dart';
 
 import 'package:webtrit_phone/common/common.dart';
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/services/connectivity_service.dart';
 import 'package:webtrit_phone/services/polling_task_handle.dart';
 import 'package:webtrit_phone/utils/utils.dart';
@@ -14,8 +16,8 @@ final _logger = Logger('PollingService');
 
 /// Configuration options for [PollingService].
 ///
-/// - [pauseInBackground] — if `true`, timers stop while the app is in background
-///   (handled via [didChangeAppLifecycleState]).
+/// - [pauseInBackground] - if `true`, timers run only while the app is in front
+///   ([AppLifecycle.foreground]).
 /// - [verifyReachabilityOnTick] — if `true`, each tick verifies connectivity
 ///   using [ConnectivityService.checkConnection] with a TTL cache.
 /// - [reachabilityTtl] — TTL for the reachability cache.
@@ -36,7 +38,7 @@ class PollingOptions {
     this.maxBackoff = const Duration(minutes: 5),
   });
 
-  /// Stop timers while app is backgrounded (via didChangeAppLifecycleState).
+  /// Run timers only while the app is in front ([AppLifecycle.foreground]).
   final bool pauseInBackground;
 
   /// If true, call ConnectivityService.checkConnection() before each tick (with TTL cache).
@@ -80,14 +82,19 @@ class PollingOptions {
 /// - polling a backend or repository on a base interval,
 /// - immediate refresh when network is restored / app resumes,
 /// - load control: backoff on errors + jitter.
-class PollingService with WidgetsBindingObserver implements Disposable {
+class PollingService implements Disposable {
   PollingService({
     required ConnectivityService connectivityService,
+    required AppLifecycle appLifecycle,
     List<PollingRegistration> registrations = const [],
     PollingOptions options = const PollingOptions(),
     Jitter? jitter,
     BackoffPolicy? backoff,
   }) : _connectivityService = connectivityService,
+       _appForeground = appLifecycle.foreground,
+       // Where the app is now, not an assumed "in front": a service built while
+       // the app is out of sight must not poll until the app comes to the front.
+       _isForeground = appLifecycle.foreground.value,
        _options = options,
        _jitter = jitter ?? RandomJitter(maxRatio: options.jitterRatio),
        _backoff = backoff ?? const ExponentialBackoff(),
@@ -96,20 +103,17 @@ class PollingService with WidgetsBindingObserver implements Disposable {
       throw ArgumentError.value(options.leadingRefreshMinAgeCap, 'leadingRefreshMinAgeCap', 'Must be non-negative');
     }
     _connectivitySub = _connectivityService.connectionStream.listen(_handleConnectivityChange);
+    _appForeground.addListener(_handleForegroundChange);
 
     for (final reg in registrations) {
       register(reg);
     }
 
     _initializePollingIfConnected();
-
-    // The service observes app lifecycle itself (registered for its own
-    // lifetime, released in [dispose]) so its owner does not have to forward
-    // [didChangeAppLifecycleState] by hand.
-    WidgetsBinding.instance.addObserver(this);
   }
 
   final ConnectivityService _connectivityService;
+  final ValueListenable<bool> _appForeground;
   final PollingOptions _options;
   final Jitter _jitter;
   final BackoffPolicy _backoff;
@@ -117,7 +121,9 @@ class PollingService with WidgetsBindingObserver implements Disposable {
 
   late final StreamSubscription<bool> _connectivitySub;
 
-  bool _isForeground = true;
+  /// The value of [_appForeground] this service acted on last, so a change is
+  /// told apart from a repeat.
+  bool _isForeground;
   bool _isConnected = false;
   bool _disposed = false;
 
@@ -199,15 +205,14 @@ class PollingService with WidgetsBindingObserver implements Disposable {
     unawaited(config.handle.stop());
   }
 
-  /// Handle app lifecycle transitions. By default:
-  /// - background → stop all schedules,
-  /// - foreground resume → run **group-leading** (a single fresh reachability check shared across listeners).
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  /// Handles the app moving in front or out of it. By default:
+  /// - out of front -> stop all schedules,
+  /// - into front -> run **group-leading** (a single fresh reachability check shared across listeners).
+  void _handleForegroundChange() {
     if (!_options.pauseInBackground) return;
 
     final wasInForeground = _isForeground;
-    _isForeground = (state == AppLifecycleState.resumed);
+    _isForeground = _appForeground.value;
 
     if (_disposed) return;
 
@@ -223,7 +228,7 @@ class PollingService with WidgetsBindingObserver implements Disposable {
 
   @override
   Future<void> dispose() async {
-    WidgetsBinding.instance.removeObserver(this);
+    _appForeground.removeListener(_handleForegroundChange);
     _disposed = true;
     _stopAllTimers();
 

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/data/app_preferences.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/services/polling_service.dart';
@@ -40,7 +41,13 @@ void main() {
     addTearDown(subscription.cancel);
     final connectivity = FakeConnectivityService(initialConnected: true);
     addTearDown(connectivity.dispose);
-    final polling = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+    final appLifecycle = await PlatformAppLifecycle.init();
+    addTearDown(appLifecycle.dispose);
+    final polling = PollingService(
+      connectivityService: connectivity,
+      appLifecycle: appLifecycle,
+      options: const PollingOptions(jitterRatio: 0),
+    );
     addTearDown(polling.dispose);
     final task = polling.register(
       PollingRegistration(listener: harness.repository, interval: const Duration(seconds: 1)),

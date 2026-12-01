@@ -1,10 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' hide Notification;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/features/call/call.dart';
+import 'package:webtrit_phone/push_notification/push_notifications.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
+
+import '../../mocks/fake_app_lifecycle.dart';
 
 class _InAppOnly extends MessageNotification {
   const _InAppOnly();
@@ -24,6 +29,18 @@ class _ShadeOnly extends MessageNotification {
 }
 
 const _mayReachShade = CallUserMediaErrorNotification();
+
+/// The system shade as the running app's presenter reaches it: what went in
+/// and what was taken out, by notification id.
+class _Shade extends Fake implements LocalPushRepository {
+  final log = <String>[];
+
+  @override
+  Future<void> displayPush(AppLocalPush notification) async => log.add('shown: ${notification.id}');
+
+  @override
+  Future<void> dissmissById(int id) async => log.add('removed: $id');
+}
 
 /// A notification says where it may be delivered; the presenter picks the way by whether
 /// the user can see the app. A snack bar under the lock screen waits unseen, so what may
@@ -175,6 +192,76 @@ void main() {
       await p.onAppResumed();
 
       expect(shown, ['app: no microphone', 'shade: no microphone', 'removed: no microphone']);
+    });
+  });
+
+  // The running app's presenter takes where the app is from the app's one
+  // lifecycle source: out of front a notice goes to the shade as well, and it
+  // is taken out of the shade once the app is resumed - not when the app only
+  // passes through inactive or hidden on its way.
+  group('the running app', () {
+    late FakeAppLifecycle lifecycle;
+    late _Shade shade;
+    late NotificationPresenter presenter;
+    final id = AppLocalPush.noticeIdOf('no microphone');
+
+    setUp(() {
+      // Off Android the lifecycle alone says whether the app is on screen; on
+      // Android the lock state would be asked of the call plugin as well.
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      lifecycle = FakeAppLifecycle(initial: AppLifecycleState.paused);
+      shade = _Shade();
+      presenter = NotificationPresenter.platform(shade, lifecycle);
+    });
+
+    tearDown(() {
+      presenter.dispose();
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    Future<void> present(String text) => presenter.present(_mayReachShade, inScope: true, text: text, showInApp: () {});
+
+    Future<void> moveTo(AppLifecycleState state) async {
+      lifecycle.current = state;
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('puts a notice in the shade while the app is away and takes it out once it is resumed', () async {
+      await present('no microphone');
+      expect(shade.log, ['shown: $id']);
+
+      await moveTo(AppLifecycleState.hidden);
+      await moveTo(AppLifecycleState.inactive);
+      expect(shade.log, ['shown: $id'], reason: 'not in front yet');
+
+      await moveTo(AppLifecycleState.resumed);
+      expect(shade.log, ['shown: $id', 'removed: $id']);
+    });
+
+    test('in front a notice stays out of the shade', () async {
+      await moveTo(AppLifecycleState.resumed);
+
+      await present('no microphone');
+
+      expect(shade.log, isEmpty);
+    });
+
+    test('an app only inactive is not on screen: the notice goes to the shade', () async {
+      await moveTo(AppLifecycleState.resumed);
+      await moveTo(AppLifecycleState.inactive);
+
+      await present('no microphone');
+
+      expect(shade.log, ['shown: $id']);
+    });
+
+    test('once released it takes nothing out of the shade on a return to the front', () async {
+      await present('no microphone');
+      presenter.dispose();
+
+      await moveTo(AppLifecycleState.resumed);
+
+      expect(shade.log, ['shown: $id']);
     });
   });
 }

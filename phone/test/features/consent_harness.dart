@@ -9,10 +9,14 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:provider/provider.dart';
+
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/features/permissions/permissions.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import '../mocks/fake_app_lifecycle.dart';
 import '../helpers/shipped_theme.dart';
 import '../helpers/stack_router.dart';
 
@@ -44,6 +48,7 @@ class ConsentHarness {
           providers: [
             BlocProvider<AppBloc>.value(value: appBloc),
             BlocProvider<PermissionsCubit>.value(value: permissionsCubit),
+            Provider<AppLifecycle>.value(value: FakeAppLifecycle()),
           ],
           child: screen,
         ),

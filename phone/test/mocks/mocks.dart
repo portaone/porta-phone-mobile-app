@@ -1,4 +1,5 @@
 export 'contacts_fixture_factory.dart';
+export 'fake_app_lifecycle.dart';
 export 'fake_connectivity_service.dart';
 export 'feature_access_mocks.dart';
 export 'mock_active_call.dart';
