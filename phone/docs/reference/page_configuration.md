@@ -98,7 +98,11 @@ Top-level keys inside `login`:
         "backgroundPadding": { "left": 16, "top": 8, "right": 16, "bottom": 8 }
       },
       "buttonLoginStyleType": "primary",
-      "buttonSignupStyleType": "primary"
+      "buttonSignupStyleType": "primary",
+      "watch": {
+        "layout": "brandFirst",
+        "actionAlignment": "bottom"
+      }
     }
   }
 }
@@ -117,6 +121,19 @@ Top-level keys inside `login`:
   under a small header (logo 28 dp, greeting 13 dp). The custom-core entry there sits on the page,
   so it takes the greeting's colour, or a colour that stands out on `background` when the greeting
   has a `backgroundColor` of its own. The edge button's title keeps to one line.
+- `watch` - the landing on a watch only; the phone ignores the block. A theme without it, or with
+  a value this build does not know, gets the defaults. Like every key here it is read from the
+  page config of the brightness in force, so a brand sets the same block in both the light and
+  the dark config, or the watch landing changes with the system theme.
+  - `layout` - `brandFirst` (the default) is the arrangement above. `actionFirst` puts the way in
+    first, as one column: the logo at 28 dp on top, the launch buttons as pills under it, the
+    custom-core sign-in of a demo build last, then the greeting at 13 dp on its plate (the
+    `background*` keys of `greetingTextStyle`). A column the face does not hold - a long note -
+    scrolls: the way in is on the face at rest and the note is read whole under it, with no cut.
+  - `actionAlignment` - with `layout: actionFirst`, where the buttons and the greeting rest when
+    the face holds the column: `bottom` (the default) on the bottom of the face, the spare room
+    under the logo; `top` right under the logo, the spare room below. A column that scrolls
+    starts the same either way.
   See [adaptive_layout.md](../architecture/adaptive_layout.md#screens-with-a-watch-arrangement).
 
 ---
