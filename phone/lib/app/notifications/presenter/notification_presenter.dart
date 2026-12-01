@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' hide Notification;
 
 import 'package:logging/logging.dart';
 
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/push_notification/push_notifications.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/utils.dart';
@@ -30,18 +30,24 @@ class NotificationPresenter {
     this.wait = const Duration(seconds: 3),
   });
 
-  /// The presenter of the running app: the lifecycle and lock state of the phone, and the
-  /// local notifications of `flutter_local_notifications`, which have no web platform. What it
-  /// put into the shade goes when the app comes back on screen - the user is looking at the
-  /// app then, where the same message waits.
-  factory NotificationPresenter.platform(LocalPushRepository localPushRepository) {
+  /// The presenter of the running app: the app lifecycle from [appLifecycle], the lock state
+  /// of the phone, and the local notifications of `flutter_local_notifications`, which have no
+  /// web platform. What it put into the shade goes when the app comes back on screen - the user
+  /// is looking at the app then, where the same message waits.
+  factory NotificationPresenter.platform(LocalPushRepository localPushRepository, AppLifecycle appLifecycle) {
+    final foreground = appLifecycle.foreground;
     final presenter = NotificationPresenter(
-      isOnScreen: _appOnScreen,
+      isOnScreen: () => _appOnScreen(foreground.value),
       showInShade: (text) => localPushRepository.displayPush(AppLocalPush.notice(text)),
       removeFromShade: (text) => localPushRepository.dissmissById(AppLocalPush.noticeIdOf(text)),
       shadeAvailable: !kIsWeb,
     );
-    presenter._lifecycle = AppLifecycleListener(onResume: presenter.onAppResumed);
+    void onForegroundChanged() {
+      if (foreground.value) unawaited(presenter.onAppResumed());
+    }
+
+    foreground.addListener(onForegroundChanged);
+    presenter._stopFollowingLifecycle = () => foreground.removeListener(onForegroundChanged);
     return presenter;
   }
 
@@ -59,7 +65,8 @@ class NotificationPresenter {
   /// message goes to the shade as well rather than nowhere the user looks.
   final Duration wait;
 
-  AppLifecycleListener? _lifecycle;
+  /// Stops following the app lifecycle; set by [NotificationPresenter.platform] only.
+  VoidCallback? _stopFollowingLifecycle;
 
   /// What is in the shade from here, to take out once the app is back on screen.
   final _inShade = <String>{};
@@ -138,13 +145,13 @@ class NotificationPresenter {
     }
   }
 
-  void dispose() => _lifecycle?.dispose();
+  void dispose() => _stopFollowingLifecycle?.call();
 }
 
-/// Resumed is not enough on Android: a call screen shown over the lock screen keeps the app
-/// resumed, and the keyguard is back over it as soon as the call ends.
-Future<bool> _appOnScreen() async {
-  if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return false;
+/// Resumed ([foreground]) is not enough on Android: a call screen shown over the lock screen
+/// keeps the app resumed, and the keyguard is back over it as soon as the call ends.
+Future<bool> _appOnScreen(bool foreground) async {
+  if (!foreground) return false;
   // The lock state is known on Android only; on iOS a call answered on the lock screen leaves
   // the app out of the foreground, which the lifecycle state already tells.
   if (!PlatformInfo.isAndroid) return true;

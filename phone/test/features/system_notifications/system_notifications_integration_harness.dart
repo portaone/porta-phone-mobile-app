@@ -18,6 +18,7 @@ import 'package:webtrit_phone/push_notification/app_local_push.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../mocks/fake_connectivity_service.dart';
 
 /// Real API mapping, polling owner, file-backed SQLite and push policy.
@@ -46,7 +47,11 @@ class SystemNotificationsIntegrationHarness {
       deletedRetention: () => deletedRetention,
       now: () => now,
     );
-    polling = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+    polling = PollingService(
+      connectivityService: connectivity,
+      appLifecycle: FakeAppLifecycle(),
+      options: const PollingOptions(jitterRatio: 0),
+    );
     owner = SystemNotificationsSync(worker: worker, pollingService: polling, interval: const Duration(hours: 1));
     registerFallbackValue(AppLocalPush(0, '', ''));
     final localPush = _LocalPush();

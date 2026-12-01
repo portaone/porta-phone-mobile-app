@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:bloc/bloc.dart';
 import 'package:clock/clock.dart';
 import 'package:equatable/equatable.dart';
 import 'package:logging/logging.dart';
 
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
@@ -35,12 +36,17 @@ final _logger = Logger('ConversationUserSettingsCubit');
 /// The timer does no work of its own - no request, no write - which is what
 /// keeps it out of the polling rules in docs/architecture/polling_workers.md: those govern
 /// refresh cycles, and this is a clock.
-class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState> with WidgetsBindingObserver {
-  ConversationUserSettingsCubit({required this.chatsRepository, required this.smsRepository})
-    : super(const ConversationUserSettingsState());
+class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState> {
+  ConversationUserSettingsCubit({
+    required this.chatsRepository,
+    required this.smsRepository,
+    required AppLifecycle appLifecycle,
+  }) : _appForeground = appLifecycle.foreground,
+       super(const ConversationUserSettingsState());
 
   final ChatsRepository chatsRepository;
   final SmsRepository smsRepository;
+  final ValueListenable<bool> _appForeground;
 
   StreamSubscription? _chatSettingsSub;
   StreamSubscription? _smsSettingsSub;
@@ -51,7 +57,7 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
 
   void init() {
     _logger.fine('Initializing');
-    WidgetsBinding.instance.addObserver(this);
+    _appForeground.addListener(_onAppForegroundChanged);
     _chatSettingsSub = chatsRepository.watchChatUserSettings().listen((settings) {
       _chatSettings = settings;
       _reevaluate();
@@ -62,11 +68,10 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
     });
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void _onAppForegroundChanged() {
     // A timer sleeps with the app. Whatever lapsed meanwhile is re-read here,
     // before the first frame after the resume draws a stale icon.
-    if (state == AppLifecycleState.resumed) _reevaluate();
+    if (_appForeground.value) _reevaluate();
   }
 
   void _reevaluate() {
@@ -127,7 +132,7 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
     _expiry?.cancel();
     _chatSettingsSub?.cancel();
     _smsSettingsSub?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    _appForeground.removeListener(_onAppForegroundChanged);
     return super.close();
   }
 }

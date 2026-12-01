@@ -6,6 +6,7 @@ import 'package:patrol/patrol.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import 'package:webtrit_phone/common/common.dart';
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
@@ -40,8 +41,11 @@ void main() {
     addTearDown(connectionSubscription.cancel);
 
     final refreshable = _CountingRefreshable();
+    final appLifecycle = await PlatformAppLifecycle.init();
+    addTearDown(appLifecycle.dispose);
     final pollingService = PollingService(
       connectivityService: connectivityService,
+      appLifecycle: appLifecycle,
       registrations: [PollingRegistration(listener: refreshable, interval: _pollingInterval)],
       options: const PollingOptions(
         jitterRatio: 0,

@@ -68,7 +68,9 @@ class VoicemailScreenHost extends StatelessWidget {
         // Built again on every rebuild (a language change among them), so
         // the dates follow the app language.
         Provider<VoicemailScreenContext>.value(value: screenContext),
-        ChangeNotifierProvider(create: (_) => VoicemailPlaybackController()),
+        ChangeNotifierProvider(
+          create: (context) => VoicemailPlaybackController(appLifecycle: context.read<AppLifecycle>()),
+        ),
       ],
       child: child,
     );

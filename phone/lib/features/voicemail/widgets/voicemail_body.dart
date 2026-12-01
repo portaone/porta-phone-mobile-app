@@ -13,6 +13,7 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/app_localizations.g.mapper.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/widgets/app_lifecycle_aware.dart';
 
 import '../bloc/bloc.dart';
 import '../cubits/cubits.dart';
@@ -156,7 +157,7 @@ class _HeardByListeningRelease extends StatefulWidget {
   State<_HeardByListeningRelease> createState() => _HeardByListeningReleaseState();
 }
 
-class _HeardByListeningReleaseState extends State<_HeardByListeningRelease> with WidgetsBindingObserver {
+class _HeardByListeningReleaseState extends State<_HeardByListeningRelease> with AppLifecycleAware {
   late final VoicemailPlaybackController _controller = context.read<VoicemailPlaybackController>();
 
   /// The bottom menu's router, or null on a screen of its own.
@@ -169,7 +170,6 @@ class _HeardByListeningReleaseState extends State<_HeardByListeningRelease> with
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_releaseWhenAway);
     _sections?.addListener(_releaseWhenAway);
   }
@@ -178,12 +178,11 @@ class _HeardByListeningReleaseState extends State<_HeardByListeningRelease> with
   void dispose() {
     _sections?.removeListener(_releaseWhenAway);
     _controller.removeListener(_releaseWhenAway);
-    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => _releaseWhenAway();
+  void onAppLifecycleChanged(AppLifecycleState? state) => _releaseWhenAway();
 
   RouteData? _sectionOf(TabsRouter? sections) {
     if (sections == null) return null;
@@ -197,8 +196,7 @@ class _HeardByListeningReleaseState extends State<_HeardByListeningRelease> with
   }
 
   bool get _isAway =>
-      WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused ||
-      (_section != null && _sections?.currentChild != _section);
+      appLifecycleState == AppLifecycleState.paused || (_section != null && _sections?.currentChild != _section);
 
   void _releaseWhenAway() {
     if (!mounted || !_isAway || _controller.isMidMessage) return;

@@ -136,6 +136,7 @@ class _MainShellState extends State<MainShell> {
     _signalingInbound = SignalingInbound(() => _signalingModule.events);
     _signalingReconnect = SignalingReconnectController(
       signalingModule: _signalingModule,
+      appLifecycle: context.read<AppLifecycle>(),
       onConnectionFailed: reportSignalingFailure,
       onConnectionPresenceChanged: (isAvailable) =>
           _logger.info('signaling presence changed: isAvailable=$isAvailable'),

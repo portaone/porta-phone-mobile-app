@@ -12,6 +12,7 @@ import 'package:api/api.dart' as api;
 import 'package:webtrit_phone/services/polling_service.dart';
 import 'package:webtrit_phone/services/polling_task_handle.dart';
 
+import '../test/mocks/fake_app_lifecycle.dart';
 import '../test/repository/sip_subscriptions_repository_integration_harness.dart';
 import 'subsequences/wait_until.dart';
 
@@ -110,6 +111,7 @@ PollingTaskHandle _register(SipSubscriptionsRepositoryIntegrationHarness harness
   harness.connectivity.setConnected(true);
   final polling = PollingService(
     connectivityService: harness.connectivity,
+    appLifecycle: FakeAppLifecycle(),
     options: const PollingOptions(jitterRatio: 0),
   );
   addTearDown(polling.dispose);

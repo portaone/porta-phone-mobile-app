@@ -14,6 +14,7 @@ import 'package:webtrit_phone/repositories/system_info/system_info.dart';
 import 'package:webtrit_phone/services/polling_service.dart';
 import 'package:webtrit_phone/services/polling_task_handle.dart';
 
+import '../mocks/fake_app_lifecycle.dart';
 import '../mocks/fake_connectivity_service.dart';
 import 'system_info_repository_integration_harness.dart';
 
@@ -165,7 +166,11 @@ Future<void> _update(SystemInfoRepositoryIntegrationHarness harness, String entr
 PollingTaskHandle _register(SystemInfoRepository repository) {
   final connectivity = FakeConnectivityService(initialConnected: true);
   addTearDown(connectivity.dispose);
-  final polling = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+  final polling = PollingService(
+    connectivityService: connectivity,
+    appLifecycle: FakeAppLifecycle(),
+    options: const PollingOptions(jitterRatio: 0),
+  );
   addTearDown(polling.dispose);
   return polling.register(PollingRegistration(listener: repository, interval: const Duration(seconds: 10)));
 }

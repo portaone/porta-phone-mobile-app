@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/main.dart';
 
+import '../mocks/fake_app_lifecycle.dart';
+
 Future<bool> _isUsable(AppDatabase db) async {
   try {
     await db.customSelect('SELECT 1').get();
@@ -16,14 +18,12 @@ Future<bool> _isUsable(AppDatabase db) async {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  // The lifecycle state is the binding's, shared by every test that runs after this one;
-  // paused/detached also stop frames, so a later widget test would never build.
-  tearDown(() => WidgetsBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+  late FakeAppLifecycle lifecycle;
+  setUp(() => lifecycle = FakeAppLifecycle());
 
   test('closes the connection it owns when released', () async {
     final db = AppDatabase(NativeDatabase.memory());
-    final holder = AppDatabaseLifecycleHolder(db)..attach();
+    final holder = AppDatabaseLifecycleHolder(db, appLifecycle: lifecycle)..attach();
 
     expect(await _isUsable(db), isTrue);
 
@@ -34,22 +34,20 @@ void main() {
 
   test('closes the connection when the app is detached', () async {
     final db = AppDatabase(NativeDatabase.memory());
-    final holder = AppDatabaseLifecycleHolder(db)..attach();
+    final holder = AppDatabaseLifecycleHolder(db, appLifecycle: lifecycle)..attach();
     addTearDown(holder.dispose);
 
     // drift opens lazily, so the connection has to be in use before closing it
     // means anything.
     expect(await _isUsable(db), isTrue);
 
-    // The binding only forwards a valid transition, so the app has to walk the
-    // states down to detached rather than jump straight to it.
     for (final state in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
       AppLifecycleState.paused,
       AppLifecycleState.detached,
     ]) {
-      WidgetsBinding.instance.handleAppLifecycleStateChanged(state);
+      lifecycle.current = state;
     }
     await pumpEventQueue();
 
@@ -58,7 +56,7 @@ void main() {
 
   test('a detached holder stops reacting and leaves its connection alone', () async {
     final db = AppDatabase(NativeDatabase.memory());
-    final holder = AppDatabaseLifecycleHolder(db)..attach();
+    final holder = AppDatabaseLifecycleHolder(db, appLifecycle: lifecycle)..attach();
     addTearDown(holder.dispose);
     expect(await _isUsable(db), isTrue);
 
@@ -70,7 +68,7 @@ void main() {
       AppLifecycleState.paused,
       AppLifecycleState.detached,
     ]) {
-      WidgetsBinding.instance.handleAppLifecycleStateChanged(state);
+      lifecycle.current = state;
     }
     await pumpEventQueue();
 

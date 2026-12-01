@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
+import 'package:webtrit_phone/widgets/app_lifecycle_aware.dart';
 
 class CallToActionsWebScreen extends StatefulWidget {
   const CallToActionsWebScreen({super.key, required this.initialUrl});
@@ -17,7 +18,7 @@ class CallToActionsWebScreen extends StatefulWidget {
   State<CallToActionsWebScreen> createState() => _CallToActionsWebScreenState();
 }
 
-class _CallToActionsWebScreenState extends State<CallToActionsWebScreen> with WidgetsBindingObserver {
+class _CallToActionsWebScreenState extends State<CallToActionsWebScreen> with AppLifecycleAware {
   final WebViewController _webViewController = WebViewController();
 
   WebResourceError? _error;
@@ -27,7 +28,6 @@ class _CallToActionsWebScreenState extends State<CallToActionsWebScreen> with Wi
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
 
     () async {
       await Future.wait([
@@ -116,7 +116,7 @@ class _CallToActionsWebScreenState extends State<CallToActionsWebScreen> with Wi
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     if (state == AppLifecycleState.resumed) {
       _webViewController.setJavaScriptMode(JavaScriptMode.unrestricted);
     }
@@ -127,7 +127,6 @@ class _CallToActionsWebScreenState extends State<CallToActionsWebScreen> with Wi
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     () async {
       await _webViewController.setNavigationDelegate(NavigationDelegate());
       await _webViewController.loadBlank();

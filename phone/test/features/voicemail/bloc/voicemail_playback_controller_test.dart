@@ -8,6 +8,8 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/features/voicemail/bloc/voicemail_playback_controller.dart';
 
+import '../../../mocks/fake_app_lifecycle.dart';
+
 class _MockAudioPlayer extends Mock implements AudioPlayer {}
 
 void main() {
@@ -21,8 +23,10 @@ void main() {
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
   late VoicemailPlaybackController controller;
+  late FakeAppLifecycle lifecycle;
 
   setUp(() {
+    lifecycle = FakeAppLifecycle();
     player = _MockAudioPlayer();
     playerStateController = StreamController<PlayerState>.broadcast(sync: true);
 
@@ -32,7 +36,7 @@ void main() {
     when(() => player.dispose()).thenAnswer((_) async {});
     when(() => player.seek(any())).thenAnswer((_) async {});
 
-    controller = VoicemailPlaybackController(player: player, setupAudioSession: () async {});
+    controller = VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
   });
 
   tearDown(() async {
@@ -42,7 +46,8 @@ void main() {
 
   final uri = Uri.parse('file:///test/audio.mp3');
 
-  VoicemailPlaybackController build() => VoicemailPlaybackController(player: player, setupAudioSession: () async {});
+  VoicemailPlaybackController build() =>
+      VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
 
   group('VoicemailPlaybackController', () {
     group('initial state', () {
@@ -393,13 +398,17 @@ void main() {
 
     group('app lifecycle', () {
       test('stops player when app is paused', () {
-        controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+        lifecycle.current = AppLifecycleState.inactive;
+        lifecycle.current = AppLifecycleState.hidden;
+        lifecycle.current = AppLifecycleState.paused;
         verify(() => player.stop()).called(1);
       });
 
       test('does not stop player on other lifecycle states', () {
-        controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
-        controller.didChangeAppLifecycleState(AppLifecycleState.inactive);
+        lifecycle.current = AppLifecycleState.inactive;
+        lifecycle.current = AppLifecycleState.hidden;
+        lifecycle.current = AppLifecycleState.inactive;
+        lifecycle.current = AppLifecycleState.resumed;
         verifyNever(() => player.stop());
       });
     });

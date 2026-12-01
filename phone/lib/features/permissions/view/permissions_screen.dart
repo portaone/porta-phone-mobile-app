@@ -27,15 +27,9 @@ class PermissionsScreen extends StatefulWidget {
   State<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
-class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindingObserver {
+class _PermissionsScreenState extends State<PermissionsScreen> with AppLifecycleAware {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     // Necessary to re-check the permissions status after the user has potentially
     // modified them in the app settings. The transition to the `resumed` lifecycle state
     // indicates that the user is returning to the app.
@@ -209,11 +203,5 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   void _showErrorNotification(BuildContext context, Object error) {
     context.showErrorSnackBar(error.toString());
     context.read<PermissionsCubit>().dismissError();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
   }
 }

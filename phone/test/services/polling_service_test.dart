@@ -8,13 +8,11 @@ import 'package:logging/logging.dart';
 
 import 'package:webtrit_phone/services/services.dart';
 
+import '../mocks/fake_app_lifecycle.dart';
 import '../mocks/fake_connectivity_service.dart';
 import '../mocks/mock_refreshable_repository.dart';
 
 void main() {
-  // PollingService registers itself as a WidgetsBindingObserver on
-  // construction, which needs a live binding even in plain tests.
-  TestWidgetsFlutterBinding.ensureInitialized();
   // For this file's tests only: the root level is global and outlives the file.
   final previousLevel = Logger.root.level;
   setUpAll(() => Logger.root.level = Level.OFF);
@@ -22,10 +20,12 @@ void main() {
 
   group('PollingService', () {
     late FakeConnectivityService connectivity;
+    late FakeAppLifecycle lifecycle;
     late PollingService service;
 
     setUp(() {
       connectivity = FakeConnectivityService();
+      lifecycle = FakeAppLifecycle();
     });
 
     tearDown(() async {
@@ -42,6 +42,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(
             leadingRefreshRequiresVerify: true,
@@ -65,6 +66,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 5))],
         );
 
@@ -79,6 +81,38 @@ void main() {
       });
     });
 
+    // A service built while the app is out of sight - Android can start the
+    // activity under the lock screen and stop it before the shell is built,
+    // so no lifecycle change ever arrives - takes that from the source and
+    // stays quiet until the app comes to the front.
+    for (final initial in [AppLifecycleState.paused, AppLifecycleState.hidden, null]) {
+      test('created while not in front ($initial) does not poll until in front', () {
+        fakeAsync((async) {
+          connectivity.setConnected(true);
+          lifecycle = FakeAppLifecycle(initial: initial);
+
+          final task = MockRefreshableRepository();
+          service = PollingService(
+            connectivityService: connectivity,
+            appLifecycle: lifecycle,
+            registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 5))],
+            options: const PollingOptions(jitterRatio: 0),
+          );
+
+          async.flushMicrotasks();
+          async.elapse(const Duration(minutes: 1));
+          expect(task.callCount, 0, reason: 'Nothing may be polled while the app is not in front');
+
+          lifecycle.current = AppLifecycleState.resumed;
+          async.flushMicrotasks();
+          expect(task.callCount, 1, reason: 'Coming to the front runs the leading refresh');
+
+          async.elapse(const Duration(seconds: 5, milliseconds: 100));
+          expect(task.callCount, 2);
+        });
+      });
+    }
+
     // Confirms that polling pauses when app goes to background
     // and resumes (with a leading refresh) when the app is resumed.
     test('pauses in background and resumes with leading refresh', () {
@@ -88,6 +122,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 5))],
           options: const PollingOptions(pauseInBackground: true),
         );
@@ -95,11 +130,11 @@ void main() {
         async.flushMicrotasks();
         expect(task.callCount, 1);
 
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
+        lifecycle.current = AppLifecycleState.paused;
         async.elapse(const Duration(seconds: 10));
         expect(task.callCount, 1, reason: 'No refreshes should happen while in background');
 
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
         expect(task.callCount, 2, reason: 'Leading refresh should happen on resume');
 
@@ -117,6 +152,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -147,6 +183,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -174,6 +211,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -204,6 +242,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -229,6 +268,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0, reachabilityTtl: Duration(seconds: 15)),
         );
@@ -272,6 +312,7 @@ void main() {
         final task = MockRefreshableRepository(workTime: const Duration(seconds: 5));
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -280,8 +321,8 @@ void main() {
         expect(task.callCount, 1, reason: 'leading refresh starts and stays in flight');
 
         async.elapse(const Duration(seconds: 1));
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.paused;
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
         expect(task.callCount, 1, reason: 'the in-flight refresh must not be overlapped on resume');
 
@@ -299,6 +340,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 3))],
           options: const PollingOptions(
             verifyReachabilityOnTick: true,
@@ -333,6 +375,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 8))],
         );
 
@@ -352,7 +395,7 @@ void main() {
     test('register returns the same stable handle for the same listener', () {
       fakeAsync((async) {
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity);
+        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
 
         final first = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 8)));
         final second = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 3)));
@@ -366,7 +409,11 @@ void main() {
     test('registering while online runs a leading refresh for the new task', () {
       fakeAsync((async) {
         connectivity.setConnected(true);
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         async.flushMicrotasks();
 
         final task = MockRefreshableRepository();
@@ -380,7 +427,11 @@ void main() {
 
     test('offline boot publishes a replaying waiting-for-connectivity state', () {
       fakeAsync((async) {
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final task = MockRefreshableRepository();
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
@@ -403,6 +454,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -421,7 +473,7 @@ void main() {
     test('handle replays state and joins an in-flight manual refresh', () {
       fakeAsync((async) {
         final task = MockRefreshableRepository(workTime: const Duration(seconds: 5));
-        service = PollingService(connectivityService: connectivity);
+        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
         final initialStates = <PollingTaskState>[];
@@ -462,7 +514,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
         async.flushMicrotasks();
@@ -486,7 +542,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 1)));
 
         async.flushMicrotasks();
@@ -527,7 +587,11 @@ void main() {
     test('manual caller joining a scheduled failure receives it and keeps scheduled backoff', () {
       fakeAsync((async) {
         final task = _ControlledRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 1)));
         async.flushMicrotasks();
 
@@ -567,7 +631,11 @@ void main() {
         final error = StateError('refresh failed');
         final stackTrace = StackTrace.fromString('refresh stack');
         final task = _RefreshContractRepository()..failNext(error, stackTrace);
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 1)));
 
         Object? reportedError;
@@ -598,6 +666,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(jitterRatio: 0, reachabilityTtl: Duration(seconds: 1)),
         );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
@@ -628,6 +697,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
         );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
@@ -639,8 +709,8 @@ void main() {
         async.flushMicrotasks();
         expect(task.callCount, 2);
 
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.paused;
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
         expect(task.callCount, 2, reason: 'a successful manual cycle provides freshness for resume');
       });
@@ -651,7 +721,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
         async.flushMicrotasks();
@@ -677,7 +751,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
 
         async.flushMicrotasks();
@@ -702,6 +780,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(jitterRatio: 0, reachabilityTtl: Duration(seconds: 1)),
         );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
@@ -733,7 +812,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository(workTime: const Duration(seconds: 5));
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
 
         async.flushMicrotasks();
@@ -756,7 +839,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
 
         async.flushMicrotasks();
@@ -776,7 +863,11 @@ void main() {
     test('offline invalidation remains pending until reconnect', () {
       fakeAsync((async) {
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
         async.flushMicrotasks();
 
@@ -800,6 +891,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
         );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
@@ -807,12 +899,12 @@ void main() {
         async.flushMicrotasks();
         expect(task.callCount, 1);
 
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
+        lifecycle.current = AppLifecycleState.paused;
         handle.invalidate(after: const Duration(seconds: 1));
         async.elapse(const Duration(seconds: 5));
         expect(task.callCount, 1, reason: 'automatic work must not run in background');
 
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
         expect(task.callCount, 2, reason: 'the resume cycle satisfies the pending invalidation');
 
@@ -828,6 +920,7 @@ void main() {
         final task = MockRefreshableRepository(workTime: const Duration(seconds: 2));
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
         );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
@@ -836,7 +929,7 @@ void main() {
         async.elapse(const Duration(seconds: 2));
         expect(task.callCount, 1, reason: 'leading refresh completes');
 
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
+        lifecycle.current = AppLifecycleState.paused;
         handle.invalidate(after: const Duration(seconds: 1));
         async.elapse(const Duration(seconds: 1));
 
@@ -844,7 +937,7 @@ void main() {
         async.flushMicrotasks();
         expect(task.callCount, 2, reason: 'manual cycle starts while the app is backgrounded');
 
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
         expect(task.callCount, 2, reason: 'resume must not overlap the manual cycle');
 
@@ -861,7 +954,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 1)));
 
         async.flushMicrotasks();
@@ -886,7 +983,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
 
         async.flushMicrotasks();
@@ -905,7 +1006,7 @@ void main() {
     test('unregister stops the handle and rejects further manual runs', () {
       fakeAsync((async) {
         final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity);
+        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
         handle.unregister();
@@ -926,7 +1027,7 @@ void main() {
     test('unregister during a refresh keeps the handle stopped after completion', () {
       fakeAsync((async) {
         final task = MockRefreshableRepository(workTime: const Duration(seconds: 5));
-        service = PollingService(connectivityService: connectivity);
+        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
         unawaited(handle.runNow());
@@ -946,7 +1047,7 @@ void main() {
     test('manual run unregisters an inactive task and reports the error', () {
       fakeAsync((async) {
         final task = MockRefreshableRepository()..active = false;
-        service = PollingService(connectivityService: connectivity);
+        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
 
         Object? reportedError;
@@ -976,6 +1077,7 @@ void main() {
         final task = MockRefreshableRepository()..failTimes = 2;
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 1))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -997,6 +1099,7 @@ void main() {
         final listener = MockRefreshableRepository()..failTimes = 2;
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(jitterRatio: 0, maxBackoff: Duration(seconds: 300)),
         );
         final handle = service.register(
@@ -1022,6 +1125,7 @@ void main() {
         final listener = MockRefreshableRepository()..failTimes = 3;
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           options: const PollingOptions(jitterRatio: 0, maxBackoff: Duration(seconds: 900)),
         );
         final handle = service.register(
@@ -1047,7 +1151,11 @@ void main() {
         connectivity.setConnected(true);
 
         final task = _RefreshContractRepository()..failNext(StateError('first failure'), StackTrace.current);
-        service = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+        service = PollingService(
+          connectivityService: connectivity,
+          appLifecycle: lifecycle,
+          options: const PollingOptions(jitterRatio: 0),
+        );
         final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 1)));
 
         async.flushMicrotasks();
@@ -1085,6 +1193,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 5))],
           options: const PollingOptions(jitterRatio: 0),
         );
@@ -1114,6 +1223,7 @@ void main() {
         final task = MockRefreshableRepository();
         service = PollingService(
           connectivityService: connectivity,
+          appLifecycle: lifecycle,
           registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 60))],
           options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
         );
@@ -1124,8 +1234,8 @@ void main() {
         task.active = false;
 
         // Resume triggers a leading refresh — inactive listener must be skipped.
-        service.didChangeAppLifecycleState(AppLifecycleState.paused);
-        service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        lifecycle.current = AppLifecycleState.paused;
+        lifecycle.current = AppLifecycleState.resumed;
         async.flushMicrotasks();
         expect(task.callCount, 1, reason: 'Inactive listener not refreshed on resume');
       });
@@ -1137,7 +1247,7 @@ void main() {
       connectivity.setConnected(true);
 
       final task = MockRefreshableRepository();
-      service = PollingService(connectivityService: connectivity);
+      service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
       final handle = service.register(PollingRegistration(listener: task, interval: const Duration(milliseconds: 200)));
 
       await Future<void>.delayed(const Duration(milliseconds: 50));

@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/widgets/app_lifecycle_aware.dart';
+
 import '../bloc/session_status_cubit.dart';
 
 /// Re-reads the side issues that can change while the app is not looking.
@@ -19,21 +21,9 @@ class SessionIssuesRefresher extends StatefulWidget {
   State<SessionIssuesRefresher> createState() => _SessionIssuesRefresherState();
 }
 
-class _SessionIssuesRefresherState extends State<SessionIssuesRefresher> with WidgetsBindingObserver {
+class _SessionIssuesRefresherState extends State<SessionIssuesRefresher> with AppLifecycleAware {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     if (state == AppLifecycleState.resumed) context.read<SessionStatusCubit>().refreshPermissionIssues();
   }
 

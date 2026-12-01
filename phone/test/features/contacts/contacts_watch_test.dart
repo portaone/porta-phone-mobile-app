@@ -115,6 +115,7 @@ void main() {
                   BlocProvider<ContactsBloc>.value(value: contactsBloc),
                   BlocProvider<CallBloc>.value(value: harness.callBloc),
                   BlocProvider<CallRoutingCubit>.value(value: harness.callRoutingCubit),
+                  Provider<AppLifecycle>.value(value: harness.appLifecycle),
                 ],
                 child: CallControllerScope(
                   controller: CallController(callBloc: harness.callBloc),

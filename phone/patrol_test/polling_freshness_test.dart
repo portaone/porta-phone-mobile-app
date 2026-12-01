@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:patrol/patrol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/data/app_preferences.dart';
 import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/repositories/user_info/user_repository.dart';
@@ -250,8 +251,12 @@ class _Fixture {
     addTearDown(fixture.dispose);
     await harness.local.setInfo(UserRepositoryIntegrationHarness.cachedUser);
     harness.respond = fixture.respond;
+    // The real source: this test takes the app to the background and back.
+    final appLifecycle = await PlatformAppLifecycle.init();
+    addTearDown(appLifecycle.dispose);
     fixture.polling = PollingService(
       connectivityService: fixture.connectivity,
+      appLifecycle: appLifecycle,
       options: PollingOptions(jitterRatio: 0, leadingRefreshMinAgeCap: cap),
     );
     fixture.handle = fixture.polling.register(PollingRegistration(listener: harness.worker, interval: interval));
