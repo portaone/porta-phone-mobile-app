@@ -3842,6 +3842,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signalingResponseCode_unableToComplete => 'Не вдалося здійснити виклик.';
 
   @override
+  String get signalingResponseCode_paymentRequired => 'На вашому рахунку недостатньо коштів для цього дзвінка.';
+
+  @override
+  String get signalingResponseCode_destinationNotCovered => 'Дзвінки на цей номер не входять у ваш тарифний план.';
+
+  @override
   String get signalingResponseCode_wrongWebrtcState =>
       'Сталася помилка, пов’язана з викликом. Завершіть виклик і спробуйте ще раз.';
 

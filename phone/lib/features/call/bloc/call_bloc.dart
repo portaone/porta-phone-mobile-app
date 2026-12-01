@@ -1546,12 +1546,18 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final call = state.retrieveActiveCall(event.callId);
     _logger.info(
       '__onCallSignalingEventHangup callId=${event.callId} '
-      'code=${event.code}(${code?.name}) reason="${event.reason}" '
+      'code=${event.code}(${code?.name}) reason="${event.reason}" cause=${event.cause} '
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
     callErrorReporter.handle(
-      CallHangup(callId: event.callId, code: event.code, reason: event.reason, call: call),
+      CallHangup(
+        callId: event.callId,
+        code: event.code,
+        reason: event.reason,
+        cause: CallRefusalCause.named(event.cause),
+        call: call,
+      ),
       null,
       '__onCallSignalingEventHangup',
     );

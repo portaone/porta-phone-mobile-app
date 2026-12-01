@@ -319,6 +319,15 @@ const String notificationConferenceRoomFullId = 'notificationConferenceRoomFull'
 /// neutral message of a call the server refused; it carries this id instead
 /// of [appSnackBarId], so a flow can tell it from any other message.
 const String notificationCallUnableToCompleteId = 'notificationCallUnableToComplete';
+
+/// The snack bar saying that the account has not enough funds for the call
+/// (the server named that cause in the hangup); it carries this id instead of [appSnackBarId].
+const String notificationCallPaymentRequiredId = 'notificationCallPaymentRequired';
+
+/// The snack bar saying that the dialed number is not covered by the tariff
+/// (the server named that cause in the hangup); it carries this id instead of [appSnackBarId].
+const String notificationCallDestinationNotCoveredId = 'notificationCallDestinationNotCovered';
+
 const String actionPadTransferId = 'actionPadTransfer';
 const String actionPadVoiceCallId = 'actionPadVoiceCall';
 const String callActionsAcceptId = 'callActionsAccept';
