@@ -1550,43 +1550,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
-    switch (code) {
-      case null:
-        break;
-      case SignalingResponseCode.declineCall:
-        break;
-      case SignalingResponseCode.normalUnspecified:
-        break;
-      case SignalingResponseCode.requestTerminated:
-        break;
-      case SignalingResponseCode.unauthorizedRequest:
-        // A 403 on an outgoing call is the switch refusing this one call (destination not in the
-        // tariff, no funds, a blocked number); the response carries no reason to tell them apart,
-        // and other numbers may still be callable, so the message stays neutral.
-        submitNotification(CallUnableToCompleteNotification());
-      case SignalingResponseCode.rejected:
-        submitNotification(CallRejectedNotification());
-      case SignalingResponseCode.unwanted:
-        submitNotification(CallUnwantedNotification());
-      case SignalingResponseCode.userNotExist:
-        submitNotification(CallUserNotExistNotification());
-      case SignalingResponseCode.busyEverywhere || SignalingResponseCode.userBusy:
-        submitNotification(CallBusyNotification());
-      case SignalingResponseCode.invalidNumberFormat:
-        submitNotification(CallInvalidNumberNotification());
-      default:
-        submitNotification(CallUnableToCompleteNotification());
-        _logger.severe('onCallSignalingEventHangup: $code');
-        CrashlyticsUtils.recordError(
-          'CallBloc - onCallSignalingEventHangup ${code.name}',
-          information: [
-            'callId: ${event.callId}',
-            'reason: ${event.reason}',
-            if (call != null) 'callDirection: ${call.direction.name}',
-            if (call != null) 'callStatus: ${call.processingStatus.name}',
-          ],
-        );
-    }
+    callErrorReporter.handle(
+      CallHangup(callId: event.callId, code: event.code, reason: event.reason, call: call),
+      null,
+      '__onCallSignalingEventHangup',
+    );
 
     // The server confirms a termination this side asked for with a hangup:
     // the queued request has done its work and is not replayed. Whether it
