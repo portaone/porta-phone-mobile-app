@@ -9,6 +9,7 @@ import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 
 import '../../helpers/helpers.dart';
 import '../../helpers/screen_presets.dart';
@@ -24,13 +25,26 @@ const _signUp = LoginDefaultModeAction(titleL10n: 'login_Button_signUpToDemoInst
 
 /// The landing with the greeting's route over it, as the app declares it.
 class _Router extends RootStackRouter {
+  _Router({this.layout});
+
+  /// The watch arrangement the theme asks for; null keeps the theme's own.
+  final LoginModeSelectWatchLayout? layout;
+
   @override
   List<AutoRoute> get routes => [
     AutoRoute(page: WatchTextScreenPageRoute.page),
     AutoRoute(
       page: PageInfo(
         'Landing',
-        builder: (_) => const LoginModeSelectScreen(appGreetingL10n: _note, launchButtons: [_signUp]),
+        builder: (_) => Builder(
+          builder: (context) => LoginModeSelectScreen(
+            appGreetingL10n: _note,
+            launchButtons: const [_signUp],
+            style: layout == null
+                ? null
+                : Theme.of(context).extension<LoginModeSelectScreenStyles>()!.primary!.copyWith(watchLayout: layout),
+          ),
+        ),
       ),
       initial: true,
     ),
@@ -50,9 +64,9 @@ void main() {
     await harness.release();
   });
 
-  Future<void> landing(WidgetTester tester, ScreenPreset preset) async {
+  Future<void> landing(WidgetTester tester, ScreenPreset preset, {LoginModeSelectWatchLayout? layout}) async {
     preset.apply(tester);
-    final router = _Router();
+    final router = _Router(layout: layout);
     await tester.pumpWidget(
       harness.wrap(
         Builder(
@@ -113,6 +127,19 @@ void main() {
       expect(find.byType(WatchTextScreen), findsOneWidget);
       expect(find.byKey(loginModeScreenGreetingKey), findsNothing);
       handle.dispose();
+    });
+  }
+
+  for (final preset in watchPresets.where((preset) => preset.size.width < 300)) {
+    testWidgets('on $preset an action-first note opens whole from anywhere on its plate', (tester) async {
+      await landing(tester, preset, layout: LoginModeSelectWatchLayout.actionFirst);
+
+      // Under the lines, where the plate runs on to the face's edge.
+      final lines = tester.getRect(noteText());
+      await tester.tapAt(Offset(preset.size.width / 2, (lines.bottom + preset.size.height) / 2));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WatchTextScreen), findsOneWidget);
     });
   }
 }

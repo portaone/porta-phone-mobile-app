@@ -98,7 +98,11 @@ Top-level keys inside `login`:
         "backgroundPadding": { "left": 16, "top": 8, "right": 16, "bottom": 8 }
       },
       "buttonLoginStyleType": "primary",
-      "buttonSignupStyleType": "primary"
+      "buttonSignupStyleType": "primary",
+      "watch": {
+        "layout": "brandFirst",
+        "actionAlignment": "bottom"
+      }
     }
   }
 }
@@ -117,6 +121,21 @@ Top-level keys inside `login`:
   under a small header (logo 28 dp, greeting 13 dp). The custom-core entry there sits on the page,
   so it takes the greeting's colour, or a colour that stands out on `background` when the greeting
   has a `backgroundColor` of its own. The edge button's title keeps to one line.
+- `watch` - the landing on a watch only; the phone ignores the block. A theme without it, or with
+  a value this build does not know, gets the defaults. Like every key here it is read from the
+  page config of the brightness in force, so a brand sets the same block in both the light and
+  the dark config, or the watch landing changes with the system theme.
+  - `layout` - `brandFirst` (the default) is the arrangement above. `actionFirst` puts the way in
+    first: the logo at 28 dp on top, the launch button as a pill under it, and the greeting below,
+    measured against the room left. One that does not fit takes all the room under the button: its
+    plate (the `background*` keys of `greetingTextStyle`) runs to the face's bottom edge, the text
+    cut with a chevron that opens it whole. With several buttons or a demo build the face is one
+    list: logo, the buttons, the custom-core sign-in, then the greeting at 13 dp, read whole as the
+    list scrolls.
+  - `actionAlignment` - with `layout: actionFirst` and one launch button, where the button and a
+    greeting that fits whole (or the button alone) sit: `bottom` (the default) on the bottom of the
+    face, the spare room above them; `top` right under the logo, the spare room below. A greeting
+    cut short fills the room either way, so it looks the same.
   See [adaptive_layout.md](../architecture/adaptive_layout.md#screens-with-a-watch-arrangement).
 
 ---

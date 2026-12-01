@@ -56,4 +56,33 @@ void main() {
     );
     expect(color, colors.onPrimary);
   });
+
+  group('the watch arrangement', () {
+    LoginModeSelectWatchLayout? watchLayout(LoginModeSelectPageConfig? config) {
+      return LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!.watchLayout;
+    }
+
+    test('is the one the theme names', () {
+      const config = LoginModeSelectPageConfig(
+        watch: LoginModeSelectWatchConfig(layout: LoginModeSelectWatchLayout.actionFirst),
+      );
+      expect(watchLayout(config), LoginModeSelectWatchLayout.actionFirst);
+    });
+
+    test('is the brand first for a theme that names none', () {
+      expect(watchLayout(const LoginModeSelectPageConfig()), LoginModeSelectWatchLayout.brandFirst);
+    });
+
+    test('says nothing without a page config', () {
+      expect(watchLayout(null), isNull);
+    });
+  });
+
+  test('the watch action alignment is the one the theme names', () {
+    const config = LoginModeSelectPageConfig(
+      watch: LoginModeSelectWatchConfig(actionAlignment: LoginModeSelectWatchAlignment.top),
+    );
+    final style = LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!;
+    expect(style.watchActionAlignment, LoginModeSelectWatchAlignment.top);
+  });
 }
