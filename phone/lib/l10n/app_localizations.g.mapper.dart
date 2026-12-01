@@ -1196,6 +1196,35 @@ extension AppLocalizationsExtension on AppLocalizations {
       'request_Id' => request_Id,
       'request_StatusCode' => request_StatusCode,
       'request_StatusName' => request_StatusName,
+      'pushDelivery_action_check' => pushDelivery_action_check,
+      'pushDelivery_action_dismiss' => pushDelivery_action_dismiss,
+      'pushDelivery_action_openDiagnostic' =>
+        pushDelivery_action_openDiagnostic,
+      'pushDelivery_stepStatus_failed' => pushDelivery_stepStatus_failed,
+      'pushDelivery_stepStatus_passed' => pushDelivery_stepStatus_passed,
+      'pushDelivery_stepStatus_pending' => pushDelivery_stepStatus_pending,
+      'pushDelivery_stepStatus_running' => pushDelivery_stepStatus_running,
+      'pushDelivery_stepStatus_skipped' => pushDelivery_stepStatus_skipped,
+      'pushDelivery_step_deliveryChannel' => pushDelivery_step_deliveryChannel,
+      'pushDelivery_step_pushService' => pushDelivery_step_pushService,
+      'pushDelivery_step_pushToken' => pushDelivery_step_pushToken,
+      'pushDelivery_step_testPush' => pushDelivery_step_testPush,
+      'pushDelivery_step_pushService_failed' =>
+        pushDelivery_step_pushService_failed,
+      'pushDelivery_step_pushToken_failed' =>
+        pushDelivery_step_pushToken_failed,
+      'pushDelivery_step_deliveryChannel_failed' =>
+        pushDelivery_step_deliveryChannel_failed,
+      'pushDelivery_step_testPush_failed' => pushDelivery_step_testPush_failed,
+      'pushDelivery_step_testPush_skipped' =>
+        pushDelivery_step_testPush_skipped,
+      'pushDelivery_verdict_delivered' => pushDelivery_verdict_delivered,
+      'pushDelivery_verdict_notDelivered' => pushDelivery_verdict_notDelivered,
+      'pushDelivery_verdict_offline' => pushDelivery_verdict_offline,
+      'pushDelivery_verdict_running' => pushDelivery_verdict_running,
+      'pushDelivery_verdict_unknown' => pushDelivery_verdict_unknown,
+      'sessionIssue_pushDelivery_caption' => sessionIssue_pushDelivery_caption,
+      'sessionIssue_pushDelivery_title' => sessionIssue_pushDelivery_title,
       'sessionStatus_AppBar_waitingForNetwork' =>
         sessionStatus_AppBar_waitingForNetwork,
       'sessionStatus_AppBar_waitingForConnection' =>
@@ -1585,14 +1614,28 @@ extension AppLocalizationsExtension on AppLocalizations {
         settings_missingMicrophoneIndicator_title,
       'settings_network_Watch_howTheyDiffer' =>
         settings_network_Watch_howTheyDiffer,
+      'settings_network_incomingCallType_activate' =>
+        settings_network_incomingCallType_activate,
+      'settings_network_incomingCallType_active' =>
+        settings_network_incomingCallType_active,
+      'settings_network_incomingCallType_inactive' =>
+        settings_network_incomingCallType_inactive,
+      'settings_network_incomingCallType_onThisNetwork' =>
+        settings_network_incomingCallType_onThisNetwork,
       'settings_network_incomingCallType_pushNotification_description' =>
         settings_network_incomingCallType_pushNotification_description,
+      'settings_network_incomingCallType_pushNotification_summary' =>
+        settings_network_incomingCallType_pushNotification_summary,
       'settings_network_incomingCallType_pushNotification_title' =>
         settings_network_incomingCallType_pushNotification_title,
       'settings_network_incomingCallType_socket_description' =>
         settings_network_incomingCallType_socket_description,
+      'settings_network_incomingCallType_socket_summary' =>
+        settings_network_incomingCallType_socket_summary,
       'settings_network_incomingCallType_socket_title' =>
         settings_network_incomingCallType_socket_title,
+      'settings_network_incomingCallType_status' =>
+        settings_network_incomingCallType_status,
       'settings_network_incomingCallType_title' =>
         settings_network_incomingCallType_title,
       'settings_registerStatusSnackBar_requestFailed' =>

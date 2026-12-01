@@ -21,6 +21,16 @@ class PushTokensEventInsertedOrUpdated extends PushTokensEvent {
   List<Object?> get props => [type, value];
 }
 
+/// The push service of the device was asked and answered [availability].
+class PushTokensEventAvailabilityChecked extends PushTokensEvent {
+  const PushTokensEventAvailabilityChecked(this.availability);
+
+  final PushSystemAvailability availability;
+
+  @override
+  List<Object?> get props => [availability];
+}
+
 class PushTokensEventError extends PushTokensEvent {
   const PushTokensEventError(this.errorMessage);
 

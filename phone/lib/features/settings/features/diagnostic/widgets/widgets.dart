@@ -6,6 +6,8 @@ export 'diagnostic_calling_mode_details.dart';
 export 'diagnostic_calling_mode_item.dart';
 export 'diagnostic_permission_item.dart';
 export 'diagnostic_permisstion_details.dart';
+export 'diagnostic_push_delivery_details.dart';
+export 'diagnostic_push_delivery_item.dart';
 export 'diagnostic_push_details.dart';
 export 'diagnostic_network_test_details.dart';
 export 'diagnostic_network_test_item.dart';

@@ -2,6 +2,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -22,12 +23,13 @@ class DiagnosticNetworkTestItem extends StatelessWidget {
         final summary = NetworkTestSummary.of(state, l10n);
         final gathering = summary.gathering;
         final title = summary.title;
+        final theme = Theme.of(context);
         final (icon, color) = switch (summary.level) {
-          NetworkTestLevel.offline => (Icons.signal_wifi_off, Colors.red),
-          NetworkTestLevel.reachable => (Icons.check_circle, Colors.green),
-          NetworkTestLevel.restricted => (Icons.warning_amber_rounded, Colors.orange),
-          NetworkTestLevel.checking => (Icons.pending_outlined, Colors.grey),
-          NetworkTestLevel.unreachable => (Icons.error_outline, Colors.red),
+          NetworkTestLevel.offline => (Icons.signal_wifi_off, theme.statusError),
+          NetworkTestLevel.reachable => (Icons.check_circle, theme.statusOk),
+          NetworkTestLevel.restricted => (Icons.warning_amber_rounded, theme.statusWarning),
+          NetworkTestLevel.checking => (Icons.pending_outlined, theme.statusNeutral),
+          NetworkTestLevel.unreachable => (Icons.error_outline, theme.statusError),
         };
 
         // An anchor, not a merged control: this row holds two things to press -

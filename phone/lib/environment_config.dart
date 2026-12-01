@@ -149,6 +149,16 @@ class EnvironmentConfig {
       : null;
   static String? get FCM_VAPID_KEY => _env.stringOrNull(FCM_VAPID_KEY__NAME, _FCM_VAPID_KEY_ENV);
 
+  // The host the push delivery check probes: where Google Play services keep the
+  // connection pushes arrive over. A deployment changes it only to test the check
+  // (an address nothing answers on makes the probe fail) - see
+  // docs/features/push-delivery-check.md.
+  static const PUSH_DELIVERY_PROBE_HOST__NAME = 'WEBTRIT_APP_PUSH_DELIVERY_PROBE_HOST';
+  static String get PUSH_DELIVERY_PROBE_HOST => _env.string(
+    PUSH_DELIVERY_PROBE_HOST__NAME,
+    const String.fromEnvironment(PUSH_DELIVERY_PROBE_HOST__NAME, defaultValue: 'mtalk.google.com'),
+  );
+
   // Severity of libwebrtc's own log, bridged into the application log.
   // 'none', 'error', 'warning', 'info' (default) or 'verbose'. A threshold, not a selection.
   // 'info' is the first level that carries ICE and TURN, which is the whole reason this is on:

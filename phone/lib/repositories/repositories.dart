@@ -31,6 +31,7 @@ export 'peer_connection_settings/peer_connection_settings_repository.dart';
 export 'presence/presence_info_repository.dart';
 export 'presence/presence_settings_repository.dart';
 export 'private_gateway_repository/private_gateway_repository.dart';
+export 'push_delivery/push_delivery_records_repository.dart';
 export 'push_notifications/local_push_repository.dart';
 export 'push_notifications/remote_push_repository.dart';
 export 'push_tokens/push_tokens_repository.dart';

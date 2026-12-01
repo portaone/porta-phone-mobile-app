@@ -232,6 +232,7 @@ class _RootAppState extends State<RootApp> {
           final callAudioSettingsRepository = CallAudioSettingsRepositoryPrefsImpl(prefs);
           final incomingCallTypeRepository = IncomingCallTypeRepositoryPrefsImpl(prefs);
           final peerConnectionSettingsRepository = PeerConnectionSettingsRepositoryPrefsImpl(prefs);
+          final pushDeliveryRecordsRepository = PushDeliveryRecordsRepositoryPrefsImpl(prefs);
           final specialPermissionsRepository = SpecialPermissionsRepositoryPrefsImpl(prefs);
           final videoCapturingSettingsRepository = VideoCapturingSettingsRepositoryPrefsImpl(prefs);
           final encodingSettingsRepository = EncodingSettingsRepositoryPrefsImpl(prefs);
@@ -259,6 +260,7 @@ class _RootAppState extends State<RootApp> {
               RepositoryProvider<CallAudioSettingsRepository>.value(value: callAudioSettingsRepository),
               RepositoryProvider<IncomingCallTypeRepository>.value(value: incomingCallTypeRepository),
               RepositoryProvider<PeerConnectionSettingsRepository>.value(value: peerConnectionSettingsRepository),
+              RepositoryProvider<PushDeliveryRecordsRepository>.value(value: pushDeliveryRecordsRepository),
               RepositoryProvider<SpecialPermissionsRepository>.value(value: specialPermissionsRepository),
               RepositoryProvider<VideoCapturingSettingsRepository>.value(value: videoCapturingSettingsRepository),
               RepositoryProvider<EncodingSettingsRepository>.value(value: encodingSettingsRepository),

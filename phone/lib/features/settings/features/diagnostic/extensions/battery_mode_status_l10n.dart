@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 extension BatteryModeStatusL10n on CallkeepAndroidBatteryMode {
@@ -31,16 +32,16 @@ extension BatteryModeStatusL10n on CallkeepAndroidBatteryMode {
     }
   }
 
-  // TODO(Serdun): Move to color scheme
   Color color(BuildContext context) {
+    final theme = Theme.of(context);
     switch (this) {
       case CallkeepAndroidBatteryMode.restricted:
-        return Colors.red;
+        return theme.statusError;
       case CallkeepAndroidBatteryMode.unrestricted:
-        return Colors.green;
+        return theme.statusOk;
       case CallkeepAndroidBatteryMode.unknown:
       case CallkeepAndroidBatteryMode.optimized:
-        return Colors.orange;
+        return theme.statusWarning;
     }
   }
 }

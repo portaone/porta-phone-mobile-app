@@ -7,9 +7,11 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/features/settings/features/diagnostic/bloc/network_tester_cubit.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
-class _MockConnectivity extends Mock implements Connectivity {}
+/// The app's one connectivity service, as the cubit reads it.
+class _MockConnectivity extends Mock implements ConnectivityService {}
 
 class _MockIceChecker extends Mock implements IceChecker {}
 
@@ -48,7 +50,7 @@ void main() {
       iceChecker = _MockIceChecker();
       connectivityController = StreamController<List<ConnectivityResult>>(sync: true);
 
-      when(() => connectivity.onConnectivityChanged).thenAnswer((_) => connectivityController.stream);
+      when(() => connectivity.connectivityResultsStream).thenAnswer((_) => connectivityController.stream);
     });
 
     tearDown(() {
@@ -56,13 +58,13 @@ void main() {
     });
 
     NetworkTesterCubit buildCubit({List<ConnectivityResult> initialNetworks = const [ConnectivityResult.none]}) {
-      when(() => connectivity.checkConnectivity()).thenAnswer((_) async => initialNetworks);
+      when(() => connectivity.currentConnectivityResults).thenReturn(initialNetworks);
       return NetworkTesterCubit(iceChecker: iceChecker, connectivity: connectivity);
     }
 
     test('initial state has empty candidates, no networks, and initial gathering status', () {
       fakeAsync((async) {
-        when(() => connectivity.checkConnectivity()).thenAnswer((_) async => [ConnectivityResult.none]);
+        when(() => connectivity.currentConnectivityResults).thenReturn([ConnectivityResult.none]);
         final cubit = NetworkTesterCubit(iceChecker: iceChecker, connectivity: connectivity);
 
         expect(cubit.state.candidates, isEmpty);
@@ -106,14 +108,14 @@ void main() {
     });
 
     group('close', () {
-      test('the first connectivity answer that arrives after the close breaks nothing', () async {
-        final answer = Completer<List<ConnectivityResult>>();
-        when(() => connectivity.checkConnectivity()).thenAnswer((_) => answer.future);
+      test('the first read of the network, due after the close, breaks nothing', () async {
+        when(() => connectivity.currentConnectivityResults).thenReturn([ConnectivityResult.wifi]);
         final cubit = NetworkTesterCubit(iceChecker: iceChecker, connectivity: connectivity);
 
-        await cubit.close();
-        answer.complete([ConnectivityResult.wifi]);
+        // Closed before the read scheduled in the constructor runs.
+        final closing = cubit.close();
         await pumpEventQueue();
+        await closing;
 
         expect(cubit.state.networks, isEmpty);
         verifyNever(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')));
@@ -124,8 +126,8 @@ void main() {
       test('a refresh that was waiting for the servers when the close began starts no gathering', () async {
         final cancelled = Completer<void>();
         final changes = StreamController<List<ConnectivityResult>>(sync: true, onCancel: () => cancelled.future);
-        when(() => connectivity.onConnectivityChanged).thenAnswer((_) => changes.stream);
-        when(() => connectivity.checkConnectivity()).thenAnswer((_) async => [ConnectivityResult.wifi]);
+        when(() => connectivity.connectivityResultsStream).thenAnswer((_) => changes.stream);
+        when(() => connectivity.currentConnectivityResults).thenReturn([ConnectivityResult.wifi]);
         final servers = Completer<IceServersConfig>();
         final cubit = NetworkTesterCubit(
           iceChecker: iceChecker,
@@ -311,7 +313,7 @@ void main() {
         final gatherController = StreamController<CandidateInfo>(sync: true);
         when(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')))
             .thenAnswer((_) => gatherController.stream);
-        when(() => connectivity.checkConnectivity()).thenAnswer((_) async => [ConnectivityResult.wifi]);
+        when(() => connectivity.currentConnectivityResults).thenReturn([ConnectivityResult.wifi]);
 
         final bundled = IceServersConfig(
           servers: const [
@@ -340,7 +342,7 @@ void main() {
         final gatherController = StreamController<CandidateInfo>(sync: true);
         when(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')))
             .thenAnswer((_) => gatherController.stream);
-        when(() => connectivity.checkConnectivity()).thenAnswer((_) async => [ConnectivityResult.wifi]);
+        when(() => connectivity.currentConnectivityResults).thenReturn([ConnectivityResult.wifi]);
 
         final cubit = NetworkTesterCubit(
           iceChecker: iceChecker,

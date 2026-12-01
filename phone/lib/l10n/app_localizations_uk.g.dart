@@ -2853,6 +2853,81 @@ class AppLocalizationsUk extends AppLocalizations {
   String get request_StatusName => 'Назва статусу запиту';
 
   @override
+  String get pushDelivery_action_check => 'Перевірити';
+
+  @override
+  String get pushDelivery_action_dismiss => 'Не попереджати в цій мережі';
+
+  @override
+  String get pushDelivery_action_openDiagnostic => 'Відкрити діагностику';
+
+  @override
+  String get pushDelivery_stepStatus_failed => 'Помилка';
+
+  @override
+  String get pushDelivery_stepStatus_passed => 'OK';
+
+  @override
+  String get pushDelivery_stepStatus_pending => 'Не перевірено';
+
+  @override
+  String get pushDelivery_stepStatus_running => 'Перевірка...';
+
+  @override
+  String get pushDelivery_stepStatus_skipped => 'Недоступно';
+
+  @override
+  String get pushDelivery_step_deliveryChannel => 'З\'єднання з сервером push-сповіщень';
+
+  @override
+  String get pushDelivery_step_pushService => 'Сервіси Google Play';
+
+  @override
+  String get pushDelivery_step_pushToken => 'Реєстрація push-сповіщень';
+
+  @override
+  String get pushDelivery_step_testPush => 'Тестове push-сповіщення';
+
+  @override
+  String get pushDelivery_step_pushService_failed =>
+      'Їх немає, вони вимкнені або потребують оновлення, тому жодне push-сповіщення не надійде.';
+
+  @override
+  String get pushDelivery_step_pushToken_failed => 'Реєстрація не завершилася, тому серверу нікуди надіслати дзвінок.';
+
+  @override
+  String get pushDelivery_step_deliveryChannel_failed => 'Ця мережа не пропускає телефон до сервера push-сповіщень.';
+
+  @override
+  String get pushDelivery_step_testPush_failed => 'Тестове push-сповіщення не надійшло вчасно.';
+
+  @override
+  String get pushDelivery_step_testPush_skipped =>
+      'Сервер ще не вміє надсилати тестове push-сповіщення, тому результат спирається на кроки вище.';
+
+  @override
+  String get pushDelivery_verdict_delivered => 'Push-сповіщення доходять до цього телефона в цій мережі.';
+
+  @override
+  String get pushDelivery_verdict_notDelivered =>
+      'Push-сповіщення не доходять до цього телефона в цій мережі. Поки застосунок закритий, вхідні дзвінки можуть не надходити.';
+
+  @override
+  String get pushDelivery_verdict_offline => 'Немає з\'єднання із сервером. Перевірка можлива, коли телефон онлайн.';
+
+  @override
+  String get pushDelivery_verdict_running => 'Перевірка...';
+
+  @override
+  String get pushDelivery_verdict_unknown => 'У цій мережі ще не перевірялося.';
+
+  @override
+  String get sessionIssue_pushDelivery_caption => 'Push-сповіщення не доходять у цій мережі';
+
+  @override
+  String get sessionIssue_pushDelivery_title => 'Push-сповіщення';
+
+  @override
   String get sessionStatus_AppBar_waitingForNetwork => 'Очікування мережі...';
 
   @override
@@ -3614,8 +3689,23 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_network_Watch_howTheyDiffer => 'Чим вони відрізняються';
 
   @override
+  String get settings_network_incomingCallType_activate => 'Використовувати цей спосіб';
+
+  @override
+  String get settings_network_incomingCallType_active => 'Використовується';
+
+  @override
+  String get settings_network_incomingCallType_inactive => 'Вимкнено';
+
+  @override
+  String get settings_network_incomingCallType_onThisNetwork => 'У цій мережі';
+
+  @override
   String get settings_network_incomingCallType_pushNotification_description =>
       'Коли застосунок не використовується, він зупиняється і споживає мінімальну кількість ресурсів, що допомагає заощаджувати заряд батареї. Під час вхідного дзвінка сервер надсилає push-сповіщення на телефон, після чого мобільна операційна система запускає застосунок для обробки дзвінка. Однак цей метод не гарантує отримання всіх дзвінків, оскільки, якщо телефон довго не використовується, деякі версії Android можуть обмежувати отримання push-сповіщень, що може призвести до пропущеного дзвінка.';
+
+  @override
+  String get settings_network_incomingCallType_pushNotification_summary => 'Будить застосунок для дзвінка.';
 
   @override
   String get settings_network_incomingCallType_pushNotification_title => 'Push-сповіщення';
@@ -3625,7 +3715,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Застосунок продовжує працювати у фоновому режимі та завжди підтримує активне підключення до сервера. Це збільшує шанси отримати вхідний дзвінок, але може швидше розряджати батарею.';
 
   @override
+  String get settings_network_incomingCallType_socket_summary => 'Тримає власне з\'єднання із сервером.';
+
+  @override
   String get settings_network_incomingCallType_socket_title => 'Постійне підключення до сервера';
+
+  @override
+  String get settings_network_incomingCallType_status => 'Стан';
 
   @override
   String get settings_network_incomingCallType_title => 'Отримання вхідних дзвінків';

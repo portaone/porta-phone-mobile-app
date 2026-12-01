@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_phone/features/call/utils/peer_connection_factory.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
 part 'network_tester_state.dart';
@@ -15,13 +16,15 @@ class NetworkTesterCubit extends Cubit<NetworkTesterState> {
     required this.iceChecker,
     IceServersResolver? iceServersResolver,
     TurnCertificateVerificationResolver? certificateVerificationResolver,
-    Connectivity? connectivity,
+    required ConnectivityService connectivity,
   }) : _iceServersResolver = iceServersResolver,
        _certificateVerificationResolver = certificateVerificationResolver,
-       _connectivity = connectivity ?? Connectivity(),
+       _connectivity = connectivity,
        super(const NetworkTesterState()) {
-    _connectivity.checkConnectivity().then(_onConnectivityChanged);
-    _connectivitySub = _connectivity.onConnectivityChanged.listen(_onConnectivityChanged);
+    // The network as the app's one connectivity service knows it; a microtask later, so the
+    // screen is built on the initial state first.
+    scheduleMicrotask(() => _onConnectivityChanged(_connectivity.currentConnectivityResults));
+    _connectivitySub = _connectivity.connectivityResultsStream.listen(_onConnectivityChanged);
   }
 
   /// Resolves the deployment's own ICE servers, so the gathered candidates
@@ -35,7 +38,7 @@ class NetworkTesterCubit extends Cubit<NetworkTesterState> {
   final TurnCertificateVerificationResolver? _certificateVerificationResolver;
 
   final IceChecker iceChecker;
-  final Connectivity _connectivity;
+  final ConnectivityService _connectivity;
   late final StreamSubscription<List<ConnectivityResult>> _connectivitySub;
   StreamSubscription<CandidateInfo>? _gatherSub;
 
@@ -47,8 +50,8 @@ class NetworkTesterCubit extends Cubit<NetworkTesterState> {
   bool get _gone => _closing || isClosed;
 
   void _onConnectivityChanged(List<ConnectivityResult> results) {
-    // The first answer is asked for in the constructor and may arrive after
-    // the screen is left.
+    // The first read is scheduled in the constructor and may run after the
+    // screen is left.
     if (_gone) return;
     emit(state.copyWith(networks: results));
     refresh();

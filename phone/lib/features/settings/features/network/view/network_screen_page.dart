@@ -24,10 +24,16 @@ class NetworkScreenPage extends StatelessWidget {
     return MultiProvider(
       providers: [
         BlocProvider(
-          create: (context) =>
-              NetworkCubit(context.read<DeviceInfo>(), context.read<IncomingCallTypeRepository>(), (type) async {
-                await WebtritSignalingService.updateMode(type.toSignalingServiceMode());
-              }, WebtritCallkeepPermissions()),
+          create: (context) {
+            final pushDelivery = context.read<PushDeliveryCubit>();
+            return NetworkCubit(context.read<DeviceInfo>(), context.read<IncomingCallTypeRepository>(), (type) async {
+              // Here and not in a listener of the screen: the person may leave
+              // the screen before the change lands, and the push check has to
+              // learn of it all the same (the repository holds the new type).
+              pushDelivery.onIncomingCallTypeChanged();
+              await WebtritSignalingService.updateMode(type.toSignalingServiceMode());
+            }, WebtritCallkeepPermissions());
+          },
         ),
       ],
       child: widget,

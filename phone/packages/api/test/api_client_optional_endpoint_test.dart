@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'dart:async';
 
 import 'package:http/http.dart';
@@ -118,6 +120,35 @@ void main() {
       await expectLater(apiClient.getUserVoicemailList(token), throwsA(isA<EndpointNotSupportedException>()));
 
       expect(records, isEmpty);
+    });
+  });
+
+  group('test push', () {
+    test('asks Core with the nonce and completes on 204', () {
+      Future<Response> handler(Request request) async {
+        expect(request.method, equalsIgnoringCase('post'));
+        expect(request.url.toString(), equals('https://$authority/api/v1/app/push-tokens/test'));
+        expect(request.headers['authorization'], endsWith(token));
+        expect(jsonDecode(request.body), equals({'nonce': 'n-1'}));
+        return Response('', 204, request: request);
+      }
+
+      final apiClient = WebtritApiClient.inner(Uri.https(authority), '', httpClient: MockClient(expectAsync1(handler)));
+
+      expect(apiClient.createAppPushTest(token, 'n-1'), completes);
+    });
+
+    test('a Core without the endpoint is told apart by its type', () {
+      expect(clientAnswering(404).createAppPushTest(token, 'n'), throwsA(isA<EndpointNotSupportedException>()));
+    });
+
+    test('a refusal of the live endpoint stays a plain failure', () {
+      final apiClient = clientAnswering(422, body: '{"code":"push_token_not_found"}');
+
+      expect(
+        apiClient.createAppPushTest(token, 'n'),
+        throwsA(isA<RequestFailure>().having((e) => e is EndpointNotSupportedException, 'is not typed', isFalse)),
+      );
     });
   });
 }

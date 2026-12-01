@@ -27,8 +27,29 @@ sealed class AppRemotePush {
     if (data.containsKey('voicemail_id')) {
       return VoicemailPush.fromFCM(message);
     }
+    if (data.containsKey(PushTestPush.nonceKey)) {
+      return PushTestPush.fromFCM(message);
+    }
     return UnknownPush.fromFCM(message);
   }
+}
+
+/// The invisible push the backend sends on request, for checking that pushes
+/// reach this device. Carries only the [nonce] of the request it answers and
+/// is never shown.
+final class PushTestPush extends AppRemotePush {
+  PushTestPush(super.id, this.nonce);
+
+  static const nonceKey = 'push_test_id';
+
+  final String nonce;
+
+  factory PushTestPush.fromFCM(RemoteMessage message) {
+    return PushTestPush(message.messageId ?? '_', message.data[nonceKey] as String);
+  }
+
+  @override
+  String toString() => 'PushTestPush{id: $id, nonce: $nonce}';
 }
 
 final class PendingCallPush extends AppRemotePush {

@@ -47,14 +47,14 @@ class DiagnosticCubit extends Cubit<DiagnosticState> {
 
   void _onPushTokensChanged(PushTokensState pushTokens) {
     final pushToken = pushTokens.pushToken;
-    final pushError = pushTokens.errorMessage;
+    final pushError = pushTokens.registrationError;
 
     emit(
       state.copyWith(
         pushTokenStatus: PushTokenStatus(
           token: pushToken,
           error: pushError,
-          type: pushToken != null
+          type: pushTokens.isRegistered
               ? PushTokenStatusType.success
               : pushError != null
               ? PushTokenStatusType.error
