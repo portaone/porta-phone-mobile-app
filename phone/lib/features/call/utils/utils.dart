@@ -2,6 +2,7 @@ export 'audio_constraints_builder.dart';
 export 'frame_analysis_worker.dart';
 export 'call_media_manager.dart';
 export 'handshake_processor.dart';
+export 'hangup_notice.dart';
 export 'pc_exceptions.dart';
 export 'call_error_reporter.dart';
 export 'compact_auto_reset_controller.dart';

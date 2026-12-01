@@ -123,6 +123,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// Decides whether leaving the call screen moves an audio call to the loudspeaker.
   final SpeakerOnMinimize _speakerOnMinimize;
 
+  /// Decides what the user is told when the server ends a call with a response code.
+  static const _hangupNotice = HangupNotice();
+
   /// How long a merge, or a rejoin the server took, may wait for the room's
   /// offer before this client gives the calls back; see
   /// the conference's assembly wait. Longer than the server's own deadline for a
@@ -1550,42 +1553,19 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
-    switch (code) {
-      case null:
-        break;
-      case SignalingResponseCode.declineCall:
-        break;
-      case SignalingResponseCode.normalUnspecified:
-        break;
-      case SignalingResponseCode.requestTerminated:
-        break;
-      case SignalingResponseCode.unauthorizedRequest:
-        // A 403 on an outgoing call is the switch refusing this one call (destination not in the
-        // tariff, no funds, a blocked number); the response carries no reason to tell them apart,
-        // and other numbers may still be callable, so the message stays neutral.
-        submitNotification(CallUnableToCompleteNotification());
-      case SignalingResponseCode.rejected:
-        submitNotification(CallRejectedNotification());
-      case SignalingResponseCode.unwanted:
-        submitNotification(CallUnwantedNotification());
-      case SignalingResponseCode.userNotExist:
-        submitNotification(CallUserNotExistNotification());
-      case SignalingResponseCode.busyEverywhere || SignalingResponseCode.userBusy:
-        submitNotification(CallBusyNotification());
-      case SignalingResponseCode.invalidNumberFormat:
-        submitNotification(CallInvalidNumberNotification());
-      default:
-        submitNotification(CallUnableToCompleteNotification());
-        _logger.severe('onCallSignalingEventHangup: $code');
-        CrashlyticsUtils.recordError(
-          'CallBloc - onCallSignalingEventHangup ${code.name}',
-          information: [
-            'callId: ${event.callId}',
-            'reason: ${event.reason}',
-            if (call != null) 'callDirection: ${call.direction.name}',
-            if (call != null) 'callStatus: ${call.processingStatus.name}',
-          ],
-        );
+    final notice = _hangupNotice.of(event.code);
+    if (notice != null) submitNotification(notice);
+    if (code != null && _hangupNotice.lacksOwnMessage(event.code)) {
+      _logger.severe('onCallSignalingEventHangup: $code');
+      CrashlyticsUtils.recordError(
+        'CallBloc - onCallSignalingEventHangup ${code.name}',
+        information: [
+          'callId: ${event.callId}',
+          'reason: ${event.reason}',
+          if (call != null) 'callDirection: ${call.direction.name}',
+          if (call != null) 'callStatus: ${call.processingStatus.name}',
+        ],
+      );
     }
 
     // The server confirms a termination this side asked for with a hangup:
