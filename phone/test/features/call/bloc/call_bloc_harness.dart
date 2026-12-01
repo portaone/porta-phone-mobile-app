@@ -149,7 +149,7 @@ class CallBlocHarness {
   SignalingReconnectController? reconnectPolicy;
   final FakeCallkeep callkeep = FakeCallkeep();
   final FakeQueuedTerminationRequestsRepository terminationQueue = FakeQueuedTerminationRequestsRepository();
-  final RecordingCallErrorReporter errors = RecordingCallErrorReporter();
+  late final RecordingCallErrorReporter errors = RecordingCallErrorReporter(notifications.add);
 
   /// Where the bloc publishes the lines of the account: every state change
   /// the bloc made is published here, for the rest of the app.
@@ -1243,11 +1243,21 @@ class FakePeerConnectionFactory implements PeerConnectionFactory {
   }
 }
 
+/// Records the errors the bloc reports instead of acting on them; a hangup is told the user as the
+/// app tells it, through [submitNotification], so a test reads the message the user would see.
 class RecordingCallErrorReporter implements CallErrorReporter {
+  RecordingCallErrorReporter([void Function(Notification)? submitNotification])
+    : _hangups = DefaultCallErrorReporter(submitNotification ?? (_) {});
+
+  final DefaultCallErrorReporter _hangups;
   final List<Object> errors = [];
 
   @override
   void handle(Object error, StackTrace? stack, String context) => errors.add(error);
+
+  @override
+  void handleHangup(String callId, int code, String reason, {ActiveCall? call}) =>
+      _hangups.handleHangup(callId, code, reason, call: call);
 }
 
 class _FakeCallkeepPlatform extends WebtritCallkeepPlatform {
