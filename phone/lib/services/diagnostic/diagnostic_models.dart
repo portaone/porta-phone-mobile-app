@@ -26,7 +26,7 @@ typedef DiagnosticDialogLauncher = FutureOr<DiagnosticReportOptions?> Function()
 /// and passed to the diagnostic service to configure how the report is collected.
 class DiagnosticReportOptions {
   /// Creates options for a diagnostic report.
-  const DiagnosticReportOptions({this.comment, this.includeAdvancedLogs = true});
+  const DiagnosticReportOptions({this.comment, this.includeAdvancedLogs = true, this.automatic = false});
 
   /// Optional user-provided description of the issue or feedback.
   final String? comment;
@@ -36,4 +36,10 @@ class DiagnosticReportOptions {
   /// If `true`, the strategy may collect verbose logs or sensitive data
   /// helpful for debugging. Defaults to `true`.
   final bool includeAdvancedLogs;
+
+  /// Whether the app sends the report on its own, without asking.
+  ///
+  /// False for a report a person chose to send, which is what a dialog
+  /// returns.
+  final bool automatic;
 }

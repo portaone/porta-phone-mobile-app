@@ -17,6 +17,18 @@ const _errorExtraKey = 'error';
 /// Corresponds to the string representation of [CallkeepCallRequestError.timeout].
 const _timeoutErrorValue = 'timeout';
 
+/// Sends a collected report; [CrashlyticsUtils.reportServiceError] in the app.
+typedef DiagnosticReportSender = Future<void> Function({
+  required String errorDescription,
+  required String comment,
+  required Map<String, dynamic> diagnostics,
+  required Map<String, dynamic> metadata,
+  required Map<String, dynamic> extras,
+  required String errorGroup,
+  required String reason,
+  required bool isFatal,
+});
+
 /// A service responsible for collecting and reporting diagnostic information.
 ///
 /// This service orchestrates the process of gathering data from various parts
@@ -41,6 +53,7 @@ class DiagnosticServiceImpl implements DiagnosticService {
     required this.rebootLauncher,
     required this.errorLauncher,
     required List<DiagnosticStrategy> strategies,
+    this.send = CrashlyticsUtils.reportServiceError,
   }) : _strategies = {for (var strategy in strategies) strategy.type: strategy};
 
   final DiagnosticDialogLauncher dialogLauncher;
@@ -48,6 +61,8 @@ class DiagnosticServiceImpl implements DiagnosticService {
   final AsyncCallback rebootLauncher;
 
   final DiagnosticDialogLauncher errorLauncher;
+
+  final DiagnosticReportSender send;
 
   final Map<DiagnosticType, DiagnosticStrategy> _strategies;
 
@@ -79,7 +94,11 @@ class DiagnosticServiceImpl implements DiagnosticService {
 
     if (error == _timeoutErrorValue) {
       await rebootLauncher();
-      return const DiagnosticReportOptions(comment: 'Automatic report: Timeout error', includeAdvancedLogs: false);
+      return const DiagnosticReportOptions(
+        comment: 'Automatic report: Timeout error',
+        includeAdvancedLogs: false,
+        automatic: true,
+      );
     } else if (error != null) {
       return await errorLauncher();
     } else {
@@ -117,17 +136,26 @@ class DiagnosticServiceImpl implements DiagnosticService {
     Map<String, String>? extras,
   ) async {
     final metadata = _buildMetadata(options, errors);
-    final groupTitle = _buildErrorGroup(types);
+    final error = extras?[_errorExtraKey];
 
     try {
-      await CrashlyticsUtils.reportServiceError(
-        errorDescription: 'User Feedback / Diagnostic Report',
-        errorGroup: groupTitle,
+      await send(
+        // The error is what the platform answered a request to start a call
+        // with, and it names the report: a timeout of Telecom and a refusal of
+        // CallKit are different faults and must not share one issue.
+        errorDescription: error == null ? 'User Feedback / Diagnostic Report' : 'Call start failed: $error',
+        errorGroup: _buildErrorGroup(types, automatic: options.automatic, error: error),
+        reason: options.automatic ? 'Automatic Report via Service' : 'Manual User Report via Service',
         comment: options.comment ?? 'Not provided',
         extras: extras ?? {},
         diagnostics: results,
         metadata: metadata,
-        isFatal: true,
+        // A report nobody asked for counts how often calls fail to start: it
+        // is not a crash, and recorded as one it lowers the crash-free figures
+        // of a brand by every such failure. A report a person chose to send is
+        // kept fatal, because a fatal event is sent at once and is not dropped
+        // from the queue of unsent events, as a non-fatal one can be.
+        isFatal: !options.automatic,
       );
     } catch (e, s) {
       _logger.severe('Failed to send diagnostic report', e, s);
@@ -148,12 +176,14 @@ class DiagnosticServiceImpl implements DiagnosticService {
     };
   }
 
-  /// Builds a structured group title for the error report.
-  String _buildErrorGroup(List<DiagnosticType> types) {
-    const prefix = 'UserReport';
+  /// Builds the name Crashlytics files the report under: who sent it, what it
+  /// is about and, when there is one, the [error] that caused it.
+  String _buildErrorGroup(List<DiagnosticType> types, {required bool automatic, String? error}) {
+    final prefix = automatic ? 'AutoReport' : 'UserReport';
     final sortedTypes = List<DiagnosticType>.of(types)..sort((a, b) => a.index.compareTo(b.index));
     final typesStr = sortedTypes.map((t) => t.label).join('_');
-    return '$prefix.$typesStr';
+    final errorStr = error?.replaceAll(RegExp('[^A-Za-z0-9_]+'), '_');
+    return [prefix, typesStr, if (errorStr != null && errorStr.isNotEmpty) errorStr].join('.');
   }
 
   @override
