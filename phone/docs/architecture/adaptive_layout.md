@@ -118,7 +118,9 @@ Screen shapes:
   custom-core screen and the consent screens are built on it.
 - `WatchScrollList` - a screen that is only a list (a menu, a list of choices): the padding a
   face needs and a fade into the bottom edge; with `bottom`, the choices sit on the bottom of
-  the face and the rest is centred above them. As a page opened over another screen it takes
+  the face, clear of where a round one narrows, and the rest is centred above them - or placed
+  there by `childrenAlignment`, a small header kept on top; a column the face does not hold
+  scrolls as one. As a page opened over another screen it takes
   a `title`, a `spacing` between its rows, and `opaque` for the page's own background.
   `WatchScrollList.builder` is the same list for rows there can be many of (a call history): the
   rows are built as they scroll into view, after the title and an optional `header` (a filter
@@ -230,6 +232,9 @@ Geometry:
   every size that differs between the small and the large faces switches on it.
 - `context.watchContentPadding()` - the padding of content that does not scroll (the keypad, the
   landing's brand); `context.watchListPadding(minBottom:)` - of a scrolling list.
+- `context.watchSideInsetAt(top)` - how far in from the window's side the edge of a round face is
+  that far below its top, for a row placed to a side; over `roundChordHalf(radius, offset)`, half
+  the face's width at an offset from its centre. None on a rectangular face.
 - `watchResizesForKeyboard` - false: the watch keyboard covers the whole face, so a watch
   scaffold does not shrink for it.
 

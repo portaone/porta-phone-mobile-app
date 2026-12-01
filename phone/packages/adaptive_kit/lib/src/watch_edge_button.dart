@@ -71,8 +71,7 @@ class _Geometry {
       final height = compact ? (small ? 44.0 : 50.0) : (small ? 54.0 : 62.0);
       final radius = size.shortestSide / 2 - gap;
       // The chord of the face at the button's top edge.
-      final offset = radius - height;
-      final width = 2 * math.sqrt(math.max(0, radius * radius - offset * offset));
+      final width = 2 * roundChordHalf(radius, radius - height);
       return _Geometry(
         gap: gap,
         width: width,
