@@ -121,6 +121,37 @@ void main() {
     handle.dispose();
   });
 
+  for (final (notification, id) in [
+    (CallPaymentRequiredNotification(), notificationCallPaymentRequiredId),
+    (CallDestinationNotCoveredNotification(), notificationCallDestinationNotCoveredId),
+  ]) {
+    testWidgets('the ${notification.runtimeType} bar carries its own id $id', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => context.showSnackBar('Refused', identifier: notification.identifier!),
+                child: const Text('show'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('show'));
+      await tester.pump();
+
+      expect(notification.identifier, id);
+      expect(tester.getSemantics(find.bySemanticsIdentifier(id)), isSemantics(identifier: id, label: 'Refused'));
+      expect(find.bySemanticsIdentifier(appSnackBarId), findsNothing);
+
+      handle.dispose();
+    });
+  }
+
   test('only the decline of a linked call names its own bar', () {
     expect(const LinkedCallFailedNotification(LinkedCallFailure.declined).identifier, notificationLinkedCallDeclinedId);
     expect(const LinkedCallFailedNotification(LinkedCallFailure.unanswered).identifier, isNull);

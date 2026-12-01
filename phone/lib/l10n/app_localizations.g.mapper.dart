@@ -1702,6 +1702,10 @@ extension AppLocalizationsExtension on AppLocalizations {
         signalingResponseCode_userNotExist,
       'signalingResponseCode_unableToComplete' =>
         signalingResponseCode_unableToComplete,
+      'signalingResponseCode_paymentRequired' =>
+        signalingResponseCode_paymentRequired,
+      'signalingResponseCode_destinationNotCovered' =>
+        signalingResponseCode_destinationNotCovered,
       'signalingResponseCode_wrongWebrtcState' =>
         signalingResponseCode_wrongWebrtcState,
       'socketError_connectionRefused' => socketError_connectionRefused,
