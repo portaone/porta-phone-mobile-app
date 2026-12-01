@@ -36,4 +36,28 @@ void main() {
 
     expect(h.errors.errors.single, isA<CallHangup>().having((e) => e.call?.callId, 'call', 'a'));
   });
+
+  test('the cause the server named goes with the hangup', () async {
+    final h = CallBlocHarness();
+    addTearDown(h.close);
+
+    h.signaling.emit(
+      const HangupEvent(line: 0, callId: 'call', code: 402, reason: 'Call Rejected', cause: 'payment_required'),
+    );
+    await pumpEventQueue();
+
+    expect(h.errors.errors.single, isA<CallHangup>().having((e) => e.cause, 'cause', CallRefusalCause.paymentRequired));
+  });
+
+  test('a cause this build does not know goes as none', () async {
+    final h = CallBlocHarness();
+    addTearDown(h.close);
+
+    h.signaling.emit(
+      const HangupEvent(line: 0, callId: 'call', code: 499, reason: 'Call Rejected', cause: 'destination_barred'),
+    );
+    await pumpEventQueue();
+
+    expect(h.errors.errors.single, isA<CallHangup>().having((e) => e.cause, 'cause', isNull));
+  });
 }
