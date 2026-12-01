@@ -102,12 +102,20 @@ const actionPadBackspaceKey = Key(actionPadBackspaceId);
 
 const String callActionsMuteId = 'callActionsMute';
 const callActionsMuteKey = Key(callActionsMuteId);
+
+/// An empty node beside the Mute button while the microphone is muted; absent
+/// otherwise. The button keeps [callActionsMuteId] in both states.
+const String callActionsMuteOnId = 'callActionsMuteOn';
 const String callActionsVideoCallId = 'callActionsVideoCall';
 const callActionsVideoCallKey = Key(callActionsVideoCallId);
 const String callActionsSpeakerId = 'callActionsSpeaker';
 const callActionsSpeakerKey = Key(callActionsSpeakerId);
 const String callActionsHoldId = 'callActionsHold';
 const callActionsHoldKey = Key(callActionsHoldId);
+
+/// An empty node beside the Hold button while the call is on hold; absent
+/// otherwise. The button keeps [callActionsHoldId] in both states.
+const String callActionsHoldOnId = 'callActionsHoldOn';
 const String callActionsKeypadId = 'callActionsKeypad';
 const callActionsKeypadKey = Key(callActionsKeypadId);
 const String callActionsHangupId = 'callActionsHangup';

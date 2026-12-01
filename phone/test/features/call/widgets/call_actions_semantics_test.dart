@@ -41,6 +41,7 @@ void main() {
     ValueChanged<ActiveCall>? onAttendedTransferSubmitted,
     void Function(String)? onKeyPressed,
     bool mutedValue = false,
+    bool heldValue = false,
     bool noiseReductionFailed = false,
     bool keypadShown = false,
     ValueChanged<bool>? onKeypadToggle,
@@ -69,7 +70,7 @@ void main() {
       onBlindTransferInitiated: onBlindTransferInitiated,
       onAttendedTransferInitiated: onAttendedTransferInitiated,
       onAttendedTransferSubmitted: onAttendedTransferSubmitted,
-      heldValue: false,
+      heldValue: heldValue,
       onHeldChanged: onHeldChanged,
       onHangupPressed: onHangupPressed,
       onKeyPressed: onKeyPressed,
@@ -159,6 +160,40 @@ void main() {
       expectTapTargetSemantics(tester, find.bySemanticsIdentifier(callActionsMuteId), label: 'Unmute microphone');
 
       handle.dispose();
+    });
+
+    testWidgets('muted and held are each an id beside their button, absent otherwise', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(wrap(buildActive(onMutedChanged: (_) {}, onHeldChanged: (_) {})));
+      expect(find.bySemanticsIdentifier(callActionsMuteOnId), findsNothing);
+      expect(find.bySemanticsIdentifier(callActionsHoldOnId), findsNothing);
+
+      await tester.pumpWidget(
+        wrap(buildActive(mutedValue: true, heldValue: true, onMutedChanged: (_) {}, onHeldChanged: (_) {})),
+      );
+      expect(find.bySemanticsIdentifier(callActionsMuteOnId), findsOneWidget);
+      expect(find.bySemanticsIdentifier(callActionsHoldOnId), findsOneWidget);
+      // The buttons keep their own ids, names and taps.
+      expectTapTargetSemantics(tester, find.bySemanticsIdentifier(callActionsMuteId), label: 'Unmute microphone');
+      expectTapTargetSemantics(tester, find.bySemanticsIdentifier(callActionsHoldId), label: 'Unhold call');
+
+      handle.dispose();
+    });
+
+    testWidgets('pressing Mute or Hold keeps the button mounted', (tester) async {
+      Element button(Key key) =>
+          tester.element(find.descendant(of: find.byKey(key), matching: find.byType(TextButton)));
+
+      await tester.pumpWidget(wrap(buildActive(onMutedChanged: (_) {}, onHeldChanged: (_) {})));
+      final mute = button(callActionsMuteKey);
+      final hold = button(callActionsHoldKey);
+
+      await tester.pumpWidget(
+        wrap(buildActive(mutedValue: true, heldValue: true, onMutedChanged: (_) {}, onHeldChanged: (_) {})),
+      );
+      expect(button(callActionsMuteKey), same(mute));
+      expect(button(callActionsHoldKey), same(hold));
     });
 
     testWidgets('transfer trigger opens its menu through semantics', (tester) async {

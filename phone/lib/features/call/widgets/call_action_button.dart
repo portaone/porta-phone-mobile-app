@@ -20,6 +20,7 @@ class CallActionButton extends StatelessWidget {
     super.key,
     required this.label,
     this.identifier,
+    this.stateIdentifier,
     this.onPressed,
     this.statesController,
     this.style,
@@ -32,6 +33,13 @@ class CallActionButton extends StatelessWidget {
   /// Stable automation id (see the `...Id` constants in keys.dart).
   final String? identifier;
 
+  /// Stable automation id of the state the button shows, for a button that
+  /// toggles (on hold, muted): present only while that state holds. It is an
+  /// empty node of its own beside the button, so the button keeps one id for
+  /// both states and a flow reads the state without reading the translated
+  /// label.
+  final String? stateIdentifier;
+
   final VoidCallback? onPressed;
   final WidgetStatesController? statesController;
   final ButtonStyle? style;
@@ -39,7 +47,7 @@ class CallActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SemanticAction(
+    final button = SemanticAction(
       label: label,
       identifier: identifier,
       child: Tooltip(
@@ -47,6 +55,24 @@ class CallActionButton extends StatelessWidget {
         excludeFromSemantics: true,
         child: TextButton(onPressed: onPressed, statesController: statesController, style: style, child: child),
       ),
+    );
+    final state = stateIdentifier;
+    // The same shape with the state or without it, so the button stays
+    // mounted when it is pressed and a screen reader keeps its focus on it.
+    // The state node is beside the button, not in it: the button merges its
+    // subtree into one node, which would take an empty node in and lose its
+    // id. It lies under the button, so a touch finds the button, and is keyed
+    // by the state, as iOS keeps the id an element was made with.
+    return Stack(
+      // The button is sized exactly as without the state node.
+      fit: StackFit.passthrough,
+      children: [
+        if (state != null)
+          Positioned.fill(
+            child: Semantics(key: ValueKey(state), container: true, identifier: state, child: const SizedBox.expand()),
+          ),
+        button,
+      ],
     );
   }
 }
