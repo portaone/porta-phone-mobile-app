@@ -1048,6 +1048,20 @@ const _$ThemeSettingsJsonSchema = {
         },
       },
     },
+    'LoginModeSelectWatchConfig': {
+      'type': 'object',
+      'properties': {
+        'layout': {
+          'type': 'object',
+          'description': 'How the landing is arranged.',
+        },
+        'actionAlignment': {
+          'type': 'object',
+          'description':
+              'Where the way in and the greeting sit when the face has room to spare,\nwith [layout] set to [LoginModeSelectWatchLayout.actionFirst] and one\nway in; nothing else reads it.',
+        },
+      },
+    },
     'LoginModeSelectPageConfig': {
       'type': 'object',
       'properties': {
@@ -1060,6 +1074,11 @@ const _$ThemeSettingsJsonSchema = {
         'greetingTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
         'appBarBlurredSurface': {r'$ref': r'#/$defs/BlurredSurfaceConfig'},
         'appBarStyle': {r'$ref': r'#/$defs/AppBarConfig'},
+        'watch': {
+          r'$ref': r'#/$defs/LoginModeSelectWatchConfig',
+          'description':
+              "How the landing is drawn on a watch face; the phone's landing does not\nread it.",
+        },
       },
     },
     'LoginSwitchPageConfig': {

@@ -208,6 +208,43 @@ Map<String, dynamic> _$LoginSignupVerifyScreenPageConfigToJson(
   'countdownRepeatIntervalSeconds': instance.countdownRepeatIntervalSeconds,
 };
 
+LoginModeSelectWatchConfig _$LoginModeSelectWatchConfigFromJson(
+  Map<String, dynamic> json,
+) => LoginModeSelectWatchConfig(
+  layout:
+      $enumDecodeNullable(
+        _$LoginModeSelectWatchLayoutEnumMap,
+        json['layout'],
+        unknownValue: LoginModeSelectWatchLayout.brandFirst,
+      ) ??
+      LoginModeSelectWatchLayout.brandFirst,
+  actionAlignment:
+      $enumDecodeNullable(
+        _$LoginModeSelectWatchAlignmentEnumMap,
+        json['actionAlignment'],
+        unknownValue: LoginModeSelectWatchAlignment.bottom,
+      ) ??
+      LoginModeSelectWatchAlignment.bottom,
+);
+
+Map<String, dynamic> _$LoginModeSelectWatchConfigToJson(
+  LoginModeSelectWatchConfig instance,
+) => <String, dynamic>{
+  'layout': _$LoginModeSelectWatchLayoutEnumMap[instance.layout]!,
+  'actionAlignment':
+      _$LoginModeSelectWatchAlignmentEnumMap[instance.actionAlignment]!,
+};
+
+const _$LoginModeSelectWatchLayoutEnumMap = {
+  LoginModeSelectWatchLayout.brandFirst: 'brandFirst',
+  LoginModeSelectWatchLayout.actionFirst: 'actionFirst',
+};
+
+const _$LoginModeSelectWatchAlignmentEnumMap = {
+  LoginModeSelectWatchAlignment.top: 'top',
+  LoginModeSelectWatchAlignment.bottom: 'bottom',
+};
+
 LoginModeSelectPageConfig _$LoginModeSelectPageConfigFromJson(
   Map<String, dynamic> json,
 ) => LoginModeSelectPageConfig(
@@ -252,6 +289,11 @@ LoginModeSelectPageConfig _$LoginModeSelectPageConfigFromJson(
   appBarStyle: json['appBarStyle'] == null
       ? null
       : AppBarConfig.fromJson(json['appBarStyle'] as Map<String, dynamic>),
+  watch: json['watch'] == null
+      ? const LoginModeSelectWatchConfig()
+      : LoginModeSelectWatchConfig.fromJson(
+          json['watch'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$LoginModeSelectPageConfigToJson(
@@ -268,6 +310,7 @@ Map<String, dynamic> _$LoginModeSelectPageConfigToJson(
   'greetingTextStyle': instance.greetingTextStyle?.toJson(),
   'appBarBlurredSurface': instance.appBarBlurredSurface?.toJson(),
   'appBarStyle': instance.appBarStyle?.toJson(),
+  'watch': instance.watch.toJson(),
 };
 
 const _$ElevatedButtonStyleTypeEnumMap = {
