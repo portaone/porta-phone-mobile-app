@@ -131,6 +131,28 @@ void main() {
       });
     }
   }
+  for (final (arrangement, layout) in [
+    ('brandFirst', LoginModeSelectWatchLayout.brandFirst),
+    ('actionFirst', LoginModeSelectWatchLayout.actionFirst),
+  ]) {
+    looks('landing_logo-render_$arrangement', (_) async {
+      EnvironmentConfig.applyOverrides({EnvironmentConfig.CORE_URL__NAME: 'https://core.example.com'});
+      final harness = LoginHarness();
+      addTearDown(harness.release);
+      return harness.wrap(
+        Builder(
+          builder: (context) => LoginModeSelectScreen(
+            appGreetingL10n: 'Vitel Wireless',
+            launchButtons: const [_signUp],
+            style: Theme.of(context)
+                .extension<LoginModeSelectScreenStyles>()!
+                .primary!
+                .copyWith(watchLayout: layout, watchLogoScale: 1.6, watchLogoPadding: const EdgeInsets.only(top: 6)),
+          ),
+        ),
+      );
+    });
+  }
   looks('landing_demo-build', (_) async {
     final harness = LoginHarness();
     addTearDown(harness.release);

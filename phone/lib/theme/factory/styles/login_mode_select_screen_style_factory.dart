@@ -45,6 +45,9 @@ class LoginModeSelectScreenStyleFactory implements ThemeStyleFactory<LoginModeSe
         appBarTheme: appBarTheme,
         watchLayout: config?.watch.layout,
         watchActionAlignment: config?.watch.actionAlignment,
+        watchLogoScale: config?.watch.logoRender?.scale,
+        watchLogoPadding: config?.watch.logoRender?.padding?.toEdgeInsets(),
+        watchLogoAlignment: config?.watch.logoRender?.alignment?.geometry,
       ),
     );
   }
