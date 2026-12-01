@@ -277,6 +277,9 @@ class _ItemTile extends StatelessWidget {
       identifier: switch (item.flavor) {
         SettingsFlavor.about => settingsAboutTileId,
         SettingsFlavor.mediaSettings => settingsMediaTileId,
+        SettingsFlavor.network => settingsNetworkTileId,
+        SettingsFlavor.language => settingsLanguageTileId,
+        SettingsFlavor.themeMode => settingsThemeModeTileId,
         _ => null,
       },
       leading: Icon(

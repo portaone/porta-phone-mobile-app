@@ -262,6 +262,9 @@ class SettingsScreen extends StatelessWidget {
                                 identifier: switch (item.flavor) {
                                   SettingsFlavor.about => settingsAboutTileId,
                                   SettingsFlavor.mediaSettings => settingsMediaTileId,
+                                  SettingsFlavor.network => settingsNetworkTileId,
+                                  SettingsFlavor.language => settingsLanguageTileId,
+                                  SettingsFlavor.themeMode => settingsThemeModeTileId,
                                   _ => null,
                                 },
                                 onTap: () => _onItemTap(context, item),

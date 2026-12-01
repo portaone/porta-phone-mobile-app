@@ -26,6 +26,7 @@ class CdrTile extends StatelessWidget {
     this.onViewContactPressed,
     this.onCallLogPressed,
     this.onCallFrom,
+    this.identifier,
   });
 
   final CdrRecord cdr;
@@ -46,6 +47,9 @@ class CdrTile extends StatelessWidget {
   final Function()? onViewContactPressed;
   final Function()? onCallLogPressed;
   final Function(String)? onCallFrom;
+
+  /// Stable automation id of the row (see [CallTile.identifier]).
+  final String? identifier;
 
   String get participant => cdr.participant;
   String? get participantNumber => cdr.participantNumber;
@@ -110,6 +114,7 @@ class CdrTile extends StatelessWidget {
       onCallFrom: onCallFrom,
       copyNumber: participantNumber,
       copyCallId: cdr.callId,
+      identifier: identifier,
     );
   }
 }

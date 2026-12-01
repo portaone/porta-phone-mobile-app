@@ -102,12 +102,20 @@ const actionPadBackspaceKey = Key(actionPadBackspaceId);
 
 const String callActionsMuteId = 'callActionsMute';
 const callActionsMuteKey = Key(callActionsMuteId);
+
+/// An empty node beside the Mute button while the microphone is muted; absent
+/// otherwise. The button keeps [callActionsMuteId] in both states.
+const String callActionsMuteOnId = 'callActionsMuteOn';
 const String callActionsVideoCallId = 'callActionsVideoCall';
 const callActionsVideoCallKey = Key(callActionsVideoCallId);
 const String callActionsSpeakerId = 'callActionsSpeaker';
 const callActionsSpeakerKey = Key(callActionsSpeakerId);
 const String callActionsHoldId = 'callActionsHold';
 const callActionsHoldKey = Key(callActionsHoldId);
+
+/// An empty node beside the Hold button while the call is on hold; absent
+/// otherwise. The button keeps [callActionsHoldId] in both states.
+const String callActionsHoldOnId = 'callActionsHoldOn';
 const String callActionsKeypadId = 'callActionsKeypad';
 const callActionsKeypadKey = Key(callActionsKeypadId);
 const String callActionsHangupId = 'callActionsHangup';
@@ -402,6 +410,21 @@ const String settingsAboutTileId = 'settingsAboutTile';
 
 /// The Media settings row of the settings list.
 const String settingsMediaTileId = 'settingsMediaTile';
+
+/// The Network row of the settings list: how incoming calls arrive, by push or
+/// over a connection the app keeps open.
+const String settingsNetworkTileId = 'settingsNetworkTile';
+
+/// The Language row of the settings list.
+const String settingsLanguageTileId = 'settingsLanguageTile';
+
+/// The Theme row of the settings list.
+const String settingsThemeModeTileId = 'settingsThemeModeTile';
+
+/// The rows of the Recents list (all calls and missed ones), one per call
+/// record, numbered by position ([numberedId]) on the row's own node, the one
+/// that carries its press.
+const String recentsCdrItemId = 'recentsCdrItem';
 
 /// The header of the audio processing section of the media settings.
 const String mediaSettingsAudioProcessingSectionId = 'mediaSettingsAudioProcessingSection';

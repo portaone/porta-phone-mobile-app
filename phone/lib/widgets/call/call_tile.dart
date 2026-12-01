@@ -128,6 +128,7 @@ class CallTile extends StatefulWidget {
     this.onCallFrom,
     this.copyNumber,
     this.copyCallId,
+    this.identifier,
     this.onDelete,
   });
 
@@ -182,6 +183,13 @@ class CallTile extends StatefulWidget {
   final String? copyNumber;
   final String? copyCallId;
   final VoidCallback? onDelete;
+
+  /// Stable automation id of the row, on the node that carries its words and
+  /// its press. The row holds controls of its own (dial, actions), so it cannot
+  /// be merged into one node the way a plain button is: the id goes on a node
+  /// around the row, which takes the press of its [InkWell], and the dial
+  /// button and the actions keep nodes of their own.
+  final String? identifier;
 
   @override
   State<CallTile> createState() => _CallTileState();
@@ -391,7 +399,10 @@ class _CallTileState extends State<CallTile> {
       ),
     );
 
-    if (!widget.dismissible) return tile;
+    final identifier = widget.identifier;
+    final row = identifier == null ? tile : Semantics(container: true, identifier: identifier, child: tile);
+
+    if (!widget.dismissible) return row;
 
     return Dismissible(
       key: ObjectKey(widget.dismissibleObject ?? this),
@@ -399,7 +410,7 @@ class _CallTileState extends State<CallTile> {
       confirmDismiss: widget.confirmDismiss,
       onDismissed: widget.onDismiss == null ? null : (_) => widget.onDismiss!(),
       direction: DismissDirection.endToStart,
-      child: tile,
+      child: row,
     );
   }
 }

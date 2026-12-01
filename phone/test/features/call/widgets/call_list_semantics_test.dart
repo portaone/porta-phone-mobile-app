@@ -79,6 +79,8 @@ void main() {
       expectTapTargetSemantics(tester, second, identifier: numberedId(callRowId, 1), isButton: true);
       expect(tester.getSemantics(first).getSemanticsData().label, contains('Anna Marchenko'));
       expect(tester.getSemantics(second).getSemanticsData().label, contains('Boris Klein'));
+      // A row shown by a name says its number too.
+      expect(tester.getSemantics(first).getSemanticsData().label, contains('Anna Marchenko, ${_kHandle.value}'));
 
       await tapViaSemantics(tester, second);
       expect(tapped, ['on-call']);

@@ -372,6 +372,7 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
           child: CallActionButton(
             key: callActionsMuteKey,
             identifier: callActionsMuteId,
+            stateIdentifier: widget.mutedValue ? callActionsMuteOnId : null,
             label: _muteLabel(context),
             onPressed: onMutedChanged != null ? () => onMutedChanged(!widget.mutedValue) : null,
             statesController: _mutedStatesController..update(WidgetState.selected, widget.mutedValue),
@@ -451,6 +452,7 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
         CallActionButton(
           key: callActionsHoldKey,
           identifier: callActionsHoldId,
+          stateIdentifier: widget.heldValue ? callActionsHoldOnId : null,
           label: widget.heldValue
               ? context.l10n.call_CallActionsTooltip_unhold
               : context.l10n.call_CallActionsTooltip_hold,
@@ -594,6 +596,7 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
             enabled: widget.enableInteractions,
             onTap: () => onAttendedTransferSubmitted.call(call),
             text: call.nameOrNumber,
+            semanticsText: call.nameAndNumber,
             // The name is the entry's own; the second line says what happens.
             subtitle: context.l10n.call_CallActionsTooltip_transferToCallHint,
             icon: Icon(
