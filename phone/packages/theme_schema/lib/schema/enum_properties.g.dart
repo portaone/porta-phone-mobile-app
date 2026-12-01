@@ -36,6 +36,10 @@ const enumProperties = <String, Map<String, EnumProperty>>{
     'buttonLoginStyleType': EnumProperty(<String>['primary', 'neutral', 'primaryOnDark', 'neutralOnDark'], 'primary'),
     'buttonSignupStyleType': EnumProperty(<String>['primary', 'neutral', 'primaryOnDark', 'neutralOnDark'], 'primary'),
   },
+  'LoginModeSelectWatchConfig': {
+    'actionAlignment': EnumProperty(<String>['top', 'bottom'], 'bottom'),
+    'layout': EnumProperty(<String>['brandFirst', 'actionFirst'], 'brandFirst'),
+  },
   'PageBackgroundImage': {
     'fit': EnumProperty(<String>['fill', 'contain', 'cover', 'fitWidth', 'fitHeight', 'none', 'scaleDown'], 'cover'),
   },
