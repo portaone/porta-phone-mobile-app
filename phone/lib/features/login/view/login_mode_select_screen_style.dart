@@ -21,6 +21,9 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     this.appBarTheme,
     this.watchLayout,
     this.watchActionAlignment,
+    this.watchLogoScale,
+    this.watchLogoPadding,
+    this.watchLogoAlignment,
   });
 
   final BackgroundStyle? background;
@@ -47,6 +50,16 @@ class LoginModeSelectScreenStyle with Diagnosticable {
   /// when the face has room to spare; null keeps them on the bottom.
   final LoginModeSelectWatchAlignment? watchActionAlignment;
 
+  /// How much the watch's logo is scaled from the height its arrangement
+  /// gives it; null keeps that height.
+  final double? watchLogoScale;
+
+  /// Room around the watch's logo; null leaves none.
+  final EdgeInsets? watchLogoPadding;
+
+  /// Where the watch's logo sits across the face; null centres it.
+  final AlignmentGeometry? watchLogoAlignment;
+
   LoginModeSelectScreenStyle copyWith({
     BackgroundStyle? background,
     ElevatedButtonStyleType? signInTypeButton,
@@ -61,6 +74,9 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     AppBarTheme? appBarTheme,
     LoginModeSelectWatchLayout? watchLayout,
     LoginModeSelectWatchAlignment? watchActionAlignment,
+    double? watchLogoScale,
+    EdgeInsets? watchLogoPadding,
+    AlignmentGeometry? watchLogoAlignment,
   }) {
     return LoginModeSelectScreenStyle(
       background: background ?? this.background,
@@ -76,6 +92,9 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       appBarTheme: appBarTheme ?? this.appBarTheme,
       watchLayout: watchLayout ?? this.watchLayout,
       watchActionAlignment: watchActionAlignment ?? this.watchActionAlignment,
+      watchLogoScale: watchLogoScale ?? this.watchLogoScale,
+      watchLogoPadding: watchLogoPadding ?? this.watchLogoPadding,
+      watchLogoAlignment: watchLogoAlignment ?? this.watchLogoAlignment,
     );
   }
 
@@ -97,6 +116,9 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       appBarTheme: b.appBarTheme ?? a.appBarTheme,
       watchLayout: b.watchLayout ?? a.watchLayout,
       watchActionAlignment: b.watchActionAlignment ?? a.watchActionAlignment,
+      watchLogoScale: b.watchLogoScale ?? a.watchLogoScale,
+      watchLogoPadding: b.watchLogoPadding ?? a.watchLogoPadding,
+      watchLogoAlignment: b.watchLogoAlignment ?? a.watchLogoAlignment,
     );
   }
 
@@ -115,6 +137,9 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       appBarTheme: AppBarTheme.lerp(a?.appBarTheme, b?.appBarTheme, t),
       watchLayout: t < 0.5 ? a?.watchLayout : b?.watchLayout,
       watchActionAlignment: t < 0.5 ? a?.watchActionAlignment : b?.watchActionAlignment,
+      watchLogoScale: LerpTools.lerpDouble(a?.watchLogoScale, b?.watchLogoScale, t),
+      watchLogoPadding: EdgeInsets.lerp(a?.watchLogoPadding, b?.watchLogoPadding, t),
+      watchLogoAlignment: AlignmentGeometry.lerp(a?.watchLogoAlignment, b?.watchLogoAlignment, t),
     );
   }
 
@@ -134,5 +159,8 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     properties.add(DiagnosticsProperty<AppBarTheme?>('appBarTheme', appBarTheme));
     properties.add(EnumProperty<LoginModeSelectWatchLayout?>('watchLayout', watchLayout));
     properties.add(EnumProperty<LoginModeSelectWatchAlignment?>('watchActionAlignment', watchActionAlignment));
+    properties.add(DoubleProperty('watchLogoScale', watchLogoScale));
+    properties.add(DiagnosticsProperty<EdgeInsets?>('watchLogoPadding', watchLogoPadding));
+    properties.add(DiagnosticsProperty<AlignmentGeometry?>('watchLogoAlignment', watchLogoAlignment));
   }
 }

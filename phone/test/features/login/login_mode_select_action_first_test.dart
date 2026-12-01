@@ -272,4 +272,127 @@ void main() {
       });
     }
   });
+
+  group('the watch logo render', () {
+    for (final preset in watchPresets) {
+      testWidgets('on $preset the scale, padding and alignment reach the logo', (tester) async {
+        preset.apply(tester);
+        await pumpCollectingOverflows(tester, landing());
+        final plain = tester.getRect(find.byType(FittedBox).first);
+
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            landing(
+              restyle: (style) => style.copyWith(
+                watchLogoScale: 1.5,
+                watchLogoPadding: const EdgeInsets.only(top: 10),
+                watchLogoAlignment: Alignment.centerLeft,
+              ),
+            ),
+          ),
+          isEmpty,
+        );
+        final styled = tester.getRect(find.byType(FittedBox).first);
+
+        expect(styled.height, closeTo(plain.height * 1.5, 0.5), reason: 'scaled from its own height');
+        expect(styled.top, closeTo(plain.top + 10, 0.5), reason: 'the padding above it');
+        expect(styled.left, lessThan(plain.left), reason: 'moved to the left of the face');
+      });
+
+      testWidgets('on $preset a set scale grows the logo to its height, whatever the picture\'s own', (tester) async {
+        preset.apply(tester);
+        expect(
+          await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 2))),
+          isEmpty,
+        );
+
+        final logo = find.descendant(of: find.byType(WatchLogo), matching: find.byType(FittedBox)).first;
+        expect(tester.getSize(logo).height, 28.0 * 2, reason: 'twice the logo height over the button');
+      });
+
+      testWidgets('on $preset a logo with more room than the face has scrolls, the way in reached under it', (
+        tester,
+      ) async {
+        preset.apply(tester);
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            landing(
+              greeting: _note,
+              restyle: (style) =>
+                  style.copyWith(watchLogoScale: 2, watchLogoPadding: const EdgeInsets.symmetric(vertical: 60)),
+            ),
+          ),
+          isEmpty,
+        );
+
+        await tester.scrollUntilVisible(find.byKey(loginModeScreenSignUpButtonKey), 40);
+        await tester.pumpAndSettle();
+        expect(signUp(tester).height, greaterThanOrEqualTo(kMinInteractiveDimension - 0.01));
+        expect(signUp(tester).bottom, lessThanOrEqualTo(preset.size.height));
+      });
+
+      testWidgets('on $preset a logo placed to a side stays on the face', (tester) async {
+        preset.apply(tester);
+        await pumpCollectingOverflows(
+          tester,
+          landing(restyle: (style) => style.copyWith(watchLogoAlignment: Alignment.centerLeft)),
+        );
+
+        final logo = tester.getRect(
+          find.descendant(of: find.byType(WatchLogo), matching: find.byType(FittedBox)).first,
+        );
+        if (preset.size.width == preset.size.height) {
+          final radius = preset.size.width / 2;
+          final center = Offset(radius, radius);
+          expect((logo.topLeft - center).distance, lessThanOrEqualTo(radius), reason: 'its corner inside the circle');
+        } else {
+          expect(logo.left, greaterThanOrEqualTo(0));
+        }
+      });
+
+      testWidgets('on $preset a negative padding counts as none', (tester) async {
+        preset.apply(tester);
+        await pumpCollectingOverflows(tester, landing());
+        final plain = tester.getRect(find.byType(WatchLogo));
+
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            landing(restyle: (style) => style.copyWith(watchLogoPadding: const EdgeInsets.only(top: -10))),
+          ),
+          isEmpty,
+        );
+        expect(tester.getRect(find.byType(WatchLogo)), plain);
+      });
+
+      testWidgets('on $preset a scale past twice is kept at twice', (tester) async {
+        preset.apply(tester);
+        await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 2)));
+        final twice = tester.getRect(find.byType(FittedBox).first);
+
+        await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 10)));
+        expect(tester.getRect(find.byType(FittedBox).first), twice);
+      });
+
+      testWidgets('on $preset the brand-first landing takes them too', (tester) async {
+        preset.apply(tester);
+        await pumpCollectingOverflows(tester, landing(layout: LoginModeSelectWatchLayout.brandFirst));
+        final plain = tester.getRect(find.byType(WatchLogo));
+
+        expect(
+          await pumpCollectingOverflows(
+            tester,
+            landing(
+              layout: LoginModeSelectWatchLayout.brandFirst,
+              restyle: (style) => style.copyWith(watchLogoScale: 0.5),
+            ),
+          ),
+          isEmpty,
+        );
+        expect(tester.getRect(find.byType(WatchLogo)).height, lessThan(plain.height));
+      });
+    }
+  });
 }

@@ -225,6 +225,9 @@ LoginModeSelectWatchConfig _$LoginModeSelectWatchConfigFromJson(
         unknownValue: LoginModeSelectWatchAlignment.bottom,
       ) ??
       LoginModeSelectWatchAlignment.bottom,
+  logoRender: json['logoRender'] == null
+      ? null
+      : ImageRenderSpec.fromJson(json['logoRender'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$LoginModeSelectWatchConfigToJson(
@@ -233,6 +236,7 @@ Map<String, dynamic> _$LoginModeSelectWatchConfigToJson(
   'layout': _$LoginModeSelectWatchLayoutEnumMap[instance.layout]!,
   'actionAlignment':
       _$LoginModeSelectWatchAlignmentEnumMap[instance.actionAlignment]!,
+  'logoRender': instance.logoRender?.toJson(),
 };
 
 const _$LoginModeSelectWatchLayoutEnumMap = {
