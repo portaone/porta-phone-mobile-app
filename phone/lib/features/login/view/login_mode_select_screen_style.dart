@@ -19,6 +19,8 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     this.applyToAppBar,
     this.appBarBlurredSurface,
     this.appBarTheme,
+    this.watchLayout,
+    this.watchActionAlignment,
   });
 
   final BackgroundStyle? background;
@@ -37,6 +39,14 @@ class LoginModeSelectScreenStyle with Diagnosticable {
   final BlurredSurfaceStyle? appBarBlurredSurface;
   final AppBarTheme? appBarTheme;
 
+  /// How the landing is arranged on a watch face; null keeps the brand
+  /// first. The phone's landing does not read it.
+  final LoginModeSelectWatchLayout? watchLayout;
+
+  /// Where the way in and the greeting of an action-first watch landing sit
+  /// when the face has room to spare; null keeps them on the bottom.
+  final LoginModeSelectWatchAlignment? watchActionAlignment;
+
   LoginModeSelectScreenStyle copyWith({
     BackgroundStyle? background,
     ElevatedButtonStyleType? signInTypeButton,
@@ -49,6 +59,8 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     bool? applyToAppBar,
     BlurredSurfaceStyle? appBarBlurredSurface,
     AppBarTheme? appBarTheme,
+    LoginModeSelectWatchLayout? watchLayout,
+    LoginModeSelectWatchAlignment? watchActionAlignment,
   }) {
     return LoginModeSelectScreenStyle(
       background: background ?? this.background,
@@ -62,6 +74,8 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       applyToAppBar: applyToAppBar ?? this.applyToAppBar,
       appBarBlurredSurface: appBarBlurredSurface ?? this.appBarBlurredSurface,
       appBarTheme: appBarTheme ?? this.appBarTheme,
+      watchLayout: watchLayout ?? this.watchLayout,
+      watchActionAlignment: watchActionAlignment ?? this.watchActionAlignment,
     );
   }
 
@@ -81,6 +95,8 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       applyToAppBar: b.applyToAppBar ?? a.applyToAppBar,
       appBarBlurredSurface: b.appBarBlurredSurface ?? a.appBarBlurredSurface,
       appBarTheme: b.appBarTheme ?? a.appBarTheme,
+      watchLayout: b.watchLayout ?? a.watchLayout,
+      watchActionAlignment: b.watchActionAlignment ?? a.watchActionAlignment,
     );
   }
 
@@ -97,6 +113,8 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       applyToAppBar: t < 0.5 ? a?.applyToAppBar : b?.applyToAppBar,
       appBarBlurredSurface: t < 0.5 ? a?.appBarBlurredSurface : b?.appBarBlurredSurface,
       appBarTheme: AppBarTheme.lerp(a?.appBarTheme, b?.appBarTheme, t),
+      watchLayout: t < 0.5 ? a?.watchLayout : b?.watchLayout,
+      watchActionAlignment: t < 0.5 ? a?.watchActionAlignment : b?.watchActionAlignment,
     );
   }
 
@@ -114,5 +132,7 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     properties.add(DiagnosticsProperty<bool?>('applyToAppBar', applyToAppBar));
     properties.add(DiagnosticsProperty<BlurredSurfaceStyle?>('appBarBlurredSurface', appBarBlurredSurface));
     properties.add(DiagnosticsProperty<AppBarTheme?>('appBarTheme', appBarTheme));
+    properties.add(EnumProperty<LoginModeSelectWatchLayout?>('watchLayout', watchLayout));
+    properties.add(EnumProperty<LoginModeSelectWatchAlignment?>('watchActionAlignment', watchActionAlignment));
   }
 }

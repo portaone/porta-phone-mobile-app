@@ -7,6 +7,7 @@ import 'package:auto_route/auto_route.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import 'login_mode_select_params.dart';
@@ -20,6 +21,10 @@ import 'widgets/login_mode_select_widgets.dart';
 /// the demo build's custom sign-in - the face becomes a short list the user
 /// scrolls, because two edge buttons do not fit and a row of small ones
 /// cannot be hit.
+///
+/// A brand whose greeting is a long note can put the way in first instead
+/// ([LoginModeSelectWatchLayout.actionFirst]): a small logo on top, the ways
+/// in under it, and the greeting below them.
 class LoginModeSelectWatch extends StatelessWidget {
   const LoginModeSelectWatch({super.key, required this.params});
 
@@ -28,12 +33,17 @@ class LoginModeSelectWatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final single = params.entries.length == 1 && params.customCoreEntry == null;
+    final actionFirst = params.style?.watchLayout == LoginModeSelectWatchLayout.actionFirst;
 
     return LoginModeSelectScaffold(
       params: params,
       body: SemanticId(
         identifier: loginModeScreenId,
-        child: single ? _EdgeLayout(params: params) : _ListLayout(params: params),
+        child: switch ((actionFirst, single)) {
+          (true, _) => _ActionFirstLayout(params: params),
+          (false, true) => _EdgeLayout(params: params),
+          (false, false) => _ListLayout(params: params),
+        },
       ),
     );
   }
@@ -86,12 +96,72 @@ class _ListLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return WatchScrollList(
+      bottom: [_EntryButtons(params: params)],
+      children: [
+        _BrandHeader(params: params),
+        SizedBox(height: context.adaptiveMetrics.gap * 2),
+      ],
+    );
+  }
+}
+
+/// The ways in first: a small logo on top, the ways in under it and the
+/// greeting below them, as one column.
+///
+/// A column the face holds rests with the ways in and the greeting on its
+/// bottom, the spare room between them and the logo - or, where the theme
+/// asks for [LoginModeSelectWatchAlignment.top], right under the logo, the
+/// spare room below. One it does not hold - a brand's long note, a large
+/// logo, a raised font scale - scrolls, the ways in first and the greeting
+/// read whole under them.
+class _ActionFirstLayout extends StatelessWidget {
+  const _ActionFirstLayout({required this.params});
+
+  final LoginModeSelectParams params;
+
+  @override
+  Widget build(BuildContext context) {
+    final greeting = params.greeting;
+    final gap = context.adaptiveMetrics.gap;
+    final top = params.style?.watchActionAlignment == LoginModeSelectWatchAlignment.top;
+
+    final logo = [
+      WatchLogo(style: params.style?.pictureLogoStyle, height: _GreetingSize.logoHeight),
+      SizedBox(height: gap),
+    ];
+    final actions = [
+      _EntryButtons(params: params),
+      if (greeting != null) ...[
+        SizedBox(height: gap * 1.5),
+        _GreetingText(greeting: greeting, params: params, size: _GreetingSize.read),
+      ],
+    ];
+
+    return WatchScrollList(
+      childrenAlignment: Alignment.topCenter,
+      bottom: top ? const [] : actions,
+      children: top ? [...logo, ...actions] : logo,
+    );
+  }
+}
+
+/// The ways in as pills, one under another, the demo build's custom sign-in
+/// last.
+class _EntryButtons extends StatelessWidget {
+  const _EntryButtons({required this.params});
+
+  final LoginModeSelectParams params;
+
+  @override
+  Widget build(BuildContext context) {
     final gap = context.adaptiveMetrics.gap;
     final buttonStyle = WatchPill.style.merge(params.buttonStyle);
     final customCore = params.customCoreEntry;
 
-    return WatchScrollList(
-      bottom: [
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         for (final (index, entry) in params.entries.indexed) ...[
           if (index > 0) SizedBox(height: gap * 1.5),
           LoginModeSelectEntryButton(entry: entry, style: buttonStyle, maxLines: 2),
@@ -104,10 +174,6 @@ class _ListLayout extends StatelessWidget {
             color: params.style?.secondaryActionColor ?? Theme.of(context).colorScheme.onSurface,
           ),
         ],
-      ],
-      children: [
-        _BrandHeader(params: params),
-        SizedBox(height: gap * 2),
       ],
     );
   }
@@ -251,13 +317,7 @@ class _BrandHeader extends StatelessWidget {
     final greeting = params.greeting;
     return _BrandColumn(
       logo: WatchLogo(style: params.style?.pictureLogoStyle, height: _GreetingSize.logoHeight),
-      greeting: greeting == null
-          ? null
-          : ExtendedText(
-              greeting,
-              extendedStyle: _GreetingSize.style(context, params, _GreetingSize.read),
-              textAlign: TextAlign.center,
-            ),
+      greeting: greeting == null ? null : _GreetingText(greeting: greeting, params: params, size: _GreetingSize.read),
     );
   }
 }
@@ -307,11 +367,7 @@ class _Brand extends StatelessWidget {
                   maxLines: maxLines,
                   onTap: onMore,
                 )
-              : ExtendedText(
-                  greeting,
-                  extendedStyle: _GreetingSize.style(context, params, fit.size),
-                  textAlign: TextAlign.center,
-                ),
+              : _GreetingText(greeting: greeting, params: params, size: fit.size),
         );
 
         // A guard for the window nobody designed for (a raised font scale on
@@ -347,6 +403,24 @@ class _BrandColumn extends StatelessWidget {
         logo,
         if (greeting != null) ...[SizedBox(height: context.adaptiveMetrics.gap), greeting],
       ],
+    );
+  }
+}
+
+/// The greeting whole, centred, at one of its [_GreetingSize]s.
+class _GreetingText extends StatelessWidget {
+  const _GreetingText({required this.greeting, required this.params, required this.size});
+
+  final String greeting;
+  final LoginModeSelectParams params;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExtendedText(
+      greeting,
+      extendedStyle: _GreetingSize.style(context, params, size),
+      textAlign: TextAlign.center,
     );
   }
 }
