@@ -596,6 +596,7 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
             enabled: widget.enableInteractions,
             onTap: () => onAttendedTransferSubmitted.call(call),
             text: call.nameOrNumber,
+            semanticsText: call.nameAndNumber,
             // The name is the entry's own; the second line says what happens.
             subtitle: context.l10n.call_CallActionsTooltip_transferToCallHint,
             icon: Icon(

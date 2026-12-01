@@ -441,6 +441,29 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a call offered under a name is said with its number', (tester) async {
+      final handle = tester.ensureSemantics();
+      final named = _transferableCall.copyWith(displayName: 'Operator 1');
+
+      await tester.pumpWidget(
+        wrap(
+          buildActive(transferableCalls: [named], onAttendedTransferSubmitted: (_) {}, onBlindTransferInitiated: () {}),
+        ),
+      );
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(callActionsTransferMenuId));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Operator 1'), findsOneWidget);
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(callActionsTransferMenuNumberId),
+        label: 'Operator 1, ${named.handle.value}\nConnect them with this call',
+        identifier: callActionsTransferMenuNumberId,
+      );
+
+      handle.dispose();
+    });
+
     testWidgets('in-call keypad: digits enter through semantics and hide button is named', (tester) async {
       final handle = tester.ensureSemantics();
 

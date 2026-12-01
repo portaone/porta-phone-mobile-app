@@ -5,6 +5,7 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../bloc/call_bloc.dart';
+import '../extensions/active_call_extension.dart';
 import '../models/models.dart';
 import '../view/call_screen_style.dart';
 import '../utils/contact_resolver.dart';
@@ -147,7 +148,7 @@ class CallRow extends StatelessWidget {
       container: true,
       identifier: identifier,
       button: true,
-      label: '$name, $status',
+      label: '${call.nameAndNumber}, $status',
       onTap: onTap,
       child: Stack(
         children: [

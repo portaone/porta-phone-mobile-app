@@ -46,4 +46,20 @@ extension ActiveCallName on ActiveCall {
   /// Who the call is with as the person sees it: the name the call carries,
   /// or its number.
   String get nameOrNumber => displayName ?? handle.value;
+
+  /// Who the call is with, said aloud: the name and then the number, so that
+  /// two calls with the same name, or a name that says nothing of the person,
+  /// can still be told apart. The number alone where there is no other name.
+  String get nameAndNumber {
+    final name = displayName?.trim();
+    final number = handle.value;
+    if (name == null || name.isEmpty || _digits(name) == _digits(number) && _digits(number).isNotEmpty) {
+      return number;
+    }
+    return '$name, $number';
+  }
+
+  /// A name that is the number written another way ("+380 44 555 0110" for
+  /// "380445550110") is the number: the digits are compared, not the text.
+  static String _digits(String value) => value.replaceAll(RegExp(r'\D'), '');
 }

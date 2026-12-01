@@ -87,6 +87,7 @@ class CallPopupMenuItem<T> extends PopupMenuEntry<T> {
     this.textStyle,
     this.identifier,
     required this.text,
+    this.semanticsText,
     this.subtitle,
     required this.icon,
     this.hint,
@@ -103,6 +104,10 @@ class CallPopupMenuItem<T> extends PopupMenuEntry<T> {
   final String? identifier;
 
   final String text;
+
+  /// What is said for [text] where the drawn words are not all a person needs
+  /// to hear: a call shown by a name is said with its number too.
+  final String? semanticsText;
 
   /// A second, quieter line saying what the entry does, where its name alone
   /// does not: a person's name in a transfer menu says who, not what happens
@@ -160,10 +165,18 @@ class _CallPopupMenuItemState<T> extends State<CallPopupMenuItem<T>> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: widget.accent == null
-                      ? _CallPopupMenuItemText(text: widget.text, subtitle: widget.subtitle)
+                      ? _CallPopupMenuItemText(
+                          text: widget.text,
+                          semanticsText: widget.semanticsText,
+                          subtitle: widget.subtitle,
+                        )
                       : DefaultTextStyle.merge(
                           style: TextStyle(color: widget.accent, fontWeight: FontWeight.w600),
-                          child: _CallPopupMenuItemText(text: widget.text, subtitle: widget.subtitle),
+                          child: _CallPopupMenuItemText(
+                            text: widget.text,
+                            semanticsText: widget.semanticsText,
+                            subtitle: widget.subtitle,
+                          ),
                         ),
                 ),
               ),
@@ -180,14 +193,15 @@ class _CallPopupMenuItemState<T> extends State<CallPopupMenuItem<T>> {
 /// Built below the menu item, so the text style the item sets - greyed for a
 /// disabled entry - is the one it reads.
 class _CallPopupMenuItemText extends StatelessWidget {
-  const _CallPopupMenuItemText({required this.text, this.subtitle});
+  const _CallPopupMenuItemText({required this.text, this.semanticsText, this.subtitle});
 
   final String text;
+  final String? semanticsText;
   final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
-    final title = Text(text, overflow: TextOverflow.ellipsis, maxLines: 2);
+    final title = Text(text, semanticsLabel: semanticsText, overflow: TextOverflow.ellipsis, maxLines: 2);
     final subtitle = this.subtitle;
     if (subtitle == null) return title;
 
