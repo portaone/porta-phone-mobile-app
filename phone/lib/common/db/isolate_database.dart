@@ -64,10 +64,14 @@ abstract final class IsolateDatabase {
     // the console: a second such line in one process is a second server.
     // ignore: avoid_print
     print('IsolateDatabase - the database server opened the database');
+    // First, so that the statement below waits too. It is the first one to
+    // touch the file, and a lock met there - a connection that is still
+    // closing and checkpointing, a file that is not in WAL yet and is being
+    // written - otherwise fails the open at once with `database is locked`.
+    database.execute('PRAGMA busy_timeout=5000;');
     // In the default DELETE journal readers block writers and writers block
     // readers; with WAL they do not.
     database.execute('PRAGMA journal_mode=WAL;');
-    database.execute('PRAGMA busy_timeout=5000;');
   }
 
   /// drift downgrades the web storage by itself (OPFS -> IndexedDB -> memory).
