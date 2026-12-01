@@ -3782,6 +3782,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signalingResponseCode_unableToComplete => 'Unable to complete the call.';
 
   @override
+  String get signalingResponseCode_paymentRequired => 'There are not enough funds on your account to make this call.';
+
+  @override
+  String get signalingResponseCode_destinationNotCovered => 'Calls to this number are not covered by your tariff plan.';
+
+  @override
   String get signalingResponseCode_wrongWebrtcState => 'A call-related error occurred. Please hang up and try again.';
 
   @override

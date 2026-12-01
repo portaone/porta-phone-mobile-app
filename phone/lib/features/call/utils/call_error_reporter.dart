@@ -6,6 +6,7 @@ import 'package:webtrit_phone/utils/crashlytics_utils.dart';
 import 'package:webtrit_phone/app/notifications/models/notification.dart';
 
 import '../models/call_hangup.dart';
+import '../models/call_refusal_cause.dart';
 import '../models/notification.dart';
 import 'user_media_builder.dart';
 
@@ -68,12 +69,28 @@ class DefaultCallErrorReporter implements CallErrorReporter {
   }
 
   /// Tells the user why the server ended a call, when that is worth telling.
+  ///
+  /// For an outgoing call ended before it is answered - a refused call - the decision goes in this
+  /// order: the cause the server named, then the app's own meaning of the code, then the neutral
+  /// message for any other failure code, so a refused call never ends silently. The server names
+  /// causes without looking at the call: the same hangup ending an incoming call or a call already
+  /// answered is not a refusal and gets no cause message.
   void _handleHangup(CallHangup hangup) {
-    final CallHangup(:callId, :code, :reason, :call) = hangup;
+    final CallHangup(:callId, :code, :reason, :cause, :call) = hangup;
+    final refused = call != null && call.isOutgoing && !call.wasAccepted;
+    if (refused && cause != null) {
+      submitNotification(switch (cause) {
+        CallRefusalCause.paymentRequired => CallPaymentRequiredNotification(),
+        CallRefusalCause.destinationNotCovered => CallDestinationNotCoveredNotification(),
+      });
+      return;
+    }
+
     final known = SignalingResponseCode.values.byCode(code);
     switch (known) {
       case null:
-        break;
+        // A failure code the app has no meaning for still ended the user's call attempt.
+        if (refused && code >= 400) submitNotification(CallUnableToCompleteNotification());
       case SignalingResponseCode.declineCall:
         break;
       case SignalingResponseCode.normalUnspecified:
@@ -82,8 +99,8 @@ class DefaultCallErrorReporter implements CallErrorReporter {
         break;
       case SignalingResponseCode.unauthorizedRequest:
         // A 403 on an outgoing call is the switch refusing this one call (destination not in the
-        // tariff, no funds, a blocked number); the response carries no reason to tell them apart,
-        // and other numbers may still be callable, so the message stays neutral.
+        // tariff, no funds, a blocked number); without a named cause there is nothing to tell them
+        // apart, and other numbers may still be callable, so the message stays neutral.
         submitNotification(CallUnableToCompleteNotification());
       case SignalingResponseCode.rejected:
         submitNotification(CallRejectedNotification());
