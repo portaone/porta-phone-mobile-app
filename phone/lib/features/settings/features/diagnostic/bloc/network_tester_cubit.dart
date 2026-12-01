@@ -39,15 +39,26 @@ class NetworkTesterCubit extends Cubit<NetworkTesterState> {
   late final StreamSubscription<List<ConnectivityResult>> _connectivitySub;
   StreamSubscription<CandidateInfo>? _gatherSub;
 
+  /// Set at the top of [close], which awaits before `super.close()`: until
+  /// then `isClosed` is still false, and a refresh that got past an await
+  /// would start a gathering nobody cancels.
+  bool _closing = false;
+
+  bool get _gone => _closing || isClosed;
+
   void _onConnectivityChanged(List<ConnectivityResult> results) {
+    // The first answer is asked for in the constructor and may arrive after
+    // the screen is left.
+    if (_gone) return;
     emit(state.copyWith(networks: results));
     refresh();
   }
 
   Future<void> refresh() async {
-    if (isClosed) return;
+    if (_gone) return;
 
     await _gatherSub?.cancel();
+    if (_gone) return;
     _gatherSub = null;
     emit(state.copyWith(candidates: const [], gatheringStatus: IceGatheringStatus.gathering));
 
@@ -58,7 +69,7 @@ class NetworkTesterCubit extends Cubit<NetworkTesterState> {
     }
 
     final iceServers = await _resolveIceServers();
-    if (isClosed) return;
+    if (_gone) return;
 
     _gatherSub = iceChecker
         .gatherCandidates(
@@ -84,6 +95,7 @@ class NetworkTesterCubit extends Cubit<NetworkTesterState> {
 
   @override
   Future<void> close() async {
+    _closing = true;
     await _connectivitySub.cancel();
     await _gatherSub?.cancel();
     return super.close();

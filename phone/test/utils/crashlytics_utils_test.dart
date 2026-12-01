@@ -6,6 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:api/api.dart';
+// The request the database client prints with its error is not exported;
+// the test prints a real one, so that it fails if the library changes the text.
+// ignore: implementation_imports
+import 'package:drift/src/remote/protocol.dart' show ExecuteQuery, Request, StatementMethod;
+import 'package:sqlite3/sqlite3.dart';
 import 'package:stack_trace/stack_trace.dart';
 
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
@@ -411,6 +416,123 @@ void main() {
       final error = Exception('Invalid image data');
 
       expect(CrashlyticsUtils.uncaughtErrorReport(error, library: 'widgets library'), UncaughtErrorReport.fatal);
+    });
+  });
+
+  group('the values of an SQL statement in the text of an error', () {
+    const insert = 'INSERT INTO "call_logs" ("direction", "number", "username") VALUES (?, ?, ?)';
+
+    /// What the database client throws when its connection is gone, with the
+    /// request printed the way the client prints it.
+    String closedConnection(List<Object?> arguments, {int? executor}) {
+      final request = Request(3980, ExecuteQuery(StatementMethod.insert, insert, arguments, executor));
+      return 'Bad state: Tried to send $request over isolate channel, but the connection was closed!';
+    }
+
+    /// The error SQLite raises for a statement it refused, parameters included.
+    SqliteException refusedInsert(List<Object?> parameters) {
+      final database = sqlite3.openInMemory()..execute('CREATE TABLE contacts (name TEXT NOT NULL, number TEXT);');
+      addTearDown(database.close);
+      try {
+        database.execute('INSERT INTO contacts (name, number) VALUES (?, ?);', parameters);
+      } on SqliteException catch (e) {
+        return e;
+      }
+      throw StateError('the insert was expected to be refused');
+    }
+
+    test('the arguments of a request of the database client are taken out, the statement stays', () {
+      final text = closedConnection([1, '3564', 'Jane Doe']);
+      expect(text, contains('Jane Doe'), reason: 'the client prints the arguments');
+
+      expect(
+        CrashlyticsUtils.withoutSqlValues(text),
+        'Bad state: Tried to send Request (id = 3980): StatementMethod.insert: $insert with [<removed>] '
+        'over isolate channel, but the connection was closed!',
+      );
+    });
+
+    test('a request inside a transaction keeps the mark of its executor', () {
+      final cleaned = CrashlyticsUtils.withoutSqlValues(closedConnection([1, '3564', 'Jane Doe'], executor: 7));
+
+      expect(cleaned, contains('with [<removed>] (@7) over isolate channel'));
+      expect(cleaned, isNot(contains('Jane Doe')));
+    });
+
+    test('an argument with a bracket or a comma in it leaves nothing behind', () {
+      final cleaned = CrashlyticsUtils.withoutSqlValues(closedConnection([1, 'Doe, Jane [work]', 'see you at 5]']));
+
+      expect(cleaned, contains('with [<removed>] over isolate channel'));
+      expect(cleaned, isNot(contains('Jane')));
+      expect(cleaned, isNot(contains('see you')));
+    });
+
+    test('a request without arguments is left as it is', () {
+      final text = closedConnection(const []);
+
+      expect(CrashlyticsUtils.withoutSqlValues(text), same(text));
+    });
+
+    test('the parameters of a statement SQLite refused are taken out, the statement stays', () {
+      final error = refusedInsert([null, '+15550100']);
+      expect(error.toString(), contains('+15550100'), reason: 'SQLite prints the parameters');
+
+      final cleaned = CrashlyticsUtils.withoutSqlValues(error.toString());
+
+      expect(cleaned, contains('INSERT INTO contacts (name, number) VALUES (?, ?);, parameters: <removed>'));
+      expect(cleaned, contains('NOT NULL constraint failed'));
+      expect(cleaned, isNot(contains('+15550100')));
+    });
+
+    test('an error of SQLite with no parameters is left as it is', () {
+      const text =
+          'SqliteException(5): while executing, database is locked, database is locked (code 5)\n'
+          '  Causing statement: PRAGMA journal_mode=WAL;, parameters: ';
+
+      expect(CrashlyticsUtils.withoutSqlValues(text), text);
+    });
+
+    test('a text with no statement in it is the same text', () {
+      const text = 'Bad state: Cannot add new events after calling close';
+
+      expect(CrashlyticsUtils.withoutSqlValues(text), same(text));
+    });
+
+    test('an error with nothing to take out is handed over as it is', () {
+      final error = StateError('Cannot add new events after calling close');
+
+      expect(CrashlyticsUtils.reportable(error), same(error));
+      expect(CrashlyticsUtils.reportable(null), isNull);
+    });
+
+    test('an error with values in its text is handed over as that text without them', () {
+      final error = refusedInsert([null, '+15550100']);
+
+      final reported = CrashlyticsUtils.reportable(error);
+
+      expect(reported, isA<String>());
+      expect(reported, isNot(contains('+15550100')));
+      expect(reported, contains('parameters: <removed>'));
+    });
+
+    test('an error the framework reports is cleaned too, and keeps its trace', () {
+      final stack = StackTrace.current;
+      final details = FlutterErrorDetails(
+        exception: StateError(closedConnection([1, '3564', 'Jane Doe'])),
+        stack: stack,
+      );
+
+      final reported = CrashlyticsUtils.reportableDetails(details);
+
+      expect(reported.exceptionAsString(), isNot(contains('Jane Doe')));
+      expect(reported.exceptionAsString(), contains('with [<removed>]'));
+      expect(reported.stack, same(stack));
+    });
+
+    test('an error the framework reports with nothing to take out is left as it is', () {
+      final details = FlutterErrorDetails(exception: StateError('no element'), stack: StackTrace.current);
+
+      expect(CrashlyticsUtils.reportableDetails(details), same(details));
     });
   });
 }

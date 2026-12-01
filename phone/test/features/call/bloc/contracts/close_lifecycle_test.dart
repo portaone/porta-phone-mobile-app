@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:signaling/signaling.dart';
+import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
+import 'package:webtrit_phone/features/call/call.dart';
+
+import '../call_bloc_harness.dart' show FakePeerConnection;
 import 'call_contract_harness.dart';
 
 /// The contract of the end of the bloc's life.
@@ -106,33 +112,84 @@ void main() {
     expect(h.call('late'), isNull, reason: 'the call that arrived after the close was not taken on');
   });
 
-  test('a peer connection event that arrives after the close throws', () async {
+  /// What a connection still reports once it is closed: `close()` does not stop
+  /// its events, so the states of its own closing and a candidate gathered a
+  /// moment earlier arrive after it.
+  void reportLate(FakePeerConnection peer) {
+    peer.onSignalingState?.call(RTCSignalingState.RTCSignalingStateClosed);
+    peer.onConnectionState?.call(RTCPeerConnectionState.RTCPeerConnectionStateClosed);
+    peer.onIceConnectionState?.call(RTCIceConnectionState.RTCIceConnectionStateClosed);
+    peer.onIceCandidate?.call(RTCIceCandidate('candidate:1 1 udp 2122260223 192.0.2.10 54321 typ host', '0', 0));
+  }
+
+  test('a peer connection event that arrives after the close does not break anything', () async {
     h = await CallContractHarness.start();
     await callUp();
 
     final peer = h.peerFactory.created.last;
     await h.close();
 
-    // Pinned as it is, not as it should be: the observer callbacks of a peer
-    // connection add to the bloc without asking whether it is still open
-    // (`CallBloc._createPeerConnection`, `phone/lib/features/call/bloc/call_bloc.dart`),
-    // so a native callback that arrives after the close throws
-    // "Cannot add new events after calling close".
-    //
-    // The contract of the close says a late callback must break nothing, so
-    // this is a gap in the code, not a contract to keep: it is recorded in
-    // `portaone/docs/refactor-notes.md` (the row of 2026-10-30) and the test
-    // names it as it is.
-    Object? thrown;
-    try {
-      peer.onConnectionState?.call(RTCPeerConnectionState.RTCPeerConnectionStateConnected);
-    } catch (error) {
-      thrown = error;
-    }
+    // The bloc is gone, and the event has nowhere to go. Nothing may throw.
+    reportLate(peer);
+    await h.pump();
 
-    expect(thrown, isA<StateError>(), reason: 'the late callback throws, as it does today');
-    expect((thrown! as StateError).message, contains('Cannot add new events after calling close'));
     expect(h.call('c1'), isNotNull, reason: 'the state of a closed bloc is left as it was');
+  });
+
+  test('a peer connection event that arrives while the close waits does not break anything', () async {
+    h = await CallContractHarness.start();
+    await callUp();
+
+    final peer = h.peerFactory.created.last;
+
+    // The server does not answer the hold, so the mutation that carries it is
+    // still running when the close begins: the bloc has closed its events and
+    // its connections, and waits for the handler.
+    final gate = HeldWork();
+    h.signaling.gate = gate.gate;
+
+    h.bloc.performSetHeld('c1', true);
+    await h.settle(() => h.signaling.requests.whereType<HoldRequest>().isNotEmpty);
+
+    final closing = h.close();
+    await h.pump();
+    var closed = false;
+    unawaited(closing.then((_) => closed = true));
+    expect(peer.closes, 1, reason: 'the connection of the call is closed');
+    expect(closed, isFalse, reason: 'the close waits for the handler that is mid-flight');
+
+    reportLate(peer);
+    await h.pump();
+
+    gate.release();
+    h.signaling.gate = null;
+    await closing;
+  });
+
+  test('what a handler adds while the close waits for it does not break anything', () async {
+    h = await CallContractHarness.start();
+    await callUp();
+
+    // The person hangs up, and the platform has not answered the request when
+    // the close begins. It then answers that it does not know the call, and
+    // the handler adds the end the platform will not report - to a bloc that
+    // takes no more events.
+    final answered = Completer<void>();
+    h.callkeep.endCallGate = answered;
+    h.callkeep.endCallAnswer = CallkeepCallRequestError.unknownCallUuid;
+
+    h.bloc.add(const CallControlEvent.ended('c1'));
+    await h.settle(() => h.callkeep.endCalls.contains('c1'));
+
+    var closed = false;
+    final closing = h.close().then((_) => closed = true);
+    await h.pump();
+    expect(closed, isFalse, reason: 'the close waits for the handler that is mid-flight');
+
+    answered.complete();
+    await closing;
+
+    expect(closed, isTrue);
   });
 
   test('a late mute report from the platform does not break anything', () async {

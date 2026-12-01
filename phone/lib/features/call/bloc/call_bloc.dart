@@ -428,6 +428,26 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     await _room.teardown();
   }
 
+  /// Takes no event once the bloc is closed, where a bloc throws.
+  ///
+  /// The close waits for the handlers that are still running, and what they
+  /// add next has no handler to go to. Neither has what arrives later from
+  /// outside: a peer connection keeps reporting after its own close - the
+  /// states of that closing, a candidate gathered a moment earlier - and the
+  /// bloc closes its connections when it closes itself. Thrown, such an event
+  /// ends the handler where it stands, in the middle of its clean-up, and is
+  /// recorded as a crash of the app.
+  ///
+  /// A request of the platform is the exception, see [_perform].
+  @override
+  void add(CallEvent event) {
+    if (isClosed) {
+      _logger.info(() => 'add: ${event.runtimeType} ignored, the bloc is closed');
+      return;
+    }
+    super.add(event);
+  }
+
   @override
   void onError(Object error, StackTrace stackTrace) {
     super.onError(error, stackTrace);
@@ -5912,8 +5932,13 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   // helpers
 
+  /// Hands a request of the platform to its handler and returns the answer.
+  ///
+  /// Past the bloc's own [add], which would drop the request of a closed bloc
+  /// and leave the platform waiting for an answer that never comes: a closed
+  /// bloc throws here, and the platform has its answer in the error.
   Future<bool> _perform(_CallPerformEvent callPerformEvent) {
-    add(callPerformEvent);
+    super.add(callPerformEvent);
     return callPerformEvent.future;
   }
 
