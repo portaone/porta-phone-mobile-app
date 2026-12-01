@@ -5,6 +5,7 @@ import 'package:signaling/signaling.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
 import 'package:webtrit_phone/app/notifications/models/notification.dart';
 
+import '../models/active_call.dart';
 import '../models/notification.dart';
 import 'user_media_builder.dart';
 
@@ -21,6 +22,11 @@ abstract interface class CallErrorReporter {
   /// The [stack] is the optional stack trace associated with the error.
   /// The [context] describes where or why the error occurred — useful for logging.
   void handle(Object error, StackTrace? stack, String context);
+
+  /// Tells the user why the server ended the call [callId] with the response [code] of its
+  /// hangup, when that is worth telling. [call] is the call as the bloc held it, null when it held
+  /// none.
+  void handleHangup(String callId, int code, String reason, {ActiveCall? call});
 }
 
 /// Default implementation of [CallErrorReporter] for handling and reporting
@@ -59,6 +65,50 @@ class DefaultCallErrorReporter implements CallErrorReporter {
     if (recordError) {
       // Record the error in Crashlytics or any other error tracking service
       CrashlyticsUtils.recordError(error, stack: stack, reason: 'CallErrorReporter: $context');
+    }
+  }
+
+  @override
+  void handleHangup(String callId, int code, String reason, {ActiveCall? call}) {
+    final known = SignalingResponseCode.values.byCode(code);
+    switch (known) {
+      case null:
+        break;
+      case SignalingResponseCode.declineCall:
+        break;
+      case SignalingResponseCode.normalUnspecified:
+        break;
+      case SignalingResponseCode.requestTerminated:
+        break;
+      case SignalingResponseCode.unauthorizedRequest:
+        // A 403 on an outgoing call is the switch refusing this one call (destination not in the
+        // tariff, no funds, a blocked number); the response carries no reason to tell them apart,
+        // and other numbers may still be callable, so the message stays neutral.
+        submitNotification(CallUnableToCompleteNotification());
+      case SignalingResponseCode.rejected:
+        submitNotification(CallRejectedNotification());
+      case SignalingResponseCode.unwanted:
+        submitNotification(CallUnwantedNotification());
+      case SignalingResponseCode.userNotExist:
+        submitNotification(CallUserNotExistNotification());
+      case SignalingResponseCode.busyEverywhere || SignalingResponseCode.userBusy:
+        submitNotification(CallBusyNotification());
+      case SignalingResponseCode.invalidNumberFormat:
+        submitNotification(CallInvalidNumberNotification());
+      default:
+        // A code the app knows by name yet has no message of its own for: the neutral message
+        // stands in, and the report tells which code to give a message next.
+        submitNotification(CallUnableToCompleteNotification());
+        _logger.severe('onCallSignalingEventHangup: $known');
+        CrashlyticsUtils.recordError(
+          'CallBloc - onCallSignalingEventHangup ${known.name}',
+          information: [
+            'callId: $callId',
+            'reason: $reason',
+            if (call != null) 'callDirection: ${call.direction.name}',
+            if (call != null) 'callStatus: ${call.processingStatus.name}',
+          ],
+        );
     }
   }
 }
