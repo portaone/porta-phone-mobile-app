@@ -46,7 +46,7 @@ change.
 | An error nothing caught | `runZonedGuarded` in `lib/main.dart` | `CrashlyticsUtils.recordUncaughtError` |
 | An error the framework caught: a build, a gesture, an image | `FlutterError.onError` in `lib/main.dart` | `CrashlyticsUtils.recordFlutterError` |
 | An error nothing caught in the push isolate | `_recordBackgroundError` in `lib/bootstrap.dart` | `CrashlyticsUtils.recordUncaughtError` |
-| A `severe` log line of the call plugin | `_onRootLogRecord` in `lib/main.dart` | `FirebaseCrashlytics` directly, non-fatal |
+| An error line of the call plugin's native log | `_onRootLogRecord` in `lib/main.dart` | `CrashlyticsUtils.recordNativeLogError`, non-fatal |
 
 None of them records anything in a debug build, unless a caller of `recordError` asks for it; and
 what a release build records is sent only if the build reports at all, see above.
@@ -84,6 +84,74 @@ from a widget that listens for errors: the listener is gone once the widget is d
 answer that arrives after that has nobody else to go to.
 
 The log keeps every one of these, recorded or not: both handlers write a `severe` line first.
+
+## Which frame an event is filed under
+
+Crashlytics files an event under the frame its trace starts with, and to it every Dart frame is
+the app. An error raised inside a library is therefore filed under the library: every `add` after
+`close()` under `Bloc.add`, every failed request under the one method of the HTTP client,
+whichever feature made the call. One issue then holds unrelated defects, and its title follows
+whatever event came last.
+
+So `recordError`, `recordUncaughtError` and `recordFlutterError` put the first frame of the app
+itself on top of the trace (`CrashlyticsUtils.blameAppFrame`). The frame is repeated, not moved:
+the trace as it was follows whole, so a report reads
+
+```
+PushTokensBloc.retrieveAndStoreFcmToken     <- names the issue
+_BroadcastStreamController.add              <- the trace as it was, from here down
+Bloc.add
+PushTokensBloc.retrieveAndStoreFcmToken
+PushTokensBloc._onStarted
+```
+
+and still says what was being called and in what order. Frames of Dart, Flutter, other packages
+and our own packages outside `lib/` do not count as the app. The frames of the reporting code
+itself, `lib/utils/crashlytics_*`, are dropped from the top; anywhere below it they count as the
+app, because an error with one there was raised by the reporting. The same error from two places
+of the app is then two issues, each named after the place that has to change.
+
+A trace is left as it is when it already starts in the app and when it has no frame of the app at
+all (a timer inside a package).
+
+Traces that need more than that:
+
+- **A chained trace.** The database client completes a failed request with the trace of its
+  isolate chained to the trace of the request, a `package:stack_trace` object that prints in a
+  format of its own. The Crashlytics plugin reads no frame from that format, and an event with
+  no frames is grouped by its text - the SQL statement and its values included. Such a trace is
+  put into the VM's format first, and then treated like any other: the request's own frame in
+  the app names the issue.
+- **An uncaught error, or one the framework reports, with no trace at all** - one a socket library
+  raises from a callback, for one. The plugin then takes the current trace inside itself, so every
+  such error shares one issue. It is filed under its type instead: `Uncaught.<Type>`.
+- **A caught error recorded with no trace, or an empty one.** For the same reason it is given the
+  trace of the place that recorded it. Every `recordError` without a `stack` is filed under its
+  caller.
+- **An error line of the call plugin's native log.** It has no Dart trace either, and every native
+  error shared one issue, each with a text its timestamp made unique. It is filed under the native
+  class that logged it, `Callkeep.<Tag>`, without the timestamp.
+
+All of this reads the trace as text, so it works in a build with symbols. The builds of the
+brands are such builds. In an obfuscated build (`--obfuscate --split-debug-info`) a trace holds
+addresses, which say nothing about packages on the device: it is handed over as it is, Crashlytics
+groups it as before, and the type in `Uncaught.<Type>` is an obfuscated name that changes with
+every build.
+
+To get the issues you want:
+
+- **One library error raised from several places of the app** - nothing to do: each place is the
+  first frame of its own trace, and so an issue of its own.
+- **One place of the app that reports several kinds of event** - record each kind from a function
+  of its own, with `StackTrace.current` taken inside it, so that the function is the first
+  frame.
+- **An event with no place in the code that means anything** - give it a synthetic trace of one
+  frame, as `CrashlyticsUtils.reportServiceError` does.
+- **Events that belong in one issue** - record them from one function.
+
+When a trace has frames, the text of the error and the `reason` do not decide the issue; the
+first frame does. A trace with no frames at all leaves only the text to group by. A custom key
+only filters inside an issue.
 
 ## When you write code that can fail
 

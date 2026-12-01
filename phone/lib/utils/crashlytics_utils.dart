@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show NetworkImageLoadException;
 
 import 'package:api/api.dart';
+import 'package:stack_trace/stack_trace.dart';
 
 import 'crashlytics_sink/crashlytics_sink.dart';
 
@@ -30,6 +31,134 @@ enum UncaughtErrorReport {
 /// call at runtime.
 class CrashlyticsUtils {
   CrashlyticsUtils._();
+
+  static const _appFrame = '(package:webtrit_phone/';
+
+  /// The app's own code that only passes an error on to Crashlytics.
+  static const _reportingFrame = '(package:webtrit_phone/utils/crashlytics_';
+
+  /// [stack] with the first frame of the app itself repeated on top.
+  ///
+  /// Crashlytics files an event under the frame its trace starts with. To it
+  /// every Dart frame is the app, so an error thrown inside a library is filed
+  /// under the library: every `add` after `close()` under `Bloc.add`, every
+  /// failed request under the HTTP client's one method, whichever feature made
+  /// the call. One issue then holds unrelated defects and its title follows
+  /// the latest event. With the app's own frame first, the event is filed
+  /// under the place that has to change.
+  ///
+  /// The frame is repeated rather than the ones above it dropped: the trace as
+  /// it was follows whole, so the report still says what was being called and
+  /// in what order. Only the frames of the reporting code itself are dropped
+  /// from the top, where they say nothing about the error.
+  ///
+  /// A trace built by `package:stack_trace` - the database client chains the
+  /// trace of its isolate to the trace of the request - is first put into the
+  /// VM's format: printed in its own, the plugin reads no frame from it and the
+  /// event is grouped by its text alone.
+  ///
+  /// Left as it is: a trace that already starts in the app, one with no frame
+  /// of the app at all, and one without symbols - an obfuscated build gives
+  /// addresses, which say nothing about packages on the device.
+  static StackTrace blameAppFrame(StackTrace stack) {
+    final vm = _vmFormat(stack);
+    final all = vm.toString().split('\n');
+    final lines = all.skipWhile((line) => line.contains(_reportingFrame)).toList();
+    // Below the top a frame of the reporting code counts as the app: an error
+    // with one there was raised by the reporting, and belongs to it.
+    final first = lines.indexWhere((line) => line.contains(_appFrame));
+
+    if (first > 0) return StackTrace.fromString([lines[first], ...lines].join('\n'));
+    return lines.length == all.length ? vm : StackTrace.fromString(lines.join('\n'));
+  }
+
+  /// [stack] as the VM prints one, when it is a `package:stack_trace` object.
+  ///
+  /// A trace of an obfuscated build is kept as it is: the package could read
+  /// none of its lines, and printing them back would drop the addresses and
+  /// the build id the console needs to symbolicate it.
+  static StackTrace _vmFormat(StackTrace stack) {
+    final Trace trace;
+    switch (stack) {
+      case Chain():
+        trace = stack.toTrace();
+      case Trace():
+        trace = stack;
+      default:
+        return stack;
+    }
+
+    return trace.frames.any((frame) => frame is UnparsedFrame) ? stack : trace.vmTrace;
+  }
+
+  static bool _hasNoFrames(StackTrace? stack) => stack == null || stack.toString().trim().isEmpty;
+
+  /// The trace a caught error is recorded with: its own with the app's frame
+  /// first, or, when it has none - the caller gave none, or an empty one -
+  /// the trace of the place that is recording it, [recordedAt].
+  @visibleForTesting
+  static StackTrace traceOfCaught(StackTrace? given, StackTrace recordedAt) {
+    return blameAppFrame(_hasNoFrames(given) ? recordedAt : given!);
+  }
+
+  /// The trace an uncaught error is recorded with: its own with the app's
+  /// frame first, or, when it arrived with none, [uncaughtTrace].
+  @visibleForTesting
+  static StackTrace traceOfUncaught(Object error, StackTrace? given) {
+    return blameAppFrame(_hasNoFrames(given) ? uncaughtTrace(error) : given!);
+  }
+
+  /// [details] with the trace of [traceOfUncaught]: an error the framework
+  /// reports is one nothing in the app caught.
+  @visibleForTesting
+  static FlutterErrorDetails blamedOnApp(FlutterErrorDetails details) {
+    final stack = details.stack;
+    final blamed = traceOfUncaught(details.exception, stack);
+
+    return identical(blamed, stack) ? details : details.copyWith(stack: blamed);
+  }
+
+  /// The trace for an uncaught error that arrived with none.
+  ///
+  /// Some errors reach the zone without a trace: one raised by a socket
+  /// library from a callback, for one. Recorded as they are, they all get the
+  /// handler's own frame and so one issue, whatever they are. A frame made of
+  /// the error's type gives each kind an issue of its own instead.
+  ///
+  /// The name is the runtime type's, so in an obfuscated build it is neither
+  /// readable nor the same from one build to the next.
+  static StackTrace uncaughtTrace(Object error) {
+    return StackTrace.fromString('#0      Uncaught.${error.runtimeType} (uncaught_error:1:1)');
+  }
+
+  /// `yyyy-MM-dd HH:mm:ss.SSS <level> <tag>: <message>` - an error line of the
+  /// call plugin's native log.
+  /// The message may be empty: the line then ends at the colon.
+  static final _nativeLogLine = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+ \S+ (([^:]+):(?: .*)?)$');
+
+  /// What an error line of the call plugin's native log is recorded as: the
+  /// line without its timestamp, under a frame made of the native class that
+  /// logged it.
+  ///
+  /// The line has no Dart trace, so it used to take the frame of the function
+  /// that forwards the log: every native error in one issue, each with a text
+  /// made unique by its timestamp.
+  static ({String message, StackTrace stack}) nativeLogReport(String line) {
+    final match = _nativeLogLine.firstMatch(line);
+    final message = match?.group(1) ?? line;
+    final tag = match?.group(2)?.trim().replaceAll(RegExp(r'[^A-Za-z0-9_]+'), '_') ?? 'Unknown';
+
+    return (message: message, stack: StackTrace.fromString('#0      Callkeep.$tag (callkeep_native_log:1:1)'));
+  }
+
+  /// Records an error line of the call plugin's native log as a non-fatal
+  /// event; see [nativeLogReport].
+  static Future<void> recordNativeLogError(String line) async {
+    if (kDebugMode) return;
+
+    final report = nativeLogReport(line);
+    await crashlyticsRecordError(report.message, report.stack, reason: 'native callkeep error');
+  }
 
   /// The version of a build nobody gave one: the placeholder of `pubspec.yaml`,
   /// which every build of a brand replaces with the brand's own.
@@ -121,7 +250,15 @@ class CrashlyticsUtils {
     if (kDebugMode && skipInDebug) return;
     if (!isWorthRecording(exception, skipNetwork: skipNetwork)) return;
 
-    await crashlyticsRecordError(exception, stack, reason: reason, information: information, fatal: fatal);
+    await crashlyticsRecordError(
+      exception,
+      // The current trace is taken here, not left to the plugin, so that an
+      // error with no trace of its own is filed under the caller.
+      traceOfCaught(stack, StackTrace.current),
+      reason: reason,
+      information: information,
+      fatal: fatal,
+    );
   }
 
   /// Whether [recordError] records [exception].
@@ -182,14 +319,15 @@ class CrashlyticsUtils {
   static Future<void> recordUncaughtError(Object error, StackTrace stack, {Object? reason}) async {
     if (kDebugMode) return;
 
-    switch (uncaughtErrorReport(error)) {
-      case UncaughtErrorReport.skip:
-        return;
-      case UncaughtErrorReport.nonFatal:
-        await crashlyticsRecordError(error, stack, reason: reason);
-      case UncaughtErrorReport.fatal:
-        await crashlyticsRecordError(error, stack, reason: reason, fatal: true);
-    }
+    final report = uncaughtErrorReport(error);
+    if (report == UncaughtErrorReport.skip) return;
+
+    await crashlyticsRecordError(
+      error,
+      traceOfUncaught(error, stack),
+      reason: reason,
+      fatal: report == UncaughtErrorReport.fatal,
+    );
   }
 
   /// Records an error the framework caught and reported, as
@@ -197,14 +335,10 @@ class CrashlyticsUtils {
   static Future<void> recordFlutterError(FlutterErrorDetails details) async {
     if (kDebugMode) return;
 
-    switch (uncaughtErrorReport(details.exception, library: details.library)) {
-      case UncaughtErrorReport.skip:
-        return;
-      case UncaughtErrorReport.nonFatal:
-        await crashlyticsRecordFlutterError(details);
-      case UncaughtErrorReport.fatal:
-        await crashlyticsRecordFlutterError(details, fatal: true);
-    }
+    final report = uncaughtErrorReport(details.exception, library: details.library);
+    if (report == UncaughtErrorReport.skip) return;
+
+    await crashlyticsRecordFlutterError(blamedOnApp(details), fatal: report == UncaughtErrorReport.fatal);
   }
 
   /// Used for reporting errors manually triggered by the user via the
