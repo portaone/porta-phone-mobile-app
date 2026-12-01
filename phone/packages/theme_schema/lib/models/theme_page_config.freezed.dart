@@ -1386,20 +1386,20 @@ $LoginModeSelectWatchConfigCopyWith<LoginModeSelectWatchConfig> get copyWith => 
 @override
 bool operator ==(Object other) {
   final _this = this as LoginModeSelectWatchConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginModeSelectWatchConfig&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.actionAlignment, _this.actionAlignment) || other.actionAlignment == _this.actionAlignment));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginModeSelectWatchConfig&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.actionAlignment, _this.actionAlignment) || other.actionAlignment == _this.actionAlignment)&&(identical(other.logoRender, _this.logoRender) || other.logoRender == _this.logoRender));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LoginModeSelectWatchConfig;
-  return Object.hash(runtimeType,_this.layout,_this.actionAlignment);
+  return Object.hash(runtimeType,_this.layout,_this.actionAlignment,_this.logoRender);
 }
 
 @override
 String toString() {
   final _this = this as LoginModeSelectWatchConfig;
-  return 'LoginModeSelectWatchConfig(layout: ${_this.layout}, actionAlignment: ${_this.actionAlignment})';
+  return 'LoginModeSelectWatchConfig(layout: ${_this.layout}, actionAlignment: ${_this.actionAlignment}, logoRender: ${_this.logoRender})';
 }
 
 
@@ -1410,7 +1410,7 @@ abstract mixin class $LoginModeSelectWatchConfigCopyWith<$Res>  {
   factory $LoginModeSelectWatchConfigCopyWith(LoginModeSelectWatchConfig value, $Res Function(LoginModeSelectWatchConfig) _then) = _$LoginModeSelectWatchConfigCopyWithImpl;
 @useResult
 $Res call({
- LoginModeSelectWatchLayout layout, LoginModeSelectWatchAlignment actionAlignment
+ LoginModeSelectWatchLayout layout, LoginModeSelectWatchAlignment actionAlignment, ImageRenderSpec? logoRender
 });
 
 
@@ -1427,11 +1427,12 @@ class _$LoginModeSelectWatchConfigCopyWithImpl<$Res>
 
 /// Create a copy of LoginModeSelectWatchConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? layout = null,Object? actionAlignment = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? layout = null,Object? actionAlignment = null,Object? logoRender = freezed,}) {
   return _then(LoginModeSelectWatchConfig(
 layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as LoginModeSelectWatchLayout,actionAlignment: null == actionAlignment ? _self.actionAlignment : actionAlignment // ignore: cast_nullable_to_non_nullable
-as LoginModeSelectWatchAlignment,
+as LoginModeSelectWatchAlignment,logoRender: freezed == logoRender ? _self.logoRender : logoRender // ignore: cast_nullable_to_non_nullable
+as ImageRenderSpec?,
   ));
 }
 

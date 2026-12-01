@@ -101,7 +101,8 @@ Top-level keys inside `login`:
       "buttonSignupStyleType": "primary",
       "watch": {
         "layout": "brandFirst",
-        "actionAlignment": "bottom"
+        "actionAlignment": "bottom",
+        "logoRender": { "scale": 1.5, "padding": { "top": 4 }, "alignment": "center" }
       }
     }
   }
@@ -136,6 +137,12 @@ Top-level keys inside `login`:
     greeting that fits whole (or the button alone) sit: `bottom` (the default) on the bottom of the
     face, the spare room above them; `top` right under the logo, the spare room below. A greeting
     cut short fills the room either way, so it looks the same.
+  - `logoRender` - the logo on the watch, the keys of `mainLogo.render` in the watch's terms:
+    `scale` multiplies the height the arrangement gives the logo (28 dp over a note or a button,
+    46-56 dp in the middle of a brand-first face), kept within 0.5-2, and a set scale grows a
+    smaller picture to that height; `padding` is room around it in dp; `alignment` places it
+    across the face; a negative inset counts as none. `fit` is not read. Without the key the logo keeps its arrangement's height,
+    no padding, centred.
   See [adaptive_layout.md](../architecture/adaptive_layout.md#screens-with-a-watch-arrangement).
 
 ---

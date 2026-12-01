@@ -222,6 +222,7 @@ class LoginModeSelectWatchConfig with _$LoginModeSelectWatchConfig {
   const LoginModeSelectWatchConfig({
     this.layout = LoginModeSelectWatchLayout.brandFirst,
     this.actionAlignment = LoginModeSelectWatchAlignment.bottom,
+    this.logoRender,
   });
 
   /// How the landing is arranged.
@@ -233,6 +234,14 @@ class LoginModeSelectWatchConfig with _$LoginModeSelectWatchConfig {
   /// way in; nothing else reads it.
   @JsonKey(unknownEnumValue: LoginModeSelectWatchAlignment.bottom)
   final LoginModeSelectWatchAlignment actionAlignment;
+
+  /// The logo on the watch, as `mainLogo.render` is on the phone, in the
+  /// watch's own terms: `scale` multiplies the height the arrangement gives
+  /// the logo (kept within half and twice of it, so a logo never crowds out
+  /// the way in), `padding` is room around it in points, and `alignment`
+  /// places it across the face. `fit` is not read: the logo is fitted to its
+  /// height. Null keeps the arrangement's own logo.
+  final ImageRenderSpec? logoRender;
 
   factory LoginModeSelectWatchConfig.fromJson(Map<String, Object?> json) => _$LoginModeSelectWatchConfigFromJson(json);
 

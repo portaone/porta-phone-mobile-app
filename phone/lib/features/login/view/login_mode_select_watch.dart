@@ -155,34 +155,65 @@ class _ActionFirstLayout extends StatelessWidget {
       // The bottom of the list's padding is left to the greeting's room: a
       // plate may run into it, the text stays out of it.
       padding: list.copyWith(bottom: 0),
-      child: Column(
-        children: [
-          WatchLogo(style: params.style?.pictureLogoStyle, height: _GreetingSize.logoHeight),
-          SizedBox(height: gap),
-          Expanded(
-            child: Column(
-              // The spare room above them, or below.
-              mainAxisAlignment: top ? MainAxisAlignment.start : MainAxisAlignment.end,
-              children: [
-                LoginModeSelectEntryButton(
-                  entry: params.entries.single,
-                  style: WatchPill.style.merge(params.buttonStyle),
-                  maxLines: 1,
-                ),
-                if (greeting == null)
-                  SizedBox(height: list.bottom)
-                else ...[
-                  SizedBox(height: gap * 1.5),
-                  Flexible(
-                    child: _GreetingBelow(greeting: greeting, params: params, bottomInset: list.bottom),
-                  ),
-                ],
-              ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            _WatchLogo.of(
+              context,
+              params,
+              _GreetingSize.logoHeight,
+              top: list.top,
+              maxHeight: greeting == null ? null : _logoRoomLeft(context, greeting, constraints.biggest, list.bottom),
             ),
-          ),
-        ],
+            SizedBox(height: gap),
+            Expanded(
+              child: Column(
+                // The spare room above them, or below.
+                mainAxisAlignment: top ? MainAxisAlignment.start : MainAxisAlignment.end,
+                children: [
+                  LoginModeSelectEntryButton(
+                    entry: params.entries.single,
+                    style: WatchPill.style.merge(params.buttonStyle),
+                    maxLines: 1,
+                  ),
+                  if (greeting == null)
+                    SizedBox(height: list.bottom)
+                  else ...[
+                    SizedBox(height: gap * 1.5),
+                    Flexible(
+                      child: _GreetingBelow(greeting: greeting, params: params, bottomInset: list.bottom),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  /// The height a scaled logo may take of [area], the face under the top
+  /// padding: what is left once the button and the greeting at its small
+  /// size - its first two lines at most, in their plate - have their room.
+  double _logoRoomLeft(BuildContext context, String greeting, Size area, double bottomInset) {
+    final gap = context.adaptiveMetrics.gap;
+    final plate = params.style?.onboardingTextStyle?.decoration?.padding ?? EdgeInsets.zero;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: greeting,
+        style: DefaultTextStyle.of(context).style
+            .merge(_GreetingSize.style(context, params, _GreetingSize.small).textStyle),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
+    )..layout(maxWidth: math.max(0, area.width - plate.horizontal));
+    final lines = painter.height;
+    painter.dispose();
+    final room = lines + plate.top + math.max(plate.bottom, bottomInset);
+    return area.height - gap - WatchPill.height - gap * 1.5 - room - _WatchLogo._padding(params).vertical;
   }
 }
 
@@ -322,7 +353,7 @@ class _ActionFirstListLayout extends StatelessWidget {
 
     return WatchScrollList(
       children: [
-        WatchLogo(style: params.style?.pictureLogoStyle, height: _GreetingSize.logoHeight),
+        _WatchLogo.of(context, params, _GreetingSize.logoHeight, top: context.watchListPadding().top),
         SizedBox(height: gap),
         _EntryButtons(params: params),
         if (greeting != null) ...[
@@ -484,6 +515,86 @@ class _GreetingFit {
   }
 }
 
+/// The brand's logo on the landing, at the height an arrangement gives it
+/// and as the theme's watch block sets it: scaled from that height, with
+/// room around it and placed across the face.
+abstract final class _WatchLogo {
+  /// A theme's scale is kept within these: smaller and the logo is a speck,
+  /// larger and it crowds out the way in.
+  static const _minScale = 0.5;
+  static const _maxScale = 2.0;
+
+  static double _height(LoginModeSelectParams params, double height) {
+    final scale = params.style?.watchLogoScale;
+    if (scale == null || !scale.isFinite) return height;
+    return height * scale.clamp(_minScale, _maxScale);
+  }
+
+  /// The theme's room around the logo, none of it below zero: a negative
+  /// inset is not room, and a layout cannot take it.
+  static EdgeInsets _padding(LoginModeSelectParams params) {
+    final padding = params.style?.watchLogoPadding;
+    if (padding == null) return EdgeInsets.zero;
+    double positive(double value) => value.isFinite && value > 0 ? value : 0;
+    return EdgeInsets.fromLTRB(
+      positive(padding.left),
+      positive(padding.top),
+      positive(padding.right),
+      positive(padding.bottom),
+    );
+  }
+
+  /// The logo at [height] as the theme sets it.
+  ///
+  /// [maxHeight] is what the screen can spare: a scale past [height] grows
+  /// the logo only as far as that, so the way in and the greeting keep their
+  /// room. [top] is how far the logo stands below the face's top edge; on a
+  /// round face a logo placed to a side keeps within the circle's chord
+  /// there.
+  static WatchLogo of(
+    BuildContext context,
+    LoginModeSelectParams params,
+    double height, {
+    double? maxHeight,
+    double? top,
+  }) {
+    final style = params.style;
+    final padding = _padding(params);
+    var scaled = _height(params, height);
+    if (maxHeight != null && scaled > height) scaled = math.max(height, math.min(scaled, maxHeight));
+    return WatchLogo(
+      style: style?.pictureLogoStyle,
+      height: scaled,
+      padding: style?.watchLogoAlignment == null || top == null
+          ? padding
+          : padding + EdgeInsets.symmetric(horizontal: _chordInset(context, top + padding.top)),
+      alignment: style?.watchLogoAlignment,
+      // A scale the theme sets is a size it asks for, so a picture smaller
+      // than that grows to it; without one the logo keeps to its own size.
+      fit: style?.watchLogoScale?.isFinite ?? false ? BoxFit.contain : BoxFit.scaleDown,
+    );
+  }
+
+  /// How much further in than the list's own side padding a row standing
+  /// [top] below a round face's top edge keeps, to stay within the circle;
+  /// none on a rectangular face or below the middle.
+  static double _chordInset(BuildContext context, double top) {
+    if (!context.isRoundScreen) return 0;
+    final radius = MediaQuery.sizeOf(context).height / 2;
+    final rise = radius - top;
+    if (rise <= 0) return 0;
+    final edge = radius - math.sqrt(math.max(0, radius * radius - rise * rise));
+    return math.max(0, edge - context.watchListPadding().left);
+  }
+
+  /// The room [of] takes, its padding included; none without a logo.
+  static double room(LoginModeSelectParams params, double height) {
+    final style = params.style;
+    if (style?.pictureLogoStyle == null) return 0;
+    return _height(params, height) + _padding(params).vertical;
+  }
+}
+
 /// The logo and the greeting as the list header: the greeting read as text,
 /// and no shrinking to fit, since the list scrolls.
 class _BrandHeader extends StatelessWidget {
@@ -495,7 +606,7 @@ class _BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final greeting = params.greeting;
     return _BrandColumn(
-      logo: WatchLogo(style: params.style?.pictureLogoStyle, height: _GreetingSize.logoHeight),
+      logo: _WatchLogo.of(context, params, _GreetingSize.logoHeight),
       greeting: greeting == null
           ? null
           : ExtendedText(
@@ -523,7 +634,6 @@ class _Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final greeting = params.greeting;
-    final logoStyle = params.style?.pictureLogoStyle;
     final gap = context.adaptiveMetrics.gap;
 
     return LayoutBuilder(
@@ -537,12 +647,12 @@ class _Brand extends StatelessWidget {
                 area: constraints.biggest,
                 wholeLogoHeight: logoHeight,
                 // The gap above the greeting stays when there is no logo.
-                logoRoom: (height) => (logoStyle == null ? 0 : height) + gap,
+                logoRoom: (height) => _WatchLogo.room(params, height) + gap,
               );
         final maxLines = fit?.maxLines;
 
         final content = _BrandColumn(
-          logo: WatchLogo(style: logoStyle, height: fit == null || fit.whole ? logoHeight : _GreetingSize.logoHeight),
+          logo: _WatchLogo.of(context, params, fit == null || fit.whole ? logoHeight : _GreetingSize.logoHeight),
           greeting: greeting == null || fit == null
               ? null
               : maxLines != null
