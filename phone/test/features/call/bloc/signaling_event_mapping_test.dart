@@ -80,7 +80,13 @@ final _cases = <_Case>[
     'c1',
     487,
     'Terminated',
+    null,
   ]),
+  _Case(
+    HangupEvent(line: 0, callId: 'c1', code: 402, reason: 'Call Rejected', cause: 'payment_required'),
+    '_CallSignalingEventHangup',
+    [0, 'c1', 402, 'Call Rejected', 'payment_required'],
+  ),
   _Case(CallErrorEvent(line: 0, callId: 'c1', code: 491, reason: 'Pending'), '_CallSignalingEventCallError', [
     0,
     'c1',

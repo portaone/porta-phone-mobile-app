@@ -196,6 +196,7 @@ sealed class _CallSignalingEvent extends CallEvent {
     required String callId,
     required int code,
     required String reason,
+    String? cause,
   }) = _CallSignalingEventHangup;
 
   const factory _CallSignalingEvent.callUpdating({
@@ -416,15 +417,24 @@ class _CallSignalingEventAccepted extends _CallSignalingEvent {
 }
 
 class _CallSignalingEventHangup extends _CallSignalingEvent {
-  const _CallSignalingEventHangup({required this.line, required this.callId, required this.code, required this.reason});
+  const _CallSignalingEventHangup({
+    required this.line,
+    required this.callId,
+    required this.code,
+    required this.reason,
+    this.cause,
+  });
 
   final int? line;
   final String callId;
   final int code;
   final String reason;
 
+  /// The server's name for why it refused the call, as the hangup carried it; null when none.
+  final String? cause;
+
   @override
-  List<Object?> get props => [line, callId, code, reason];
+  List<Object?> get props => [line, callId, code, reason, cause];
 }
 
 class _CallSignalingEventPeerMediaState extends _CallSignalingEvent {
