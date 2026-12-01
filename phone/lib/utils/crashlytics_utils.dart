@@ -131,6 +131,55 @@ class CrashlyticsUtils {
     return StackTrace.fromString('#0      Uncaught.${error.runtimeType} (uncaught_error:1:1)');
   }
 
+  /// What stands in a text for the values that were taken out of it.
+  static const sqlValuesRemoved = '<removed>';
+
+  /// The arguments of a request the database client prints with its error:
+  /// `StatementMethod.insert: INSERT ... VALUES (?, ?) with [1, Jane Doe]`.
+  static final _requestArguments = RegExp(r'(StatementMethod\.\w+: .*? with )\[.+\]', dotAll: true);
+
+  /// The parameters SQLite prints after the statement that failed:
+  /// `Causing statement: INSERT ... VALUES (?, ?), parameters: 1, Jane Doe`.
+  /// They run to the end of the text.
+  static final _statementParameters = RegExp(r'(Causing statement.*?, parameters: ).+', dotAll: true);
+
+  /// [text] without the values an SQL statement was run with.
+  ///
+  /// A database error prints the statement that failed together with what was
+  /// bound to it, and that is a row of the user's data: a contact's name and
+  /// number, the text of a message. The statement says what failed; the values
+  /// do not, and they must not leave the device in a crash report.
+  ///
+  /// The text is what is cleaned, not the error: the same words arrive as a
+  /// `SqliteException`, as the error of the database isolate wrapped by the
+  /// client, and as a `StateError` of the client itself.
+  @visibleForTesting
+  static String withoutSqlValues(String text) {
+    if (!text.contains(' with [') && !text.contains(', parameters: ')) return text;
+
+    return text
+        .replaceFirstMapped(_requestArguments, (match) => '${match[1]}[$sqlValuesRemoved]')
+        .replaceFirstMapped(_statementParameters, (match) => '${match[1]}$sqlValuesRemoved');
+  }
+
+  /// [error] as it is handed to Crashlytics, which records its text: the
+  /// error itself, or that text [withoutSqlValues] when it held any.
+  @visibleForTesting
+  static Object? reportable(Object? error) {
+    final text = error.toString();
+    final cleaned = withoutSqlValues(text);
+
+    return cleaned == text ? error : cleaned;
+  }
+
+  /// [details] with the error of [reportable].
+  @visibleForTesting
+  static FlutterErrorDetails reportableDetails(FlutterErrorDetails details) {
+    final error = reportable(details.exception);
+
+    return identical(error, details.exception) ? details : details.copyWith(exception: error);
+  }
+
   /// `yyyy-MM-dd HH:mm:ss.SSS <level> <tag>: <message>` - an error line of the
   /// call plugin's native log.
   /// The message may be empty: the line then ends at the colon.
@@ -251,11 +300,11 @@ class CrashlyticsUtils {
     if (!isWorthRecording(exception, skipNetwork: skipNetwork)) return;
 
     await crashlyticsRecordError(
-      exception,
+      reportable(exception),
       // The current trace is taken here, not left to the plugin, so that an
       // error with no trace of its own is filed under the caller.
       traceOfCaught(stack, StackTrace.current),
-      reason: reason,
+      reason: reportable(reason),
       information: information,
       fatal: fatal,
     );
@@ -323,7 +372,7 @@ class CrashlyticsUtils {
     if (report == UncaughtErrorReport.skip) return;
 
     await crashlyticsRecordError(
-      error,
+      reportable(error),
       traceOfUncaught(error, stack),
       reason: reason,
       fatal: report == UncaughtErrorReport.fatal,
@@ -338,7 +387,10 @@ class CrashlyticsUtils {
     final report = uncaughtErrorReport(details.exception, library: details.library);
     if (report == UncaughtErrorReport.skip) return;
 
-    await crashlyticsRecordFlutterError(blamedOnApp(details), fatal: report == UncaughtErrorReport.fatal);
+    await crashlyticsRecordFlutterError(
+      reportableDetails(blamedOnApp(details)),
+      fatal: report == UncaughtErrorReport.fatal,
+    );
   }
 
   /// Used for reporting errors manually triggered by the user via the

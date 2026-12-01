@@ -153,6 +153,27 @@ When a trace has frames, the text of the error and the `reason` do not decide th
 first frame does. A trace with no frames at all leaves only the text to group by. A custom key
 only filters inside an issue.
 
+## What is taken out of the text
+
+A database error prints the statement that failed together with the values bound to it, and
+those are a row of the user's data: a contact's name and number, the text of a message. Crashlytics
+records the text of an error as it is, so `recordError`, `recordUncaughtError` and
+`recordFlutterError` hand it over without those values (`CrashlyticsUtils.withoutSqlValues`):
+
+```
+... StatementMethod.insert: INSERT INTO "call_logs" (...) VALUES (?, ?, ?) with [<removed>] ...
+SqliteException(1299): ... Causing statement: INSERT INTO ... VALUES (?, ?), parameters: <removed>
+```
+
+The statement stays: it says what failed. The text is what is cleaned, not the error, because
+the same words arrive as a `SqliteException`, as the error of the database isolate wrapped by the
+client, and as a `StateError` of the client itself.
+
+Only these two forms are known. A value written into the statement itself is not found, and
+neither is one a feature puts into a message of its own: do not interpolate a row into the text
+of an exception, a `reason` or a log line. The app's log is forwarded to Crashlytics line by line
+and is not cleaned.
+
 ## When you write code that can fail
 
 - A future you do not await needs its own error handler. Without one its failure is an uncaught
