@@ -2854,6 +2854,84 @@ class AppLocalizationsFr extends AppLocalizations {
   String get request_StatusName => 'Nom du statut';
 
   @override
+  String get pushDelivery_action_check => 'Vérifier';
+
+  @override
+  String get pushDelivery_action_dismiss => 'Ne pas avertir sur ce réseau';
+
+  @override
+  String get pushDelivery_action_openDiagnostic => 'Ouvrir le diagnostic';
+
+  @override
+  String get pushDelivery_stepStatus_failed => 'Échec';
+
+  @override
+  String get pushDelivery_stepStatus_passed => 'OK';
+
+  @override
+  String get pushDelivery_stepStatus_pending => 'Non vérifié';
+
+  @override
+  String get pushDelivery_stepStatus_running => 'Vérification...';
+
+  @override
+  String get pushDelivery_stepStatus_skipped => 'Non disponible';
+
+  @override
+  String get pushDelivery_step_deliveryChannel => 'Connexion au serveur push';
+
+  @override
+  String get pushDelivery_step_pushService => 'Services Google Play';
+
+  @override
+  String get pushDelivery_step_pushToken => 'Enregistrement push';
+
+  @override
+  String get pushDelivery_step_testPush => 'Push de test';
+
+  @override
+  String get pushDelivery_step_pushService_failed =>
+      'Ils sont absents, désactivés ou doivent être mis à jour : aucune notification push ne peut arriver.';
+
+  @override
+  String get pushDelivery_step_pushToken_failed =>
+      'L\'enregistrement n\'a pas abouti : le serveur ne sait pas où envoyer un appel.';
+
+  @override
+  String get pushDelivery_step_deliveryChannel_failed =>
+      'Ce réseau ne laisse pas le téléphone joindre le serveur push.';
+
+  @override
+  String get pushDelivery_step_testPush_failed => 'Le push de test n\'est pas arrivé à temps.';
+
+  @override
+  String get pushDelivery_step_testPush_skipped =>
+      'Le serveur ne peut pas encore envoyer de push de test : le résultat repose sur les étapes ci-dessus.';
+
+  @override
+  String get pushDelivery_verdict_delivered => 'Les notifications push arrivent sur ce téléphone avec ce réseau.';
+
+  @override
+  String get pushDelivery_verdict_notDelivered =>
+      'Les notifications push n\'arrivent pas sur ce téléphone avec ce réseau. Des appels entrants peuvent être manqués lorsque l\'application est fermée.';
+
+  @override
+  String get pushDelivery_verdict_offline =>
+      'Pas de connexion au serveur. La vérification est possible une fois le téléphone en ligne.';
+
+  @override
+  String get pushDelivery_verdict_running => 'Vérification...';
+
+  @override
+  String get pushDelivery_verdict_unknown => 'Pas encore vérifié sur ce réseau.';
+
+  @override
+  String get sessionIssue_pushDelivery_caption => 'Les notifications push n\'arrivent pas sur ce réseau';
+
+  @override
+  String get sessionIssue_pushDelivery_title => 'Notifications push';
+
+  @override
   String get sessionStatus_AppBar_waitingForNetwork => 'En attente de réseau...';
 
   @override
@@ -3600,8 +3678,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settings_network_Watch_howTheyDiffer => 'Quelle différence';
 
   @override
+  String get settings_network_incomingCallType_activate => 'Utiliser cette méthode';
+
+  @override
+  String get settings_network_incomingCallType_active => 'Utilisée';
+
+  @override
+  String get settings_network_incomingCallType_inactive => 'Désactivée';
+
+  @override
+  String get settings_network_incomingCallType_onThisNetwork => 'Sur ce réseau';
+
+  @override
   String get settings_network_incomingCallType_pushNotification_description =>
       'Lorsque l\'application n\'est pas utilisée, elle cesse de fonctionner et consomme peu de ressources, ce qui préserve la batterie. Lors d\'un appel entrant, le serveur envoie une notification push au téléphone, demandant au système d\'exploitation mobile de lancer l\'application pour gérer l\'appel. Toutefois, cette méthode ne garantit pas que tous les appels seront reçus. Si le téléphone est resté inactif longtemps, certaines versions d\'Android peuvent limiter les notifications push, ce qui risque de vous faire manquer un appel entrant.';
+
+  @override
+  String get settings_network_incomingCallType_pushNotification_summary => 'Réveille l\'application pour un appel.';
 
   @override
   String get settings_network_incomingCallType_pushNotification_title => 'Notification push';
@@ -3611,7 +3704,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'application continue de fonctionner en arrière-plan et maintient toujours une connexion active au serveur. Cela augmente les chances de recevoir un appel entrant, mais peut vider la batterie plus rapidement.';
 
   @override
+  String get settings_network_incomingCallType_socket_summary => 'Garde sa propre connexion au serveur.';
+
+  @override
   String get settings_network_incomingCallType_socket_title => 'Connexion permanente au serveur';
+
+  @override
+  String get settings_network_incomingCallType_status => 'État';
 
   @override
   String get settings_network_incomingCallType_title => 'Réception des appels entrants';

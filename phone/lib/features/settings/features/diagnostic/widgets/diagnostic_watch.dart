@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/agreement_status.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -96,16 +97,12 @@ class DiagnosticWatchMark extends StatelessWidget {
   final DiagnosticWatchLevel level;
   final Color errorColor;
 
-  // The phone's colours for the same states, which its diagnostic draws
-  // from the same constants.
-  static const _ok = Colors.green;
-  static const _warn = Colors.orange;
-
+  // The phone's colours for the same states: both read them from the theme.
   @override
   Widget build(BuildContext context) {
     return switch (level) {
-      DiagnosticWatchLevel.ok => const Icon(Icons.check_circle, color: _ok),
-      DiagnosticWatchLevel.warn => const Icon(Icons.error_outline, color: _warn),
+      DiagnosticWatchLevel.ok => Icon(Icons.check_circle, color: Theme.of(context).statusOk),
+      DiagnosticWatchLevel.warn => Icon(Icons.error_outline, color: Theme.of(context).statusWarning),
       DiagnosticWatchLevel.fail => Icon(Icons.error_outline, color: errorColor),
       // The kit's spinner, in the size of the marks beside it; the status word
       // already says it is running.

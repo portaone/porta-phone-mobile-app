@@ -3898,20 +3898,20 @@ $StatusesWidgetConfigCopyWith<StatusesWidgetConfig> get copyWith => _$StatusesWi
 @override
 bool operator ==(Object other) {
   final _this = this as StatusesWidgetConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatusesWidgetConfig&&(identical(other.registrationStatuses, _this.registrationStatuses) || other.registrationStatuses == _this.registrationStatuses)&&(identical(other.callStatuses, _this.callStatuses) || other.callStatuses == _this.callStatuses));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StatusesWidgetConfig&&(identical(other.registrationStatuses, _this.registrationStatuses) || other.registrationStatuses == _this.registrationStatuses)&&(identical(other.callStatuses, _this.callStatuses) || other.callStatuses == _this.callStatuses)&&(identical(other.issueStatuses, _this.issueStatuses) || other.issueStatuses == _this.issueStatuses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as StatusesWidgetConfig;
-  return Object.hash(runtimeType,_this.registrationStatuses,_this.callStatuses);
+  return Object.hash(runtimeType,_this.registrationStatuses,_this.callStatuses,_this.issueStatuses);
 }
 
 @override
 String toString() {
   final _this = this as StatusesWidgetConfig;
-  return 'StatusesWidgetConfig(registrationStatuses: ${_this.registrationStatuses}, callStatuses: ${_this.callStatuses})';
+  return 'StatusesWidgetConfig(registrationStatuses: ${_this.registrationStatuses}, callStatuses: ${_this.callStatuses}, issueStatuses: ${_this.issueStatuses})';
 }
 
 
@@ -3922,7 +3922,7 @@ abstract mixin class $StatusesWidgetConfigCopyWith<$Res>  {
   factory $StatusesWidgetConfigCopyWith(StatusesWidgetConfig value, $Res Function(StatusesWidgetConfig) _then) = _$StatusesWidgetConfigCopyWithImpl;
 @useResult
 $Res call({
- RegistrationStatusesWidgetConfig registrationStatuses, CallStatusesWidgetConfig callStatuses
+ RegistrationStatusesWidgetConfig registrationStatuses, CallStatusesWidgetConfig callStatuses, IssueStatusesWidgetConfig issueStatuses
 });
 
 
@@ -3939,11 +3939,12 @@ class _$StatusesWidgetConfigCopyWithImpl<$Res>
 
 /// Create a copy of StatusesWidgetConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? registrationStatuses = null,Object? callStatuses = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? registrationStatuses = null,Object? callStatuses = null,Object? issueStatuses = null,}) {
   return _then(StatusesWidgetConfig(
 registrationStatuses: null == registrationStatuses ? _self.registrationStatuses : registrationStatuses // ignore: cast_nullable_to_non_nullable
 as RegistrationStatusesWidgetConfig,callStatuses: null == callStatuses ? _self.callStatuses : callStatuses // ignore: cast_nullable_to_non_nullable
-as CallStatusesWidgetConfig,
+as CallStatusesWidgetConfig,issueStatuses: null == issueStatuses ? _self.issueStatuses : issueStatuses // ignore: cast_nullable_to_non_nullable
+as IssueStatusesWidgetConfig,
   ));
 }
 
@@ -4340,6 +4341,200 @@ as String,
 
 /// Adds pattern-matching-related methods to [CallStatusesWidgetConfig].
 extension CallStatusesWidgetConfigPatterns on CallStatusesWidgetConfig {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$IssueStatusesWidgetConfig {
+
+
+/// Create a copy of IssueStatusesWidgetConfig
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$IssueStatusesWidgetConfigCopyWith<IssueStatusesWidgetConfig> get copyWith => _$IssueStatusesWidgetConfigCopyWithImpl<IssueStatusesWidgetConfig>(this as IssueStatusesWidgetConfig, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as IssueStatusesWidgetConfig;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueStatusesWidgetConfig&&(identical(other.ok, _this.ok) || other.ok == _this.ok)&&(identical(other.warning, _this.warning) || other.warning == _this.warning)&&(identical(other.error, _this.error) || other.error == _this.error)&&(identical(other.info, _this.info) || other.info == _this.info));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as IssueStatusesWidgetConfig;
+  return Object.hash(runtimeType,_this.ok,_this.warning,_this.error,_this.info);
+}
+
+@override
+String toString() {
+  final _this = this as IssueStatusesWidgetConfig;
+  return 'IssueStatusesWidgetConfig(ok: ${_this.ok}, warning: ${_this.warning}, error: ${_this.error}, info: ${_this.info})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $IssueStatusesWidgetConfigCopyWith<$Res>  {
+  factory $IssueStatusesWidgetConfigCopyWith(IssueStatusesWidgetConfig value, $Res Function(IssueStatusesWidgetConfig) _then) = _$IssueStatusesWidgetConfigCopyWithImpl;
+@useResult
+$Res call({
+ String ok, String warning, String error, String info
+});
+
+
+
+
+}
+/// @nodoc
+class _$IssueStatusesWidgetConfigCopyWithImpl<$Res>
+    implements $IssueStatusesWidgetConfigCopyWith<$Res> {
+  _$IssueStatusesWidgetConfigCopyWithImpl(this._self, this._then);
+
+  final IssueStatusesWidgetConfig _self;
+  final $Res Function(IssueStatusesWidgetConfig) _then;
+
+/// Create a copy of IssueStatusesWidgetConfig
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? ok = null,Object? warning = null,Object? error = null,Object? info = null,}) {
+  return _then(IssueStatusesWidgetConfig(
+ok: null == ok ? _self.ok : ok // ignore: cast_nullable_to_non_nullable
+as String,warning: null == warning ? _self.warning : warning // ignore: cast_nullable_to_non_nullable
+as String,error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String,info: null == info ? _self.info : info // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [IssueStatusesWidgetConfig].
+extension IssueStatusesWidgetConfigPatterns on IssueStatusesWidgetConfig {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

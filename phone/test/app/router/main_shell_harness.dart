@@ -315,6 +315,7 @@ class MainShellHarness {
   late final iceSettingsRepository = IceSettingsRepositoryPrefsImpl(appPreferences);
   late final callAudioSettingsRepository = CallAudioSettingsRepositoryPrefsImpl(appPreferences);
   late final incomingCallTypeRepository = IncomingCallTypeRepositoryPrefsImpl(appPreferences);
+  late final pushDeliveryRecordsRepository = PushDeliveryRecordsRepositoryPrefsImpl(appPreferences);
   late final peerConnectionSettingsRepository = PeerConnectionSettingsRepositoryPrefsImpl(appPreferences);
   late final videoCapturingSettingsRepository = VideoCapturingSettingsRepositoryPrefsImpl(appPreferences);
   late final encodingSettingsRepository = EncodingSettingsRepositoryPrefsImpl(appPreferences);
@@ -402,6 +403,9 @@ class MainShellHarness {
         RepositoryProvider<IceSettingsRepository>.value(value: iceSettingsRepository),
         RepositoryProvider<CallAudioSettingsRepository>.value(value: callAudioSettingsRepository),
         RepositoryProvider<IncomingCallTypeRepository>.value(value: incomingCallTypeRepository),
+        RepositoryProvider<PushDeliveryRecordsRepository>.value(value: pushDeliveryRecordsRepository),
+        // The push delivery check is created with the shell and reads the call bloc, which counts through this.
+        RepositoryProvider<AppAnalyticsRepository>.value(value: NoopAppAnalyticsRepository()),
         RepositoryProvider<PeerConnectionSettingsRepository>.value(value: peerConnectionSettingsRepository),
         RepositoryProvider<VideoCapturingSettingsRepository>.value(value: videoCapturingSettingsRepository),
         RepositoryProvider<EncodingSettingsRepository>.value(value: encodingSettingsRepository),

@@ -144,4 +144,37 @@ void main() {
 
     handle.dispose();
   });
+
+  testWidgets('a side issue names itself around the connection row, and the row keeps its id and tap', (tester) async {
+    final handle = tester.ensureSemantics();
+    const issue = SessionIssue(id: SessionIssueId.pushDeliveryUnavailable, severity: SessionIssueSeverity.warning);
+
+    await tester.pumpWidget(
+      wrap(
+        SessionStatusListTile(
+          status: const SessionStatus(signalingStatus: CallStatus.ready),
+          topIssue: issue,
+          registered: true,
+          onTap: () {},
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsIdentifier('sessionStatusIssuePushDeliveryUnavailable'), findsOneWidget);
+    final row = tester.getSemantics(find.bySemanticsIdentifier(sessionStatusTileId)).getSemanticsData();
+    expect(row.hasAction(ui.SemanticsAction.tap), isTrue);
+
+    await tester.pumpWidget(
+      wrap(
+        SessionStatusListTile(
+          status: const SessionStatus(signalingStatus: CallStatus.ready),
+          registered: true,
+          onTap: () {},
+        ),
+      ),
+    );
+    expect(find.bySemanticsIdentifier('sessionStatusIssuePushDeliveryUnavailable'), findsNothing);
+
+    handle.dispose();
+  });
 }

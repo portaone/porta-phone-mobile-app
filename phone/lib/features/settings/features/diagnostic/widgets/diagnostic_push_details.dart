@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 import '../models/models.dart';
@@ -32,7 +33,7 @@ class DiagnosticPushDetails extends StatelessWidget {
                     ListTile(
                       title: Text(
                         context.l10n.diagnosticPushDetails_successMessage,
-                        style: textTheme.bodyMedium?.copyWith(color: Colors.green),
+                        style: textTheme.bodyMedium?.copyWith(color: Theme.of(context).statusOk),
                       ),
                     ),
                   if (status.type.isError)

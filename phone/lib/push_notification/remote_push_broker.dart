@@ -30,6 +30,10 @@ class RemotePushBroker {
 
   static final _pendingCallForeground = PushChannel<PendingCallPush>.buffered();
 
+  // Test push received while the app was in foreground. It answers a check that is
+  // waiting for it right now; kept for later it would answer nothing.
+  static final _testForeground = PushChannel<PushTestPush>.unbuffered();
+
   /// Stream of messaging remote push that opens app
   /// while the app was in terminated state when the notification is tapped
   ///
@@ -73,6 +77,9 @@ class RemotePushBroker {
   /// the actual call arrives via the WebSocket handshake once signaling is up.
   static Stream<PendingCallPush> get pendingCallForegroundPushs => _pendingCallForeground.stream;
 
+  /// Stream of test pushes received while the app was in foreground.
+  static Stream<PushTestPush> get testForegroundPushs => _testForeground.stream;
+
   /// Handles the remote notification that opens the app
   /// and routes it to the apropriate stream
   static void handleOpenedPush(AppRemotePush notification) {
@@ -88,5 +95,6 @@ class RemotePushBroker {
     if (notification is SystemNotificationPush) _snForeground.add(notification);
     if (notification is VoicemailPush) _vmForeground.add(notification);
     if (notification is PendingCallPush) _pendingCallForeground.add(notification);
+    if (notification is PushTestPush) _testForeground.add(notification);
   }
 }

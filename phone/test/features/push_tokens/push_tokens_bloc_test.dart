@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:api/api.dart';
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
 import 'package:webtrit_phone/data/data.dart';
@@ -106,6 +107,141 @@ void main() {
       expect(bloc.isClosed, isFalse);
 
       await bloc.close();
+    });
+  });
+
+  group('PushTokensState - the one reading of the registration', () {
+    test('a held token is registered, with no error to report', () {
+      const state = PushTokensState(pushToken: 'token', errorMessage: 'an old failure');
+
+      expect(state.isRegistered, isTrue);
+      expect(state.registrationError, isNull);
+    });
+
+    test('no token and a reported failure is the registration error', () {
+      final state = PushTokensState.uploadFailure('no APNS token');
+
+      expect(state.isRegistered, isFalse);
+      expect(state.registrationError, 'no APNS token');
+    });
+
+    test('no token and no failure is still awaited', () {
+      final state = PushTokensState.initial();
+
+      expect(state.isRegistered, isFalse);
+      expect(state.registrationError, isNull);
+      expect(state.isServiceUnavailable, isFalse, reason: 'not asked yet is not unavailable');
+    });
+
+    test('the push service is unavailable only on an answer that cannot change by itself', () {
+      expect(const PushTokensState(availability: PushSystemAvailability.success).isServiceUnavailable, isFalse);
+      expect(const PushTokensState(availability: PushSystemAvailability.updating).isServiceUnavailable, isFalse);
+      expect(const PushTokensState(availability: PushSystemAvailability.unknown).isServiceUnavailable, isFalse);
+      for (final terminal in const [
+        PushSystemAvailability.missing,
+        PushSystemAvailability.disabled,
+        PushSystemAvailability.invalid,
+        PushSystemAvailability.updateRequired,
+        PushSystemAvailability.notAvailable,
+      ]) {
+        expect(PushTokensState(availability: terminal).isServiceUnavailable, isTrue, reason: '$terminal');
+      }
+    });
+  });
+
+  group('PushTokensBloc - the push service of the device', () {
+    setUp(() {
+      registerFallbackValue(AppPushTokenType.fcm);
+      when(() => pushTokensRepository.insertOrUpdatePushToken(any(), any())).thenAnswer((_) async {});
+    });
+
+    test('asking for the FCM token records what the push service answered', () async {
+      when(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).thenAnswer((_) async => 'fcm-token');
+      final bloc = buildBloc();
+
+      await bloc.retrieveAndStoreFcmToken();
+      await pumpEventQueue();
+
+      expect(bloc.state.availability, PushSystemAvailability.success);
+      expect(bloc.state.pushToken, 'fcm-token');
+      expect(bloc.state.isServiceUnavailable, isFalse);
+      await bloc.close();
+    });
+
+    test('a push service that cannot work is recorded, and no token is asked for', () async {
+      when(() => pushEnvironment.getAvailability()).thenAnswer((_) async => PushSystemAvailability.missing);
+      final bloc = buildBloc();
+
+      await bloc.retrieveAndStoreFcmToken();
+      await pumpEventQueue();
+
+      expect(bloc.state.isServiceUnavailable, isTrue);
+      expect(bloc.state.isRegistered, isFalse);
+      verifyNever(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey')));
+      await bloc.close();
+    });
+
+    test('a refresh answers the push service as it is now and records it', () async {
+      final bloc = buildBloc();
+
+      when(() => pushEnvironment.getAvailability()).thenAnswer((_) async => PushSystemAvailability.disabled);
+      expect(await bloc.refreshAvailability(), PushSystemAvailability.disabled);
+      await pumpEventQueue();
+      expect(bloc.state.availability, PushSystemAvailability.disabled);
+
+      verifyNever(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey')));
+      await bloc.close();
+    });
+
+    test('a push service found usable again asks for the token given up on at start', () async {
+      when(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).thenAnswer((_) async => 'fcm-token');
+      when(() => pushEnvironment.getAvailability()).thenAnswer((_) async => PushSystemAvailability.missing);
+      final bloc = buildBloc();
+      await bloc.retrieveAndStoreFcmToken();
+      await pumpEventQueue();
+      expect(bloc.state.isRegistered, isFalse);
+
+      when(() => pushEnvironment.getAvailability()).thenAnswer((_) async => PushSystemAvailability.success);
+      expect(await bloc.refreshAvailability(), PushSystemAvailability.success);
+      await pumpEventQueue();
+
+      expect(bloc.state.pushToken, 'fcm-token');
+      expect(bloc.state.isServiceUnavailable, isFalse);
+      verify(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).called(1);
+      await bloc.close();
+    });
+
+    test('a refresh that finds the service usable as before asks for no second token', () async {
+      when(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).thenAnswer((_) async => 'fcm-token');
+      final bloc = buildBloc();
+      await bloc.retrieveAndStoreFcmToken();
+      await pumpEventQueue();
+
+      await bloc.refreshAvailability();
+      await pumpEventQueue();
+
+      verify(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).called(1);
+      await bloc.close();
+    });
+
+    test('a reported failure replaces the token and keeps what is known of the push service', () async {
+      final bloc = buildBloc();
+      await bloc.refreshAvailability();
+      await pumpEventQueue();
+
+      bloc.add(const PushTokensEventError('no APNS token'));
+      await pumpEventQueue();
+
+      expect(bloc.state.registrationError, 'no APNS token');
+      expect(bloc.state.availability, PushSystemAvailability.success);
+      await bloc.close();
+    });
+
+    test('a refresh after the bloc is closed breaks nothing', () async {
+      final bloc = buildBloc();
+      await bloc.close();
+
+      expect(await bloc.refreshAvailability(), PushSystemAvailability.success);
     });
   });
 }

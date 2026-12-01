@@ -1024,6 +1024,57 @@ class HelpScreenPageRouteArgs {
 }
 
 /// generated route for
+/// [IncomingCallTypeScreenPage]
+class IncomingCallTypeScreenPageRoute
+    extends PageRouteInfo<IncomingCallTypeScreenPageRouteArgs> {
+  IncomingCallTypeScreenPageRoute({
+    required String type,
+    List<PageRouteInfo>? children,
+  }) : super(
+         IncomingCallTypeScreenPageRoute.name,
+         args: IncomingCallTypeScreenPageRouteArgs(type: type),
+         rawPathParams: {'type': type},
+         initialChildren: children,
+       );
+
+  static const String name = 'IncomingCallTypeScreenPageRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final pathParams = data.inheritedPathParams;
+      final args = data.argsAs<IncomingCallTypeScreenPageRouteArgs>(
+        orElse: () => IncomingCallTypeScreenPageRouteArgs(
+          type: pathParams.getString('type'),
+        ),
+      );
+      return IncomingCallTypeScreenPage(type: args.type);
+    },
+  );
+}
+
+class IncomingCallTypeScreenPageRouteArgs {
+  const IncomingCallTypeScreenPageRouteArgs({required this.type});
+
+  final String type;
+
+  @override
+  String toString() {
+    return 'IncomingCallTypeScreenPageRouteArgs{type: $type}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! IncomingCallTypeScreenPageRouteArgs) return false;
+    return type == other.type;
+  }
+
+  @override
+  int get hashCode => type.hashCode;
+}
+
+/// generated route for
 /// [KeypadScreenPage]
 class KeypadScreenPageRoute extends PageRouteInfo<void> {
   const KeypadScreenPageRoute({List<PageRouteInfo>? children})
@@ -1586,6 +1637,22 @@ class MediaSettingsScreenPageRoute extends PageRouteInfo<void> {
     name,
     builder: (data) {
       return MediaSettingsScreenPage();
+    },
+  );
+}
+
+/// generated route for
+/// [NetworkRouterPage]
+class NetworkRouterPageRoute extends PageRouteInfo<void> {
+  const NetworkRouterPageRoute({List<PageRouteInfo>? children})
+    : super(NetworkRouterPageRoute.name, initialChildren: children);
+
+  static const String name = 'NetworkRouterPageRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return NetworkRouterPage();
     },
   );
 }

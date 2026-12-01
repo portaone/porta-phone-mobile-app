@@ -47,7 +47,7 @@ class SessionStatusListTile extends StatelessWidget {
         // The row is the button. It used to be a bare gesture detector
         // wrapped around the whole tile, which answered a tap without
         // ever saying it could be pressed - and gave no ripple either.
-        return SemanticAction(
+        final tile = SemanticAction(
           identifier: sessionStatusTileId,
           child: ListTile(
             onTap: onTap,
@@ -84,6 +84,16 @@ class SessionStatusListTile extends StatelessWidget {
               ),
             },
           ),
+        );
+        // A side issue puts a node of its own around the row, named after the
+        // issue, so a UI test can tell which warning shows without its words.
+        final issue = topIssue;
+        if (issue == null) return tile;
+        return Semantics(
+          container: true,
+          explicitChildNodes: true,
+          identifier: settingsOptionId(sessionStatusIssueIdPrefix, issue.id.name),
+          child: tile,
         );
       },
     );

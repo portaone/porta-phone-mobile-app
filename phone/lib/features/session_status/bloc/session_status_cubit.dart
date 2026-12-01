@@ -24,8 +24,14 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
     required PushTokensBloc pushTokensBloc,
     required CallBloc callBloc,
     required AppPermissions appPermissions,
+    PushDeliveryCubit? pushDeliveryCubit,
   }) : _appPermissions = appPermissions,
        super(const SessionStatusState()) {
+    _pushDeliveryWarns = pushDeliveryCubit?.state.warns ?? false;
+    _pushDeliverySubscription = pushDeliveryCubit?.stream.map((state) => state.warns).distinct().listen((warns) {
+      _pushDeliveryWarns = warns;
+      _emitCombinedStatus();
+    });
     _lastPushTokensState = pushTokensBloc.state;
     _lastCallState = callBloc.state;
     _pushTokensSubscription = pushTokensBloc.stream.listen(_onPushTokensChanged);
@@ -40,6 +46,12 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
 
   late final StreamSubscription<PushTokensState> _pushTokensSubscription;
   late final StreamSubscription<CallState> _callSubscription;
+
+  StreamSubscription<bool>? _pushDeliverySubscription;
+
+  /// Whether the push delivery check concluded that pushes do not reach this
+  /// phone on the current network (and the user has not closed the warning).
+  bool _pushDeliveryWarns = false;
 
   PushTokensState? _lastPushTokensState;
   CallState? _lastCallState;
@@ -125,6 +137,13 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
         const SessionIssue(id: SessionIssueId.limitedStandaloneCallMode, severity: SessionIssueSeverity.warning),
       );
     }
+    // Incoming calls are lost while the app is closed, yet the app itself works:
+    // a warning beside the status, not a broken session.
+    if (_pushDeliveryWarns) {
+      issues.add(
+        const SessionIssue(id: SessionIssueId.pushDeliveryUnavailable, severity: SessionIssueSeverity.warning),
+      );
+    }
     // Calls still arrive without this permission, they just cannot cover the lock
     // screen - worth mentioning next to the account status, not worth alarming.
     if (_fullScreenIntentStatus.isDenied) {
@@ -145,9 +164,7 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
       return;
     }
 
-    final pushTokenError = (pushTokens.pushToken == null && pushTokens.errorMessage != null)
-        ? pushTokens.errorMessage
-        : null;
+    final pushTokenError = pushTokens.registrationError;
     _emitDebounced(
       state.copyWith(
         status: SessionStatus(
@@ -227,6 +244,7 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
     _transientDebounce.dispose();
     _callSubscription.cancel();
     _pushTokensSubscription.cancel();
+    _pushDeliverySubscription?.cancel();
     return super.close();
   }
 }

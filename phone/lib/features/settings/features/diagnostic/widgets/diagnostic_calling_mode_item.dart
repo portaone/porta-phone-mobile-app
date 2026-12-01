@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 /// Diagnostic row shown only when the device runs in the limited standalone
@@ -12,12 +13,11 @@ class DiagnosticCallingModeItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO(Serdun): Move to color scheme
-    const statusColor = Colors.orange;
+    final statusColor = Theme.of(context).statusWarning;
 
     return ListTile(
       onTap: onTap,
-      leading: const Icon(Icons.phone_in_talk, color: statusColor),
+      leading: Icon(Icons.phone_in_talk, color: statusColor),
       title: Text(context.l10n.diagnostic_callingMode_standalone_title),
       subtitle: Text(
         context.l10n.diagnostic_callingMode_standalone_caption,
