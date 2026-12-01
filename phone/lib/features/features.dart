@@ -18,6 +18,7 @@ export 'main/main.dart';
 export 'messaging/messaging.dart';
 export 'orientations/orientations.dart';
 export 'permissions/permissions.dart';
+export 'push_delivery/push_delivery.dart';
 export 'push_tokens/push_token.dart';
 export 'recents/recents.dart';
 export 'register_status/register_status.dart';

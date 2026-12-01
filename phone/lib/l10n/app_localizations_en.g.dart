@@ -2817,6 +2817,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String get request_StatusName => 'Status name';
 
   @override
+  String get pushDelivery_action_check => 'Check now';
+
+  @override
+  String get pushDelivery_action_dismiss => 'Don\'t warn on this network';
+
+  @override
+  String get pushDelivery_action_openDiagnostic => 'Open Diagnostic';
+
+  @override
+  String get pushDelivery_stepStatus_failed => 'Failed';
+
+  @override
+  String get pushDelivery_stepStatus_passed => 'OK';
+
+  @override
+  String get pushDelivery_stepStatus_pending => 'Not checked';
+
+  @override
+  String get pushDelivery_stepStatus_running => 'Checking...';
+
+  @override
+  String get pushDelivery_stepStatus_skipped => 'Not available';
+
+  @override
+  String get pushDelivery_step_deliveryChannel => 'Connection to the push server';
+
+  @override
+  String get pushDelivery_step_pushService => 'Google Play services';
+
+  @override
+  String get pushDelivery_step_pushToken => 'Push registration';
+
+  @override
+  String get pushDelivery_step_testPush => 'Test push';
+
+  @override
+  String get pushDelivery_step_pushService_failed =>
+      'They are missing, turned off or need an update, so no push notification can arrive.';
+
+  @override
+  String get pushDelivery_step_pushToken_failed =>
+      'The registration did not complete, so the server has nowhere to send a call.';
+
+  @override
+  String get pushDelivery_step_deliveryChannel_failed => 'This network does not let the phone reach the push server.';
+
+  @override
+  String get pushDelivery_step_testPush_failed => 'The test push did not arrive in time.';
+
+  @override
+  String get pushDelivery_step_testPush_skipped =>
+      'The server cannot send a test push yet, so the result rests on the steps above.';
+
+  @override
+  String get pushDelivery_verdict_delivered => 'Push notifications reach this phone on this network.';
+
+  @override
+  String get pushDelivery_verdict_notDelivered =>
+      'Push notifications do not reach this phone on this network. Incoming calls may be missed while the app is closed.';
+
+  @override
+  String get pushDelivery_verdict_offline => 'No connection to the server. The check runs once the phone is online.';
+
+  @override
+  String get pushDelivery_verdict_running => 'Checking...';
+
+  @override
+  String get pushDelivery_verdict_unknown => 'Not checked on this network yet.';
+
+  @override
+  String get sessionIssue_pushDelivery_caption => 'Push notifications are not delivered on this network';
+
+  @override
+  String get sessionIssue_pushDelivery_title => 'Push notifications';
+
+  @override
   String get sessionStatus_AppBar_waitingForNetwork => 'Waiting for network...';
 
   @override
@@ -3558,8 +3634,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_network_Watch_howTheyDiffer => 'How they differ';
 
   @override
+  String get settings_network_incomingCallType_activate => 'Use this method';
+
+  @override
+  String get settings_network_incomingCallType_active => 'In use';
+
+  @override
+  String get settings_network_incomingCallType_inactive => 'Off';
+
+  @override
+  String get settings_network_incomingCallType_onThisNetwork => 'On this network';
+
+  @override
   String get settings_network_incomingCallType_pushNotification_description =>
       'When the app is not in use, it stops running and consumes minimal resources, which helps conserve battery life. During an incoming call, the server sends a push notification to the phone, prompting the mobile operating system to launch the app to handle the call. However, this method does not guarantee that all calls will be received. If the phone has been inactive for an extended period, some versions of Android may limit push notifications, potentially causing you to miss an incoming call.';
+
+  @override
+  String get settings_network_incomingCallType_pushNotification_summary => 'Wakes the app for a call.';
 
   @override
   String get settings_network_incomingCallType_pushNotification_title => 'Push Notification';
@@ -3569,7 +3660,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app continues running in the background and always maintains an active connection to the server. This increases the chances of receiving an incoming call but may drain the battery more quickly.';
 
   @override
+  String get settings_network_incomingCallType_socket_summary => 'Keeps its own connection to the server.';
+
+  @override
   String get settings_network_incomingCallType_socket_title => 'Persistent Connection to the Server';
+
+  @override
+  String get settings_network_incomingCallType_status => 'Status';
 
   @override
   String get settings_network_incomingCallType_title => 'Incoming Call Delivery';

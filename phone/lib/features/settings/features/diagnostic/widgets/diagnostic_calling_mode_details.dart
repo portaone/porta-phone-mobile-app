@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 /// Bottom sheet explaining the limited standalone call mode and its limitations.
@@ -9,8 +10,7 @@ class DiagnosticCallingModeDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    // TODO(Serdun): Move to color scheme
-    const statusColor = Colors.orange;
+    final statusColor = Theme.of(context).statusWarning;
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),

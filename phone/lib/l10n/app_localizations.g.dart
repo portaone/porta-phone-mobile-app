@@ -5098,6 +5098,150 @@ abstract class AppLocalizations {
   /// **'Status name'**
   String get request_StatusName;
 
+  /// No description provided for @pushDelivery_action_check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get pushDelivery_action_check;
+
+  /// No description provided for @pushDelivery_action_dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t warn on this network'**
+  String get pushDelivery_action_dismiss;
+
+  /// No description provided for @pushDelivery_action_openDiagnostic.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Diagnostic'**
+  String get pushDelivery_action_openDiagnostic;
+
+  /// No description provided for @pushDelivery_stepStatus_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get pushDelivery_stepStatus_failed;
+
+  /// No description provided for @pushDelivery_stepStatus_passed.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get pushDelivery_stepStatus_passed;
+
+  /// No description provided for @pushDelivery_stepStatus_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get pushDelivery_stepStatus_pending;
+
+  /// No description provided for @pushDelivery_stepStatus_running.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking...'**
+  String get pushDelivery_stepStatus_running;
+
+  /// No description provided for @pushDelivery_stepStatus_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get pushDelivery_stepStatus_skipped;
+
+  /// No description provided for @pushDelivery_step_deliveryChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to the push server'**
+  String get pushDelivery_step_deliveryChannel;
+
+  /// No description provided for @pushDelivery_step_pushService.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play services'**
+  String get pushDelivery_step_pushService;
+
+  /// No description provided for @pushDelivery_step_pushToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Push registration'**
+  String get pushDelivery_step_pushToken;
+
+  /// No description provided for @pushDelivery_step_testPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Test push'**
+  String get pushDelivery_step_testPush;
+
+  /// No description provided for @pushDelivery_step_pushService_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'They are missing, turned off or need an update, so no push notification can arrive.'**
+  String get pushDelivery_step_pushService_failed;
+
+  /// No description provided for @pushDelivery_step_pushToken_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The registration did not complete, so the server has nowhere to send a call.'**
+  String get pushDelivery_step_pushToken_failed;
+
+  /// No description provided for @pushDelivery_step_deliveryChannel_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'This network does not let the phone reach the push server.'**
+  String get pushDelivery_step_deliveryChannel_failed;
+
+  /// No description provided for @pushDelivery_step_testPush_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The test push did not arrive in time.'**
+  String get pushDelivery_step_testPush_failed;
+
+  /// No description provided for @pushDelivery_step_testPush_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot send a test push yet, so the result rests on the steps above.'**
+  String get pushDelivery_step_testPush_skipped;
+
+  /// No description provided for @pushDelivery_verdict_delivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications reach this phone on this network.'**
+  String get pushDelivery_verdict_delivered;
+
+  /// No description provided for @pushDelivery_verdict_notDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications do not reach this phone on this network. Incoming calls may be missed while the app is closed.'**
+  String get pushDelivery_verdict_notDelivered;
+
+  /// No description provided for @pushDelivery_verdict_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server. The check runs once the phone is online.'**
+  String get pushDelivery_verdict_offline;
+
+  /// No description provided for @pushDelivery_verdict_running.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking...'**
+  String get pushDelivery_verdict_running;
+
+  /// No description provided for @pushDelivery_verdict_unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked on this network yet.'**
+  String get pushDelivery_verdict_unknown;
+
+  /// No description provided for @sessionIssue_pushDelivery_caption.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications are not delivered on this network'**
+  String get sessionIssue_pushDelivery_caption;
+
+  /// No description provided for @sessionIssue_pushDelivery_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications'**
+  String get sessionIssue_pushDelivery_title;
+
   /// Shown in the main app bar when the device has no internet connectivity and the app is waiting for network access.
   ///
   /// In en, this message translates to:
@@ -6478,11 +6622,41 @@ abstract class AppLocalizations {
   /// **'How they differ'**
   String get settings_network_Watch_howTheyDiffer;
 
+  /// No description provided for @settings_network_incomingCallType_activate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this method'**
+  String get settings_network_incomingCallType_activate;
+
+  /// No description provided for @settings_network_incomingCallType_active.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get settings_network_incomingCallType_active;
+
+  /// No description provided for @settings_network_incomingCallType_inactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settings_network_incomingCallType_inactive;
+
+  /// No description provided for @settings_network_incomingCallType_onThisNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'On this network'**
+  String get settings_network_incomingCallType_onThisNetwork;
+
   /// No description provided for @settings_network_incomingCallType_pushNotification_description.
   ///
   /// In en, this message translates to:
   /// **'When the app is not in use, it stops running and consumes minimal resources, which helps conserve battery life. During an incoming call, the server sends a push notification to the phone, prompting the mobile operating system to launch the app to handle the call. However, this method does not guarantee that all calls will be received. If the phone has been inactive for an extended period, some versions of Android may limit push notifications, potentially causing you to miss an incoming call.'**
   String get settings_network_incomingCallType_pushNotification_description;
+
+  /// No description provided for @settings_network_incomingCallType_pushNotification_summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Wakes the app for a call.'**
+  String get settings_network_incomingCallType_pushNotification_summary;
 
   /// No description provided for @settings_network_incomingCallType_pushNotification_title.
   ///
@@ -6496,11 +6670,23 @@ abstract class AppLocalizations {
   /// **'The app continues running in the background and always maintains an active connection to the server. This increases the chances of receiving an incoming call but may drain the battery more quickly.'**
   String get settings_network_incomingCallType_socket_description;
 
+  /// No description provided for @settings_network_incomingCallType_socket_summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps its own connection to the server.'**
+  String get settings_network_incomingCallType_socket_summary;
+
   /// No description provided for @settings_network_incomingCallType_socket_title.
   ///
   /// In en, this message translates to:
   /// **'Persistent Connection to the Server'**
   String get settings_network_incomingCallType_socket_title;
+
+  /// No description provided for @settings_network_incomingCallType_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get settings_network_incomingCallType_status;
 
   /// No description provided for @settings_network_incomingCallType_title.
   ///

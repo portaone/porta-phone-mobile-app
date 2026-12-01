@@ -318,7 +318,7 @@ class SettingsScreen extends StatelessWidget {
   void _onItemTap(BuildContext context, SettingItem item) {
     switch (item.flavor) {
       case SettingsFlavor.network:
-        context.router.navigate(const NetworkScreenPageRoute());
+        context.router.navigate(const NetworkRouterPageRoute());
       case SettingsFlavor.language:
         context.router.navigate(const LanguageScreenPageRoute());
       case SettingsFlavor.themeMode:

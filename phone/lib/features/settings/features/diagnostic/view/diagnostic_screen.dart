@@ -8,6 +8,7 @@ import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
+import 'package:webtrit_phone/features/push_delivery/push_delivery.dart';
 import 'package:webtrit_phone/features/settings/features/diagnostic/bloc/network_tester_cubit.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/agreement_status.dart';
@@ -58,21 +59,30 @@ class _DiagnosticScreenState extends State<DiagnosticScreen> with AppLifecycleAw
             padding: EdgeInsets.only(bottom: bottomInset),
             child: Column(
               children: [
-                ListTile(
-                  title: Text(context.l10n.diagnosticScreen_pushNotificationService_title),
-                  trailing: Icon(
-                    state.pushTokenStatus.type.isSuccess ? Icons.check_circle : Icons.error_outline,
-                    color: state.pushTokenStatus.type.isSuccess ? Colors.green : Colors.red,
-                  ),
-                  subtitle: Text(state.pushTokenStatus.type.title(context)),
-                  onTap: () {
-                    context.showModalBottomSheet(
-                      builder: (BuildContext context) => DiagnosticPushDetails(
-                        status: state.pushTokenStatus,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                    );
-                  },
+                // Where push delivery is checked, its row says whether pushes arrive on this
+                // network; elsewhere - only whether the phone is registered for them.
+                BlocSelector<PushDeliveryCubit, PushDeliveryState, bool>(
+                  selector: (delivery) => delivery.supported,
+                  builder: (context, checked) => checked
+                      ? const DiagnosticPushDeliveryItem()
+                      : ListTile(
+                          title: Text(context.l10n.diagnosticScreen_pushNotificationService_title),
+                          trailing: Icon(
+                            state.pushTokenStatus.type.isSuccess ? Icons.check_circle : Icons.error_outline,
+                            color: state.pushTokenStatus.type.isSuccess
+                                ? Theme.of(context).statusOk
+                                : Theme.of(context).statusError,
+                          ),
+                          subtitle: Text(state.pushTokenStatus.type.title(context)),
+                          onTap: () {
+                            context.showModalBottomSheet(
+                              builder: (BuildContext context) => DiagnosticPushDetails(
+                                status: state.pushTokenStatus,
+                                onTap: () => Navigator.of(context).pop(),
+                              ),
+                            );
+                          },
+                        ),
                 ),
                 if (androidTarget) GroupTitleListTile(titleData: context.l10n.diagnostic_battery_groupTitle),
                 if (androidTarget)

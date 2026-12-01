@@ -45,6 +45,7 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
 
     on<PushTokensEventStarted>(_onStarted);
     on<PushTokensEventInsertedOrUpdated>(_onInsertedOrUpdated);
+    on<PushTokensEventAvailabilityChecked>(_onAvailabilityChecked);
     on<PushTokensEventError>(_onError);
   }
 
@@ -129,7 +130,7 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
   Future<void> retrieveAndStoreFcmToken() async {
     final vapidKey = EnvironmentConfig.FCM_VAPID_KEY;
 
-    final initialStatus = await pushEnvironment.getAvailability();
+    final initialStatus = await _checkAvailability();
 
     if (initialStatus.isTerminal) {
       _logger.warning('GMS status is terminal ($initialStatus). Aborting.');
@@ -142,7 +143,7 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
       shouldRetry: (e, attempt) async {
         _logger.warning('Attempt $attempt failed: $e');
 
-        final retryStatus = await pushEnvironment.getAvailability();
+        final retryStatus = await _checkAvailability();
 
         if (retryStatus.isTerminal) {
           _logger.warning('Stopping retries. GMS became terminal: $retryStatus');
@@ -202,8 +203,38 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
     }
   }
 
+  /// Asks the push service of the device anew and records the answer in the
+  /// state - the one place the rest of the app learns it from.
+  ///
+  /// The token is asked for once, at start, and that is given up on a service
+  /// that cannot work. So when the service is found usable again here (the
+  /// person installed, enabled or updated it) and no token is held, the token
+  /// is asked for again rather than waiting for the next start of the app.
+  Future<PushSystemAvailability> refreshAvailability() async {
+    final wasUnavailable = state.isServiceUnavailable;
+    final availability = await _checkAvailability();
+
+    final recovered = wasUnavailable && !availability.isTerminal;
+    // Only Android can recover: iOS never reports the service unusable, other platforms always do.
+    if (recovered && !state.isRegistered && !isClosed && firebaseMessaging != null) {
+      unawaited(retrieveAndStoreFcmToken());
+    }
+    return availability;
+  }
+
+  Future<PushSystemAvailability> _checkAvailability() async {
+    final availability = await pushEnvironment.getAvailability();
+    if (!isClosed) add(PushTokensEventAvailabilityChecked(availability));
+    return availability;
+  }
+
+  void _onAvailabilityChecked(PushTokensEventAvailabilityChecked event, Emitter<PushTokensState> emit) {
+    emit(state.copyWith(availability: event.availability));
+  }
+
   void _onError(PushTokensEventError event, Emitter<PushTokensState> emit) async {
-    emit(PushTokensState.uploadFailure(event.errorMessage));
+    // The failure replaces the token; what is known of the push service stays.
+    emit(PushTokensState.uploadFailure(event.errorMessage).copyWith(availability: state.availability));
   }
 
   @override

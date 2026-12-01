@@ -419,6 +419,10 @@ const String presenceSettingsStatusIconClearId = 'presenceSettingsStatusIconClea
 const String presenceSettingsStatusIconPickId = 'presenceSettingsStatusIconPick';
 const String registerStatusSwitchId = 'registerStatusSwitch';
 const String sessionStatusTileId = 'sessionStatusTile';
+
+/// Around the connection row while it shows a side issue: this prefix and the
+/// issue, capitalised - `sessionStatusIssuePushDeliveryUnavailable`.
+const String sessionStatusIssueIdPrefix = 'sessionStatusIssue';
 const String settingsUserInfoEditId = 'settingsUserInfoEdit';
 
 /// The account number shown under the name at the top of the settings.
@@ -510,6 +514,35 @@ const String webViewReloadId = 'webViewReload';
 const String settingsLanguageOptionIdPrefix = 'settingsLanguageOption';
 const String settingsThemeModeOptionIdPrefix = 'settingsThemeModeOption';
 const String settingsIncomingCallTypeOptionIdPrefix = 'settingsIncomingCallTypeOption';
+
+/// A type's item in the Network settings list; a tap opens the screen of that type.
+const String settingsIncomingCallTypeRowIdPrefix = 'settingsIncomingCallTypeRow';
+
+/// Around a type's item while it shows the warning sign about that type.
+const String settingsIncomingCallTypeWarningIdPrefix = 'settingsIncomingCallTypeWarning';
+
+/// The screen of one type: the screen itself, its state (`...StatusActive` / `...StatusInactive`).
+/// The button that turns the type on is `settingsIncomingCallTypeOption<Type>`.
+const String settingsIncomingCallTypeScreenIdPrefix = 'settingsIncomingCallTypeScreen';
+const String settingsIncomingCallTypeStatusIdPrefix = 'settingsIncomingCallTypeStatus';
+
+/// On the push type's screen while pushes are not delivered: the warning and the way to the check.
+const String settingsIncomingCallTypePushWarningId = 'settingsIncomingCallTypePushWarning';
+const String pushDeliveryOpenDiagnosticButtonId = 'pushDeliveryOpenDiagnosticButton';
+
+/// Push delivery as a row of the Diagnostic screen; the identifier carries what the row says
+/// (`pushDeliveryRowNotDelivered`, `pushDeliveryRowDelivered`, `pushDeliveryRowUnknown`,
+/// `pushDeliveryRowRunning`, `pushDeliveryRowOffline`).
+const String pushDeliveryRowIdPrefix = 'pushDeliveryRow';
+
+/// The push delivery check inside the sheet that row opens. The verdict and each step carry
+/// their state in the identifier (`pushDeliveryVerdictNotDelivered`,
+/// `pushDeliveryStepDeliveryChannelFailed`; `pushDeliveryVerdictOffline` while our server does not
+/// answer), so a test reads it without words.
+const String pushDeliveryVerdictIdPrefix = 'pushDeliveryVerdict';
+const String pushDeliveryStepIdPrefix = 'pushDeliveryStep';
+const String pushDeliveryCheckButtonId = 'pushDeliveryCheckButton';
+const String pushDeliveryDismissButtonId = 'pushDeliveryDismissButton';
 const String mediaSettingsOptionIdPrefix = 'mediaSettingsOption';
 
 // Category tabs of the status icon picker: the tabs are bare icons, so the id

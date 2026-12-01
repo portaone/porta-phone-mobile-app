@@ -2,6 +2,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
@@ -26,21 +27,22 @@ class DiagnosticNetworkTestDetails extends StatelessWidget {
 
     final l10n = context.l10n;
 
+    final theme = Theme.of(context);
     final (statusTitle, statusIcon, statusColor) = switch (null) {
-      _ when offline => (l10n.diagnosticNetworkTest_status_offline, Icons.signal_wifi_off, Colors.red),
-      _ when srflx.isNotEmpty => (l10n.diagnosticNetworkTest_status_reachable, Icons.check_circle, Colors.green),
+      _ when offline => (l10n.diagnosticNetworkTest_status_offline, Icons.signal_wifi_off, theme.statusError),
+      _ when srflx.isNotEmpty => (l10n.diagnosticNetworkTest_status_reachable, Icons.check_circle, theme.statusOk),
       _ when relay.isNotEmpty => (
         l10n.diagnosticNetworkTest_status_restricted,
         Icons.warning_amber_rounded,
-        Colors.orange,
+        theme.statusWarning,
       ),
       _ when host.isNotEmpty => (
         l10n.diagnosticNetworkTest_status_restricted,
         Icons.warning_amber_rounded,
-        Colors.orange,
+        theme.statusWarning,
       ),
-      _ when gathering => (l10n.diagnosticNetworkTest_status_checking, Icons.pending_outlined, Colors.grey),
-      _ => (l10n.diagnosticNetworkTest_status_unreachable, Icons.error_outline, Colors.red),
+      _ when gathering => (l10n.diagnosticNetworkTest_status_checking, Icons.pending_outlined, theme.statusNeutral),
+      _ => (l10n.diagnosticNetworkTest_status_unreachable, Icons.error_outline, theme.statusError),
     };
 
     return BlocBuilder<NetworkTesterCubit, NetworkTesterState>(
@@ -100,8 +102,8 @@ class _CandidateTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     final typeColor = switch (candidate.type) {
-      IceType.srflx => Colors.green,
-      IceType.relay => Colors.orange,
+      IceType.srflx => Theme.of(context).statusOk,
+      IceType.relay => Theme.of(context).statusWarning,
       IceType.host => colorScheme.primary,
       _ => colorScheme.outline,
     };

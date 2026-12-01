@@ -774,6 +774,23 @@ class WebtritApiClient {
     );
   }
 
+  /// Asks Core to send an invisible test push to the FCM token of this app,
+  /// carrying [nonce] back under `push_test_id` in its data
+  /// (`POST /app/push-tokens/test`).
+  ///
+  /// Completing means Core handed the push to FCM, not that it arrived. A Core
+  /// without the endpoint answers [EndpointNotSupportedException].
+  Future<void> createAppPushTest(String token, String nonce, {RequestOptions options = const RequestOptions()}) async {
+    await _httpClientExecutePost(
+      [..._apiBasePathSegmentsV1, 'app', 'push-tokens', 'test'],
+      null,
+      token,
+      {'nonce': nonce},
+      requestOptions: options,
+      responseOptions: const ResponseOptions(optionalEndpoint: true),
+    );
+  }
+
   Future<DemoCallToActionsResponse> getCallToActions(
     String token,
     String locale,

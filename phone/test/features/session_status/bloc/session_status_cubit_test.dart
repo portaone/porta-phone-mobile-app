@@ -9,6 +9,7 @@ import 'package:signaling/signaling.dart' as ws;
 import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/call/call.dart';
+import 'package:webtrit_phone/features/push_delivery/bloc/push_delivery_cubit.dart';
 import 'package:webtrit_phone/features/push_tokens/bloc/push_tokens_bloc.dart';
 import 'package:webtrit_phone/features/session_status/bloc/session_status_cubit.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -18,6 +19,8 @@ class _MockCallBloc extends MockBloc<CallEvent, CallState> implements CallBloc {
 class _MockPushTokensBloc extends MockBloc<PushTokensEvent, PushTokensState> implements PushTokensBloc {}
 
 class _MockAppPermissions extends Mock implements AppPermissions {}
+
+class _MockPushDeliveryCubit extends MockCubit<PushDeliveryState> implements PushDeliveryCubit {}
 
 SessionStatus _statusFor(CallStatus s, {String? pushTokenError}) =>
     SessionStatus(signalingStatus: s, pushTokenError: pushTokenError);
@@ -388,6 +391,57 @@ void main() {
 
       expect(cubit.state.issues.map((issue) => issue.id), isNot(contains(SessionIssueId.microphoneUnavailable)));
       await cubit.close();
+    });
+
+    group('push delivery', () {
+      const warning = PushDeliveryState(supported: true, verdict: PushDeliveryVerdict.notDelivered);
+
+      SessionStatusCubit withPushDelivery(_MockPushDeliveryCubit pushDelivery) {
+        when(() => callBloc.state).thenReturn(_cs(CallStatus.ready));
+        when(() => callBloc.stream).thenAnswer((_) => const Stream.empty());
+        when(() => pushTokensBloc.state).thenReturn(const PushTokensState());
+        when(() => pushTokensBloc.stream).thenAnswer((_) => const Stream.empty());
+        return SessionStatusCubit(
+          pushTokensBloc: pushTokensBloc,
+          callBloc: callBloc,
+          appPermissions: appPermissions,
+          pushDeliveryCubit: pushDelivery,
+        );
+      }
+
+      test('pushes not arriving is a warning beside a connected session', () async {
+        final pushDelivery = _MockPushDeliveryCubit();
+        whenListen(pushDelivery, const Stream<PushDeliveryState>.empty(), initialState: warning);
+
+        final cubit = withPushDelivery(pushDelivery);
+        await pumpEventQueue();
+
+        expect(cubit.state.status.signalingStatus, CallStatus.ready);
+        expect(cubit.state.topIssue?.id, SessionIssueId.pushDeliveryUnavailable);
+        expect(cubit.state.topIssue?.severity, SessionIssueSeverity.warning);
+        await cubit.close();
+      });
+
+      test('the issue follows the check: it appears with the verdict and goes when the warning is closed', () async {
+        final pushDelivery = _MockPushDeliveryCubit();
+        final states = StreamController<PushDeliveryState>();
+        whenListen(pushDelivery, states.stream, initialState: const PushDeliveryState(supported: true));
+
+        final cubit = withPushDelivery(pushDelivery);
+        await pumpEventQueue();
+        expect(cubit.state.issues, isEmpty);
+
+        states.add(warning);
+        await pumpEventQueue();
+        expect(cubit.state.issues.map((issue) => issue.id), [SessionIssueId.pushDeliveryUnavailable]);
+
+        states.add(warning.copyWith(dismissed: true));
+        await pumpEventQueue();
+        expect(cubit.state.issues, isEmpty);
+
+        await states.close();
+        await cubit.close();
+      });
     });
   });
 }

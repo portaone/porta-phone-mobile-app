@@ -34,6 +34,22 @@ class FakeConnectivityService implements ConnectivityService {
   @override
   Stream<ConnectivityResult> get connectivityResultStream => _resultController.stream;
 
+  final _resultsController = StreamController<List<ConnectivityResult>>.broadcast();
+  List<ConnectivityResult>? _currentResults;
+
+  @override
+  List<ConnectivityResult> get currentConnectivityResults => _currentResults ?? [_currentResult];
+
+  @override
+  Stream<List<ConnectivityResult>> get connectivityResultsStream => _resultsController.stream;
+
+  /// Set every transport in use and emit the set; the single result follows its first.
+  void setConnectivityResults(List<ConnectivityResult> results) {
+    _currentResults = results;
+    _resultsController.add(results);
+    setConnectivityResult(results.firstOrNull ?? ConnectivityResult.none);
+  }
+
   @override
   Future<bool> checkConnection() async {
     checkCalls++;
@@ -73,5 +89,6 @@ class FakeConnectivityService implements ConnectivityService {
   Future<void> dispose() async {
     _controller.close();
     _resultController.close();
+    _resultsController.close();
   }
 }

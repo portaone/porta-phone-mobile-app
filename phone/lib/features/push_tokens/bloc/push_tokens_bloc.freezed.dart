@@ -28,26 +28,26 @@ void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   final _this = this as PushTokensState;
   properties
     ..add(DiagnosticsProperty('type', 'PushTokensState'))
-    ..add(DiagnosticsProperty('errorMessage', _this.errorMessage))..add(DiagnosticsProperty('pushToken', _this.pushToken));
+    ..add(DiagnosticsProperty('errorMessage', _this.errorMessage))..add(DiagnosticsProperty('pushToken', _this.pushToken))..add(DiagnosticsProperty('availability', _this.availability));
 }
 
 @override
 bool operator ==(Object other) {
   final _this = this as PushTokensState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushTokensState&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.pushToken, _this.pushToken) || other.pushToken == _this.pushToken));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushTokensState&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.pushToken, _this.pushToken) || other.pushToken == _this.pushToken)&&(identical(other.availability, _this.availability) || other.availability == _this.availability));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PushTokensState;
-  return Object.hash(runtimeType,_this.errorMessage,_this.pushToken);
+  return Object.hash(runtimeType,_this.errorMessage,_this.pushToken,_this.availability);
 }
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as PushTokensState;
-  return 'PushTokensState(errorMessage: ${_this.errorMessage}, pushToken: ${_this.pushToken})';
+  return 'PushTokensState(errorMessage: ${_this.errorMessage}, pushToken: ${_this.pushToken}, availability: ${_this.availability})';
 }
 
 
@@ -58,7 +58,7 @@ abstract mixin class $PushTokensStateCopyWith<$Res>  {
   factory $PushTokensStateCopyWith(PushTokensState value, $Res Function(PushTokensState) _then) = _$PushTokensStateCopyWithImpl;
 @useResult
 $Res call({
- String? pushToken, String? errorMessage
+ String? pushToken, String? errorMessage, PushSystemAvailability? availability
 });
 
 
@@ -75,11 +75,12 @@ class _$PushTokensStateCopyWithImpl<$Res>
 
 /// Create a copy of PushTokensState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? pushToken = freezed,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? pushToken = freezed,Object? errorMessage = freezed,Object? availability = freezed,}) {
   return _then(PushTokensState(
 pushToken: freezed == pushToken ? _self.pushToken : pushToken // ignore: cast_nullable_to_non_nullable
 as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,availability: freezed == availability ? _self.availability : availability // ignore: cast_nullable_to_non_nullable
+as PushSystemAvailability?,
   ));
 }
 

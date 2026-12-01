@@ -19,6 +19,14 @@ abstract class ConnectivityService implements Disposable {
   /// it does not know about `checkConnectivity()` snapshot reads).
   Stream<ConnectivityResult> get connectivityResultStream;
 
+  /// Every transport in use (Wi-Fi together with a VPN, for instance), where
+  /// [currentConnectivityResult] is only the first of them. Never empty: no
+  /// network is `[ConnectivityResult.none]`.
+  List<ConnectivityResult> get currentConnectivityResults;
+
+  /// [currentConnectivityResults] on each change of the set.
+  Stream<List<ConnectivityResult>> get connectivityResultsStream;
+
   /// Boolean online-state stream that combines OS connectivity with an HTTP
   /// liveness probe via [ConnectivityChecker]. Emits on every change event,
   /// after the probe completes.
@@ -35,10 +43,11 @@ class ConnectivityServiceImpl implements ConnectivityService {
   ConnectivityServiceImpl._({
     required Connectivity connectivity,
     required ConnectivityChecker connectivityChecker,
-    required ConnectivityResult initialResult,
+    required List<ConnectivityResult> initialResults,
   }) : _connectivity = connectivity,
        _connectivityChecker = connectivityChecker,
-       _lastResult = initialResult {
+       _lastResults = _normalized(initialResults),
+       _lastResult = initialResults.firstOrNull ?? ConnectivityResult.none {
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen(_handleConnectivityChange);
   }
 
@@ -61,11 +70,11 @@ class ConnectivityServiceImpl implements ConnectivityService {
     Connectivity? connectivity,
   }) async {
     final connectivitySource = connectivity ?? Connectivity();
-    final initialResult = (await connectivitySource.checkConnectivity()).firstOrNull ?? ConnectivityResult.none;
+    final initialResults = await connectivitySource.checkConnectivity();
     return ConnectivityServiceImpl._(
       connectivity: connectivitySource,
       connectivityChecker: connectivityChecker,
-      initialResult: initialResult,
+      initialResults: initialResults,
     );
   }
 
@@ -73,9 +82,15 @@ class ConnectivityServiceImpl implements ConnectivityService {
   final ConnectivityChecker _connectivityChecker;
   final StreamController<bool> _onlineController = StreamController<bool>.broadcast();
   final StreamController<ConnectivityResult> _resultController = StreamController<ConnectivityResult>.broadcast();
+  final StreamController<List<ConnectivityResult>> _resultsController =
+      StreamController<List<ConnectivityResult>>.broadcast();
   late final StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
 
   ConnectivityResult _lastResult;
+  List<ConnectivityResult> _lastResults;
+
+  static List<ConnectivityResult> _normalized(List<ConnectivityResult> results) =>
+      List.unmodifiable(results.isEmpty ? const [ConnectivityResult.none] : results);
   int _probeGeneration = 0;
   bool _disposed = false;
 
@@ -84,6 +99,12 @@ class ConnectivityServiceImpl implements ConnectivityService {
 
   @override
   Stream<ConnectivityResult> get connectivityResultStream => _resultController.stream;
+
+  @override
+  List<ConnectivityResult> get currentConnectivityResults => _lastResults;
+
+  @override
+  Stream<List<ConnectivityResult>> get connectivityResultsStream => _resultsController.stream;
 
   @override
   Stream<bool> get connectionStream => _onlineController.stream;
@@ -96,6 +117,11 @@ class ConnectivityServiceImpl implements ConnectivityService {
     // value equality alone cannot distinguish an old wifi probe from the
     // current one. Every event supersedes all probes started before it.
     final probeGeneration = ++_probeGeneration;
+    final all = _normalized(result);
+    if (!const ListEquality<ConnectivityResult>().equals(all, _lastResults)) {
+      _lastResults = all;
+      _resultsController.add(all);
+    }
     final next = result.firstOrNull ?? ConnectivityResult.none;
     if (next != _lastResult) {
       _lastResult = next;
@@ -118,6 +144,7 @@ class ConnectivityServiceImpl implements ConnectivityService {
     _connectivityChecker.dispose();
     _connectivitySubscription.cancel();
     _resultController.close();
+    _resultsController.close();
     _onlineController.close();
   }
 }

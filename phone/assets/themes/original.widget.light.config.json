@@ -188,6 +188,12 @@
       "connectIssue": "#E74C3C",
       "inProgress": "#123752",
       "ready": "#75B943"
+    },
+    "issueStatuses": {
+      "ok": "#75B943",
+      "warning": "#F95A14",
+      "error": "#E74C3C",
+      "info": "#494949"
     }
   }
 }

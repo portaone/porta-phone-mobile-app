@@ -51,6 +51,59 @@ void main() {
     await changes.close();
   });
 
+  group('every transport in use', () {
+    test('starts from what the platform answered, and the single result is its first', () {
+      expect(service.currentConnectivityResults, const [ConnectivityResult.wifi]);
+      expect(service.currentConnectivityResult, ConnectivityResult.wifi);
+    });
+
+    test('a change of the set is emitted whole, where the single result sees only its first', () async {
+      final sets = <List<ConnectivityResult>>[];
+      final firsts = <ConnectivityResult>[];
+      final setsSubscription = service.connectivityResultsStream.listen(sets.add);
+      final firstsSubscription = service.connectivityResultStream.listen(firsts.add);
+      addTearDown(setsSubscription.cancel);
+      addTearDown(firstsSubscription.cancel);
+
+      changes.add(const [ConnectivityResult.wifi, ConnectivityResult.vpn]);
+      changes.add(const [ConnectivityResult.mobile]);
+      await pumpEventQueue();
+
+      expect(sets, const [
+        [ConnectivityResult.wifi, ConnectivityResult.vpn],
+        [ConnectivityResult.mobile],
+      ]);
+      expect(firsts, const [ConnectivityResult.mobile], reason: 'a VPN over the same Wi-Fi is not a new first');
+      expect(service.currentConnectivityResults, const [ConnectivityResult.mobile]);
+    });
+
+    test('the same set again is not emitted', () async {
+      final sets = <List<ConnectivityResult>>[];
+      final subscription = service.connectivityResultsStream.listen(sets.add);
+      addTearDown(subscription.cancel);
+
+      changes.add(const [ConnectivityResult.wifi]);
+      changes.add(const [ConnectivityResult.wifi]);
+      await pumpEventQueue();
+
+      expect(sets, isEmpty);
+    });
+
+    test('no transport at all reads as none, never as an empty set', () async {
+      final sets = <List<ConnectivityResult>>[];
+      final subscription = service.connectivityResultsStream.listen(sets.add);
+      addTearDown(subscription.cancel);
+
+      changes.add(const []);
+      await pumpEventQueue();
+
+      expect(sets, const [
+        [ConnectivityResult.none],
+      ]);
+      expect(service.currentConnectivityResults, const [ConnectivityResult.none]);
+    });
+  });
+
   test('a stale probe cannot overwrite the latest wifi result after a flap', () async {
     final onlineStates = <bool>[];
     final subscription = service.connectionStream.listen(onlineStates.add);
