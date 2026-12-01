@@ -3751,6 +3751,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signalingResponseCode_unableToComplete => 'ไม่สามารถดำเนินการโทรให้เสร็จสมบูรณ์ได้';
 
   @override
+  String get signalingResponseCode_paymentRequired => 'ยอดเงินในบัญชีของคุณไม่เพียงพอสำหรับการโทรนี้';
+
+  @override
+  String get signalingResponseCode_destinationNotCovered => 'การโทรไปยังหมายเลขนี้ไม่รวมอยู่ในแพ็กเกจของคุณ';
+
+  @override
   String get signalingResponseCode_wrongWebrtcState => 'เกิดข้อผิดพลาดเกี่ยวกับการโทร โปรดวางสายและลองอีกครั้ง';
 
   @override

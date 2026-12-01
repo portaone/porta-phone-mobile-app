@@ -3828,6 +3828,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signalingResponseCode_unableToComplete => 'Impossible de passer l\'appel.';
 
   @override
+  String get signalingResponseCode_paymentRequired => 'Le solde de votre compte est insuffisant pour passer cet appel.';
+
+  @override
+  String get signalingResponseCode_destinationNotCovered =>
+      'Les appels vers ce numéro ne sont pas inclus dans votre forfait.';
+
+  @override
   String get signalingResponseCode_wrongWebrtcState =>
       'Une erreur liée à l\'appel est survenue. Raccrochez et réessayez.';
 
