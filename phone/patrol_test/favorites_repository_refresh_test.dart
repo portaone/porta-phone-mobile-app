@@ -13,6 +13,7 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/services/polling_service.dart';
 import 'package:webtrit_phone/services/polling_task_handle.dart';
 
+import '../test/mocks/fake_app_lifecycle.dart';
 import '../test/repository/favorites_repository_integration_harness.dart';
 import 'subsequences/wait_until.dart';
 
@@ -124,6 +125,7 @@ PollingTaskHandle _register(FavoritesRepositoryIntegrationHarness harness) {
   harness.connectivity.setConnected(true);
   final polling = PollingService(
     connectivityService: harness.connectivity,
+    appLifecycle: FakeAppLifecycle(),
     options: const PollingOptions(jitterRatio: 0),
   );
   addTearDown(polling.dispose);

@@ -419,10 +419,13 @@ rebuilding the BLoC. The renewal rule and the public-STUN fallback:
 `RTCPeerConnection` for a call ID waits until the previous one is fully disposed, preventing
 resource races on rapid call sequences.
 
-**Connectivity-aware reconnection** — the BLoC monitors both `AppLifecycleState` and network
-connectivity. The signaling socket is kept alive when the app is backgrounded so incoming calls
-can arrive via WebSocket without relying on push. Reconnect is triggered on
-`AppLifecycleState.resumed` (in case the OS dropped the connection) and on network restore.
+**Connectivity-aware reconnection** - the session's reconnect policy
+(`SignalingReconnectController`) follows the app lifecycle from `AppLifecycle`, the app's one
+source of it; the BLoC follows the same source for `CallState.currentAppLifecycleState` and the
+room's video, and feeds the policy network connectivity and call activity. The signaling socket
+is kept alive when the app is backgrounded so incoming calls can arrive via WebSocket without
+relying on push. Reconnect is triggered when the app comes to the front (`resumed`; in case the
+OS dropped the connection) and on network restore.
 A forced fast reconnect (0 s delay, force=true) is also triggered inside
 `__onCallPerformEventAnswered` when the user answers from a push notification and signaling is
 not yet connected, reducing the risk of timing out while waiting for the SDP offer.
@@ -662,25 +665,34 @@ How `CallBloc` reacts to signaling/reconnect edges. The signaling layer itself i
 in [`../architecture/signaling_architecture_target.md`](../architecture/signaling_architecture_target.md); this section
 covers only the CallBloc-side behaviour.
 
-### Background call-active edge (`onChange`)
+### Call-active edge (`onChange`)
 
-`CallBloc.onChange` re-notifies the session's reconnect policy (`SignalingReconnect`, the
-`SignalingReconnectController` the shell made) whenever `CallState.isActive`
-flips. This covers a gap the app-lifecycle handler cannot: `_onAppLifecycleStateChanged`
-samples `isActive` only at the instant the app moves between foreground and background, so it
-never re-fires for a call that becomes active (an incoming call answered from a push) or ends
-while the app is *already* backgrounded.
+`CallBloc.onChange` tells the session's reconnect policy (`SignalingReconnect`, the
+`SignalingReconnectController` the shell made) every flip of `CallState.isActive`, whether the
+app is in front or not. The policy follows the app lifecycle itself (`AppLifecycle`), so the bloc
+says nothing about the lifecycle; but the policy has to know whether a call is active at the
+moment the app leaves the front - a call started in front and then backgrounded keeps signaling
+reconnecting - and when the last call ends out of front.
 
-The block acts only while the app is `paused` / `detached` / `inactive`:
+| Transition                                    | Call into controller        | Why                                                                                                    |
+|-----------------------------------------------|-----------------------------|--------------------------------------------------------------------------------------------------------|
+| active-call presence changed (in front or not) | `notifyHasActiveCalls(...)` | refresh the active-call guard; out of front, a call keeps reconnects on; the end of the last call stops them and keeps the connection |
+| call became active out of front or inactive, socket down | `notifyForceReconnect()` | reconnect now so signaling can carry the call, instead of waiting for the backoff timer or the next lifecycle/network event |
 
-| Transition (while backgrounded) | Call into controller                     | Why                                                                                                                 |
-|---------------------------------|------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| call became active, socket down | `notifyForceReconnect()`                 | reconnect now so signaling can carry the call, instead of waiting for the next lifecycle/network event              |
-| active-call presence changed    | `notifyHasActiveCalls(...)`              | refresh the active-call guard so a background reconnect can fire during the call; disconnect if the call just ended |
-| last call ended                 | `notifyAppPaused(hasActiveCalls: false)` | move to the paused-no-calls state so the controller stops holding the connection open                               |
+"Out of front" here is the app put away - `paused` or `detached`, read from `AppLifecycle`
+(`isAppLifecycleAway`); an app only out of focus (inactive, hidden) still reconnects. The forced
+reconnect for a call that becomes active also covers inactive: a call answered on the system's
+call screen (CallKit on iOS) over the app is answered while the app is inactive. A bloc
+started while the app is put away (a call push, or Android starting the activity under the
+lock screen) asks the policy nothing; the policy, built from the same source, already knows.
+
+A call that ends in the background leaves signaling as an app put in the background without a
+call leaves it: open, not reconnected. The next incoming call can arrive over that connection
+before its push; Core sends the push whether or not a connection is open, so a connection the
+system closed silently loses no call.
 
 The reconnect/notification policy itself stays in `SignalingReconnectController`, owned by the
-session (`MainShell`, `lib/services/signaling`); `onChange` only feeds it lifecycle edges.
+session (`MainShell`, `lib/services/signaling`); `onChange` only feeds it call-activity edges.
 
 ### Call finalization on signaling loss (`onError`)
 

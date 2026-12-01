@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:audio_session/audio_session.dart';
@@ -8,16 +9,21 @@ import 'package:just_audio/just_audio.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
 
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
 final _logger = Logger('VoicemailPlaybackController');
 
-class VoicemailPlaybackController extends ChangeNotifier with WidgetsBindingObserver {
-  VoicemailPlaybackController({AudioPlayer? player, Future<void> Function()? setupAudioSession})
-    : _player = player ?? AudioPlayer(),
-      _setupAudioSession = setupAudioSession ?? _defaultSetupAudioSession {
-    WidgetsBinding.instance.addObserver(this);
+class VoicemailPlaybackController extends ChangeNotifier {
+  VoicemailPlaybackController({
+    required AppLifecycle appLifecycle,
+    AudioPlayer? player,
+    Future<void> Function()? setupAudioSession,
+  }) : _appLifecycleState = appLifecycle.state,
+       _player = player ?? AudioPlayer(),
+       _setupAudioSession = setupAudioSession ?? _defaultSetupAudioSession {
+    _appLifecycleState.addListener(_onAppLifecycleStateChanged);
     _playerStateSub = _player.playerStateStream.listen(_onPlayerStateChanged);
   }
 
@@ -26,6 +32,7 @@ class VoicemailPlaybackController extends ChangeNotifier with WidgetsBindingObse
     await session.configure(const AudioSessionConfiguration.speech());
   }
 
+  final ValueListenable<AppLifecycleState?> _appLifecycleState;
   final AudioPlayer _player;
   final Future<void> Function() _setupAudioSession;
   StreamSubscription<PlayerState>? _playerStateSub;
@@ -51,9 +58,8 @@ class VoicemailPlaybackController extends ChangeNotifier with WidgetsBindingObse
   /// played again - but nobody is in the middle of it.
   bool get isMidMessage => _activeId != null && _error == null && !_playedOut;
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) _player.stop();
+  void _onAppLifecycleStateChanged() {
+    if (_appLifecycleState.value == AppLifecycleState.paused) _player.stop();
   }
 
   Future<void> play({
@@ -197,7 +203,7 @@ class VoicemailPlaybackController extends ChangeNotifier with WidgetsBindingObse
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _appLifecycleState.removeListener(_onAppLifecycleStateChanged);
     _loadingDebounce.dispose();
     _playerStateSub?.cancel();
     _player.stopAndDispose();

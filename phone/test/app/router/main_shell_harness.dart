@@ -42,6 +42,7 @@ import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/feature_access_factories.dart';
 import '../../mocks/fake_connectivity_service.dart';
 import '../../mocks/mock_app_preferences.dart';
@@ -159,8 +160,11 @@ class FakeSignalingModule extends Fake implements SignalingModule {
   @override
   bool get isConnected => false;
 
+  /// How many times a connection was asked for.
+  int connects = 0;
+
   @override
-  void connect() {}
+  void connect() => connects++;
 
   @override
   Future<void> disconnect() async {}
@@ -280,6 +284,7 @@ class MainShellHarness {
   final firebaseMessaging = FakeFirebaseMessaging();
   final signalingFactory = FakeSignalingServiceFactory();
   final connectivityService = FakeConnectivityService();
+  final appLifecycle = FakeAppLifecycle();
   final systemInfoRepository = MockSystemInfoRepository();
   final systemInfoController = StreamController<WebtritSystemInfo>.broadcast();
   final featureAccessController = StreamController<FeatureAccess>.broadcast();
@@ -379,6 +384,7 @@ class MainShellHarness {
         Provider<PushEnvironment>.value(value: pushEnvironment),
         Provider<AppDatabase>.value(value: appDatabase),
         Provider<ConnectivityService>.value(value: connectivityService),
+        Provider<AppLifecycle>.value(value: appLifecycle),
         RepositoryProvider<SystemInfoRepository>.value(value: systemInfoRepository),
         RepositoryProvider<UserLocalDatasource>.value(value: userLocalDatasource),
         RepositoryProvider<SessionRepository>.value(value: sessionRepository),

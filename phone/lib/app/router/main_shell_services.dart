@@ -37,6 +37,7 @@ class MainShellServices extends StatelessWidget {
         Provider<PollingService>(
           create: (context) => PollingService(
             connectivityService: context.read<ConnectivityService>(),
+            appLifecycle: context.read<AppLifecycle>(),
             registrations: _pollingRegistrations(context),
             options: PollingOptions(
               maxBackoff: Duration(seconds: EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS),

@@ -14,6 +14,7 @@ import 'package:webtrit_phone/repositories/user_info/user_repository.dart';
 import 'package:webtrit_phone/services/polling_service.dart';
 import 'package:webtrit_phone/services/polling_task_handle.dart';
 
+import '../mocks/fake_app_lifecycle.dart';
 import '../mocks/fake_connectivity_service.dart';
 import 'user_repository_integration_harness.dart';
 
@@ -169,7 +170,11 @@ void main() {
 PollingTaskHandle _register(UserInfoSyncWorker worker, {bool connected = true}) {
   final connectivity = FakeConnectivityService(initialConnected: connected);
   addTearDown(connectivity.dispose);
-  final polling = PollingService(connectivityService: connectivity, options: const PollingOptions(jitterRatio: 0));
+  final polling = PollingService(
+    connectivityService: connectivity,
+    appLifecycle: FakeAppLifecycle(),
+    options: const PollingOptions(jitterRatio: 0),
+  );
   addTearDown(polling.dispose);
   return polling.register(PollingRegistration(listener: worker, interval: _interval));
 }

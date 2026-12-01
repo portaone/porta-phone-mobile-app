@@ -19,7 +19,7 @@ class ContactsLocalTabWatch extends StatefulWidget {
 }
 
 class _ContactsLocalTabWatchState extends State<ContactsLocalTabWatch>
-    with WidgetsBindingObserver, ContactsLocalTabRefreshOnResume {
+    with AppLifecycleAware, ContactsLocalTabRefreshOnResume {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;

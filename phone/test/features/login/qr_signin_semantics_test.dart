@@ -5,10 +5,14 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:provider/provider.dart';
+
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/login/login.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/helpers.dart';
 
 class _MockQrSigninCubit extends MockCubit<QrSigninState> implements QrSigninCubit {}
@@ -84,6 +88,7 @@ void main() {
           providers: [
             BlocProvider<QrSigninCubit>.value(value: qrCubit),
             BlocProvider<LoginCubit>.value(value: loginCubit),
+            Provider<AppLifecycle>.value(value: FakeAppLifecycle()),
           ],
           child: const LoginQrSigninScreen(),
         ),

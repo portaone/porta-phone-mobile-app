@@ -7,11 +7,16 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:provider/provider.dart';
+
 import 'package:webtrit_phone/blocs/blocs.dart';
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/features/contacts/contacts.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
+
+import '../../mocks/fake_app_lifecycle.dart';
 
 class _MockDeviceRepository extends Mock implements ILocalContactsRepository {}
 
@@ -65,13 +70,17 @@ void main() {
     addTearDown(sync.close);
     await sync.refresh();
     final tab = tabBloc(sync);
+    final lifecycle = FakeAppLifecycle();
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: BlocProvider<ContactsLocalTabBloc>(
-          create: (_) => tab,
-          child: const Scaffold(body: ContactsLocalTab()),
+      Provider<AppLifecycle>.value(
+        value: lifecycle,
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BlocProvider<ContactsLocalTabBloc>(
+            create: (_) => tab,
+            child: const Scaffold(body: ContactsLocalTab()),
+          ),
         ),
       ),
     );
@@ -79,8 +88,8 @@ void main() {
     expect(tab.state.status, ContactsLocalTabStatus.permissionFailure);
 
     for (var i = 0; i < 3; i++) {
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      lifecycle.current = AppLifecycleState.inactive;
+      lifecycle.current = AppLifecycleState.resumed;
       await tester.pump();
     }
     expect(permissionChecks, 4);
@@ -92,6 +101,46 @@ void main() {
     expect(tab.isClosed, isTrue);
     expect(tester.takeException(), isNull);
     verifyNever(() => device.fetchContacts());
+  });
+
+  testWidgets('coming back to the app reads the phone book again; leaving it reads nothing', (tester) async {
+    final sync = syncCubit(() async => true);
+    addTearDown(sync.close);
+    final tab = tabBloc(sync);
+    final lifecycle = FakeAppLifecycle();
+    await tester.pumpWidget(
+      Provider<AppLifecycle>.value(
+        value: lifecycle,
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BlocProvider<ContactsLocalTabBloc>(
+            create: (_) => tab,
+            child: const Scaffold(body: ContactsLocalTab()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    clearInteractions(device);
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.detached,
+    ]) {
+      lifecycle.current = state;
+      await tester.pumpAndSettle();
+    }
+    verifyNever(() => device.fetchContacts());
+
+    lifecycle.current = AppLifecycleState.resumed;
+    await tester.pumpAndSettle();
+    verify(() => device.fetchContacts()).called(1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
   });
 
   test('tab refresh waits for persistence and survives tab disposal', () async {

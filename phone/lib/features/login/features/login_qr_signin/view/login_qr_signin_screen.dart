@@ -19,24 +19,17 @@ class LoginQrSigninScreen extends StatefulWidget {
   State<LoginQrSigninScreen> createState() => _LoginQrSigninScreenState();
 }
 
-class _LoginQrSigninScreenState extends State<LoginQrSigninScreen> with WidgetsBindingObserver {
+class _LoginQrSigninScreenState extends State<LoginQrSigninScreen> with AppLifecycleAware {
   final _scannerController = MobileScannerController(formats: [BarcodeFormat.qrCode]);
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _scannerController.dispose();
     super.dispose();
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     // The MobileScanner widget manages the app lifecycle only for its own
     // internal controller; with an external one the camera session must be
     // stopped and resumed here, or the preview stays frozen after the app
@@ -51,6 +44,7 @@ class _LoginQrSigninScreenState extends State<LoginQrSigninScreen> with WidgetsB
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
+      case null:
         break;
     }
   }

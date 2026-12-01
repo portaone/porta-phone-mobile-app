@@ -29,21 +29,9 @@ class DiagnosticScreen extends StatefulWidget {
   _DiagnosticScreenState createState() => _DiagnosticScreenState();
 }
 
-class _DiagnosticScreenState extends State<DiagnosticScreen> with WidgetsBindingObserver {
+class _DiagnosticScreenState extends State<DiagnosticScreen> with AppLifecycleAware {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     if (state == AppLifecycleState.resumed) {
       context.read<DiagnosticCubit>().fetchStatuses();
     }

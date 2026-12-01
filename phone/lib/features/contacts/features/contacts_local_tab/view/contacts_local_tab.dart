@@ -23,8 +23,7 @@ class ContactsLocalTab extends StatefulWidget {
   State<ContactsLocalTab> createState() => _ContactsLocalTabState();
 }
 
-class _ContactsLocalTabState extends State<ContactsLocalTab>
-    with WidgetsBindingObserver, ContactsLocalTabRefreshOnResume {
+class _ContactsLocalTabState extends State<ContactsLocalTab> with AppLifecycleAware, ContactsLocalTabRefreshOnResume {
   int? _expandedContactId;
 
   void _toggleExpanded(int contactId) {
@@ -140,15 +139,9 @@ class _ContactsLocalTabState extends State<ContactsLocalTab>
 
 /// Reads the phone book again when the app comes back to the foreground.
 /// Shared by the phone's list and the watch's.
-mixin ContactsLocalTabRefreshOnResume<T extends StatefulWidget> on State<T>, WidgetsBindingObserver {
+mixin ContactsLocalTabRefreshOnResume<T extends StatefulWidget> on AppLifecycleAware<T> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void onAppLifecycleChanged(AppLifecycleState? state) {
     if (state == AppLifecycleState.resumed) {
       // Refresh contacts when the app is resumed.
       // This is to account for cases where contacts were updated while the app was collapsed,
@@ -156,12 +149,6 @@ mixin ContactsLocalTabRefreshOnResume<T extends StatefulWidget> on State<T>, Wid
       // which is a common scenario on Android.
       refreshLocalContacts(context);
     }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
   }
 }
 

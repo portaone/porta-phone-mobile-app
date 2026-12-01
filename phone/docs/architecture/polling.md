@@ -1,7 +1,7 @@
 # Background polling
 
 `PollingService` coordinates periodic, lifecycle-triggered, and manual refreshes without overlapping work for the same registration.
-Last reviewed: 2026-11-25.
+Last reviewed: 2026-11-27.
 
 ## Scope and current status
 
@@ -477,9 +477,21 @@ is owned by the producer so every stream consumer receives ordered evidence.
 - A reachability result from an older connectivity epoch cannot overwrite newer
   evidence.
 
-With the default `pauseInBackground: true`, moving to the background cancels
-automatic schedules. Resuming while connected performs a fresh shared
-reachability check and starts a group-leading cycle. Neither an offline event nor
+The application lifecycle comes from `AppLifecycle` (`lib/data/app_lifecycle.dart`),
+the app's one source of it, which the service takes in its constructor; the
+service does not observe the binding itself. "In front" is
+`AppLifecycleState.resumed` only - inactive, hidden, paused, detached and an
+unknown state are all out of front. The service starts from where the app is
+when it is built, not from an assumed "in front": Android can start the
+activity under the lock screen and stop it before the shell is built, and no
+lifecycle change follows, so a service that assumed the front would poll Core
+for the whole run in the background.
+
+With the default `pauseInBackground: true`, automatic schedules run only while
+the app is in front: a service built out of front starts none until the app
+comes to the front, and leaving the front cancels them. Coming to the front
+while connected performs a fresh shared reachability check and starts a
+group-leading cycle. Neither an offline event nor
 a background transition cancels a repository future that is already running;
 the service only prevents new automatic work. Fresh tasks skip leading refresh
 and resume their retained periodic deadline.

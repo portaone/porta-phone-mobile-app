@@ -11,6 +11,8 @@ import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
+import '../../mocks/fake_app_lifecycle.dart';
+
 class _MockChatsRepository extends Mock implements ChatsRepository {}
 
 class _MockSmsRepository extends Mock implements SmsRepository {}
@@ -20,6 +22,7 @@ void main() {
 
   late _MockChatsRepository chatsRepository;
   late _MockSmsRepository smsRepository;
+  late FakeAppLifecycle lifecycle;
   late StreamController<Map<int, ConversationUserSettings>> chatSettings;
   late StreamController<Map<int, ConversationUserSettings>> smsSettings;
 
@@ -42,7 +45,12 @@ void main() {
   }
 
   ConversationUserSettingsCubit start(FakeAsync async) {
-    final cubit = ConversationUserSettingsCubit(chatsRepository: chatsRepository, smsRepository: smsRepository)..init();
+    lifecycle = FakeAppLifecycle();
+    final cubit = ConversationUserSettingsCubit(
+      chatsRepository: chatsRepository,
+      smsRepository: smsRepository,
+      appLifecycle: lifecycle,
+    )..init();
     async.flushMicrotasks();
     return cubit;
   }
@@ -169,7 +177,8 @@ void main() {
       async.elapseBlocking(const Duration(minutes: 10));
       expect(cubit.state.isChatMuted(42), isTrue);
 
-      cubit.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      lifecycle.current = AppLifecycleState.paused;
+      lifecycle.current = AppLifecycleState.resumed;
 
       expect(cubit.state.isChatMuted(42), isFalse);
 

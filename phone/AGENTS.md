@@ -91,6 +91,12 @@ State and lifetime:
 - What lives for the process is built by `bootstrap()` and released only by
   `AppDependencies.dispose()`; a provider disposes only what its own `create:` built
   ([dependency_ownership.md](docs/architecture/dependency_ownership.md)).
+- Where the app is (in front, away) comes from `AppLifecycle` (`lib/data/app_lifecycle.dart`), taken
+  through the constructor or `context.read`: never a `WidgetsBindingObserver`, an
+  `AppLifecycleListener` or `lifecycleState` of your own - a component that observes the binding
+  learns only from changes and misses an app the platform started out of sight. In front is
+  `resumed` only; away is `paused` or `detached` (`isAppLifecycleForeground`, `isAppLifecycleAway`).
+  `test/architecture/app_lifecycle_single_source_test.dart` keeps the rule.
 - New code reaches the database through DAOs, not through `AppDatabase` tables; Drift classes
   stay in the repository layer (the exceptions: `packages/data/AGENTS.md`). Tests use `mocktail` / `MockClient`, never the network.
 - The `AppRouter.routes` tree is complete from the start: never declare a route conditionally

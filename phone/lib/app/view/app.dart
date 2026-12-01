@@ -294,7 +294,8 @@ class _AppState extends State<App> {
         ),
         BlocProvider<NotificationsBloc>(create: (context) => NotificationsBloc()),
         Provider<NotificationPresenter>(
-          create: (context) => NotificationPresenter.platform(LocalPushRepositoryFLNImpl()),
+          create: (context) =>
+              NotificationPresenter.platform(LocalPushRepositoryFLNImpl(), context.read<AppLifecycle>()),
           dispose: (_, presenter) => presenter.dispose(),
         ),
         BlocProvider<AppBloc>.value(value: appBloc),

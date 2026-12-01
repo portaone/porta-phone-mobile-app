@@ -195,9 +195,10 @@ How long to wait (delay hint)  →  Whether there are active calls
 ```
 
 **The session** owns reconnect scheduling and failure reporting: `MainShell` makes the
-`SignalingReconnectController` with the module. `CallBloc` has no reconnect logic and no module; it
-tells the controller what it sees (lifecycle, network, active calls, a call that needs the
-connection now) through `SignalingReconnect`.
+`SignalingReconnectController` with the module and the app's lifecycle source (`AppLifecycle`),
+which the controller follows itself. `CallBloc` has no reconnect logic and no module; it tells the
+controller what it sees (network, active calls, a call that needs the connection now) through
+`SignalingReconnect`.
 
 **`SignalingForegroundIsolateManager`** manages its own lightweight timer directly:
 
@@ -219,7 +220,7 @@ completes the run future with an error.
 Centralises all reconnect logic and connection-failure decisions for the session's signaling.
 Lives in `lib/services/signaling/signaling_reconnect_controller.dart`; `MainShell` creates it in
 `initState()`, right after the module (so it is the module's first listener), and disposes it first
-when the session goes. `CallBloc` holds it only as `SignalingReconnect` - the six `notify*` calls.
+when the session goes. `CallBloc` holds it only as `SignalingReconnect` - the four `notify*` calls.
 A failure it gives up waiting on goes to `reportSignalingFailure`
 (`lib/services/signaling/signaling_failure_report.dart`): log, and Crashlytics for the unexpected
 codes. A connect attempt that never got a socket has no code at all and is only logged: it
@@ -230,6 +231,7 @@ follows every loss of the network, and a report of it would carry nothing.
 ```dart
 SignalingReconnectController({
   required SignalingModule signalingModule,
+  required AppLifecycle appLifecycle,                        // the app's one lifecycle source
   void Function(SignalingFailureInfo)? onConnectionFailed,   // the shell: reportSignalingFailure
   void Function(bool isAvailable)? onConnectionPresenceChanged,
   int notifyAfterConsecutiveFailures = 2,  // notify after this many consecutive failures
@@ -237,17 +239,27 @@ SignalingReconnectController({
 })
 ```
 
-**Lifecycle / connectivity notification API:**
+**App lifecycle** - from `AppLifecycle.state`: `_appActive` turns false when the app is put
+away, `paused` or `detached` (`isAppLifecycleAway`), and true again only when it is `resumed`.
+Inactive, hidden and an unknown state change nothing: a web window without focus reports
+inactive or hidden and never paused, split screen and the notification shade report inactive,
+and a socket dropped then must still be reconnected - the web has no push to fall back on. `_appActive` starts from the state at construction (a controller built
+while the app is put away does not reconnect as if it were seen) and follows its changes:
+
+| Change | Effect |
+|--------|--------|
+| to `resumed`, from any state (the background, the notification shade, a system dialog, a hidden web tab) | `_appActive = true`; without active calls forget the old session (`_wasConnected = false`); reset failures; schedule fast reconnect (`force = true`) |
+| to `paused` or `detached` | `_appActive = false`; without active calls forget the session, cancel the timer, reset failures - the connection is kept |
+
+**Call activity / connectivity notification API:**
 
 | Method | Effect |
 |--------|--------|
-| `notifyAppResumed()` | `_appActive = true`, schedule fast reconnect |
-| `notifyAppPaused({hasActiveCalls})` | if no active calls: `_appActive = false`, disconnect |
 | `notifyForceReconnect()` | schedule fast reconnect with `force = true` |
-| `notifyHasActiveCalls({hasActiveCalls})` | update `_hasActiveCalls`; disconnect if empty + backgrounded |
+| `notifyHasActiveCalls({hasActiveCalls})` | update `_hasActiveCalls` (the bloc reports every change); when the last call ends out of front: stop reconnecting as on leaving the front, keep the connection (in the persistent mode it is the foreground service's) |
 | `notifyNetworkAvailable()` | `_networkActive = true`, schedule fast reconnect |
 | `notifyNetworkUnavailable()` | `_networkActive = false`, disconnect, emit `presence = false` |
-| `dispose()` | cancel timer + cancel subscription |
+| `dispose()` | cancel timer + cancel subscription + stop following the lifecycle |
 
 **Guard chain in `_scheduleReconnect`:**
 
@@ -387,7 +399,7 @@ MainShellState.initState()
          │  Stream<SignalingModuleEvent>  (replay buffer → live events)
          │
          ├──► SignalingReconnectController  (lib/services/signaling; made and disposed by MainShell)
-         │      fed by: CallBloc through SignalingReconnect (lifecycle, network, active calls)
+         │      fed by: AppLifecycle (lifecycle); CallBloc through SignalingReconnect (network, active calls)
          │      drives: connect() / disconnect(); onConnectionFailed → reportSignalingFailure
          │
          ├──► SignalingInbound          (lib/app/session; a fresh events stream per listener)

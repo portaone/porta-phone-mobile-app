@@ -24,6 +24,8 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/view_params/presence_view_params.dart';
 
+import '../../../mocks/fake_app_lifecycle.dart';
+
 class _MockVoicemailCubit extends MockCubit<VoicemailState> implements VoicemailCubit {}
 
 class _MockVoicemailSessionCubit extends MockCubit<VoicemailSessionState> implements VoicemailSessionCubit {}
@@ -83,6 +85,7 @@ void main() {
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
   late VoicemailPlaybackController controller;
+  late FakeAppLifecycle appLifecycle;
 
   setUpAll(() {
     registerFallbackValue(AudioSource.uri(Uri.parse('file:///fallback')));
@@ -110,7 +113,12 @@ void main() {
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => router.navigate(any())).thenAnswer((_) async {});
 
-    controller = VoicemailPlaybackController(player: player, setupAudioSession: () async {});
+    appLifecycle = FakeAppLifecycle();
+    controller = VoicemailPlaybackController(
+      appLifecycle: appLifecycle,
+      player: player,
+      setupAudioSession: () async {},
+    );
   });
 
   tearDown(() async {
@@ -175,6 +183,7 @@ void main() {
                   mediaHeaders: const {},
                 ),
               ),
+              Provider<AppLifecycle>.value(value: appLifecycle),
               ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
             ],
             child: const PresenceViewParams(

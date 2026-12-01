@@ -22,6 +22,7 @@ import 'package:signaling/signaling.dart';
 
 import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/notifications/notifications.dart';
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -75,7 +76,7 @@ typedef OutgoingFromNumberResolver = String? Function(String? callerProvidedFrom
 
 const _getUserMediaPushKitTimeout = Duration(seconds: 8);
 
-class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver implements CallkeepDelegate {
+class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   final CallLogsRepository callLogsRepository;
   final void Function(String callId, String callerName) _onMissedCall;
   final LinesStateRepository linesStateRepository;
@@ -195,6 +196,11 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
 
   final ConnectivityService _connectivityService;
 
+  /// Where the app is: the room's video and [CallState.currentAppLifecycleState]
+  /// follow it, and a call that needs signaling while the app is not in front
+  /// asks for a reconnect at once.
+  final AppLifecycle _appLifecycle;
+
   /// The one screen share there is, of a call or of a room: where it goes, when it may start and
   /// stop, its steps. The bloc runs the steps that touch a connection in the mutation queue;
   /// [CallState.screenShare] follows every change of it (`_ScreenShareChanged`).
@@ -229,6 +235,7 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     required Stream<SignalingModuleEvent> signalingEvents,
     required CallPeerConnectionManager callPeerConnectionManager,
     required ConnectivityService connectivityService,
+    required AppLifecycle appLifecycle,
     required ScreenCapturer screenCapturer,
     this.onCallEnded,
     this.voiceNoiseReductionFailed,
@@ -245,6 +252,7 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     List<Enableble<RTPCodecProfile>>? Function()? conferenceAudioProfiles,
   }) : _onMissedCall = onMissedCall,
        _connectivityService = connectivityService,
+       _appLifecycle = appLifecycle,
        _speakerOnMinimize = SpeakerOnMinimize(isEnabled: speakerOnMinimize ?? () => false),
        super(
          CallState(
@@ -366,7 +374,7 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
       add(const _NavigatorMediaDevicesChange());
     };
 
-    WidgetsBinding.instance.addObserver(this);
+    _appLifecycle.state.addListener(_onAppLifecycleState);
 
     callkeep.setDelegate(this);
 
@@ -379,7 +387,7 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
   Future<void> close() async {
     callkeep.setDelegate(null);
 
-    WidgetsBinding.instance.removeObserver(this);
+    _appLifecycle.state.removeListener(_onAppLifecycleState);
     navigator.mediaDevices.ondevicechange = null;
 
     voiceNoiseReductionFailed?.removeListener(_onVoiceNoiseReductionFailed);
@@ -546,30 +554,25 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     }
   }
 
-  /// Re-notifies the reconnect controller when the call-active state flips
-  /// while the app is backgrounded - the gap the lifecycle handler misses, as
-  /// it only samples isActive at the instant the app foregrounds or
-  /// backgrounds. See docs/features/call_arch.md, section
-  /// "Signaling edges (onChange / onError)" > "Background call-active edge".
+  /// Tells the reconnect controller every flip of the call-active state, in
+  /// front or not: the controller follows the app lifecycle itself and needs
+  /// to know whether a call is active when the app leaves the front (a call
+  /// keeps signaling reconnecting) and when the last call ends out of front
+  /// (signaling is let go). A call that becomes active while the app is not
+  /// in front - put away, or inactive under the system's call screen (CallKit
+  /// on iOS) - and signaling is down also asks for a reconnect at once, so
+  /// signaling can carry it without waiting for the backoff timer or the next
+  /// lifecycle or network event. See docs/features/call_arch.md, section
+  /// "Signaling edges (onChange / onError)" > "Call-active edge".
   void _notifyReconnectOfCallActivity(Change<CallState> change) {
-    if (change.currentState.isActive != change.nextState.isActive) {
-      final appLifecycleState = change.nextState.currentAppLifecycleState;
-      final appInactive =
-          appLifecycleState == AppLifecycleState.paused ||
-          appLifecycleState == AppLifecycleState.detached ||
-          appLifecycleState == AppLifecycleState.inactive;
-      final hasActiveCalls = change.nextState.isActive;
-      final connected = _callSignaling.isConnected;
+    if (change.currentState.isActive == change.nextState.isActive) return;
 
-      if (appInactive) {
-        _reconnectController.notifyHasActiveCalls(hasActiveCalls: hasActiveCalls);
-        if (hasActiveCalls && !connected) {
-          _reconnectController.notifyForceReconnect();
-        }
-        if (!hasActiveCalls && connected) {
-          _reconnectController.notifyAppPaused(hasActiveCalls: false);
-        }
-      }
+    final hasActiveCalls = change.nextState.isActive;
+    _reconnectController.notifyHasActiveCalls(hasActiveCalls: hasActiveCalls);
+    final lifecycleState = _appLifecycle.state.value;
+    final notInFront = isAppLifecycleAway(lifecycleState) || lifecycleState == AppLifecycleState.inactive;
+    if (hasActiveCalls && notInFront && !_callSignaling.isConnected) {
+      _reconnectController.notifyForceReconnect();
     }
   }
 
@@ -731,7 +734,7 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
 
   Future<void> _onCallStarted(CallStarted event, Emitter<CallState> emit) async {
     // Initialize app lifecycle state
-    final lifecycleState = WidgetsFlutterBinding.ensureInitialized().lifecycleState;
+    final lifecycleState = _appLifecycle.state.value;
     emit(state.copyWith(currentAppLifecycleState: lifecycleState));
     _logger.fine('_onCallStarted initial lifecycle state: $lifecycleState');
     // The room's video starts from where the app is: a room that begins in
@@ -777,12 +780,6 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
 
     emit(state.copyWith(currentAppLifecycleState: appLifecycleState));
     _room.video.onAppLifecycleChanged(appLifecycleState);
-
-    if (appLifecycleState == AppLifecycleState.paused || appLifecycleState == AppLifecycleState.detached) {
-      _reconnectController.notifyAppPaused(hasActiveCalls: state.isActive);
-    } else if (appLifecycleState == AppLifecycleState.resumed) {
-      _reconnectController.notifyAppResumed();
-    }
   }
 
   void _onVoiceNoiseReductionFailed() => add(_VoiceNoiseReductionFailedChanged(voiceNoiseReductionFailed!.value));
@@ -5496,12 +5493,15 @@ class CallBloc extends Bloc<CallEvent, CallState> with WidgetsBindingObserver im
     );
   }
 
-  // WidgetsBindingObserver
+  // AppLifecycle
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _logger.finer('didChangeAppLifecycleState: $state');
-    add(_AppLifecycleStateChanged(state));
+  void _onAppLifecycleState() {
+    final state = _appLifecycle.state.value;
+    _logger.finer('app lifecycle state: $state');
+    // The state is null only while it is unknown (before the engine has a
+    // view); once known it never changes back to null, so a null here
+    // carries nothing to apply.
+    if (state != null) add(_AppLifecycleStateChanged(state));
   }
 
   // CallkeepDelegate

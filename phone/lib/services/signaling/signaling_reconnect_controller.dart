@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
+
 import 'package:logging/logging.dart';
 
 import 'package:signaling/signaling.dart';
 import 'package:signaling_service/signaling_service.dart';
+
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 
 final _logger = Logger('SignalingReconnectController');
 
@@ -18,15 +23,12 @@ const kSignalingClientFastReconnectDelay = Duration(seconds: 1);
 
 typedef SignalingFailureInfo = ({SignalingDisconnectCode? knownCode, int? systemCode, String? systemReason});
 
-/// What the call feature tells the session's reconnect policy: the app's
-/// lifecycle and network as the call feature sees them, whether calls are
-/// active, and when a call needs the connection now. The policy itself, and
-/// the connection, belong to the session ([SignalingReconnectController]).
+/// What the call feature tells the session's reconnect policy: the network as
+/// the call feature sees it, whether calls are active, and when a call needs
+/// the connection now. The policy itself, and the connection, belong to the
+/// session ([SignalingReconnectController]), which takes the app lifecycle
+/// from [AppLifecycle] itself.
 abstract interface class SignalingReconnect {
-  void notifyAppResumed();
-
-  void notifyAppPaused({required bool hasActiveCalls});
-
   void notifyForceReconnect();
 
   void notifyHasActiveCalls({required bool hasActiveCalls});
@@ -43,7 +45,16 @@ abstract interface class SignalingReconnect {
 ///
 /// - Schedules reconnect timers after [SignalingConnectionFailed] and
 ///   [SignalingDisconnected] events.
-/// - Guards reconnects by [_appActive] and [_networkActive] flags.
+/// - Guards reconnects by whether the app is in front ([AppLifecycle.foreground]),
+///   whether calls are active and whether the network is available.
+/// - Follows the app moving in front and out of it: in front it reconnects
+///   at once, out of front without active calls it stops reconnecting and
+///   forgets the session it had, so a drop in the background goes through
+///   the consecutive-failure threshold.
+/// - When the last active call ends while the app is not in front, stops
+///   reconnecting as when the app leaves the front without calls; the
+///   connection is kept (in the persistent mode it is the foreground
+///   service's, and closing it would lose the next call's hangup).
 /// - Tracks consecutive connect failures and calls [onConnectionFailed] only
 ///   after [notifyAfterConsecutiveFailures] attempts - suppressing spurious
 ///   toasts for transient failures (e.g. brief DNS unavailability on screen
@@ -58,20 +69,21 @@ abstract interface class SignalingReconnect {
 ///
 /// ## Usage
 ///
-/// Feed external lifecycle and connectivity events via the `notify*` methods.
-/// The controller subscribes to [SignalingModule.events] internally and manages
-/// the reconnect timer on its own. Consumers must call [dispose] when done.
+/// Feed active-call presence and connectivity events via the `notify*`
+/// methods. The controller follows [AppLifecycle.foreground] and subscribes to
+/// [SignalingModule.events] internally, and manages the reconnect timer on its
+/// own. Consumers must call [dispose] when done.
 ///
 /// ```dart
 /// final controller = SignalingReconnectController(
 ///   signalingModule: module,
+///   appLifecycle: context.read<AppLifecycle>(),
 ///   onConnectionFailed: (failure) => submitNotification(SignalingConnectFailedNotification()),
 ///   onConnectionPresenceChanged: (isAvailable) => add(_SignalingPresenceChanged(isAvailable)),
 /// );
 ///
-/// // On app lifecycle change:
-/// controller.notifyAppResumed();
-/// controller.notifyAppPaused(hasActiveCalls: state.isActive);
+/// // On every change of active-call presence:
+/// controller.notifyHasActiveCalls(hasActiveCalls: state.isActive);
 ///
 /// // On connectivity change:
 /// controller.notifyNetworkAvailable();
@@ -80,20 +92,27 @@ abstract interface class SignalingReconnect {
 class SignalingReconnectController implements SignalingReconnect {
   SignalingReconnectController({
     required SignalingModule signalingModule,
+    required AppLifecycle appLifecycle,
     void Function(SignalingFailureInfo)? onConnectionFailed,
     void Function(bool isAvailable)? onConnectionPresenceChanged,
     int notifyAfterConsecutiveFailures = 2,
     bool reconnectEnabled = true,
   }) : assert(notifyAfterConsecutiveFailures >= 1, 'notifyAfterConsecutiveFailures must be >= 1'),
        _module = signalingModule,
+       _appState = appLifecycle.state,
+       // Where the app is now, not an assumed "in front": a controller built
+       // while the app is put away must not reconnect as if it were seen.
+       _appActive = !isAppLifecycleAway(appLifecycle.state.value),
        _onConnectionFailed = onConnectionFailed,
        _onConnectionPresenceChanged = onConnectionPresenceChanged,
        _notifyThreshold = notifyAfterConsecutiveFailures,
        _reconnectEnabled = reconnectEnabled {
     _subscription = _module.events.listen(_onEvent);
+    _appState.addListener(_onAppStateChanged);
   }
 
   final SignalingModule _module;
+  final ValueListenable<AppLifecycleState?> _appState;
   final void Function(SignalingFailureInfo)? _onConnectionFailed;
   final void Function(bool isAvailable)? _onConnectionPresenceChanged;
   final int _notifyThreshold;
@@ -107,7 +126,15 @@ class SignalingReconnectController implements SignalingReconnect {
   Timer? _reconnectTimer;
 
   int _consecutiveFailures = 0;
-  bool _appActive = true;
+
+  /// Whether the app is counted as in front: false once it is put away
+  /// ([isAppLifecycleAway]: paused, detached), true again only when it is
+  /// resumed. Inactive and hidden change nothing: a socket dropped while the
+  /// app is merely out of focus (a web window without focus, split screen,
+  /// the notification shade) is still reconnected, and an app on its way back
+  /// from the background (paused, then inactive) is not counted in front
+  /// before it is resumed.
+  bool _appActive;
   bool _networkActive = true;
   bool _hasActiveCalls = false;
   bool _disposed = false;
@@ -126,10 +153,27 @@ class SignalingReconnectController implements SignalingReconnect {
   bool _lastPresence = true;
 
   // ---------------------------------------------------------------------------
-  // External lifecycle / connectivity notifications
+  // App lifecycle
   // ---------------------------------------------------------------------------
 
-  /// Call when [AppLifecycleState.resumed] fires.
+  void _onAppStateChanged() {
+    if (_disposed) return;
+    final state = _appState.value;
+    if (isAppLifecycleAway(state)) {
+      if (!_appActive) return;
+      _appActive = false;
+      _onAppToBackground();
+    } else if (state == AppLifecycleState.resumed) {
+      // Every return to resumed - from the background, the notification
+      // shade, a system dialog or a hidden web tab - refreshes the
+      // connection: a socket that died silently meanwhile is replaced at once
+      // instead of on the backoff timer, which a hidden web tab throttles.
+      _appActive = true;
+      _onAppToForeground();
+    }
+  }
+
+  /// The app came in front.
   ///
   /// Resets [_wasConnected] and [_consecutiveFailures] to treat the first
   /// post-resume attempt as a fresh session. In persistent-service mode the
@@ -138,10 +182,8 @@ class SignalingReconnectController implements SignalingReconnect {
   /// buffer, setting [_wasConnected] to true. Without the reset here the
   /// first post-resume connection failure would bypass the
   /// consecutive-failure threshold and fire [onConnectionFailed] immediately.
-  @override
-  void notifyAppResumed() {
-    _logger.fine('notifyAppResumed');
-    _appActive = true;
+  void _onAppToForeground() {
+    _logger.fine('app in front');
     // Reset only when there are no active calls. During an active call
     // _wasConnected must stay true so a subsequent SignalingConnectionFailed
     // is treated as an established-session drop and notifies immediately.
@@ -155,30 +197,32 @@ class SignalingReconnectController implements SignalingReconnect {
     _scheduleReconnect(kSignalingClientFastReconnectDelay, force: true);
   }
 
-  /// Call when [AppLifecycleState.paused] or [AppLifecycleState.detached] fires.
+  /// The app went out of front.
   ///
-  /// When [hasActiveCalls] is false, marks the app as inactive and resets
-  /// reconnect state so the first post-resume failure goes through the
-  /// consecutive-failure threshold. The connection is kept alive so incoming
-  /// calls can arrive via WebSocket while the app is backgrounded.
-  /// When [hasActiveCalls] is true the signaling connection is kept alive so
-  /// the ongoing call is not interrupted, and reconnects remain enabled so
-  /// a dropped connection during a call can recover.
-  @override
-  void notifyAppPaused({required bool hasActiveCalls}) {
-    _logger.fine('notifyAppPaused hasActiveCalls=$hasActiveCalls');
-    if (!hasActiveCalls) {
-      _appActive = false;
+  /// Without active calls, resets reconnect state so the first post-resume
+  /// failure goes through the consecutive-failure threshold. The connection is
+  /// kept alive so incoming calls can arrive via WebSocket while the app is
+  /// backgrounded.
+  /// With active calls the reconnect state is left as it is so the ongoing
+  /// call is not interrupted, and reconnects remain enabled (the active-call
+  /// guard) so a dropped connection during a call can recover.
+  void _onAppToBackground() {
+    _logger.fine('app out of front hasActiveCalls=$_hasActiveCalls');
+    if (!_hasActiveCalls) {
       // Do not call _module.disconnect() here - the service must stay alive
       // in the background to receive incoming calls via WebSocket.
       // Clear _wasConnected so background connection drops (e.g. Doze) go
       // through the consecutive-failure threshold on resume rather than
-      // triggering an immediate onConnectionFailed toast (WT-1221).
+      // triggering an immediate onConnectionFailed toast.
       _wasConnected = false;
       _reconnectTimer?.cancel();
       _consecutiveFailures = 0;
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // External call activity / connectivity notifications
+  // ---------------------------------------------------------------------------
 
   /// Call when the app needs an immediate reconnect regardless of lifecycle
   /// state - e.g. when a new active call appears while the app is in the
@@ -198,21 +242,25 @@ class SignalingReconnectController implements SignalingReconnect {
     _scheduleReconnect(Duration.zero, force: true);
   }
 
-  /// Call when active-call presence changes while the app may be in the
-  /// background.
+  /// Call on every change of active-call presence, in front or not: what the
+  /// controller does when the app leaves the front depends on it.
   ///
   /// When [hasActiveCalls] is true the app-active guard is bypassed so that
   /// reconnects triggered by [SignalingConnectionFailed] or an unexpected
   /// [SignalingDisconnected] can still fire during a background call.
-  /// When [hasActiveCalls] is false and the app is not active, disconnects
-  /// immediately - the call ended while backgrounded so signaling is no
-  /// longer needed.
+  /// When [hasActiveCalls] turns false with the app out of front, the
+  /// controller does what it does when the app leaves the front without calls:
+  /// it stops reconnecting and keeps the connection, open until the system
+  /// closes it, so the next incoming call can arrive over it sooner than its
+  /// push. Core sends the push of an incoming call whether or not a connection
+  /// is open, so a connection the system closed silently loses no call.
   @override
   void notifyHasActiveCalls({required bool hasActiveCalls}) {
     _logger.fine('notifyHasActiveCalls hasActiveCalls=$hasActiveCalls');
+    final callsEnded = _hasActiveCalls && !hasActiveCalls;
     _hasActiveCalls = hasActiveCalls;
-    if (!hasActiveCalls && !_appActive) {
-      _disconnect();
+    if (callsEnded && !_appActive) {
+      _onAppToBackground();
     }
   }
 
@@ -389,6 +437,7 @@ class SignalingReconnectController implements SignalingReconnect {
 
   void dispose() {
     _disposed = true;
+    _appState.removeListener(_onAppStateChanged);
     _reconnectTimer?.cancel();
     _subscription.cancel().ignore();
   }

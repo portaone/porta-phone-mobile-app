@@ -253,6 +253,7 @@ class MainShellBlocs extends StatelessWidget {
               signalingEvents: signalingInbound.call,
               callPeerConnectionManager: callPeerConnectionManager,
               connectivityService: context.read<ConnectivityService>(),
+              appLifecycle: context.read<AppLifecycle>(),
               // One for the process (bootstrap): the plugin reports the end of a capture to one
               // delegate, which a bloc made again for the same sign-in shares with the old one.
               screenCapturer: context.read<ScreenCapturer>(),
@@ -286,6 +287,7 @@ class MainShellBlocs extends StatelessWidget {
             return ConversationUserSettingsCubit(
               chatsRepository: context.read<ChatsRepository>(),
               smsRepository: context.read<SmsRepository>(),
+              appLifecycle: context.read<AppLifecycle>(),
             )..init();
           },
         ),
