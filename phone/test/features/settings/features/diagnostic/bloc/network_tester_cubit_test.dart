@@ -105,6 +105,50 @@ void main() {
       });
     });
 
+    group('close', () {
+      test('the first connectivity answer that arrives after the close breaks nothing', () async {
+        final answer = Completer<List<ConnectivityResult>>();
+        when(() => connectivity.checkConnectivity()).thenAnswer((_) => answer.future);
+        final cubit = NetworkTesterCubit(iceChecker: iceChecker, connectivity: connectivity);
+
+        await cubit.close();
+        answer.complete([ConnectivityResult.wifi]);
+        await pumpEventQueue();
+
+        expect(cubit.state.networks, isEmpty);
+        verifyNever(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')));
+      });
+
+      // close() waits for its subscriptions before it closes the cubit, and
+      // until then the cubit does not say it is closed.
+      test('a refresh that was waiting for the servers when the close began starts no gathering', () async {
+        final cancelled = Completer<void>();
+        final changes = StreamController<List<ConnectivityResult>>(sync: true, onCancel: () => cancelled.future);
+        when(() => connectivity.onConnectivityChanged).thenAnswer((_) => changes.stream);
+        when(() => connectivity.checkConnectivity()).thenAnswer((_) async => [ConnectivityResult.wifi]);
+        final servers = Completer<IceServersConfig>();
+        final cubit = NetworkTesterCubit(
+          iceChecker: iceChecker,
+          connectivity: connectivity,
+          iceServersResolver: () => servers.future,
+        );
+        await pumpEventQueue();
+        expect(cubit.state.gatheringStatus, IceGatheringStatus.gathering);
+
+        final closing = cubit.close();
+        await pumpEventQueue();
+        expect(cubit.isClosed, isFalse, reason: 'the close is still waiting for the subscription');
+
+        servers.complete(IceServersConfig.fallback());
+        await pumpEventQueue();
+
+        verifyNever(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')));
+
+        cancelled.complete();
+        await closing;
+      });
+    });
+
     group('refresh', () {
       test('accumulates candidates as they arrive from iceChecker', () {
         fakeAsync((async) {

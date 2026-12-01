@@ -65,7 +65,14 @@ class NetworkCubit extends Cubit<NetworkState> {
     } finally {
       // The repository already holds the new type: re-emit the state (and so
       // sync the Crashlytics key) even when the change callback throws.
-      _initializeActiveIncomingType();
+      if (isClosed) {
+        // Applying the change takes a while and the screen may be left
+        // meanwhile. There is no state to re-emit then, but the key still has
+        // to follow the type: nothing else writes it until the next start.
+        _crashlyticsContext.logIncomingCallType(_incomingCallTypeRepository.getIncomingCallType());
+      } else {
+        _initializeActiveIncomingType();
+      }
     }
   }
 

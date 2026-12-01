@@ -27,6 +27,14 @@ class LogRecordsConsoleCubit extends Cubit<LogRecordsConsoleState> {
   final String exportFilenamePrefix;
   final String? callkeepLogFilePath;
 
+  /// The records are read and shared while the screen may be left, which
+  /// closes this cubit. What comes back then has nowhere to go.
+  @override
+  void emit(LogRecordsConsoleState state) {
+    if (isClosed) return;
+    super.emit(state);
+  }
+
   void load() async {
     emit(const LogRecordsConsoleStateLoading());
     try {

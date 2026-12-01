@@ -731,8 +731,16 @@ class FakeCallkeep extends Fake implements Callkeep {
   Future<CallkeepCallRequestError?> endCall(String callId, {CallkeepEndedBy endedBy = CallkeepEndedBy.app}) async {
     endCalls.add(callId);
     endRequests.add((callId: callId, endedBy: endedBy));
-    return null;
+    await endCallGate?.future;
+    return endCallAnswer;
   }
+
+  /// While set, a request to end a call waits for this before answering - the
+  /// native round trip the close of the bloc can land inside.
+  Completer<void>? endCallGate;
+
+  /// What the platform answers a request to end a call with; null is "done".
+  CallkeepCallRequestError? endCallAnswer;
 
   /// While set, a hold waits for this before answering - the native round
   /// trip a handshake can land inside.
