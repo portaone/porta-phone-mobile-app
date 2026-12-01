@@ -30,8 +30,10 @@ void main() {
     VoidCallback? onChatPressed,
     VoidCallback? onCallLogPressed,
     VoidCallback? onViewContactPressed,
+    String? identifier,
   }) {
     return CallTile(
+      identifier: identifier,
       leading: const CircleAvatar(),
       name: 'John Doe',
       subName: '1001',
@@ -51,6 +53,27 @@ void main() {
       onViewContactPressed: onViewContactPressed,
     );
   }
+
+  group('CallTile identifier', () {
+    testWidgets('the id is on the node that carries the row\'s words and press', (tester) async {
+      final handle = tester.ensureSemantics();
+      var tapped = 0;
+      await tester.pumpWidget(
+        buildTestable(buildTile(identifier: 'recentsCdrItem', onTap: () => tapped++, onDialPressed: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      final row = find.bySemanticsIdentifier('recentsCdrItem');
+      expect(row, findsOneWidget);
+      expect(tester.getSemantics(row).getSemanticsData().label, contains('John Doe'));
+      await tapViaSemantics(tester, row);
+      expect(tapped, 1);
+      // The dial button keeps a node of its own.
+      expect(find.bySemanticsIdentifier(callTileDialId), findsOneWidget);
+
+      handle.dispose();
+    });
+  });
 
   group('CallTile expansion', () {
     testWidgets('collapsed tile does not show the actions bar', (tester) async {

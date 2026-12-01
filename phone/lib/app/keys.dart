@@ -403,6 +403,21 @@ const String settingsAboutTileId = 'settingsAboutTile';
 /// The Media settings row of the settings list.
 const String settingsMediaTileId = 'settingsMediaTile';
 
+/// The Network row of the settings list: how incoming calls arrive, by push or
+/// over a connection the app keeps open.
+const String settingsNetworkTileId = 'settingsNetworkTile';
+
+/// The Language row of the settings list.
+const String settingsLanguageTileId = 'settingsLanguageTile';
+
+/// The Theme row of the settings list.
+const String settingsThemeModeTileId = 'settingsThemeModeTile';
+
+/// The rows of the Recents list (all calls and missed ones), one per call
+/// record, numbered by position ([numberedId]) on the row's own node, the one
+/// that carries its press.
+const String recentsCdrItemId = 'recentsCdrItem';
+
 /// The header of the audio processing section of the media settings.
 const String mediaSettingsAudioProcessingSectionId = 'mediaSettingsAudioProcessingSection';
 
