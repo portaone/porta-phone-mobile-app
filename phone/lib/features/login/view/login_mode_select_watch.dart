@@ -64,18 +64,7 @@ class _EdgeLayout extends StatelessWidget {
       body: _Brand(
         params: params,
         logoHeight: context.isSmallWatch ? 46 : 56,
-        onMore: () => unawaited(
-          // Navigate rather than push: a second tap on the way there must not
-          // stack the same text twice.
-          context.router.root.navigate(
-            WatchTextScreenPageRoute(
-              text: params.greeting!,
-              style: _GreetingSize.style(context, params, _GreetingSize.read),
-              background: params.style?.background,
-              contentThemeOverride: params.style?.contentThemeOverride ?? ThemeMode.system,
-            ),
-          ),
-        ),
+        onMore: () => _openGreeting(context, params),
       ),
       edge: (context, overlay) => LoginModeSelectEntryButton(
         entry: params.entries.single,
@@ -132,10 +121,7 @@ class _ActionFirstLayout extends StatelessWidget {
     ];
     final actions = [
       _EntryButtons(params: params),
-      if (greeting != null) ...[
-        SizedBox(height: gap * 1.5),
-        _GreetingText(greeting: greeting, params: params, size: _GreetingSize.read),
-      ],
+      if (greeting != null) ...[SizedBox(height: gap * 1.5), _GreetingRead(greeting: greeting, params: params)],
     ];
 
     return WatchScrollList(
@@ -177,6 +163,23 @@ class _EntryButtons extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Opens the greeting whole on the watch's text page; going back returns to
+/// the landing.
+void _openGreeting(BuildContext context, LoginModeSelectParams params) {
+  unawaited(
+    // Navigate rather than push: a second tap on the way there must not
+    // stack the same text twice.
+    context.router.root.navigate(
+      WatchTextScreenPageRoute(
+        text: params.greeting!,
+        style: _GreetingSize.style(context, params, _GreetingSize.read),
+        background: params.style?.background,
+        contentThemeOverride: params.style?.contentThemeOverride ?? ThemeMode.system,
+      ),
+    ),
+  );
 }
 
 /// The demo build's custom sign-in as one outlined line on the page.
@@ -234,6 +237,13 @@ abstract final class _GreetingSize {
   /// The logo over a greeting read as text, so the text gets the room.
   static const logoHeight = 28.0;
 
+  /// The most lines of the greeting the theme lets the landing show; null
+  /// without a cap.
+  static int? maxLines(LoginModeSelectParams params) {
+    final lines = params.style?.watchGreetingMaxLines;
+    return lines == null || lines < 1 ? null : lines;
+  }
+
   static ExtendedTextStyle style(BuildContext context, LoginModeSelectParams params, double size) {
     final onboardingStyle = params.style?.onboardingTextStyle;
     // Text set tighter than a title's line, so a paragraph shows more of it.
@@ -259,7 +269,9 @@ class _GreetingFit {
 
   /// The largest of the greeting's sizes that holds it whole in [area]
   /// under its logo, else its small size cut to the lines left. [logoRoom]
-  /// is the room a logo of the height given takes, gap included.
+  /// is the room a logo of the height given takes, gap included. With
+  /// [maxLines], the theme's cap, a greeting counts as whole only within
+  /// that many lines, and a cut one shows no more of them.
   static _GreetingFit measure(
     BuildContext context, {
     required String greeting,
@@ -267,6 +279,7 @@ class _GreetingFit {
     required Size area,
     required double wholeLogoHeight,
     required double Function(double logoHeight) logoRoom,
+    int? maxLines,
   }) {
     final padding = params.style?.onboardingTextStyle?.decoration?.padding ?? EdgeInsets.zero;
     final width = area.width - padding.horizontal;
@@ -275,33 +288,64 @@ class _GreetingFit {
       return area.height - logoRoom(logo) - padding.vertical;
     }
 
-    // Laid out as the Text that shows it will be: over the ambient default
-    // style, in the app's locale and line height behaviour.
-    final defaultStyle = DefaultTextStyle.of(context).style;
-    TextPainter laidOut(double size, double width) {
-      return TextPainter(
-        text: TextSpan(text: greeting, style: defaultStyle.merge(_GreetingSize.style(context, params, size).textStyle)),
-        textAlign: TextAlign.center,
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        locale: Localizations.maybeLocaleOf(context),
-        textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
-      )..layout(maxWidth: width);
-    }
-
     for (final size in [_GreetingSize.whole(context), _GreetingSize.small]) {
-      final painter = laidOut(size, width);
-      final fits = painter.height <= height(size);
+      final painter = _laidOut(context, greeting, params, size, width);
+      final fits =
+          painter.height <= height(size) && (maxLines == null || painter.computeLineMetrics().length <= maxLines);
       painter.dispose();
       if (fits) return _GreetingFit(size);
     }
 
-    final painter = laidOut(_GreetingSize.small, math.max(0, width - _chevronSize - ExtendedText.trailingGap));
+    final painter = _laidOut(
+      context,
+      greeting,
+      params,
+      _GreetingSize.small,
+      math.max(0, width - _chevronSize - ExtendedText.trailingGap),
+    );
     final lines = painter.computeLineMetrics();
     final lineHeight = painter.height / lines.length;
     painter.dispose();
-    final maxLines = (height(_GreetingSize.small) / lineHeight).floor();
-    return _GreetingFit(_GreetingSize.small, maxLines: math.max(1, maxLines));
+    final room = math.max(1, (height(_GreetingSize.small) / lineHeight).floor());
+    return _GreetingFit(_GreetingSize.small, maxLines: maxLines == null ? room : math.min(room, maxLines));
+  }
+
+  /// Whether the greeting at [size], laid out [width] wide, runs past
+  /// [maxLines].
+  static bool exceeds(
+    BuildContext context, {
+    required String greeting,
+    required LoginModeSelectParams params,
+    required double size,
+    required double width,
+    required int maxLines,
+  }) {
+    final painter = _laidOut(context, greeting, params, size, width);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    return lines > maxLines;
+  }
+
+  // Laid out as the Text that shows it will be: over the ambient default
+  // style, in the app's locale and line height behaviour.
+  static TextPainter _laidOut(
+    BuildContext context,
+    String greeting,
+    LoginModeSelectParams params,
+    double size,
+    double width,
+  ) {
+    return TextPainter(
+      text: TextSpan(
+        text: greeting,
+        style: DefaultTextStyle.of(context).style.merge(_GreetingSize.style(context, params, size).textStyle),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+    )..layout(maxWidth: math.max(0, width));
   }
 }
 
@@ -381,7 +425,7 @@ class _BrandHeader extends StatelessWidget {
     final greeting = params.greeting;
     return _BrandColumn(
       logo: _WatchLogo.of(context, params, _GreetingSize.logoHeight),
-      greeting: greeting == null ? null : _GreetingText(greeting: greeting, params: params, size: _GreetingSize.read),
+      greeting: greeting == null ? null : _GreetingRead(greeting: greeting, params: params),
     );
   }
 }
@@ -416,6 +460,7 @@ class _Brand extends StatelessWidget {
                 wholeLogoHeight: logoHeight,
                 // The gap above the greeting stays when there is no logo.
                 logoRoom: (height) => _WatchLogo.room(params, height) + gap,
+                maxLines: _GreetingSize.maxLines(params),
               );
         final maxLines = fit?.maxLines;
 
@@ -484,6 +529,42 @@ class _GreetingText extends StatelessWidget {
       greeting,
       extendedStyle: _GreetingSize.style(context, params, size),
       textAlign: TextAlign.center,
+    );
+  }
+}
+
+/// The greeting as text in a column that scrolls: whole, or - where the
+/// theme caps its lines and it runs past them - its first lines with a way
+/// to the rest.
+class _GreetingRead extends StatelessWidget {
+  const _GreetingRead({required this.greeting, required this.params});
+
+  final String greeting;
+  final LoginModeSelectParams params;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxLines = _GreetingSize.maxLines(params);
+    // The column is as wide as the face inside the list's padding; measured
+    // from that, since a column sized by its content cannot ask its room.
+    final plate = params.style?.onboardingTextStyle?.decoration?.padding ?? EdgeInsets.zero;
+    final width = MediaQuery.sizeOf(context).width - context.watchListPadding().horizontal - plate.horizontal;
+    final cut =
+        maxLines != null &&
+        _GreetingFit.exceeds(
+          context,
+          greeting: greeting,
+          params: params,
+          size: _GreetingSize.read,
+          width: width,
+          maxLines: maxLines,
+        );
+    if (!cut) return _GreetingText(greeting: greeting, params: params, size: _GreetingSize.read);
+    return _GreetingTeaser(
+      greeting: greeting,
+      style: _GreetingSize.style(context, params, _GreetingSize.read),
+      maxLines: maxLines,
+      onTap: () => _openGreeting(context, params),
     );
   }
 }

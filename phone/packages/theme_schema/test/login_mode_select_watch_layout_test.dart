@@ -70,4 +70,17 @@ void main() {
       expect(render.alignment, AlignmentConfig.centerLeft);
     });
   });
+
+  group('LoginModeSelectWatchConfig.greetingMaxLines', () {
+    test('a theme that says nothing leaves the greeting to the arrangement', () {
+      expect(watch(const {}).greetingMaxLines, isNull);
+    });
+
+    test('a theme that names a number of lines gets it, and it round-trips', () {
+      final config = watch({'greetingMaxLines': 3});
+      expect(config.greetingMaxLines, 3);
+      expect(config.toJson(), containsPair('greetingMaxLines', 3));
+      expect(LoginModeSelectWatchConfig.fromJson(config.toJson()).greetingMaxLines, 3);
+    });
+  });
 }

@@ -228,6 +228,7 @@ LoginModeSelectWatchConfig _$LoginModeSelectWatchConfigFromJson(
   logoRender: json['logoRender'] == null
       ? null
       : ImageRenderSpec.fromJson(json['logoRender'] as Map<String, dynamic>),
+  greetingMaxLines: (json['greetingMaxLines'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$LoginModeSelectWatchConfigToJson(
@@ -237,6 +238,7 @@ Map<String, dynamic> _$LoginModeSelectWatchConfigToJson(
   'actionAlignment':
       _$LoginModeSelectWatchAlignmentEnumMap[instance.actionAlignment]!,
   'logoRender': instance.logoRender?.toJson(),
+  'greetingMaxLines': instance.greetingMaxLines,
 };
 
 const _$LoginModeSelectWatchLayoutEnumMap = {

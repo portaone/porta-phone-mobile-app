@@ -1065,6 +1065,11 @@ const _$ThemeSettingsJsonSchema = {
           'description':
               "The logo on the watch, as `mainLogo.render` is on the phone, in the\nwatch's own terms: `scale` multiplies the height the arrangement gives\nthe logo (kept within half and twice of it, so a logo never crowds out\nthe way in), `padding` is room around it in points, and `alignment`\nplaces it across the face. `fit` is not read: the logo is fitted to its\nheight. Null keeps the arrangement's own logo.",
         },
+        'greetingMaxLines': {
+          'type': 'integer',
+          'description':
+              'The most lines of the greeting the landing shows: a longer one is cut\nthere and opens whole on a page of its own. Null, or less than one,\nleaves it to the arrangement - whole where the face scrolls, as many\nlines as fit where it does not.',
+        },
       },
     },
     'LoginModeSelectPageConfig': {

@@ -153,6 +153,28 @@ void main() {
       );
     });
   }
+  for (final (arrangement, layout, lines) in [
+    ('brandFirst', LoginModeSelectWatchLayout.brandFirst, 2),
+    ('actionFirst', LoginModeSelectWatchLayout.actionFirst, 3),
+  ]) {
+    looks('landing_note-capped_$arrangement', (_) async {
+      EnvironmentConfig.applyOverrides({EnvironmentConfig.CORE_URL__NAME: 'https://core.example.com'});
+      final harness = LoginHarness();
+      addTearDown(harness.release);
+      return harness.wrap(
+        Builder(
+          builder: (context) => LoginModeSelectScreen(
+            appGreetingL10n: _note,
+            launchButtons: const [_signUp],
+            style: Theme.of(context)
+                .extension<LoginModeSelectScreenStyles>()!
+                .primary!
+                .copyWith(watchLayout: layout, watchGreetingMaxLines: lines),
+          ),
+        ),
+      );
+    });
+  }
   looks('landing_demo-build', (_) async {
     final harness = LoginHarness();
     addTearDown(harness.release);
