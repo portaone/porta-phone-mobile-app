@@ -98,7 +98,13 @@ Top-level keys inside `login`:
         "backgroundPadding": { "left": 16, "top": 8, "right": 16, "bottom": 8 }
       },
       "buttonLoginStyleType": "primary",
-      "buttonSignupStyleType": "primary"
+      "buttonSignupStyleType": "primary",
+      "watch": {
+        "layout": "brandFirst",
+        "actionAlignment": "bottom",
+        "logoRender": { "scale": 1.5, "padding": { "top": 4 }, "alignment": "center" },
+        "greetingMaxLines": 3
+      }
     }
   }
 }
@@ -117,6 +123,32 @@ Top-level keys inside `login`:
   under a small header (logo 28 dp, greeting 13 dp). The custom-core entry there sits on the page,
   so it takes the greeting's colour, or a colour that stands out on `background` when the greeting
   has a `backgroundColor` of its own. The edge button's title keeps to one line.
+- `watch` - the landing on a watch only; the phone ignores the block. A theme without it, or with
+  a value this build does not know, gets the defaults. Like every key here it is read from the
+  page config of the brightness in force, so a brand sets the same block in both the light and
+  the dark config, or the watch landing changes with the system theme.
+  - `layout` - `brandFirst` (the default) is the arrangement above. `actionFirst` puts the way in
+    first, as one column: the logo at 28 dp on top, the launch buttons as pills under it, the
+    custom-core sign-in of a demo build last, then the greeting at 13 dp on its plate (the
+    `background*` keys of `greetingTextStyle`). A column the face does not hold - a long note -
+    scrolls: the way in is on the face at rest and the note is read whole under it, unless
+    `greetingMaxLines` cuts it.
+  - `actionAlignment` - with `layout: actionFirst`, where the buttons and the greeting rest when
+    the face holds the column: `bottom` (the default) on the bottom of the face, the spare room
+    under the logo; `top` right under the logo, the spare room below. A column that scrolls
+    starts the same either way.
+  - `logoRender` - the logo on the watch, the keys of `mainLogo.render` in the watch's terms:
+    `scale` multiplies the height the arrangement gives the logo (28 dp over the buttons or a
+    list, 46-56 dp in the middle of a brand-first face), kept within 0.5-2, and a set scale grows
+    a smaller picture to that height; `padding` is room around it in dp, a negative inset counting
+    as none; `alignment` places it across the face. `fit` is not read. A logo that takes more room
+    than the face has makes an action-first column scroll. Without the key the logo keeps its
+    arrangement's height, no padding, centred.
+  - `greetingMaxLines` - the most lines of the greeting the landing shows. A longer one is cut
+    there with a chevron, and a tap opens it whole on a page that scrolls; one within the cap is
+    not touched. Without the key, or below 1, the arrangement decides: an action-first column and
+    the brand-first list show the greeting whole and scroll, the brand-first face with one button
+    shows as many lines as fit above it. That face still never shows more lines than fit.
   See [adaptive_layout.md](../architecture/adaptive_layout.md#screens-with-a-watch-arrangement).
 
 ---

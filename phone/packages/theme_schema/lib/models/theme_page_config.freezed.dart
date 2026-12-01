@@ -1372,6 +1372,200 @@ case _:
 
 
 /// @nodoc
+mixin _$LoginModeSelectWatchConfig {
+
+
+/// Create a copy of LoginModeSelectWatchConfig
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LoginModeSelectWatchConfigCopyWith<LoginModeSelectWatchConfig> get copyWith => _$LoginModeSelectWatchConfigCopyWithImpl<LoginModeSelectWatchConfig>(this as LoginModeSelectWatchConfig, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as LoginModeSelectWatchConfig;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginModeSelectWatchConfig&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.actionAlignment, _this.actionAlignment) || other.actionAlignment == _this.actionAlignment)&&(identical(other.logoRender, _this.logoRender) || other.logoRender == _this.logoRender)&&(identical(other.greetingMaxLines, _this.greetingMaxLines) || other.greetingMaxLines == _this.greetingMaxLines));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as LoginModeSelectWatchConfig;
+  return Object.hash(runtimeType,_this.layout,_this.actionAlignment,_this.logoRender,_this.greetingMaxLines);
+}
+
+@override
+String toString() {
+  final _this = this as LoginModeSelectWatchConfig;
+  return 'LoginModeSelectWatchConfig(layout: ${_this.layout}, actionAlignment: ${_this.actionAlignment}, logoRender: ${_this.logoRender}, greetingMaxLines: ${_this.greetingMaxLines})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LoginModeSelectWatchConfigCopyWith<$Res>  {
+  factory $LoginModeSelectWatchConfigCopyWith(LoginModeSelectWatchConfig value, $Res Function(LoginModeSelectWatchConfig) _then) = _$LoginModeSelectWatchConfigCopyWithImpl;
+@useResult
+$Res call({
+ LoginModeSelectWatchLayout layout, LoginModeSelectWatchAlignment actionAlignment, ImageRenderSpec? logoRender, int? greetingMaxLines
+});
+
+
+
+
+}
+/// @nodoc
+class _$LoginModeSelectWatchConfigCopyWithImpl<$Res>
+    implements $LoginModeSelectWatchConfigCopyWith<$Res> {
+  _$LoginModeSelectWatchConfigCopyWithImpl(this._self, this._then);
+
+  final LoginModeSelectWatchConfig _self;
+  final $Res Function(LoginModeSelectWatchConfig) _then;
+
+/// Create a copy of LoginModeSelectWatchConfig
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? layout = null,Object? actionAlignment = null,Object? logoRender = freezed,Object? greetingMaxLines = freezed,}) {
+  return _then(LoginModeSelectWatchConfig(
+layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
+as LoginModeSelectWatchLayout,actionAlignment: null == actionAlignment ? _self.actionAlignment : actionAlignment // ignore: cast_nullable_to_non_nullable
+as LoginModeSelectWatchAlignment,logoRender: freezed == logoRender ? _self.logoRender : logoRender // ignore: cast_nullable_to_non_nullable
+as ImageRenderSpec?,greetingMaxLines: freezed == greetingMaxLines ? _self.greetingMaxLines : greetingMaxLines // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [LoginModeSelectWatchConfig].
+extension LoginModeSelectWatchConfigPatterns on LoginModeSelectWatchConfig {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
 mixin _$LoginModeSelectPageConfig {
 
 
@@ -1386,20 +1580,20 @@ $LoginModeSelectPageConfigCopyWith<LoginModeSelectPageConfig> get copyWith => _$
 @override
 bool operator ==(Object other) {
   final _this = this as LoginModeSelectPageConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginModeSelectPageConfig&&(identical(other.themeOverride, _this.themeOverride) || other.themeOverride == _this.themeOverride)&&(identical(other.systemUiOverlayStyle, _this.systemUiOverlayStyle) || other.systemUiOverlayStyle == _this.systemUiOverlayStyle)&&(identical(other.mainLogo, _this.mainLogo) || other.mainLogo == _this.mainLogo)&&(identical(other.buttonLoginStyleType, _this.buttonLoginStyleType) || other.buttonLoginStyleType == _this.buttonLoginStyleType)&&(identical(other.buttonSignupStyleType, _this.buttonSignupStyleType) || other.buttonSignupStyleType == _this.buttonSignupStyleType)&&(identical(other.background, _this.background) || other.background == _this.background)&&(identical(other.greetingTextStyle, _this.greetingTextStyle) || other.greetingTextStyle == _this.greetingTextStyle)&&(identical(other.appBarBlurredSurface, _this.appBarBlurredSurface) || other.appBarBlurredSurface == _this.appBarBlurredSurface)&&(identical(other.appBarStyle, _this.appBarStyle) || other.appBarStyle == _this.appBarStyle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginModeSelectPageConfig&&(identical(other.themeOverride, _this.themeOverride) || other.themeOverride == _this.themeOverride)&&(identical(other.systemUiOverlayStyle, _this.systemUiOverlayStyle) || other.systemUiOverlayStyle == _this.systemUiOverlayStyle)&&(identical(other.mainLogo, _this.mainLogo) || other.mainLogo == _this.mainLogo)&&(identical(other.buttonLoginStyleType, _this.buttonLoginStyleType) || other.buttonLoginStyleType == _this.buttonLoginStyleType)&&(identical(other.buttonSignupStyleType, _this.buttonSignupStyleType) || other.buttonSignupStyleType == _this.buttonSignupStyleType)&&(identical(other.background, _this.background) || other.background == _this.background)&&(identical(other.greetingTextStyle, _this.greetingTextStyle) || other.greetingTextStyle == _this.greetingTextStyle)&&(identical(other.appBarBlurredSurface, _this.appBarBlurredSurface) || other.appBarBlurredSurface == _this.appBarBlurredSurface)&&(identical(other.appBarStyle, _this.appBarStyle) || other.appBarStyle == _this.appBarStyle)&&(identical(other.watch, _this.watch) || other.watch == _this.watch));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LoginModeSelectPageConfig;
-  return Object.hash(runtimeType,_this.themeOverride,_this.systemUiOverlayStyle,_this.mainLogo,_this.buttonLoginStyleType,_this.buttonSignupStyleType,_this.background,_this.greetingTextStyle,_this.appBarBlurredSurface,_this.appBarStyle);
+  return Object.hash(runtimeType,_this.themeOverride,_this.systemUiOverlayStyle,_this.mainLogo,_this.buttonLoginStyleType,_this.buttonSignupStyleType,_this.background,_this.greetingTextStyle,_this.appBarBlurredSurface,_this.appBarStyle,_this.watch);
 }
 
 @override
 String toString() {
   final _this = this as LoginModeSelectPageConfig;
-  return 'LoginModeSelectPageConfig(themeOverride: ${_this.themeOverride}, systemUiOverlayStyle: ${_this.systemUiOverlayStyle}, mainLogo: ${_this.mainLogo}, buttonLoginStyleType: ${_this.buttonLoginStyleType}, buttonSignupStyleType: ${_this.buttonSignupStyleType}, background: ${_this.background}, greetingTextStyle: ${_this.greetingTextStyle}, appBarBlurredSurface: ${_this.appBarBlurredSurface}, appBarStyle: ${_this.appBarStyle})';
+  return 'LoginModeSelectPageConfig(themeOverride: ${_this.themeOverride}, systemUiOverlayStyle: ${_this.systemUiOverlayStyle}, mainLogo: ${_this.mainLogo}, buttonLoginStyleType: ${_this.buttonLoginStyleType}, buttonSignupStyleType: ${_this.buttonSignupStyleType}, background: ${_this.background}, greetingTextStyle: ${_this.greetingTextStyle}, appBarBlurredSurface: ${_this.appBarBlurredSurface}, appBarStyle: ${_this.appBarStyle}, watch: ${_this.watch})';
 }
 
 
@@ -1410,7 +1604,7 @@ abstract mixin class $LoginModeSelectPageConfigCopyWith<$Res>  {
   factory $LoginModeSelectPageConfigCopyWith(LoginModeSelectPageConfig value, $Res Function(LoginModeSelectPageConfig) _then) = _$LoginModeSelectPageConfigCopyWithImpl;
 @useResult
 $Res call({
- ThemeOverrideConfig themeOverride, OverlayStyleModel? systemUiOverlayStyle, ImageSource? mainLogo, ElevatedButtonStyleType buttonLoginStyleType, ElevatedButtonStyleType buttonSignupStyleType, PageBackground? background, TextStyleConfig? greetingTextStyle, BlurredSurfaceConfig? appBarBlurredSurface, AppBarConfig? appBarStyle
+ ThemeOverrideConfig themeOverride, OverlayStyleModel? systemUiOverlayStyle, ImageSource? mainLogo, ElevatedButtonStyleType buttonLoginStyleType, ElevatedButtonStyleType buttonSignupStyleType, PageBackground? background, TextStyleConfig? greetingTextStyle, BlurredSurfaceConfig? appBarBlurredSurface, AppBarConfig? appBarStyle, LoginModeSelectWatchConfig watch
 });
 
 
@@ -1427,7 +1621,7 @@ class _$LoginModeSelectPageConfigCopyWithImpl<$Res>
 
 /// Create a copy of LoginModeSelectPageConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? themeOverride = null,Object? systemUiOverlayStyle = freezed,Object? mainLogo = freezed,Object? buttonLoginStyleType = null,Object? buttonSignupStyleType = null,Object? background = freezed,Object? greetingTextStyle = freezed,Object? appBarBlurredSurface = freezed,Object? appBarStyle = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? themeOverride = null,Object? systemUiOverlayStyle = freezed,Object? mainLogo = freezed,Object? buttonLoginStyleType = null,Object? buttonSignupStyleType = null,Object? background = freezed,Object? greetingTextStyle = freezed,Object? appBarBlurredSurface = freezed,Object? appBarStyle = freezed,Object? watch = null,}) {
   return _then(LoginModeSelectPageConfig(
 themeOverride: null == themeOverride ? _self.themeOverride : themeOverride // ignore: cast_nullable_to_non_nullable
 as ThemeOverrideConfig,systemUiOverlayStyle: freezed == systemUiOverlayStyle ? _self.systemUiOverlayStyle : systemUiOverlayStyle // ignore: cast_nullable_to_non_nullable
@@ -1438,7 +1632,8 @@ as ElevatedButtonStyleType,background: freezed == background ? _self.background 
 as PageBackground?,greetingTextStyle: freezed == greetingTextStyle ? _self.greetingTextStyle : greetingTextStyle // ignore: cast_nullable_to_non_nullable
 as TextStyleConfig?,appBarBlurredSurface: freezed == appBarBlurredSurface ? _self.appBarBlurredSurface : appBarBlurredSurface // ignore: cast_nullable_to_non_nullable
 as BlurredSurfaceConfig?,appBarStyle: freezed == appBarStyle ? _self.appBarStyle : appBarStyle // ignore: cast_nullable_to_non_nullable
-as AppBarConfig?,
+as AppBarConfig?,watch: null == watch ? _self.watch : watch // ignore: cast_nullable_to_non_nullable
+as LoginModeSelectWatchConfig,
   ));
 }
 

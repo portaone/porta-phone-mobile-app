@@ -73,7 +73,7 @@ as "State stays on the screen" below.
 
 | Screen | Watch arrangement |
 |---|---|
-| Login landing (`features/login/view/login_mode_select_*.dart`) | One launch button in a branded build: logo and greeting in the middle, the button filling the bottom edge (`WatchEdgeButton`). The greeting is measured against the room above the button: one that fits keeps its size; a longer one - a brand's paragraph - is set smaller under a smaller logo, cut to the lines the room holds with a chevron, and a tap opens it whole on a page that scrolls (`WatchTextScreenPageRoute`), going back returning to the landing; assistive technology reads it whole from the cut one. A demo build or several buttons: the brand in the middle, the buttons on the bottom of the face, the custom-core sign-in last. Nothing at the top of the face. |
+| Login landing (`features/login/view/login_mode_select_*.dart`) | One launch button in a branded build: logo and greeting in the middle, the button filling the bottom edge (`WatchEdgeButton`). The greeting is measured against the room above the button: one that fits keeps its size; a longer one - a brand's paragraph - is set smaller under a smaller logo, cut to the lines the room holds with a chevron, and a tap opens it whole on a page that scrolls (`WatchTextScreenPageRoute`), going back returning to the landing; assistive technology reads it whole from the cut one. A demo build or several buttons: the brand in the middle, the buttons on the bottom of the face, the custom-core sign-in last. Nothing at the top of the face. A brand can put the way in first (`login.modeSelect.watch.layout: actionFirst`): one column on `WatchScrollList` - the logo at its small size on top, the buttons as pills under it, the custom-core sign-in last, then the greeting as text. A column the face holds rests with the buttons and the greeting on its bottom, the spare room under the logo (or right under the logo with `watch.actionAlignment: top`); one it does not hold - a brand's long note - scrolls, the way in first and the note read whole under it. `watch.logoRender` scales the logo from each arrangement's height (0.5-2), pads and aligns it; a brand-first greeting is measured against the room the logo then takes, an action-first column scrolls when it takes more than the face has, and on a round face a logo placed to a side keeps within the circle. `watch.greetingMaxLines` caps the greeting's lines in every arrangement: past the cap it is cut with the chevron and opens whole on `WatchTextScreenPageRoute`, so a brand can keep an action-first face from scrolling. |
 | Custom-core URL (`features/login/view/login_core_url_assign_*.dart`) | Proceed as the edge button; above it a short scrolling column - the field's prompt, the field (label `URL`), the sales contact - fading out over the button. No app bar (a watch goes back with a swipe), no logo. |
 | Ways in (`features/login/view/login_switch_*.dart`) | No segments: the configured ways in as a `WatchIconGrid`, like the main hub - round buttons with short captions (`loginType_*Short`), in the brand's order, the first filled, each with its segment's automation id and full name; a choice opens its form on the whole face, going back returns to the grid and waits while the form's request is in flight; a single way in opens directly. No QR sign-in: it reads the code through a camera, and watches have none (`LoginTypeWatch.availableOnWatch`). No logo, no app bar; `LoginScaffold.watch` keeps the screen's status bar style. |
 | Sign-in forms - OTP, password, sign-up and both code screens (`features/login/widgets/login_form_layout.dart`, the watch's in `login_form_layout_watch.dart`) | `LoginFormLayout` is the one decision point for all five, `LoginFormLayoutWatch` the watch's arrangement: the content scrolls in a short column with the secondary action (Resend) at its end, the primary action is the edge button, the column fades out above it. Descriptions take the small body size. |
@@ -118,7 +118,9 @@ Screen shapes:
   custom-core screen and the consent screens are built on it.
 - `WatchScrollList` - a screen that is only a list (a menu, a list of choices): the padding a
   face needs and a fade into the bottom edge; with `bottom`, the choices sit on the bottom of
-  the face and the rest is centred above them. As a page opened over another screen it takes
+  the face, clear of where a round one narrows, and the rest is centred above them - or placed
+  there by `childrenAlignment`, a small header kept on top; a column the face does not hold
+  scrolls as one. As a page opened over another screen it takes
   a `title`, a `spacing` between its rows, and `opaque` for the page's own background.
   `WatchScrollList.builder` is the same list for rows there can be many of (a call history): the
   rows are built as they scroll into view, after the title and an optional `header` (a filter
@@ -239,6 +241,9 @@ Geometry:
   every size that differs between the small and the large faces switches on it.
 - `context.watchContentPadding()` - the padding of content that does not scroll (the keypad, the
   landing's brand); `context.watchListPadding(minBottom:)` - of a scrolling list.
+- `context.watchSideInsetAt(top)` - how far in from the window's side the edge of a round face is
+  that far below its top, for a row placed to a side; over `roundChordHalf(radius, offset)`, half
+  the face's width at an offset from its centre. None on a rectangular face.
 - `watchResizesForKeyboard` - false: the watch keyboard covers the whole face, so a watch
   scaffold does not shrink for it.
 
