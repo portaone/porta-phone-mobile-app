@@ -11,6 +11,24 @@ import 'package:webtrit_phone/utils/crashlytics_utils.dart';
 final _url = Uri.parse('https://core.example.com/api/v1/user');
 
 void main() {
+  group('which builds send reports', () {
+    test('a build of a brand sends them', () {
+      expect(CrashlyticsUtils.collectsReports(debugMode: false, version: '1.6.16'), isTrue);
+    });
+
+    test('the first version of a brand sends them', () {
+      expect(CrashlyticsUtils.collectsReports(debugMode: false, version: '0.0.1'), isTrue);
+    });
+
+    test('a debug build does not', () {
+      expect(CrashlyticsUtils.collectsReports(debugMode: true, version: '1.6.16'), isFalse);
+    });
+
+    test('a release build nobody gave a version does not: it is a developer\'s own', () {
+      expect(CrashlyticsUtils.collectsReports(debugMode: false, version: '0.0.0'), isFalse);
+    });
+  });
+
   group('an error nobody caught', () {
     test('a failed host lookup is the network, and is not recorded', () {
       const error = SocketException("Failed host lookup: 'core.example.com'");

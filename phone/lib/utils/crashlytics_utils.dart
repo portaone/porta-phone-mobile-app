@@ -31,6 +31,21 @@ enum UncaughtErrorReport {
 class CrashlyticsUtils {
   CrashlyticsUtils._();
 
+  /// The version of a build nobody gave one: the placeholder of `pubspec.yaml`,
+  /// which every build of a brand replaces with the brand's own.
+  static const unversionedBuild = '0.0.0';
+
+  /// Whether a build sends its reports at all.
+  ///
+  /// A debug build does not. Neither does a release build that still carries
+  /// [unversionedBuild]: it was built on a developer's machine, against a test
+  /// backend, and what happens to it there - a crash forced over adb, a call
+  /// through a stack that is half up - was landing in the brand's statistics
+  /// next to its users'.
+  static bool collectsReports({required bool debugMode, required String version}) {
+    return !debugMode && version != unversionedBuild;
+  }
+
   /// Returns a stable label for the current execution context.
   /// - Mobile/Desktop: `debugName` if set, otherwise `isolate-<hash>`
   /// - Web: always `web-main` (Flutter Web has no true isolates)

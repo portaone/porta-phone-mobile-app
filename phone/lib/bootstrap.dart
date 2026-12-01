@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -395,6 +396,7 @@ class FirebaseIntegrationEnabled implements FirebaseIntegration {
       initializeFirebaseMessaging: _initFirebaseMessaging,
       initializeLocalNotifications: _initLocalPushs,
     );
+    await _configureCrashReporting();
   }
 
   @override
@@ -501,6 +503,32 @@ Future<void> _initFirebaseApp() async {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   } catch (e) {
     Logger('Firebase').severe('Error in _initFirebase', e);
+  }
+}
+
+/// Switches crash reporting on or off for this build, as soon as Firebase is up.
+///
+/// The version is read here rather than handed in: it is what decides, the
+/// package info plugin answers from its own cache when bootstrap asks again a
+/// moment later, and nothing else in the startup has to know that crash
+/// reporting depends on it.
+Future<void> _configureCrashReporting() async {
+  try {
+    final packageInfo = await PackageInfoFactory.init();
+    final collects = CrashlyticsUtils.collectsReports(debugMode: kDebugMode, version: packageInfo.version);
+
+    // Set both ways, every start: the setting PERSISTS for the install, so a
+    // build that reports, installed over one that did not, would otherwise
+    // stay silent.
+    unawaited(FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(collects));
+
+    // What the build recorded while it was off is kept on the device and
+    // would be sent by the first build that reports.
+    if (!collects) await FirebaseCrashlytics.instance.deleteUnsentReports();
+  } catch (e, s) {
+    // Firebase may have failed to start, which [_initFirebaseApp] only logs:
+    // the app must come up without crash reporting rather than not at all.
+    Logger('Crashlytics').warning('Crash reporting could not be configured', e, s);
   }
 }
 

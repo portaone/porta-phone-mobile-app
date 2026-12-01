@@ -1,7 +1,7 @@
 # Crash reporting
 
 What the app records in Crashlytics, and as what: a crash, a non-fatal event, or nothing.
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-01.
 
 ## Why it is decided in one place
 
@@ -13,6 +13,31 @@ fall, and the crashes that are real are lost among the rest.
 So what an error is recorded as is decided in `CrashlyticsUtils`
 (`lib/utils/crashlytics_utils.dart`), not at the place that happened to see it.
 
+## Which builds report
+
+`CrashlyticsUtils.collectsReports` decides, and `_configureCrashReporting` (`lib/bootstrap.dart`)
+applies it at every start, in the platform step, as soon as Firebase is up:
+
+| Build | Reports |
+| --- | --- |
+| Debug | no |
+| Release with the version `0.0.0` | no |
+| Any other release | yes |
+
+`0.0.0` is the placeholder of `pubspec.yaml`. A build of a brand always replaces it, so a release
+build that still carries it was made on a developer's machine and runs against a test backend.
+What happens to it there - a crash forced with `adb shell am crash`, a call through a stack that
+is half up - used to land in the brand's statistics next to its users'. To get reports from a
+local release build, give it a version: `--build-name=0.0.1`.
+
+The setting is written both ways at every start because Crashlytics keeps it for the install: a
+build that reports, installed over one that did not, would otherwise stay silent. A build that
+does not report also drops what it had queued, so nothing is sent later by the build that
+replaces it.
+
+A brand configured with the version `0.0.0` does not report either. Its version is the thing to
+change.
+
 ## The paths
 
 | Path | Where | Recorded by |
@@ -23,7 +48,8 @@ So what an error is recorded as is decided in `CrashlyticsUtils`
 | An error nothing caught in the push isolate | `_recordBackgroundError` in `lib/bootstrap.dart` | `CrashlyticsUtils.recordUncaughtError` |
 | A `severe` log line of the call plugin | `_onRootLogRecord` in `lib/main.dart` | `FirebaseCrashlytics` directly, non-fatal |
 
-None of them records anything in a debug build, unless a caller of `recordError` asks for it.
+None of them records anything in a debug build, unless a caller of `recordError` asks for it; and
+what a release build records is sent only if the build reports at all, see above.
 
 ## What a caught error is recorded as
 
