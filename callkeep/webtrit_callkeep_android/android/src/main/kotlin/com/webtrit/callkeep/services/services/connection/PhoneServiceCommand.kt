@@ -37,6 +37,11 @@ sealed class PhoneServiceCommand {
         val callId: String,
     ) : PhoneServiceCommand()
 
+    data class ReleaseStrays(
+        val keepCallIds: List<String>,
+        val startingCallId: String?,
+    ) : PhoneServiceCommand()
+
     data class CallOp(
         val action: ServiceAction,
         val metadata: CallMetadata?,
@@ -78,6 +83,15 @@ sealed class PhoneServiceCommand {
 
                 ServiceAction.CancelIncomingCall -> {
                     intent.extras?.getString(CallDataConst.CALL_ID)?.let { CancelIncoming(it) }
+                }
+
+                ServiceAction.ReleaseStrayConnections -> {
+                    // The calls to keep. None at all is the usual case - the app holds no call
+                    // when it starts one - so a missing or empty list parses.
+                    ReleaseStrays(
+                        keepCallIds = intent.extras?.getStringArray(CallDataConst.CALL_IDS)?.toList() ?: emptyList(),
+                        startingCallId = intent.extras?.getString(CallDataConst.CALL_ID),
+                    )
                 }
 
                 ServiceAction.SetCallGroup,

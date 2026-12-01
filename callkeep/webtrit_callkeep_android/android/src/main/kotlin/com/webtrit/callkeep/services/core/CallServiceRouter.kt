@@ -8,6 +8,7 @@ import androidx.annotation.RequiresPermission
 import com.webtrit.callkeep.PIncomingCallError
 import com.webtrit.callkeep.common.TelephonyUtils
 import com.webtrit.callkeep.models.CallMetadata
+import com.webtrit.callkeep.services.broadcaster.CallCommandEvent
 import com.webtrit.callkeep.services.services.connection.PhoneConnectionService
 import com.webtrit.callkeep.services.services.connection.ServiceAction
 import com.webtrit.callkeep.services.services.connection.StandaloneCallService
@@ -138,6 +139,20 @@ class CallServiceRouter(
             telecom = { PhoneConnectionService.sendTearDownConnections(ctx) },
             standalone = { StandaloneCallService.communicate(ctx, StandaloneServiceAction.TearDownConnections, null) },
         )
+
+    /**
+     * Asks the backend, ahead of the outgoing call [startingCallId], to hang up the connections
+     * the app does not hold; the reply is [CallCommandEvent.StrayConnectionsReleased]. The
+     * standalone backend lives in this process and has no connection the app cannot see, so
+     * there the reply is given at once.
+     */
+    fun releaseStrayConnections(
+        keepCallIds: List<String>,
+        startingCallId: String,
+    ) = route(
+        telecom = { PhoneConnectionService.sendReleaseStrayConnections(ctx, keepCallIds, startingCallId) },
+        standalone = { CallkeepCore.instance.notifyConnectionEvent(CallCommandEvent.StrayConnectionsReleased) },
+    )
 
     fun sendReserveAnswer(callId: String) =
         route(

@@ -155,9 +155,15 @@ tablets, Android Go builds) **and** every release below API 26; everything else 
 
 ### Call Setup
 
-| Method                    | Description                          |
-|---------------------------|--------------------------------------|
-| `startOutgoingCall(meta)` | Trigger outgoing connection creation |
+| Method                                  | Description                                                                             |
+|-----------------------------------------|-----------------------------------------------------------------------------------------|
+| `releaseStrayConnections(keep, callId)` | Before `callId` is placed: hang up every connection that is neither it nor in `keep`    |
+| `startOutgoingCall(meta)`               | Trigger outgoing connection creation                                                    |
+
+`releaseStrayConnections` is answered with `StrayConnectionsReleased`, or - when the backend
+already holds a connection for `callId` - with that connection's `OngoingCall`, after which no
+call is placed. The standalone backend has no connection the app cannot see and answers at
+once.
 
 An incoming call has no dispatch-only entry: every caller goes through `registerIncomingCall`
 below. Inside it, the core's private dispatch owns the `pendingCallIds` reservation: it calls

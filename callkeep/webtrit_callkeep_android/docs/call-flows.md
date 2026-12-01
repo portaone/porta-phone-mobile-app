@@ -161,10 +161,16 @@ Triggered when the user initiates a call from the app UI.
         |
         v
 2.  ForegroundService.startCall()
-        |   CallkeepCore.startOutgoingCall(callId, meta)
+        |   CallkeepCore.releaseStrayConnections(calls the app holds, callId)
+        |   startService intent --> PhoneConnectionService.onStartCommand()
+        |     every connection that is neither callId nor one the app holds: hungUp()
+        |     broadcast: StrayConnectionsReleased
+        |   (no reply within 1 s: go on anyway)
         v
-3.  startService intent --> PhoneConnectionService.onStartCommand()
-        |   TelephonyUtils.addOutgoingCall()  -->  Android Telecom
+3.  ForegroundService, on the reply
+        |   CallkeepCore.startOutgoingCall(meta)
+        |   TelephonyUtils.placeOutgoingCall()  -->  Android Telecom   (from the main process)
+        |   a 5 s wait for Telecom's answer starts here
         v
 4.  Telecom --> PhoneConnectionService.onCreateOutgoingConnection()
         |   PhoneConnection created (STATE_DIALING)
@@ -175,9 +181,10 @@ Triggered when the user initiates a call from the app UI.
         v
 5.  ForegroundService receives OngoingCall broadcast
         |   CallkeepCore.promote(callId, meta, STATE_DIALING)
-        |   PDelegateFlutterApi.performConnecting(callId)
+        |   PDelegateFlutterApi.performStartCall(callId, ...)
+        |   startCall answers: no error
         v
-6.  Dart delegate receives performConnecting()
+6.  Dart delegate receives performStartCall()
 
 --- Remote side answers ---
 
@@ -199,6 +206,24 @@ Triggered when the user initiates a call from the app UI.
         v
 11. Dart delegate receives performConnected()
 ```
+
+**Why step 2.** A connection can outlive the app's knowledge of it: the main process dies and
+comes back with an empty tracker while `:callkeep_core`, and Telecom, still have the call.
+Telecom then answers the next outgoing call with a dialog of its own - "Placing this call will
+end your call" - and calls nothing in the plugin until the person has dealt with it. The app saw
+that as a start that timed out and told the person to restart the phone. Only `:callkeep_core`
+knows which connections are live, so it is asked first.
+
+**The call is already there.** After such a restart the app brings back a call the server still
+has, under the id it had, and starts it again. If `:callkeep_core` holds a connection with that
+id, it is the call, not a stray: step 2 answers with that connection's `OngoingCall` (and its
+current state) instead of `StrayConnectionsReleased`, the flow continues at step 5 and nothing
+is placed with Telecom.
+
+**Telecom refuses.** `onCreateOutgoingConnectionFailed` is broadcast as `OutgoingFailure`, and
+`startCall` answers `unentitled`. Telecom may hand the refusal over with no extras, so with no
+call id; it is then taken as the answer to the call that is waiting, provided no other start
+is. With no answer at all in 5 s `startCall` answers `timeout`.
 
 ---
 

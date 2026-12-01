@@ -876,6 +876,11 @@ class InProcessCallkeepCore internal constructor(
 
     override fun sendTearDownConnections() = router.sendTearDownConnections()
 
+    override fun releaseStrayConnections(
+        keepCallIds: List<String>,
+        startingCallId: String,
+    ) = router.releaseStrayConnections(keepCallIds, startingCallId)
+
     override fun sendReserveAnswer(callId: String) = router.sendReserveAnswer(callId)
 
     override fun sendCleanConnections() = router.sendCleanConnections()
