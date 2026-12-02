@@ -74,6 +74,43 @@ void main() {
 
     expect(told, [1280 / 720, 360 / 640], reason: 'the same proportions at another size are no change');
   });
+
+  group('a renderer that reports sizes and never a first frame (the web)', () {
+    setUp(() => ParticipantVideo.sizeIsFirstFrame = true);
+    tearDown(() => ParticipantVideo.sizeIsFirstFrame = false);
+
+    testWidgets('the picture shows once it has a size', (tester) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
+        const EventChannel('FlutterWebRTC/Texture$texture'),
+        MockStreamHandler.inline(
+          onListen: (arguments, events) =>
+              events.success({'event': 'didTextureChangeVideoSize', 'width': 1280, 'height': 720}),
+        ),
+      );
+      final told = <double>[];
+
+      await tester.pumpWidget(subject(onAspectChanged: told.add));
+      await tester.pumpAndSettle();
+
+      expect(find.text('waiting'), findsNothing);
+      expect(told, [1280 / 720]);
+    });
+  });
+
+  testWidgets('a size alone is no frame where the renderer reports frames', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
+      const EventChannel('FlutterWebRTC/Texture$texture'),
+      MockStreamHandler.inline(
+        onListen: (arguments, events) =>
+            events.success({'event': 'didTextureChangeVideoSize', 'width': 1280, 'height': 720}),
+      ),
+    );
+
+    await tester.pumpWidget(subject());
+    await tester.pumpAndSettle();
+
+    expect(find.text('waiting'), findsOneWidget);
+  });
 }
 
 class _Stream extends Fake implements MediaStream {

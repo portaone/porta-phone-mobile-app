@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -22,6 +23,12 @@ final _logger = Logger('ParticipantVideo');
 /// picture's proportions once its first frame is drawn and whenever they
 /// change after it.
 class ParticipantVideo extends StatefulWidget {
+  /// Whether a picture's size is taken for its first frame: on the web, where the renderer reports
+  /// sizes (`onResize`) and never a first frame, so that a picture would stay behind its
+  /// placeholder for good.
+  @visibleForTesting
+  static bool sizeIsFirstFrame = kIsWeb;
+
   const ParticipantVideo({
     super.key,
     required this.camera,
@@ -145,6 +152,14 @@ class _ParticipantVideoState extends State<ParticipantVideo> {
   }
 
   void _onResize() {
+    // The web renderer never reports a first frame; a picture that has a size is one there.
+    if (!_hasFrame && ParticipantVideo.sizeIsFirstFrame) {
+      final value = _renderer?.value;
+      if (value != null && value.width > 0 && value.height > 0) {
+        _onFirstFrame();
+        return;
+      }
+    }
     if (_hasFrame) _tellAspect();
   }
 
