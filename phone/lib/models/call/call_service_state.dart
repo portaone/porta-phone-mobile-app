@@ -49,7 +49,11 @@ class CallServiceState with _$CallServiceState {
   /// the app knows how to describe. Meaningful only while [status] reports a
   /// registration problem; every other state leaves it unspecified.
   RegistrationRejection get registrationRejection => registration?.status.isFailed == true
-      ? RegistrationRejection.of(registration?.code, registration?.reason)
+      ? RegistrationRejection.of(
+          registration?.code,
+          registration?.reason,
+          serviceUnreachable: registration?.serviceUnreachable ?? false,
+        )
       : RegistrationRejection.unspecified;
 
   CallStatus get status {

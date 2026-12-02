@@ -76,7 +76,15 @@ class DefaultCallErrorReporter implements CallErrorReporter {
   /// causes without looking at the call: the same hangup ending an incoming call or a call already
   /// answered is not a refusal and gets no cause message.
   void _handleHangup(CallHangup hangup) {
-    final CallHangup(:callId, :code, :reason, :cause, :call) = hangup;
+    final CallHangup(:callId, :code, :reason, :cause, :serviceUnreachable, :call) = hangup;
+    // The server says the phone service never took the call; the code is its own SIP stack's.
+    // A call the user already hung up ends silently: its SIP transaction can outlive it by
+    // up to half a minute, and the message would then appear over whatever is on screen.
+    if (serviceUnreachable) {
+      if (call != null && call.hungUpTime == null) submitNotification(CallServiceUnavailableNotification());
+      return;
+    }
+
     final refused = call != null && call.isOutgoing && !call.wasAccepted;
     if (refused && cause != null) {
       submitNotification(switch (cause) {

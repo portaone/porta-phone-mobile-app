@@ -8,6 +8,7 @@ class HangupEvent extends CallEvent {
     required this.code,
     required this.reason,
     this.cause,
+    this.serviceUnreachable = false,
   });
 
   final int code;
@@ -18,13 +19,24 @@ class HangupEvent extends CallEvent {
   /// does not know is expected and means "no reason given". Null when the server names none.
   final String? cause;
 
+  /// The server says the phone service never took the call: the SIP proxy gave no response at
+  /// all, or could not be reached. [code] is then the server's own SIP stack's, not an answer
+  /// of the network.
+  final bool serviceUnreachable;
+
   @override
-  List<Object?> get props => [...super.props, code, reason, cause];
+  List<Object?> get props => [...super.props, code, reason, cause, serviceUnreachable];
 
   static const typeValue = 'hangup';
 
   @override
-  Map<String, dynamic> toJson() => {...callBaseJson(typeValue), 'code': code, 'reason': reason, 'cause': ?cause};
+  Map<String, dynamic> toJson() => {
+    ...callBaseJson(typeValue),
+    'code': code,
+    'reason': reason,
+    'cause': ?cause,
+    if (serviceUnreachable) 'service_unreachable': true,
+  };
 
   factory HangupEvent.fromJson(Map<String, dynamic> json) {
     final eventTypeValue = json[Event.typeKey];
@@ -39,6 +51,7 @@ class HangupEvent extends CallEvent {
       code: json['code'],
       reason: json['reason'],
       cause: json['cause'] as String?,
+      serviceUnreachable: json['service_unreachable'] == true,
     );
   }
 }

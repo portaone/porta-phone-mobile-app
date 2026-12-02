@@ -15,11 +15,15 @@ enum RegistrationRejection {
 
   /// Classifies the answer that came back with a failed registration.
   ///
-  /// Both halves have to match. The status alone means little - 503 also
-  /// carries a busy line on an outgoing call - and the phrase is free text
-  /// from a third party rather than a contract, so it is compared in lower
-  /// case and by containment.
-  static RegistrationRejection of(int? code, String? reason) {
+  /// A server that marks the failure as the service being unavailable
+  /// ([serviceUnreachable]) is taken at its word. Otherwise both halves of
+  /// the answer have to match a known refusal. The status alone means little -
+  /// 503 also carries a busy line on an outgoing call - and the phrase is free
+  /// text from a third party rather than a contract, so it is compared in lower
+  /// case and by containment; the phrases below also keep a server that does
+  /// not send the mark understood.
+  static RegistrationRejection of(int? code, String? reason, {bool serviceUnreachable = false}) {
+    if (serviceUnreachable) return platformUnavailable;
     if (code == null || reason == null) return unspecified;
 
     final phrase = reason.toLowerCase();
@@ -44,4 +48,10 @@ class _KnownRefusal {
 /// from every value already listed.
 const _knownRefusals = <_KnownRefusal>[
   _KnownRefusal(code: 503, phrase: 'no target nodes', rejection: RegistrationRejection.platformUnavailable),
+  // Core cannot get the account's data from the operator's system, so it has nothing to
+  // register with; the device and its network are fine.
+  _KnownRefusal(code: 503, phrase: 'account data unavailable', rejection: RegistrationRejection.platformUnavailable),
+  // The registrar did not answer the REGISTER Core sent on the account's behalf. That request
+  // goes from the server, not from the device, so the device's network is not the cause.
+  _KnownRefusal(code: 408, phrase: 'request timeout', rejection: RegistrationRejection.platformUnavailable),
 ];

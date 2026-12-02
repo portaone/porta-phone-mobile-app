@@ -1577,6 +1577,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _logger.info(
       '__onCallSignalingEventHangup callId=${event.callId} '
       'code=${event.code}(${code?.name}) reason="${event.reason}" cause=${event.cause} '
+      'serviceUnreachable=${event.serviceUnreachable} '
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
@@ -1586,6 +1587,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         code: event.code,
         reason: event.reason,
         cause: CallRefusalCause.named(event.cause),
+        serviceUnreachable: event.serviceUnreachable,
         call: call,
       ),
       null,
@@ -1818,7 +1820,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _CallSignalingEventRegistration event,
     Emitter<CallState> emit,
   ) async {
-    final registration = Registration(status: event.status, code: event.code, reason: event.reason);
+    final registration = Registration(
+      status: event.status,
+      code: event.code,
+      reason: event.reason,
+      serviceUnreachable: event.serviceUnreachable,
+    );
     add(_RegistrationChange(registration: registration));
   }
 

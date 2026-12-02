@@ -157,11 +157,11 @@ class _AccountStatusIcon extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
+            // Keyed by the id, as in the main app bar: a new state is a new node.
             Semantics(
+              key: ValueKey(state.status.connectionStatusId),
               container: true,
-              identifier: state.status.isReady
-                  ? mainAppBarConnectionStatusConnectedId
-                  : mainAppBarConnectionStatusConnectingId,
+              identifier: state.status.connectionStatusId,
               child: const Icon(Icons.settings_outlined),
             ),
             Positioned(

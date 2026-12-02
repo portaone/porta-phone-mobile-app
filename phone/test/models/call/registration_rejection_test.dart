@@ -35,6 +35,30 @@ void main() {
       expect(RegistrationRejection.of(500, 'Timeout from BE'), RegistrationRejection.unspecified);
     });
 
+    test('Core waiting for the account data from the operator is recognised', () {
+      expect(RegistrationRejection.of(503, 'Account data unavailable'), RegistrationRejection.platformUnavailable);
+    });
+
+    test('a registrar that did not answer the REGISTER is recognised', () {
+      expect(RegistrationRejection.of(408, 'Request Timeout'), RegistrationRejection.platformUnavailable);
+    });
+
+    test('a timeout under another status is not that refusal', () {
+      expect(RegistrationRejection.of(503, 'Request Timeout'), RegistrationRejection.unspecified);
+    });
+
+    test('a failure the server marks as the service unavailable is taken at its word', () {
+      expect(
+        RegistrationRejection.of(408, 'Request Timeout', serviceUnreachable: true),
+        RegistrationRejection.platformUnavailable,
+      );
+      expect(
+        RegistrationRejection.of(503, 'Service Unavailable', serviceUnreachable: true),
+        RegistrationRejection.platformUnavailable,
+      );
+      expect(RegistrationRejection.of(null, null, serviceUnreachable: true), RegistrationRejection.platformUnavailable);
+    });
+
     test('a refusal that carries no detail stays unspecified', () {
       expect(RegistrationRejection.of(null, null), RegistrationRejection.unspecified);
       expect(RegistrationRejection.of(503, null), RegistrationRejection.unspecified);
@@ -51,6 +75,19 @@ void main() {
 
     test('a failed registration carries its recognised reason', () {
       const state = CallServiceState(registration: failure);
+
+      expect(state.registrationRejection, RegistrationRejection.platformUnavailable);
+    });
+
+    test('a failed registration the server marks as the service unavailable carries that reason', () {
+      const state = CallServiceState(
+        registration: Registration(
+          status: RegistrationStatus.registration_failed,
+          code: 503,
+          reason: 'Service Unavailable',
+          serviceUnreachable: true,
+        ),
+      );
 
       expect(state.registrationRejection, RegistrationRejection.platformUnavailable);
     });
