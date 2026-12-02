@@ -11,6 +11,7 @@ import 'package:webtrit_phone/app/notifications/models/error_field.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
+import 'call_refusal_cause.dart';
 import 'linked_call.dart';
 
 @Deprecated.instantiate('will be removed, (see [app/notifications/models/notification.dart] for details)')
@@ -268,6 +269,30 @@ final class CallUnableToCompleteNotification extends MessageNotification {
 
   @override
   String? get identifier => notificationCallUnableToCompleteId;
+}
+
+/// The server refused an outgoing call because the account has not enough funds: the hangup
+/// named that cause ([CallRefusalCause.paymentRequired]).
+final class CallPaymentRequiredNotification extends MessageNotification {
+  @override
+  String l10n(BuildContext context) {
+    return context.l10n.signalingResponseCode_paymentRequired;
+  }
+
+  @override
+  String? get identifier => notificationCallPaymentRequiredId;
+}
+
+/// The server refused an outgoing call because the tariff has no rate for the dialed number: the
+/// hangup named that cause ([CallRefusalCause.destinationNotCovered]).
+final class CallDestinationNotCoveredNotification extends MessageNotification {
+  @override
+  String l10n(BuildContext context) {
+    return context.l10n.signalingResponseCode_destinationNotCovered;
+  }
+
+  @override
+  String? get identifier => notificationCallDestinationNotCoveredId;
 }
 
 @Deprecated.instantiate('will be removed, (see [app/notifications/models/notification.dart] for details)')

@@ -3802,6 +3802,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get signalingResponseCode_unableToComplete => 'Não foi possível completar a chamada.';
 
   @override
+  String get signalingResponseCode_paymentRequired => 'Não há saldo suficiente na sua conta para fazer esta chamada.';
+
+  @override
+  String get signalingResponseCode_destinationNotCovered =>
+      'As chamadas para este número não estão incluídas no seu plano tarifário.';
+
+  @override
   String get signalingResponseCode_wrongWebrtcState =>
       'Ocorreu um erro relacionado à chamada. Desligue e tente novamente.';
 

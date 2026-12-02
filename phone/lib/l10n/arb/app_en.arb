@@ -3567,6 +3567,14 @@
   "@signalingResponseCode_unableToComplete": {
     "description": "Generic neutral fallback shown when an outgoing call fails for an unrecognized reason."
   },
+  "signalingResponseCode_paymentRequired": "There are not enough funds on your account to make this call.",
+  "@signalingResponseCode_paymentRequired": {
+    "description": "Shown when the server refuses an outgoing call because the account has not enough funds (the hangup named the cause payment_required)."
+  },
+  "signalingResponseCode_destinationNotCovered": "Calls to this number are not covered by your tariff plan.",
+  "@signalingResponseCode_destinationNotCovered": {
+    "description": "Shown when the server refuses an outgoing call because the dialed destination is not covered by the account's tariff (the hangup named the cause destination_not_covered)."
+  },
   "signalingResponseCode_wrongWebrtcState": "A call-related error occurred. Please hang up and try again.",
   "@signalingResponseCode_wrongWebrtcState": {
     "description": "Shown when a WebRTC operation is attempted in an invalid state (e.g. sending media before offer/answer exchange)."
