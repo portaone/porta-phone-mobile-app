@@ -393,10 +393,13 @@ class CrashlyticsUtils {
     );
   }
 
-  /// Used for reporting errors manually triggered by the user via the
-  /// "report a problem" feature. This is not for silent/automatic error
-  /// reporting. It synthesizes an exception and stack trace to ensure it
-  /// gets grouped and reported correctly in Crashlytics.
+  /// Records a diagnostic report: one a person chose to send, or one the app
+  /// sends on its own when a call fails to start. Not for an error of the
+  /// code.
+  ///
+  /// The report has no place in the code that means anything, so it is given
+  /// a trace of one frame made of [errorGroup], which is what Crashlytics
+  /// files it under.
   static Future<void> reportServiceError({
     required String errorDescription,
     required String comment,
@@ -404,6 +407,7 @@ class CrashlyticsUtils {
     required Map<String, dynamic> metadata,
     required Map<String, dynamic> extras,
     String errorGroup = 'UserReport.submit',
+    String reason = 'Manual User Report via Service',
     bool isFatal = true,
   }) async {
     if (comment.isNotEmpty) {
@@ -427,7 +431,7 @@ class CrashlyticsUtils {
     await crashlyticsRecordError(
       exception,
       syntheticStackTrace,
-      reason: 'Manual User Report via Service',
+      reason: reason,
       fatal: isFatal,
       printDetails: true,
       information: extras.entries.map((e) => '${e.key}: ${e.value}').toList(),

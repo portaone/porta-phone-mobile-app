@@ -98,6 +98,22 @@ object CallDiagnostics {
         }
     }
 
+    /**
+     * Whether Telecom has the app's self-managed phone account, or null where that cannot be
+     * asked.
+     *
+     * The app's own self-managed accounts are listed to it for MANAGE_OWN_CALLS, which it
+     * holds, from Android 13. The account itself is readable only with READ_PHONE_NUMBERS from
+     * Android 12, a permission the app does not ask for, so that read is no way to tell.
+     */
+    fun isPhoneAccountRegistered(context: Context): Boolean? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        val telephonyUtils = TelephonyUtils(context)
+        return runCatching {
+            telephonyUtils.getTelecomManager().ownSelfManagedPhoneAccounts.contains(telephonyUtils.getPhoneAccountHandle())
+        }.getOrNull()
+    }
+
     private fun getTelecomInfo(context: Context): Map<String, Any?> {
         val info =
             mutableMapOf<String, Any?>(
@@ -108,10 +124,17 @@ object CallDiagnostics {
                 "telecomErrorMessage" to null,
             )
 
+        val telephonyUtils = TelephonyUtils(context)
+        val tm = telephonyUtils.getTelecomManager()
+        val handle = telephonyUtils.getPhoneAccountHandle()
+
+        // Asked first and on its own: the read of the account below throws from Android 12
+        // without READ_PHONE_NUMBERS, and taken as the answer it reported every account as
+        // unregistered.
+        val registered = isPhoneAccountRegistered(context)
+        registered?.let { info["isPhoneAccountRegistered"] = it }
+
         try {
-            val telephonyUtils = TelephonyUtils(context)
-            val tm = telephonyUtils.getTelecomManager()
-            val handle = telephonyUtils.getPhoneAccountHandle()
             val account = tm.getPhoneAccount(handle)
 
             if (account != null) {
@@ -123,6 +146,11 @@ object CallDiagnostics {
             }
 
             info["defaultDialerPackage"] = tm.defaultDialerPackage
+        } catch (e: SecurityException) {
+            // The details are out of reach, which says nothing about the account. Where the
+            // question above had no answer either, the report says so instead of "false".
+            if (registered == null) info["isPhoneAccountRegistered"] = null
+            info["telecomErrorMessage"] = "account details not readable: ${e.message}"
         } catch (e: Exception) {
             info["telecomErrorMessage"] = "${e::class.simpleName}: ${e.message}"
         }

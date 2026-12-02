@@ -79,6 +79,8 @@ enum class CallMediaEvent : ConnectionEvent {
  * - [ReserveAnswer]       — Main -> `:callkeep_core`: deferred answer reservation for a callId
  *   before its [PhoneConnection] is created (payload: [com.webtrit.callkeep.common.CallDataConst.CALL_ID]).
  * - [CleanConnections]    — Main -> `:callkeep_core`: clear all connections without [PhoneConnection.hungUp].
+ * - [StrayConnectionsReleased] — `:callkeep_core` -> Main: ack that the connections the app
+ *   does not hold were hung up, sent before an outgoing call is placed.
  *
  * Using a dedicated enum (rather than adding to [CallLifecycleEvent]) makes the IPC direction
  * explicit and keeps report events separate from command events.
@@ -88,6 +90,7 @@ enum class CallCommandEvent : ConnectionEvent {
     TearDownComplete,
     ReserveAnswer,
     CleanConnections,
+    StrayConnectionsReleased,
 }
 
 /**

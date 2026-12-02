@@ -377,6 +377,20 @@ interface CallkeepCore {
     fun tearDownService()
 
     /**
+     * Clears the way for the outgoing call [startingCallId]: asks the backend to hang up every
+     * connection that is neither that call nor in [keepCallIds] - the calls the app holds.
+     *
+     * The backend replies with a StrayConnectionsReleased event, also when it found none or
+     * could not be reached. When it already holds a connection for [startingCallId] - a call
+     * the app is bringing back after its own restart - it replies with that connection's
+     * OngoingCall instead, and no call is to be placed.
+     */
+    fun releaseStrayConnections(
+        keepCallIds: List<String>,
+        startingCallId: String,
+    )
+
+    /**
      * Sends [ServiceAction.TearDownConnections] to [PhoneConnectionService].
      * The service will hang up all active connections and reply with a TearDownComplete broadcast.
      */

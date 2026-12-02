@@ -151,11 +151,12 @@ core: the bridge only sends the Flutter answer notification when `registerIncomi
 
 **Per-call dynamic receivers** (registered ad-hoc via `CallkeepCore.registerConnectionEvents()`):
 
-| Event              | Handler                           | Main Action                                                          |
-|--------------------|-----------------------------------|----------------------------------------------------------------------|
-| `OngoingCall`      | Inline lambda                     | Promote outgoing call, notify Dart                                   |
-| `OutgoingFailure`  | Inline lambda                     | `removePending()`, record the failure, fail the `startCall` request  |
-| `TearDownComplete` | Inline lambda                     | Completes the `tearDown()` deferred                                  |
+| Event                      | Handler       | Main Action                                                                                                                                              |
+|----------------------------|---------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `OngoingCall`              | Inline lambda | Promote outgoing call, notify Dart                                                                                                                       |
+| `OutgoingFailure`          | Inline lambda | `removePending()`, record the failure, answer `startCall` with `unentitled`; a failure with no call id is taken as this call's when no other start waits |
+| `TearDownComplete`         | Inline lambda | Completes the `tearDown()` deferred                                                                                                                      |
+| `StrayConnectionsReleased` | Inline lambda | Places the outgoing call that was waiting for it                                                                                                         |
 
 ### Sending the app back after a call on the lock screen
 

@@ -47,6 +47,7 @@ change.
 | An error the framework caught: a build, a gesture, an image | `FlutterError.onError` in `lib/main.dart` | `CrashlyticsUtils.recordFlutterError` |
 | An error nothing caught in the push isolate | `_recordBackgroundError` in `lib/bootstrap.dart` | `CrashlyticsUtils.recordUncaughtError` |
 | An error line of the call plugin's native log | `_onRootLogRecord` in `lib/main.dart` | `CrashlyticsUtils.recordNativeLogError`, non-fatal |
+| A diagnostic report: a call the platform would not start, or a report a person sends | `DiagnosticServiceImpl` in `lib/services/diagnostic/` | `CrashlyticsUtils.reportServiceError`; see below |
 
 None of them records anything in a debug build, unless a caller of `recordError` asks for it; and
 what a release build records is sent only if the build reports at all, see above.
@@ -152,6 +153,25 @@ To get the issues you want:
 When a trace has frames, the text of the error and the `reason` do not decide the issue; the
 first frame does. A trace with no frames at all leaves only the text to group by. A custom key
 only filters inside an issue.
+
+## The diagnostic report
+
+When the platform refuses to start a call, `CallBloc` asks `DiagnosticService` for a report: the
+state of the phone account, the permissions, the power mode, the calls that failed last. It is not
+an error of the code and has no trace; it is filed under a name made of who sent it, what it is
+about and the error the platform answered with.
+
+| The platform's answer | What the person sees | Sent | Recorded as | Filed under |
+| --- | --- | --- | --- | --- |
+| `timeout`: no answer in time | "restart the phone" | without asking | non-fatal | `AutoReport.AndroidCallKeep.timeout` |
+| Any other error | a dialog offering to send a report | if they agree | fatal | `UserReport.AndroidCallKeep.<error>` |
+
+The text of the event is `Call start failed: <error>`.
+
+The report the app sends on its own counts how often calls fail to start. It is not a crash, and
+recorded as one it lowered the crash-free figures of a brand by every such failure. The report a
+person chose to send stays fatal for a different reason: a fatal event is sent at once, and a
+non-fatal one waits for the next start in a queue of eight that newer events push it out of.
 
 ## What is taken out of the text
 

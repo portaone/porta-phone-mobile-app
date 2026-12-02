@@ -18,6 +18,7 @@ enum class ServiceAction {
     CleanConnections,
     ReplayAudioState,
     ReplayConnectionStates,
+    ReleaseStrayConnections,
     SetCallGroup,
     UnsetCallGroup,
     ;

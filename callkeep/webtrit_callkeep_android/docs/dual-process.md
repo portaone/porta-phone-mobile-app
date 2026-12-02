@@ -49,7 +49,7 @@ Used for **commands** where delivery must be guaranteed (broadcasts can be dropp
 is not yet registered).
 
 - main → `:callkeep_core` commands: `TearDownConnections`, `ReserveAnswer`, `CancelIncomingCall`,
-  `CleanConnections`, `ReplayAudioState`, `ReplayConnectionStates`, and per-call commands
+  `CleanConnections`, `ReplayAudioState`, `ReplayConnectionStates`, `ReleaseStrayConnections`, and per-call commands
   (`AnswerCall`, `DeclineCall`, `HungUpCall`, `EstablishCall`, `UpdateCall`, `Muting`,
   `Holding`, `Speaker`, `AudioDeviceSet`, `SendDTMF`).
 
@@ -65,9 +65,11 @@ an OEM throttle - and a refused command is lost, not a no-op. The two command fa
 that differently:
 
 - The **state commands** (`TearDown`, `TearDownConnections`, `CleanConnections`, `ReserveAnswer`,
-  `CancelIncomingCall`, `ReplayAudioState`, `ReplayConnectionStates`, `SetCallGroup`,
-  `UnsetCallGroup`) go through `PhoneConnectionService.command()`. A loss is logged at WARN
-  with what the command carried.
+  `CancelIncomingCall`, `ReplayAudioState`, `ReplayConnectionStates`, `ReleaseStrayConnections`,
+  `SetCallGroup`, `UnsetCallGroup`) go through `PhoneConnectionService.command()`. A loss is
+  logged at WARN with what the command carried.
+  `ReleaseStrayConnections` acks itself the same way as the tear-down below, so an outgoing
+  call does not wait for a reply that cannot come.
   `TearDownConnections` additionally acks itself with a synthesised `TearDownComplete`, so
   `ForegroundService.tearDown()` does not wait out `TEAR_DOWN_ACK_TIMEOUT_MS` - the same as the
   standalone sender. A lost `ReserveAnswer` is a lost Answer tap; the log line is the evidence.
@@ -89,6 +91,12 @@ Because the two processes have independent JVM heaps, call state must be explici
 - On app hot-restart, `ForegroundService.onDelegateSet()` sends `ReplayAudioState` and
   `ReplayConnectionStates` commands so `:callkeep_core` re-fires its current state to a freshly
   attached Flutter engine.
+
+A main process that died and came back starts with an empty tracker, while `:callkeep_core` -
+and Telecom - may still hold its calls. The replay above re-seeds a call the app is going to
+take over; a connection the app never asks for again is one only `:callkeep_core` knows of.
+`ForegroundService.startCall` therefore asks `:callkeep_core` to hang such connections up before
+it places an outgoing call, see "Outgoing Call" in [call-flows.md](call-flows.md).
 
 ## Critical Rules
 

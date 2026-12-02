@@ -29,6 +29,7 @@ import com.webtrit.callkeep.PIncomingCallErrorEnum
 import com.webtrit.callkeep.PIncomingCallWhileRinging
 import com.webtrit.callkeep.POptions
 import com.webtrit.callkeep.common.ActivityHolder
+import com.webtrit.callkeep.common.CallDiagnostics
 import com.webtrit.callkeep.common.Log
 import com.webtrit.callkeep.common.Platform
 import com.webtrit.callkeep.common.StorageDelegate
@@ -228,6 +229,9 @@ class ForegroundService :
             return
         }
         registerPhoneAccountWithRetry()
+        // What Telecom itself says after the registration, so a log shows an account that did
+        // not stay registered. Null where it cannot be asked (below Android 13).
+        logger.i("setUp: phone account registered per Telecom: ${CallDiagnostics.isPhoneAccountRegistered(baseContext)}")
         applySetupOptions(options)
     }
 
@@ -356,6 +360,10 @@ class ForegroundService :
             continuation.resumeIfActive(result)
         }
 
+        val placed = AtomicBoolean(false)
+
+        fun place() = placeOutgoingCall(metadata, logContext, handler, placed, resolved, ::finish)
+
         val callEventReceiver =
             object : BroadcastReceiver() {
                 override fun onReceive(
@@ -403,20 +411,33 @@ class ForegroundService :
 
                         CallLifecycleEvent.OutgoingFailure.name -> {
                             val failureMetaData = FailureMetadata.fromBundle(intent.extras ?: return)
-                            if (failureMetaData.callMetadata?.callId != callId) return
+                            // Telecom can hand the refusal over with no extras at all, so with
+                            // no call id. It is then taken as the answer to this call if no
+                            // other start is waiting: left unmatched, the refusal is lost and the
+                            // call waits out the timeout, which the app reports as a fault of
+                            // the phone.
+                            val failedCallId = failureMetaData.callMetadata?.callId
+                            if (failedCallId != null && failedCallId != callId) return
+                            if (failedCallId == null && pendingCallCleanupsByCallId.size > 1) return
                             logger.e("$logContext: CS reported failure: ${failureMetaData.outgoingFailureType}")
                             saveFailedOutgoingCall(
                                 metadata,
                                 OutgoingFailureSource.CS_CALLBACK,
                                 failureMetaData.getThrowable(),
                             )
+                            // An answer, not an exception: the Dart side reads the error it is
+                            // given and drops the call, and has nothing that catches a throw.
                             val result: Result<PCallRequestError?> =
                                 when (failureMetaData.outgoingFailureType) {
                                     OutgoingFailureType.UNENTITLED -> {
-                                        Result.failure(failureMetaData.getThrowable())
+                                        Result.success(PCallRequestError(PCallRequestErrorEnum.UNENTITLED))
                                     }
                                 }
                             finish(result)
+                        }
+
+                        CallCommandEvent.StrayConnectionsReleased.name -> {
+                            place()
                         }
                     }
                 }
@@ -425,7 +446,11 @@ class ForegroundService :
 
         core.registerConnectionEvents(
             baseContext,
-            listOf(CallLifecycleEvent.OngoingCall, CallLifecycleEvent.OutgoingFailure),
+            listOf(
+                CallLifecycleEvent.OngoingCall,
+                CallLifecycleEvent.OutgoingFailure,
+                CallCommandEvent.StrayConnectionsReleased,
+            ),
             callEventReceiver,
             exported = false,
         )
@@ -437,6 +462,34 @@ class ForegroundService :
                 cancelResources()
             }
         }
+
+        // The backend is first asked to hang up whatever it still has that the app does not
+        // hold, and the call is placed on its reply. A connection the app lost track of - its
+        // process died and came back while :callkeep_core kept the call - makes Telecom answer
+        // this call with a dialog of its own and nothing else until the person has dealt with
+        // it. If the backend already has this very call, it says OngoingCall instead and the
+        // call is taken as it is, not placed again. If no reply comes in time the call is
+        // placed anyway, as it always was.
+        handler.postDelayed({ place() }, STRAY_RELEASE_ACK_TIMEOUT_MS)
+        core.releaseStrayConnections(core.getAll().map { it.callId }, callId)
+    }
+
+    /**
+     * The step of [startCall] that hands the call to Telecom, with the wait for its answer.
+     *
+     * [placed] makes it run once for a call, whichever of the backend's reply and the wait for
+     * that reply comes first; [resolved] keeps it from running for a call that is already over.
+     */
+    private fun placeOutgoingCall(
+        metadata: CallMetadata,
+        logContext: String,
+        handler: Handler,
+        placed: AtomicBoolean,
+        resolved: AtomicBoolean,
+        finish: (Result<PCallRequestError?>) -> Unit,
+    ) {
+        if (resolved.get() || !placed.compareAndSet(false, true)) return
+        handler.removeCallbacksAndMessages(null)
 
         handler.postDelayed({
             val exception = Exception("Overall timeout reached")
@@ -1193,6 +1246,13 @@ class ForegroundService :
         const val PRESENT_ONLY = "present_only"
 
         private const val OUTGOING_CALL_TIMEOUT_MS = 5_000L
+
+        /**
+         * How long an outgoing call waits for the backend to say it has hung up the
+         * connections the app does not hold. The reply takes one hop to :callkeep_core and one
+         * back; a second covers that process being started for it.
+         */
+        private const val STRAY_RELEASE_ACK_TIMEOUT_MS = 1_000L
         private const val TEAR_DOWN_ACK_TIMEOUT_MS = 3_000L
 
         /**

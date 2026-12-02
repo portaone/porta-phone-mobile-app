@@ -141,6 +141,10 @@ class PhoneConnectionService : ConnectionService() {
                     handleCleanConnections()
                 }
 
+                is PhoneServiceCommand.ReleaseStrays -> {
+                    handleReleaseStrayConnections(command.keepCallIds, command.startingCallId)
+                }
+
                 is PhoneServiceCommand.ReplayAudio -> {
                     handleReplayAudioState()
                 }
@@ -480,6 +484,52 @@ class PhoneConnectionService : ConnectionService() {
         dispatcher.dispatch(baseContext, CallCommandEvent.TearDownComplete)
     }
 
+    /**
+     * Clears the way for an outgoing call the app is about to place: hangs up every connection
+     * the app does not hold, then says so.
+     *
+     * The app names the calls it holds in [keepCallIds] and the call it is starting in
+     * [startingCallId]. A connection can outlive the app's knowledge of it: the main process
+     * dies and comes back with an empty tracker while this process, and Telecom, still have the
+     * call. Telecom then answers the next outgoing call with a dialog of its own - "Placing
+     * this call will end your call" - and calls nothing here until the person has answered it,
+     * which the app can only see as a start that timed out.
+     *
+     * The call being started may itself be one of those connections: after such a restart the
+     * app brings back a call the server still has, under the id it had. That connection is the
+     * call, not a stray. It is left as it is and announced the way a new outgoing connection
+     * is, so the app takes it instead of placing a second call with Telecom.
+     *
+     * Only this process can tell: the connections live here.
+     */
+    private fun handleReleaseStrayConnections(
+        keepCallIds: List<String>,
+        startingCallId: String?,
+    ) {
+        val connections = connectionManager.getConnections()
+        val strays = connections.filter { it.callId !in keepCallIds && it.callId != startingCallId }
+        if (strays.isNotEmpty()) {
+            Log.w(TAG, "handleReleaseStrayConnections: hanging up ${strays.size} the app does not hold: ${strays.map { "${it.callId}/${it.state}" }}")
+        }
+        strays.forEach { connection ->
+            runCatching { connection.hungUp(CallEndedBy.APP) }
+                .onFailure { e -> Log.e(TAG, "handleReleaseStrayConnections: hungUp failed for ${connection.callId}", e) }
+        }
+
+        val existing = connections.find { it.callId == startingCallId }
+        if (existing == null) {
+            dispatcher.dispatch(baseContext, CallCommandEvent.StrayConnectionsReleased)
+            return
+        }
+
+        Log.i(TAG, "handleReleaseStrayConnections: $startingCallId is already with Telecom, state=${existing.state}; taken as it is")
+        performEventHandle(CallLifecycleEvent.OngoingCall, existing.currentMetadata)
+        // The app records a call it is told of as dialing; this one may be further on.
+        telecomConnectionState(existing.state)
+            ?.takeIf { it != CallConnectionState.DISCONNECTED }
+            ?.let { performEventHandle(CallLifecycleEvent.ConnectionStateChanged, existing.currentMetadata.copy(connectionState = it)) }
+    }
+
     private fun handleCancelIncomingCall(callId: String) {
         Log.i(TAG, "Cancelling incoming registration: callId=$callId")
         connectionManager.cancelIncomingCall(callId)?.hungUp(CallEndedBy.APP)
@@ -674,6 +724,28 @@ class PhoneConnectionService : ConnectionService() {
         fun sendTearDownConnections(context: Context) = command(context, ServiceAction.TearDownConnections)
 
         /**
+         * Sends [ServiceAction.ReleaseStrayConnections] ahead of the outgoing call
+         * [startingCallId]: the service hangs up every connection whose id is neither that one
+         * nor in [keepCallIds] and replies with [CallCommandEvent.StrayConnectionsReleased] -
+         * or, when it already holds a connection for [startingCallId], with the
+         * [CallLifecycleEvent.OngoingCall] of that connection. If the command cannot be
+         * delivered, [command] synthesises the first reply, as it does for the tear-down.
+         */
+        fun sendReleaseStrayConnections(
+            context: Context,
+            keepCallIds: List<String>,
+            startingCallId: String,
+        ) = command(
+            context,
+            ServiceAction.ReleaseStrayConnections,
+            Bundle().apply {
+                putStringArray(CallDataConst.CALL_IDS, keepCallIds.toTypedArray())
+                putString(CallDataConst.CALL_ID, startingCallId)
+            },
+            "startingCallId=$startingCallId keepCallIds=$keepCallIds",
+        )
+
+        /**
          * Sends [ServiceAction.ReserveAnswer] with [callId]: the service calls
          * [ConnectionManager.reserveAnswer] so the answer is applied when the connection for
          * [callId] is created. The connection does not exist yet when this is sent, which is the
@@ -825,8 +897,11 @@ class PhoneConnectionService : ConnectionService() {
                 context.startService(intent(context, action, extras))
             } catch (e: Exception) {
                 Log.w(TAG, "command: ${action.name} lost, startService refused ${detail.ifEmpty { "it" }}: $e")
-                if (action == ServiceAction.TearDownConnections) {
-                    CallkeepCore.instance.notifyConnectionEvent(CallCommandEvent.TearDownComplete)
+                // The sender of either waits for the reply before it goes on.
+                when (action) {
+                    ServiceAction.TearDownConnections -> CallkeepCore.instance.notifyConnectionEvent(CallCommandEvent.TearDownComplete)
+                    ServiceAction.ReleaseStrayConnections -> CallkeepCore.instance.notifyConnectionEvent(CallCommandEvent.StrayConnectionsReleased)
+                    else -> Unit
                 }
             }
         }

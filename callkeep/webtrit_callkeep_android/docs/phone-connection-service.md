@@ -70,25 +70,26 @@ Its responsibilities:
 Explicit `startService` intents arrive here. The intent action is a `ServiceAction` enum value
 encoded as a string extra.
 
-| `ServiceAction`          | Description                                                                          |
-|--------------------------|--------------------------------------------------------------------------------------|
-| `TearDownConnections`    | Call `hungUp()` on every `PhoneConnection`, then broadcast `TearDownComplete`        |
-| `ReserveAnswer`          | Store deferred answer for `callId` (call `ConnectionManager.reserveAnswer()`)        |
-| `CleanConnections`       | Clear all connections without hanging up                                             |
-| `ReplayAudioState`       | Re-emit audio state for all active connections (hot-restart recovery)                |
-| `ReplayConnectionStates` | Re-fire `AnswerCall` broadcast for all answered connections (hot-restart recovery)   |
-| `AnswerCall`             | Call `PhoneConnection.onAnswer()` for the specified call                             |
-| `DeclineCall`            | Call `PhoneConnection.onReject()`                                                    |
-| `HungUpCall`             | Call `PhoneConnection.onDisconnect()`                                                |
-| `EstablishCall`          | Set connection to STATE_ACTIVE                                                       |
-| `UpdateCall`             | Update `PhoneConnection` metadata                                                    |
-| `Muting`                 | `PhoneConnection.changeMuteState()`                                                  |
-| `Holding`                | `PhoneConnection.onHold()` / `onUnhold()`                                            |
-| `Speaker`                | Route audio to speaker                                                               |
-| `AudioDeviceSet`         | Select audio device                                                                  |
-| `SendDTMF`               | Send DTMF tone                                                                       |
-| `SetCallGroup`           | `handleCallGroup()`: declare the listed calls to be the one group                    |
-| `UnsetCallGroup`         | `handleCallGroup()`: take the listed calls out of the group                          |
+| `ServiceAction`           | Description                                                                                                                                                    |
+|---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `TearDownConnections`     | Call `hungUp()` on every `PhoneConnection`, then broadcast `TearDownComplete`                                                                                  |
+| `ReleaseStrayConnections` | Before an outgoing call: `hungUp()` on every connection the app does not hold, then `StrayConnectionsReleased`; or `OngoingCall` when the call is already here |
+| `ReserveAnswer`           | Store deferred answer for `callId` (call `ConnectionManager.reserveAnswer()`)                                                                                  |
+| `CleanConnections`        | Clear all connections without hanging up                                                                                                                       |
+| `ReplayAudioState`        | Re-emit audio state for all active connections (hot-restart recovery)                                                                                          |
+| `ReplayConnectionStates`  | Re-fire `AnswerCall` broadcast for all answered connections (hot-restart recovery)                                                                             |
+| `AnswerCall`              | Call `PhoneConnection.onAnswer()` for the specified call                                                                                                       |
+| `DeclineCall`             | Call `PhoneConnection.onReject()`                                                                                                                              |
+| `HungUpCall`              | Call `PhoneConnection.onDisconnect()`                                                                                                                          |
+| `EstablishCall`           | Set connection to STATE_ACTIVE                                                                                                                                 |
+| `UpdateCall`              | Update `PhoneConnection` metadata                                                                                                                              |
+| `Muting`                  | `PhoneConnection.changeMuteState()`                                                                                                                            |
+| `Holding`                 | `PhoneConnection.onHold()` / `onUnhold()`                                                                                                                      |
+| `Speaker`                 | Route audio to speaker                                                                                                                                         |
+| `AudioDeviceSet`          | Select audio device                                                                                                                                            |
+| `SendDTMF`                | Send DTMF tone                                                                                                                                                 |
+| `SetCallGroup`            | `handleCallGroup()`: declare the listed calls to be the one group                                                                                              |
+| `UnsetCallGroup`          | `handleCallGroup()`: take the listed calls out of the group                                                                                                    |
 
 ## Final incoming registration cancellation
 

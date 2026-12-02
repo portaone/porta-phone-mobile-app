@@ -53,9 +53,10 @@ same new event therefore arrives there and vanishes on Telecom devices - test bo
 
 ### Service Command Ack Events (`:callkeep_core` -> main)
 
-| Event              | Payload | Meaning                                        |
-|--------------------|---------|------------------------------------------------|
-| `TearDownComplete` | —       | All connections torn down; tearDown can finish |
+| Event                      | Payload | Meaning                                                                            |
+|----------------------------|---------|------------------------------------------------------------------------------------|
+| `TearDownComplete`         | —       | All connections torn down; tearDown can finish                                     |
+| `StrayConnectionsReleased` | —       | The connections the app does not hold are hung up; the outgoing call can be placed |
 
 ## Broadcast Transport
 
@@ -88,16 +89,18 @@ RECEIVER_NOT_EXPORTED)` on API 33+ and the equivalent on older versions.
 | All call lifecycle / media events | `PhoneConnection` (via `performEventHandle()` in `PhoneConnectionService`) |
 | `TearDownComplete`                | `PhoneConnectionService.onStartCommand` after tear-down                    |
 | `TearDownConnections` (command)   | `ForegroundService` via `CallkeepCore.sendTearDownConnections()`           |
+| `StrayConnectionsReleased`        | `PhoneConnectionService.onStartCommand` after `ReleaseStrayConnections`    |
+| `ReleaseStrayConnections` (cmd)   | `ForegroundService.startCall` via `CallkeepCore.releaseStrayConnections()` |
 
 ## Receiver Locations
 
-| Receiver                                              | Listens For                                                                            |
-|-------------------------------------------------------|----------------------------------------------------------------------------------------|
-| `InProcessCallkeepCore.globalReceiver`                | All global call lifecycle and media events; fans out to `ConnectionEventListener` subs |
-| `ForegroundService` (via `ConnectionEventListener`)   | Global events routed by `CallkeepCore`                                                 |
-| `IncomingCallService` (via `ConnectionEventListener`) | Global events routed by `CallkeepCore`                                                 |
-| Per-call dynamic receivers in `ForegroundService`     | `OngoingCall` and `OutgoingFailure` while a call is being placed; `TearDownComplete`   |
-| `PhoneConnectionService`                              | nothing - it registers no receiver; everything towards it arrives as an intent         |
+| Receiver                                              | Listens For                                                                                                   |
+|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| `InProcessCallkeepCore.globalReceiver`                | All global call lifecycle and media events; fans out to `ConnectionEventListener` subs                        |
+| `ForegroundService` (via `ConnectionEventListener`)   | Global events routed by `CallkeepCore`                                                                        |
+| `IncomingCallService` (via `ConnectionEventListener`) | Global events routed by `CallkeepCore`                                                                        |
+| Per-call dynamic receivers in `ForegroundService`     | `OngoingCall`, `OutgoingFailure`, `StrayConnectionsReleased` while a call is being placed; `TearDownComplete` |
+| `PhoneConnectionService`                              | nothing - it registers no receiver; everything towards it arrives as an intent                                |
 
 `InProcessCallkeepCore` maintains a single `globalReceiver` registered via
 `ConnectionServicePerformBroadcaster`. Individual services no longer register their own receivers
