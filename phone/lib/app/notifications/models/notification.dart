@@ -7,12 +7,10 @@ import 'package:auto_route/auto_route.dart';
 import 'package:api/api.dart';
 
 import 'package:webtrit_phone/features/features.dart';
-import 'package:webtrit_phone/models/failures/failures.dart';
 import 'package:signaling/signaling.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
-import 'package:webtrit_phone/models/models.dart';
 
 enum NotificationScope { login, main, call }
 
@@ -86,16 +84,6 @@ class DefaultErrorNotification extends ErrorNotification {
     final error = this.error;
 
     if (error is RequestFailure) {
-      final title = l10n(context);
-      final errorFields = error.errorFields(context);
-
-      return SnackBarAction(
-        label: context.l10n.default_ErrorDetails,
-        onPressed: () {
-          context.router.push(ErrorDetailsScreenPageRoute(title: title, fields: errorFields));
-        },
-      );
-    } else if (error is SignalingHangupFailure) {
       final title = l10n(context);
       final errorFields = error.errorFields(context);
 
