@@ -62,6 +62,10 @@ final _logger = Logger('CallBloc');
 /// as parameters, allowing for detailed error logging or reporting.
 typedef OnDiagnosticReportRequested = void Function(String callId, CallkeepCallRequestError error);
 
+/// Called for an ICE failure that has a [finding], with what the event that
+/// counts it says about the call.
+typedef OnIceFailureFound = void Function(IceFailureFinding finding, Map<String, Object> parameters);
+
 /// Resolves the final SIP `from` number for an outgoing call.
 ///
 /// [callerProvidedFromNumber] is whatever the UI passed via
@@ -131,6 +135,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   final VoidCallback? onCallEnded;
   final OnDiagnosticReportRequested onDiagnosticReportRequested;
+
+  /// Counts the ICE failures that are put down to the relay the call was, or
+  /// was not, offered. Apart from the crash report of the same failure, which
+  /// carries the detail and is not a count.
+  final OnIceFailureFound? onIceFailureFound;
 
   /// Whether the voice noise reduction failed to start on the open microphone; absent where the
   /// platform has none.
@@ -224,6 +233,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     required this.sendPresenceSettings,
     required this.capabilities,
     required this.onDiagnosticReportRequested,
+    this.onIceFailureFound,
     this.isCameraPermissionGranted,
     this.sdpMunger,
     this.sdpSanitizer,
@@ -5072,6 +5082,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           'issue=${diagnosis.issue.name}, finding=${diagnosis.finding?.name}',
         );
         diagnosis.report();
+        if (diagnosis.finding case final finding?) onIceFailureFound?.call(finding, diagnosis.eventParameters);
 
         emit(
           state.copyWithMappedActiveCall(

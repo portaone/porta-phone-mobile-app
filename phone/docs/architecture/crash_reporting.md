@@ -173,6 +173,39 @@ recorded as one it lowered the crash-free figures of a brand by every such failu
 person chose to send stays fatal for a different reason: a fatal event is sent at once, and a
 non-fatal one waits for the next start in a queue of eight that newer events push it out of.
 
+## Repeats are held back
+
+One defect can raise the same error many times a minute: a database connection that stays closed
+fails every write, a timer retries a request that keeps failing. Crashlytics keeps only the
+latest eight non-fatal events that are not sent yet, so a burst of one error pushes out the rare
+events a report is needed for.
+
+So an error from one place is recorded once an hour (`CrashlyticsRepeatGuard`,
+`lib/utils/crashlytics_repeat_guard.dart`). "The same error from the same place" is the type of
+the error and the frame the event is filed under; the text does not count, since it differs
+from one occurrence of a defect to the next. The report that goes through after the hour says
+how many were held back before it:
+
+```
+held back since the last report of this error from this place: 12
+```
+
+This holds for `recordError`, `recordUncaughtError`, `recordFlutterError` and
+`recordNativeLogError`, fatal or not, and for each isolate on its own. The diagnostic report is
+not held back.
+
+It follows that an event in Crashlytics is not a count of how often something happens. What has
+to be counted is counted as an analytics event, see below.
+
+## What goes into the log
+
+A report carries the last 64 kB of the log the app hands to Crashlytics. Only records of the
+level `INFO` and above go there (`CrashlyticsUtils.logsToCrashlytics`). With every record in it,
+the fine ones of a call filled those 64 kB in a second or two and the report showed nothing of
+what led to the event. The app's own log file keeps every level.
+
+So what a report has to show of the minutes before the event is logged at `INFO` or above.
+
 ## What is taken out of the text
 
 A database error prints the statement that failed together with the values bound to it, and
@@ -202,6 +235,9 @@ and is not cleaned.
 - Do not report what follows every drop of the network. A worker that runs again on the next
   connect has nothing to say about a closed socket or a request nobody answered in time:
   `MessagingSocketException.isConnectionLoss` is how the messaging sync workers tell.
-- A count is not a crash. An event recorded to see how often something happens is non-fatal, and
-  is recorded from a function of its own: the console groups events by their top frames, so that
-  is what keeps it one issue.
+- A count is not a crash, and a crash report is not a count: the same report from one place is
+  recorded once an hour, and a non-fatal one can be dropped before it is sent. To see how often
+  something happens, count it with `AppAnalyticsRepository.logEvent`, as the ICE failures are
+  (`IceFailureFinding.eventName`); record a non-fatal event next to it when the detail of an
+  occurrence is worth having, from a function of its own - the console groups events by their
+  top frames, so that is what keeps it one issue.

@@ -9,22 +9,30 @@ import '../models/models.dart';
 /// A transport a TURN server was offered to the call over.
 enum TurnTransport { udp, tcp, tls }
 
-/// What an ICE failure without a media path is put down to, and the title it
-/// is reported under.
+/// What an ICE failure without a media path is put down to, the title it is
+/// reported under and the event it is counted as.
 enum IceFailureFinding {
   /// The call was offered no relay over TCP or TLS. When UDP is closed, the
   /// usual cause of this failure, that is the only kind that would have
   /// carried it: the media server itself takes media over UDP alone.
-  wannaTurnTcpTls('ICE failed, WANNA TURN TCP/TLS'),
+  wannaTurnTcpTls('ICE failed, WANNA TURN TCP/TLS', 'ice_failed_wanna_turn_tcp_tls'),
 
   /// The call was offered a relay over TCP or TLS and still gathered no relay
   /// candidate: the relay is unreachable from this network, or refused the
   /// credentials.
-  turnGaveNoRelay('ICE failed, GOT TURN TCP/TLS, NO RELAY');
+  turnGaveNoRelay('ICE failed, GOT TURN TCP/TLS, NO RELAY', 'ice_failed_got_turn_no_relay');
 
-  const IceFailureFinding(this.title);
+  const IceFailureFinding(this.title, this.eventName);
 
+  /// The text of the crash report, which carries what the call gathered.
   final String title;
+
+  /// The analytics event every such failure is counted as.
+  ///
+  /// The crash report is not a count: the same report from the same place is
+  /// recorded once in a while, and a non-fatal one can be dropped before it is
+  /// sent. An analytics event is neither held back nor dropped.
+  final String eventName;
 }
 
 /// What a failed ICE connection says about the media path, read from what the
@@ -112,6 +120,13 @@ class IceFailureDiagnosis {
     'connections:${_connectivity.map((result) => result.name).join(',')}',
     'turn:$turnOffer',
   ];
+
+  /// What the event that counts the [finding] says about the call: the relay
+  /// transports it was offered and the networks the device was on.
+  Map<String, Object> get eventParameters => {
+    'turn': turnOffer,
+    'network': _connectivity.map((result) => result.name).join(','),
+  };
 
   /// Records the [finding], if there is one, as a non-fatal event: the call
   /// failed, the app did not.

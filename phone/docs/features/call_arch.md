@@ -737,12 +737,25 @@ the only one:
 - the failure came before gathering finished;
 - a candidate filter set on the device dropped the other candidates.
 
-So the report counts the calls that probably needed such a relay, and carries the candidate list
-to tell the cases apart. It does not count every call a relay would have saved either: a call
-that learned a reflexive address and still failed - a restrictive or double NAT, closed media
-ports - is shown as `iceFail` and not reported.
+So the report is about the calls that probably needed such a relay, and carries the candidate
+list to tell the cases apart. It does not cover every call a relay would have saved either: a
+call that learned a reflexive address and still failed - a restrictive or double NAT, closed
+media ports - is shown as `iceFail` and not reported.
 
 It is not a crash: it is recorded as non-fatal, and carries the candidates, the connectivity and
 the transports TURN was offered over (`turn:none`, `turn:udp,tls`, or `turn:unknown` when the
 connection was gone before its configuration could be read) - never the servers themselves,
 whose entries hold credentials.
+
+It is not a count either. The same report from one place is recorded once an hour, and a
+non-fatal one can be dropped before it is sent
+([crash_reporting.md](../architecture/crash_reporting.md)). Every such failure is therefore also
+counted as an analytics event, through the `onIceFailureFound` callback of `CallBloc`:
+
+| Reported as                              | Counted as                      |
+|------------------------------------------|---------------------------------|
+| `ICE failed, WANNA TURN TCP/TLS`         | `ice_failed_wanna_turn_tcp_tls` |
+| `ICE failed, GOT TURN TCP/TLS, NO RELAY` | `ice_failed_got_turn_no_relay`  |
+
+The event carries two parameters: `turn`, the transports as above, and `network`, the networks
+the device was on (`wifi`, `mobile,vpn`).

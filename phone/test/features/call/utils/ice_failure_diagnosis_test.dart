@@ -195,6 +195,45 @@ void main() {
     });
   });
 
+  group('the event a finding is counted as', () {
+    // Analytics takes a name of up to 40 letters, digits and underscores that
+    // starts with a letter, and drops an event named otherwise.
+    test('each finding has an event name of its own that analytics accepts', () {
+      final names = IceFailureFinding.values.map((finding) => finding.eventName).toList();
+
+      expect(names, ['ice_failed_wanna_turn_tcp_tls', 'ice_failed_got_turn_no_relay']);
+      for (final name in names) {
+        expect(name, matches(RegExp(r'^[a-z][a-z0-9_]{0,39}$')));
+      }
+    });
+
+    test('says which relay transports the call was offered and which networks the device was on', () {
+      final diagnosis = _diagnose(
+        candidateTypes: ['host'],
+        connectivity: [ConnectivityResult.mobile, ConnectivityResult.vpn],
+        rtcConfiguration: _configuration([
+          _turn(['turn:turn.example.com:3478', 'turns:turn.example.com:443']),
+        ]),
+      );
+
+      expect(diagnosis.eventParameters, {'turn': 'udp,tls', 'network': 'mobile,vpn'});
+    });
+
+    test('never carries the TURN credentials or the server address', () {
+      final diagnosis = _diagnose(
+        candidateTypes: ['host'],
+        rtcConfiguration: _configuration([
+          _turn(['turns:turn.example.com:443']),
+        ]),
+      );
+
+      final sent = diagnosis.eventParameters.toString();
+      expect(sent, isNot(contains('turn-user-name')));
+      expect(sent, isNot(contains('turn-credential-value')));
+      expect(sent, isNot(contains('turn.example.com')));
+    });
+  });
+
   test('each finding has a title of its own, which is what tells the two apart in the console', () {
     expect(IceFailureFinding.wannaTurnTcpTls.title, 'ICE failed, WANNA TURN TCP/TLS');
     expect(IceFailureFinding.turnGaveNoRelay.title, 'ICE failed, GOT TURN TCP/TLS, NO RELAY');

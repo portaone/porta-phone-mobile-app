@@ -10,6 +10,7 @@ import 'package:api/api.dart';
 // the test prints a real one, so that it fails if the library changes the text.
 // ignore: implementation_imports
 import 'package:drift/src/remote/protocol.dart' show ExecuteQuery, Request, StatementMethod;
+import 'package:logging/logging.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:stack_trace/stack_trace.dart';
 
@@ -533,6 +534,78 @@ void main() {
       final details = FlutterErrorDetails(exception: StateError('no element'), stack: StackTrace.current);
 
       expect(CrashlyticsUtils.reportableDetails(details), same(details));
+    });
+  });
+
+  group('repeats of one error from one place', () {
+    StackTrace trace(List<String> lines) => StackTrace.fromString(lines.join('\n'));
+
+    const callBloc = '#0      CallBloc._onStarted (package:webtrit_phone/features/call/bloc/call_bloc.dart:310)';
+    const pushTokens =
+        '#0      PushTokensBloc._onStarted (package:webtrit_phone/features/push_tokens/bloc/push_tokens_bloc.dart:113)';
+
+    test('are told apart by the type of the error and the frame it is filed under', () {
+      final key = CrashlyticsUtils.repeatKey(
+        StateError('closed'),
+        trace([callBloc, '#1      main (file:///main.dart:1)']),
+      );
+
+      expect(key, 'StateError|CallBloc._onStarted (package:webtrit_phone/features/call/bloc/call_bloc.dart:310)');
+    });
+
+    test('the text of the error does not make it another error', () {
+      final first = CrashlyticsUtils.repeatKey(StateError('request 17 failed'), trace([callBloc]));
+      final second = CrashlyticsUtils.repeatKey(StateError('request 18 failed'), trace([callBloc]));
+
+      expect(first, second);
+    });
+
+    test('another type, or another place, is another error', () {
+      final key = CrashlyticsUtils.repeatKey(StateError('closed'), trace([callBloc]));
+
+      expect(CrashlyticsUtils.repeatKey(TimeoutException('late'), trace([callBloc])), isNot(key));
+      expect(CrashlyticsUtils.repeatKey(StateError('closed'), trace([pushTokens])), isNot(key));
+    });
+
+    test('the number of the frame does not matter, the frame does', () {
+      final first = CrashlyticsUtils.repeatKey(StateError('closed'), trace([callBloc]));
+      final renumbered = CrashlyticsUtils.repeatKey(StateError('closed'), trace([callBloc.replaceFirst('#0', '#4')]));
+
+      expect(renumbered, first);
+    });
+
+    test('a report says how many were held back before it, and nothing when there were none', () {
+      expect(CrashlyticsUtils.heldBackNote(0), isEmpty);
+      expect(CrashlyticsUtils.heldBackNote(12), ['held back since the last report of this error from this place: 12']);
+    });
+
+    test('an error the framework reports carries the same note next to what the framework collected', () {
+      final details = FlutterErrorDetails(
+        exception: StateError('closed'),
+        informationCollector: () => [ErrorDescription('while building Avatar')],
+      );
+
+      final noted = CrashlyticsUtils.withHeldBackNote(details, 4);
+
+      expect(noted.informationCollector!().map((node) => node.toString()), [
+        'while building Avatar',
+        'held back since the last report of this error from this place: 4',
+      ]);
+      expect(CrashlyticsUtils.withHeldBackNote(details, 0), same(details));
+    });
+  });
+
+  group('which log records go into the Crashlytics log', () {
+    test('info and above do', () {
+      for (final level in [Level.INFO, Level.WARNING, Level.SEVERE, Level.SHOUT]) {
+        expect(CrashlyticsUtils.logsToCrashlytics(level), isTrue, reason: level.name);
+      }
+    });
+
+    test('the fine levels do not', () {
+      for (final level in [Level.CONFIG, Level.FINE, Level.FINER, Level.FINEST]) {
+        expect(CrashlyticsUtils.logsToCrashlytics(level), isFalse, reason: level.name);
+      }
     });
   });
 }
