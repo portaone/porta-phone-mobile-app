@@ -7,6 +7,7 @@ export 'blind_transfer_purpose.dart';
 export 'call_audio.dart';
 export 'call_audio_device.dart';
 export 'call_display.dart';
+export 'call_hangup.dart';
 export 'call_network_quality.dart';
 export 'call_transition.dart';
 export 'conference_membership_plan.dart';
