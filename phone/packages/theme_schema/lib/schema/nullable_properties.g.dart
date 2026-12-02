@@ -260,6 +260,7 @@ const nullableProperties = <String, List<String>>{
     'mainLogo',
     'systemUiOverlayStyle',
   ],
+  'LoginModeSelectWatchConfig': ['greetingMaxLines', 'logoRender'],
   'LoginOtpSigninPageConfig': ['refTextField'],
   'LoginPasswordSigninPageConfig': ['passwordTextField', 'refTextField'],
   'LoginSwitchPageConfig': ['appBarBlurredSurface', 'appBarStyle', 'background', 'mainLogo', 'segmentButtonStyle'],

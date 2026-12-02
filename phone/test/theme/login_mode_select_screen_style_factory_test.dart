@@ -56,4 +56,62 @@ void main() {
     );
     expect(color, colors.onPrimary);
   });
+
+  group('the watch arrangement', () {
+    LoginModeSelectWatchLayout? watchLayout(LoginModeSelectPageConfig? config) {
+      return LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!.watchLayout;
+    }
+
+    test('is the one the theme names', () {
+      const config = LoginModeSelectPageConfig(
+        watch: LoginModeSelectWatchConfig(layout: LoginModeSelectWatchLayout.actionFirst),
+      );
+      expect(watchLayout(config), LoginModeSelectWatchLayout.actionFirst);
+    });
+
+    test('is the brand first for a theme that names none', () {
+      expect(watchLayout(const LoginModeSelectPageConfig()), LoginModeSelectWatchLayout.brandFirst);
+    });
+
+    test('says nothing without a page config', () {
+      expect(watchLayout(null), isNull);
+    });
+  });
+
+  test('the watch action alignment is the one the theme names', () {
+    const config = LoginModeSelectPageConfig(
+      watch: LoginModeSelectWatchConfig(actionAlignment: LoginModeSelectWatchAlignment.top),
+    );
+    final style = LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!;
+    expect(style.watchActionAlignment, LoginModeSelectWatchAlignment.top);
+  });
+
+  test('the watch logo render is the one the theme names', () {
+    const config = LoginModeSelectPageConfig(
+      watch: LoginModeSelectWatchConfig(
+        logoRender: ImageRenderSpec(
+          scale: 1.5,
+          padding: PaddingConfig(top: 4, bottom: 8),
+          alignment: AlignmentConfig.centerLeft,
+        ),
+      ),
+    );
+    final style = LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!;
+    expect(style.watchLogoScale, 1.5);
+    expect(style.watchLogoPadding, const EdgeInsets.only(top: 4, bottom: 8));
+    expect(style.watchLogoAlignment, Alignment.centerLeft);
+  });
+
+  test('the cap on the watch greeting is the one the theme names, none without it', () {
+    const config = LoginModeSelectPageConfig(watch: LoginModeSelectWatchConfig(greetingMaxLines: 3));
+    expect(LoginModeSelectScreenStyleFactory(config, colors, null).create().primary!.watchGreetingMaxLines, 3);
+    expect(
+      LoginModeSelectScreenStyleFactory(
+        const LoginModeSelectPageConfig(),
+        colors,
+        null,
+      ).create().primary!.watchGreetingMaxLines,
+      isNull,
+    );
+  });
 }

@@ -20,6 +20,7 @@ import 'package:webtrit_phone/features/permissions/widgets/permission_tips.dart'
 import 'package:webtrit_phone/features/session_status/session_status.dart';
 import 'package:webtrit_phone/features/user_agreement/user_agreement.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 
 import '../features/consent_harness.dart';
 import '../features/call/view/call_active_scaffold_harness.dart';
@@ -36,6 +37,12 @@ class _MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
 class _MockCallBloc extends MockBloc<CallEvent, CallState> implements CallBloc {}
 
 const _signUp = LoginDefaultModeAction(titleL10n: 'login_Button_signUpToDemoInstance', flavor: LoginFlavor.login);
+
+// A brand's dialing note, as one ships it in place of a greeting.
+const _note =
+    'NOTE: To make an Xphone-to-Xphone call, start dialing with 234. To make an Xphone to regular network '
+    'call, start dialing with 0. To top up your account, change password, or roam for international calling, '
+    'use Command App.';
 
 void main() {
   setUpAll(() async {
@@ -99,6 +106,75 @@ void main() {
       const LoginModeSelectScreen(appGreetingL10n: 'WebTrit', launchButtons: [_signUp]),
     );
   });
+  for (final (arrangement, layout, alignment) in [
+    ('brandFirst', LoginModeSelectWatchLayout.brandFirst, null),
+    ('actionFirst', LoginModeSelectWatchLayout.actionFirst, LoginModeSelectWatchAlignment.bottom),
+    ('actionFirst-top', LoginModeSelectWatchLayout.actionFirst, LoginModeSelectWatchAlignment.top),
+  ]) {
+    for (final (name, greeting) in [('note', _note), ('short', 'Vitel Wireless'), ('no-greeting', null)]) {
+      looks('landing_${name}_$arrangement', (_) async {
+        EnvironmentConfig.applyOverrides({EnvironmentConfig.CORE_URL__NAME: 'https://core.example.com'});
+        final harness = LoginHarness();
+        addTearDown(harness.release);
+        return harness.wrap(
+          Builder(
+            builder: (context) => LoginModeSelectScreen(
+              appGreetingL10n: greeting,
+              launchButtons: const [_signUp],
+              style: Theme.of(context)
+                  .extension<LoginModeSelectScreenStyles>()!
+                  .primary!
+                  .copyWith(watchLayout: layout, watchActionAlignment: alignment),
+            ),
+          ),
+        );
+      });
+    }
+  }
+  for (final (arrangement, layout) in [
+    ('brandFirst', LoginModeSelectWatchLayout.brandFirst),
+    ('actionFirst', LoginModeSelectWatchLayout.actionFirst),
+  ]) {
+    looks('landing_logo-render_$arrangement', (_) async {
+      EnvironmentConfig.applyOverrides({EnvironmentConfig.CORE_URL__NAME: 'https://core.example.com'});
+      final harness = LoginHarness();
+      addTearDown(harness.release);
+      return harness.wrap(
+        Builder(
+          builder: (context) => LoginModeSelectScreen(
+            appGreetingL10n: 'Vitel Wireless',
+            launchButtons: const [_signUp],
+            style: Theme.of(context)
+                .extension<LoginModeSelectScreenStyles>()!
+                .primary!
+                .copyWith(watchLayout: layout, watchLogoScale: 1.6, watchLogoPadding: const EdgeInsets.only(top: 6)),
+          ),
+        ),
+      );
+    });
+  }
+  for (final (arrangement, layout, lines) in [
+    ('brandFirst', LoginModeSelectWatchLayout.brandFirst, 2),
+    ('actionFirst', LoginModeSelectWatchLayout.actionFirst, 3),
+  ]) {
+    looks('landing_note-capped_$arrangement', (_) async {
+      EnvironmentConfig.applyOverrides({EnvironmentConfig.CORE_URL__NAME: 'https://core.example.com'});
+      final harness = LoginHarness();
+      addTearDown(harness.release);
+      return harness.wrap(
+        Builder(
+          builder: (context) => LoginModeSelectScreen(
+            appGreetingL10n: _note,
+            launchButtons: const [_signUp],
+            style: Theme.of(context)
+                .extension<LoginModeSelectScreenStyles>()!
+                .primary!
+                .copyWith(watchLayout: layout, watchGreetingMaxLines: lines),
+          ),
+        ),
+      );
+    });
+  }
   looks('landing_demo-build', (_) async {
     final harness = LoginHarness();
     addTearDown(harness.release);
