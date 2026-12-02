@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:logging/logging.dart';
 
@@ -44,6 +45,41 @@ class ConferenceVideoFeed {
   /// The feed's own track in [stream]: what a renderer shows. The room may
   /// give every track of the subscription the same stream id.
   final String trackId;
+}
+
+/// One participant of the room as `conference_video_updated` lists them, whether
+/// they send video or not. An invited client knows the others by nothing else:
+/// it has no call with anybody but the host.
+@immutable
+class ConferenceRoomMember {
+  const ConferenceRoomMember({required this.feed, this.name, this.host = false, this.muted = false});
+
+  /// The participant's feed: the host is 1, the far end of the host's line N
+  /// is N + 2.
+  final int feed;
+
+  /// The name the room gives; `null` where it gives none.
+  final String? name;
+
+  /// Whether the participant holds the room.
+  final bool host;
+
+  /// Whether the host muted the participant for everyone.
+  final bool muted;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ConferenceRoomMember &&
+      other.feed == feed &&
+      other.name == name &&
+      other.host == host &&
+      other.muted == muted;
+
+  @override
+  int get hashCode => Object.hash(feed, name, host, muted);
+
+  @override
+  String toString() => 'ConferenceRoomMember($feed, $name${host ? ', host' : ''}${muted ? ', muted' : ''})';
 }
 
 /// What became of one publication of the camera or of the shared screen.
@@ -219,6 +255,11 @@ class ConferenceVideoSession {
 
   /// The room's presenter as it last said; see [ConferenceVideoFeedsChanged].
   int? _presenter;
+
+  /// Everyone else in the room as it last listed them, in its order (the host
+  /// first); empty before its first list and once the video is left.
+  List<ConferenceRoomMember> get members => _members;
+  List<ConferenceRoomMember> _members = const [];
 
   /// Whoever the room says started talking last, held against flicker
   /// ([SpeakerHold]): its owner hears the feed to show as speaking, `null`
@@ -784,10 +825,34 @@ class ConferenceVideoSession {
       'presenter ${event.presenter}, speaker ${event.speaker}',
     );
     _roomStreams = event.streams;
+    _members = _membersOf(event);
     _presenter = event.presenter;
     _reportFeeds();
     _speaker.heard(event.speaker);
   });
+
+  /// Everyone in the room but this client. A room that lists no participants
+  /// (an older server) is known by whoever publishes.
+  static List<ConferenceRoomMember> _membersOf(ConferenceVideoUpdatedEvent event) {
+    String? named(String? display) => display == null || display.isEmpty ? null : display;
+    if (event.participants.isEmpty) {
+      return List.unmodifiable([
+        for (final publisher in event.publishers)
+          if (publisher.feed != event.self)
+            ConferenceRoomMember(feed: publisher.feed, name: named(publisher.display), host: publisher.feed == 1),
+      ]);
+    }
+    return List.unmodifiable([
+      for (final participant in event.participants)
+        if (participant.feed != event.self)
+          ConferenceRoomMember(
+            feed: participant.feed,
+            name: named(participant.display),
+            host: participant.host,
+            muted: participant.muted,
+          ),
+    ]);
+  }
 
   /// The signalling session came back: events sent while it was down are
   /// lost and the video is not in the handshake, so the subscription is made
@@ -834,6 +899,7 @@ class ConferenceVideoSession {
     await _closeSide(_subscriber);
     await _closeSide(_publisher);
     _roomStreams = const [];
+    _members = const [];
     _presenter = null;
     _speaker.clear();
     _publisherFailures = 0;

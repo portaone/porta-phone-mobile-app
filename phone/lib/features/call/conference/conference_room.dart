@@ -1039,26 +1039,28 @@ class ConferenceRoom {
   // notices, and its steps write the owner's state here.
 
   /// The cameras and screens the room sends changed: they go to the room, or
-  /// to the invitation this client takes part in. An invited client shows no
-  /// room of its own: a participant's screen is kept there as that
-  /// participant's video, in place of the camera it stands in for (Core lists
-  /// each stream with its feed and kind; a client that sends both, a browser,
-  /// is shown by its screen).
+  /// to the invitation this client takes part in, with everyone the room
+  /// lists (it has no call with the others to know them by). A participant's
+  /// screen is kept there as that participant's video, in place of the camera
+  /// it stands in for (Core lists each stream with its feed and kind; a
+  /// client that sends both, a browser, is shown by its screen).
   Future<void> _videoFeedsChanged(List<ConferenceVideoFeed> feeds, int? presenter, ConferenceWrite write) async {
     Map<int, ParticipantCamera> of(ConferenceVideoKind kind) => {
       for (final feed in feeds)
         if (feed.kind == kind) feed.feed: ParticipantCamera(stream: feed.stream, trackId: feed.trackId),
     };
     final cameras = of(ConferenceVideoKind.camera);
+    final screens = of(ConferenceVideoKind.screen);
     if (_calls.conference.isPresent) {
       // A room of this client's own: an invitation that stood before it is
       // over, and its video with it.
+      _invited = null;
       write(
         ConferenceUpdate(
           conference: _calls.conference.copyWith(
             videoFeeds: cameras,
             selfVideo: _video.camera,
-            screens: of(ConferenceVideoKind.screen),
+            screens: screens,
             presenter: presenter,
           ),
           invitedVideo: (value: null),
@@ -1067,24 +1069,39 @@ class ConferenceRoom {
       return;
     }
     final invitedLine = _video.invitedLine;
-    final videos = {...cameras, ...of(ConferenceVideoKind.screen)};
-    write(
-      ConferenceUpdate(
-        invitedVideo: (
-          value: invitedLine == null
-              ? null
-              : InvitedConferenceVideo(line: invitedLine, feeds: videos, selfVideo: _video.camera),
-        ),
-      ),
-    );
+    _invited = invitedLine == null
+        ? null
+        : InvitedConferenceVideo(
+            line: invitedLine,
+            participants: [
+              for (final member in _video.members)
+                InvitedParticipant(feed: member.feed, name: member.name, host: member.host, muted: member.muted),
+            ],
+            feeds: {...cameras, ...screens},
+            screens: screens.keys.toSet(),
+            presenter: presenter,
+            speaker: _invited?.line == invitedLine ? _invited?.speaker : null,
+            selfVideo: _video.camera,
+          );
+    write(ConferenceUpdate(invitedVideo: (value: _invited)));
   }
 
+  /// The room somebody else holds as this client last wrote it to the owner's
+  /// state: what the speaker's change is added to. `null` without one.
+  InvitedConferenceVideo? _invited;
+
   /// The room shows another participant as speaking: kept with the room the
-  /// host holds. An invitation shows no room of its own, and so no speaker.
+  /// host holds, or with the one this client was invited to.
   Future<void> _speakerChanged(int? speaker, ConferenceWrite write) async {
     final conference = _calls.conference;
-    if (!conference.isPresent || conference.speaker == speaker) return;
-    write(ConferenceUpdate(conference: conference.copyWith(speaker: speaker)));
+    if (conference.isPresent) {
+      if (conference.speaker != speaker) write(ConferenceUpdate(conference: conference.copyWith(speaker: speaker)));
+      return;
+    }
+    final invited = _invited;
+    if (invited == null || invited.speaker == speaker) return;
+    _invited = invited.withSpeaker(speaker);
+    write(ConferenceUpdate(invitedVideo: (value: _invited)));
   }
 
   /// The room has no video at all (`video_disabled`): nothing more is asked

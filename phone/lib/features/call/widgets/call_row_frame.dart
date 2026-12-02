@@ -190,6 +190,25 @@ class CallRowAvatar extends StatelessWidget {
   }
 }
 
+/// A participant of a room, by the picture of their call with this client, the same as
+/// [CallRowAvatar]; one this client has no call with - in a room somebody else holds - by a picture
+/// made of their name. Shared by the room's rows and tiles.
+class RoomParticipantAvatar extends StatelessWidget {
+  const RoomParticipantAvatar({super.key, required this.call, required this.name, required this.contactResolver});
+
+  final ActiveCall? call;
+  final String name;
+  final ContactResolver? contactResolver;
+
+  @override
+  Widget build(BuildContext context) {
+    final call = this.call;
+    return call == null
+        ? LeadingAvatar(username: name, radius: CallRowAvatar.radius)
+        : CallRowAvatar(call: call, contactResolver: contactResolver);
+  }
+}
+
 /// What a list of rows is, above the rows, with whatever that list offers
 /// beside it.
 ///

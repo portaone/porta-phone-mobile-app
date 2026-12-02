@@ -12,6 +12,11 @@
 // border in the theme's accent round his tile, thumbnail or shared screen
 // (speaking_frame.dart); the layout does not follow it.
 //
+// The same screen for a room somebody else holds (CallScreenParams.invitedRoom):
+// its participants are the ones that room lists, the host among them, named by
+// the room. Nothing there acts on anybody: a tap on a tile shows him large, and
+// the control bar's microphone, camera and end are the call's own.
+//
 // Two pages of the call screen's routes on a phone
 // (view/conference_full_screen_pages.dart): the tiles, opened by the control
 // of the conference panel's header or a tap on a participant's row, and one
@@ -115,17 +120,30 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
   @override
   void didUpdateWidget(covariant ConferenceFullScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final before = oldWidget.params.conference.legs.keys.toSet();
-    final now = widget.params.conference.legs.keys.toSet();
-    final left = before.difference(now);
+    final was = _namesOf(oldWidget.params);
+    final now = _namesOf(widget.params).keys.toSet();
+    final left = was.keys.toSet().difference(now);
     _tileKeys.removeWhere((callId, _) => !now.contains(callId));
     _aspects.removeWhere((callId, _) => !now.contains(callId));
     if (left.isEmpty || !_onTop(left)) return;
-    final names = [
-      for (final callId in left)
-        oldWidget.params.activeCalls.firstWhereOrNull((call) => call.callId == callId)?.nameOrNumber ?? callId,
-    ];
+    final names = [for (final callId in left) was[callId]!];
     _showNotice(names.map((name) => context.l10n.call_ConferenceFullScreen_participantLeft(name)).join('\n'));
+  }
+
+  /// Who is in the room [params] show, by the id the pages know them by: the
+  /// legs of this client's own room, or everyone a room it was invited to lists.
+  static Map<String, String> _namesOf(CallScreenParams params) {
+    final invited = params.invitedRoom;
+    if (invited != null) {
+      return {
+        for (final participant in invited.participants)
+          InvitedConferenceVideo.idOf(participant.feed): participant.nameWith(params.focusedCall),
+      };
+    }
+    return {
+      for (final callId in params.conference.legs.keys)
+        callId: params.activeCalls.firstWhereOrNull((call) => call.callId == callId)?.nameOrNumber ?? callId,
+    };
   }
 
   /// Whether this page is the one seen once [left] have gone: a participant's
@@ -155,6 +173,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
     final textStyle = infoStyle?.callStatus ?? themeData.textTheme.bodyMedium;
     final look = _Look(foreground: foreground, scrim: colors.scrim, textStyle: textStyle);
     final conference = params.conference;
+    final invited = params.invitedRoom;
     final legs = conference.legs.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
     final covered = widget.covered;
 
@@ -168,6 +187,24 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
       ready: conference.isReady(leg.key),
       speaking: conference.speaks(leg.value),
     );
+
+    // Somebody else's room: whoever it lists, with what it sends of each.
+    _OpenParticipant invitedOf(int index, InvitedParticipant participant, InvitedConferenceVideo room) =>
+        _OpenParticipant(
+          index: index,
+          callId: InvitedConferenceVideo.idOf(participant.feed),
+          call: participant.host ? params.focusedCall : null,
+          roomName: participant.nameWith(params.focusedCall),
+          video: covered ? null : room.feeds[participant.feed],
+          sendsVideo: room.feeds.containsKey(participant.feed),
+          muted: participant.muted,
+          ready: false,
+          speaking: room.speaker == participant.feed,
+        );
+
+    final everyone = invited != null
+        ? [for (final (index, participant) in invited.participants.indexed) invitedOf(index, participant, invited)]
+        : [for (final (index, leg) in legs.indexed) participantOf(index, leg)];
 
     Widget tileOf(_OpenParticipant participant, {required _TileShape shape}) => _ParticipantMenu(
       key: _tileKey(participant.callId),
@@ -188,14 +225,14 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
     );
 
     final callId = widget.callId;
-    final openIndex = callId == null ? -1 : legs.indexWhere((leg) => leg.key == callId);
-    if (openIndex >= 0) _lastOpen = participantOf(openIndex, legs[openIndex]);
+    final openIndex = callId == null ? -1 : everyone.indexWhere((participant) => participant.callId == callId);
+    if (openIndex >= 0) _lastOpen = everyone[openIndex];
     // The participant left: the page leaves after him, showing him to the end.
     final open = callId == null ? null : (openIndex >= 0 ? _lastOpen : _lastOpen?.gone());
     final Widget body;
     final String title;
     if (open != null) {
-      title = open.call?.nameOrNumber ?? open.callId;
+      title = open.name;
       body = Padding(
         padding: const EdgeInsets.symmetric(horizontal: _gap),
         child: SemanticId(
@@ -204,29 +241,28 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
         ),
       );
     } else {
-      // Everyone in the room, the host included.
-      title = context.l10n.call_ConferenceFullScreen_title(legs.length + 1);
-      final participants = [for (final (index, leg) in legs.indexed) participantOf(index, leg)];
-      final screenFeed = covered ? null : conference.mainScreenFeed;
-      final screen = conference.screens[screenFeed];
+      // Everyone in the room, this client included.
+      title = context.l10n.call_ConferenceFullScreen_title(everyone.length + 1);
+      final participants = everyone;
+      final screenFeed = covered ? null : (invited != null ? invited.mainScreenFeed : conference.mainScreenFeed);
+      final screen = invited != null ? invited.feeds[screenFeed] : conference.screens[screenFeed];
       if (screenFeed != null && screen != null) {
         // The far end of the host's line N is feed N + 2; a guest of the room has no call here.
-        final presenter = legs.firstWhereOrNull((leg) => leg.value + 2 == screenFeed);
-        final call = presenter == null
-            ? null
-            : params.activeCalls.firstWhereOrNull((call) => call.callId == presenter.key);
+        final presenterId = invited != null
+            ? InvitedConferenceVideo.idOf(screenFeed)
+            : legs.firstWhereOrNull((leg) => leg.value + 2 == screenFeed)?.key;
         // The share takes the presenter's one video line: as a thumbnail he would only be an avatar
         // repeating the screen and its label. His menu is on the screen instead.
-        final presenting = presenter == null
+        final presenting = presenterId == null
             ? null
-            : participants.firstWhereOrNull((participant) => participant.callId == presenter.key);
+            : participants.firstWhereOrNull((participant) => participant.callId == presenterId);
         final others = [
           for (final participant in participants)
             if (!identical(participant, presenting)) participant,
         ];
         body = _PresenterLayout(
           screen: screen,
-          name: call?.nameOrNumber,
+          name: presenting?.roomName ?? presenting?.call?.nameOrNumber,
           look: look,
           presenterMenu: presenting == null
               ? null
@@ -568,6 +604,7 @@ class _OpenParticipant {
     required this.index,
     required this.callId,
     required this.call,
+    this.roomName,
     required this.video,
     required this.sendsVideo,
     required this.muted,
@@ -576,8 +613,22 @@ class _OpenParticipant {
   });
 
   final int index;
+
+  /// Who the pages know him by: his call in this client's own room, his feed
+  /// (`InvitedConferenceVideo.idOf`) in somebody else's.
   final String callId;
+
+  /// His call with this client; `null` for one that is gone, and for whoever
+  /// this client has no call with in somebody else's room.
   final ActiveCall? call;
+
+  /// His name as somebody else's room gives it; `null` in this client's own
+  /// room, where he is named by his call.
+  final String? roomName;
+
+  /// Whether he is a participant of somebody else's room: nothing of him can
+  /// be acted on from here.
+  bool get invited => roomName != null;
   final ParticipantCamera? video;
 
   /// Whether the room sends his video, held here or not.
@@ -588,12 +639,13 @@ class _OpenParticipant {
   /// Whether the room shows him as speaking.
   final bool speaking;
 
-  String get name => call?.nameOrNumber ?? callId;
+  String get name => roomName ?? call?.nameOrNumber ?? callId;
 
-  /// His picture where he sends none: the call's; `null` for a leg whose call is gone.
+  /// His picture where he sends none: the call's, else one made of his name in
+  /// somebody else's room; `null` for a leg whose call is gone.
   Widget? avatar(ContactResolver? contactResolver) {
-    final call = this.call;
-    return call == null ? null : CallRowAvatar(call: call, contactResolver: contactResolver);
+    if (call == null && roomName == null) return null;
+    return RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver);
   }
 
   /// The same participant once he has left: nothing of him can be acted on,
@@ -602,6 +654,7 @@ class _OpenParticipant {
     index: index,
     callId: callId,
     call: call,
+    roomName: roomName,
     video: null,
     sendsVideo: false,
     muted: muted,
@@ -687,6 +740,36 @@ class _ParticipantMenuState extends State<_ParticipantMenu> {
         Theme.of(context).extension<CallScreenStyles>()?.primary?.actions?.hangup?.backgroundColor?.resolve(const {}) ??
         colors.error;
     final onOpened = widget.onOpened;
+    if (participant.invited) {
+      // Somebody else's room: nobody is muted or dropped from here, so the tile has no menu - a
+      // tap shows him large, and on his own page it is only his picture.
+      final picture = onOpened == null
+          ? widget.child
+          : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onOpened, child: widget.child);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          // The tile's identifier on a node of its own, which keeps its role: the tap comes and
+          // goes (none while he is shown large), and on the web a node whose role changes loses
+          // its identifier for good. His name and the tap stay one node, read as one.
+          SemanticId(
+            identifier: numberedId(conferenceTileId, index),
+            child: Semantics(
+              container: true,
+              button: onOpened != null,
+              label: name,
+              hint: onOpened == null ? null : context.l10n.call_ConferenceFullScreen_showLarge,
+              onTap: onOpened,
+              child: ExcludeSemantics(child: picture),
+            ),
+          ),
+          if (participant.speaking)
+            Positioned.fill(
+              child: SpeakingFrame(identifier: numberedId(conferenceTileSpeakingId, index), radius: widget.radius),
+            ),
+        ],
+      );
+    }
     final label = context.l10n.call_SemanticsLabel_conferenceParticipantMenu(name);
     final tile = SemanticAction.button(
       label: label,
@@ -1024,9 +1107,18 @@ class _ControlBarState extends State<_ControlBar> {
     if (target != null) _params.onAudioDeviceChanged(target);
   }
 
-  void _toggleSelfMute() => _params.onConferenceSelfMuted?.call(!_params.conference.selfMuted);
+  /// The room somebody else holds, when the bar is over one: the microphone and the end are then
+  /// the call's own, and the camera is this client's in that room.
+  InvitedConferenceVideo? get _invited => _params.invitedRoom;
 
-  void _toggleCamera() => _params.onConferenceCameraChanged?.call(_params.conference.selfVideo == null);
+  bool get _micOn => _invited == null ? !_params.conference.selfMuted : !_params.focusedCall.muted;
+
+  bool get _cameraOn => (_invited == null ? _params.conference.selfVideo : _invited?.selfVideo) != null;
+
+  void _toggleSelfMute() =>
+      _invited == null ? _params.onConferenceSelfMuted?.call(_micOn) : _params.onMutedChanged(_micOn);
+
+  void _toggleCamera() => _params.onConferenceCameraChanged?.call(!_cameraOn);
 
   /// A round button of the bar: selected is on, the rest off, disabled dimmed.
   ButtonStyle _round({bool toggle = true}) {
@@ -1059,9 +1151,9 @@ class _ControlBarState extends State<_ControlBar> {
     final params = _params;
     final themeData = Theme.of(context);
     final accent = themeData.colorScheme.primary;
-    final conference = params.conference;
-    final micOn = !conference.selfMuted;
-    final cameraOn = conference.selfVideo != null;
+    final invited = _invited != null;
+    final micOn = _micOn;
+    final cameraOn = _cameraOn;
     final roomShare = params.roomScreenShare;
     final enabled = params.interactionsEnabled;
     final speakerOn = params.audioDevice?.type == CallAudioDeviceType.speaker;
@@ -1075,16 +1167,18 @@ class _ControlBarState extends State<_ControlBar> {
       label: context.l10n.call_Watch_more,
       style: plain,
       items: [
-        // First of More: the bar keeps the mic, the camera, the speaker, More and the end.
-        CallPopupMenuItem<void>(
-          identifier: conferenceFullScreenAddId,
-          enabled: params.addParticipantAvailability.enabled && enabled && params.onAddParticipant != null,
-          // After the menu has gone: what it opens comes over the room, not over a closing menu.
-          onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) => params.onAddParticipant?.call()),
-          text: context.l10n.call_CallActionsTooltip_addParticipant,
-          icon: Icon(Icons.person_add_alt_1, size: 20, color: iconColor),
-          textStyle: textStyle,
-        ),
+        // First of More: the bar keeps the mic, the camera, the speaker, More and the end. Calling
+        // somebody into the room is the host's.
+        if (!invited)
+          CallPopupMenuItem<void>(
+            identifier: conferenceFullScreenAddId,
+            enabled: params.addParticipantAvailability.enabled && enabled && params.onAddParticipant != null,
+            // After the menu has gone: what it opens comes over the room, not over a closing menu.
+            onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) => params.onAddParticipant?.call()),
+            text: context.l10n.call_CallActionsTooltip_addParticipant,
+            icon: Icon(Icons.person_add_alt_1, size: 20, color: iconColor),
+            textStyle: textStyle,
+          ),
         CallPopupMenuItem<void>(
           identifier: conferenceFullScreenKeypadId,
           onTap: widget.onKeypad,
@@ -1102,10 +1196,13 @@ class _ControlBarState extends State<_ControlBar> {
         ),
         // A room's legs are never held (docs/call-hold-policy): shown, so the
         // menu reads the same everywhere, disabled, and a long press says why.
+        // A participant of somebody else's room is on an ordinary call with its host, and holds it
+        // as one: the room's page closes for the held call.
         CallPopupMenuItem<void>(
           identifier: conferenceFullScreenHoldId,
-          enabled: false,
-          hint: context.l10n.call_ConferenceFullScreen_holdUnavailable,
+          enabled: invited,
+          onTap: invited ? () => params.onHeldChanged(true) : null,
+          hint: invited ? null : context.l10n.call_ConferenceFullScreen_holdUnavailable,
           text: context.l10n.call_Watch_hold,
           icon: Icon(Icons.pause, size: 20, color: iconColor),
           textStyle: textStyle,
@@ -1137,7 +1234,7 @@ class _ControlBarState extends State<_ControlBar> {
           CallActionButton(
             label: micOn ? context.l10n.call_CallActionsTooltip_mute : context.l10n.call_CallActionsTooltip_unmute,
             identifier: conferenceFullScreenMicId,
-            onPressed: params.onConferenceSelfMuted == null || !enabled ? null : _toggleSelfMute,
+            onPressed: (!invited && params.onConferenceSelfMuted == null) || !enabled ? null : _toggleSelfMute,
             statesController: _mic..update(WidgetState.selected, micOn),
             style: _round(),
             child: Icon(micOn ? Icons.mic : Icons.mic_off),
@@ -1186,7 +1283,9 @@ class _ControlBarState extends State<_ControlBar> {
           // It ends the room, as the default screen's hangup does while the
           // focused call is a leg, and says so.
           CallActionButton(
-            label: context.l10n.call_SemanticsLabel_conferenceEnd,
+            label: invited
+                ? context.l10n.call_CallActionsTooltip_hangup
+                : context.l10n.call_SemanticsLabel_conferenceEnd,
             identifier: conferenceFullScreenEndId,
             onPressed: params.onHangup,
             style: (endStyle ?? plain).copyWith(

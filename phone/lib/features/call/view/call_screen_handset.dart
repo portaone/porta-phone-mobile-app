@@ -3,6 +3,9 @@
 // one participant of it over it. Used by CallActiveScaffold in its handset
 // layout; the watch's counterpart is CallScreenWatch, on the same routes.
 //
+// The room is this client's own, or one somebody else holds and this client
+// takes part in through the focused call (CallScreenParams.invitedRoom).
+//
 // Steps: the screen opens the room through openConferenceFullScreen; the
 // stack is declared from what is open and what still applies - a call
 // ringing, the focus moving out of the room or the room ending bring back
@@ -64,7 +67,20 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
   static bool roomApplies(ConferenceState conference, ActiveCall focusedCall) =>
       conference.isPresent && !focusedCall.isIncomingRinging && conference.isLeg(focusedCall.callId);
 
-  static bool _roomApplies(CallScreenParams params) => roomApplies(params.conference, params.focusedCall);
+  /// Whether a room somebody else holds may be in full screen: the focused
+  /// call is this client's part in it, answered and not held.
+  static bool invitedRoomApplies(InvitedConferenceVideo? invited, ActiveCall focusedCall) =>
+      invited != null && !focusedCall.isIncomingRinging && !focusedCall.held;
+
+  static bool _roomApplies(CallScreenParams params) =>
+      roomApplies(params.conference, params.focusedCall) || invitedRoomApplies(params.invitedRoom, params.focusedCall);
+
+  /// Whether [id] names somebody of the room in full screen: a leg of this
+  /// client's own, or a participant somebody else's room lists.
+  static bool _inRoom(CallScreenParams params, String id) =>
+      params.conference.isLeg(id) ||
+      (params.invitedRoom?.participants.any((participant) => InvitedConferenceVideo.idOf(participant.feed) == id) ??
+          false);
 
   @override
   void didUpdateWidget(covariant CallScreenHandset oldWidget) {
@@ -77,7 +93,7 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
     if (!_roomApplies(params)) {
       _room = false;
       _participant = null;
-    } else if (_participant != null && !params.conference.isLeg(_participant!)) {
+    } else if (_participant != null && !_inRoom(params, _participant!)) {
       _participant = null;
     }
   }

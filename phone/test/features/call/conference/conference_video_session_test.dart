@@ -200,6 +200,47 @@ void main() {
       expect(reported.last.single.stream, same(stream));
     });
 
+    test('everyone else the room lists is kept, whether they send video or not', () async {
+      await session.subscribe();
+      await session.handleOffer(_offer);
+      expect(session.members, isEmpty, reason: 'nothing before the room\'s first list');
+
+      await session.handleUpdated(
+        const ConferenceVideoUpdatedEvent(
+          room: 7,
+          self: 2,
+          streams: [],
+          participants: [
+            ConferenceVideoParticipant(feed: 1, display: 'Alice', host: true),
+            ConferenceVideoParticipant(feed: 2, display: 'Bob'),
+            ConferenceVideoParticipant(feed: 3, display: '', muted: true),
+          ],
+        ),
+      );
+
+      expect(session.members, const [
+        ConferenceRoomMember(feed: 1, name: 'Alice', host: true),
+        ConferenceRoomMember(feed: 3, muted: true),
+      ], reason: 'this client itself is not somebody else, and an empty name names nobody');
+
+      // A server that lists no participants: whoever publishes is all that is known of the room.
+      await session.handleUpdated(
+        const ConferenceVideoUpdatedEvent(
+          room: 7,
+          self: 2,
+          streams: [],
+          publishers: [
+            ConferenceVideoPublisher(feed: 1, display: 'Alice', kinds: [ConferenceVideoKind.camera]),
+            ConferenceVideoPublisher(feed: 2, display: 'Bob', kinds: [ConferenceVideoKind.camera]),
+          ],
+        ),
+      );
+      expect(session.members, const [ConferenceRoomMember(feed: 1, name: 'Alice', host: true)]);
+
+      await session.leave();
+      expect(session.members, isEmpty, reason: 'the list goes with the video');
+    });
+
     test('a screen is reported as one, with the room\'s presenter', () async {
       await session.subscribe();
       await session.handleOffer(_offer);

@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../view/call_screen_style.dart';
 import '../utils/contact_resolver.dart';
 import 'call_action_button.dart';
+import 'call_info.dart';
 import 'call_row_frame.dart';
 import 'conference_participant_camera.dart';
 import 'popup_menu.dart';
@@ -215,7 +216,7 @@ class _ParticipantRow extends StatelessWidget {
       // camera either, which would otherwise make a picture of its own.
       leading: call == null
           ? null
-          : _ParticipantPicture(index: index, call: call, camera: camera, contactResolver: contactResolver),
+          : _ParticipantPicture(index: index, call: call, name: name, camera: camera, contactResolver: contactResolver),
       // The duration stands with the status rather than beside the controls:
       // past an hour it grows to HH:MM:SS, and on a narrow screen at a large
       // text scale a trailing group of that width has nowhere to go.
@@ -317,19 +318,177 @@ class _RowShell extends StatelessWidget {
   }
 }
 
-/// Who a participant is, on their row: the picture of whoever the leg is
-/// with, and their camera over it - round and of the picture's size - while
-/// the room sends one.
+/// The room somebody else holds, as its participant sees it: who is in it, as
+/// that room lists them - the host first - each with the picture the room
+/// sends of them, and the way into the tiles. The same rows as a host's
+/// [ConferencePanel] has, without what only a host does: nobody is muted or
+/// dropped from here.
+class InvitedConferencePanel extends StatelessWidget {
+  const InvitedConferencePanel({
+    super.key,
+    required this.room,
+    required this.hostCall,
+    this.onFullScreen,
+    this.contactResolver,
+    this.style,
+    this.listStyle,
+  });
+
+  final InvitedConferenceVideo room;
+
+  /// The call this client takes part through: its far end holds the room.
+  final ActiveCall hostCall;
+
+  /// Opens the room in full screen, the participants as video tiles; `null`
+  /// leaves the header without the control and the rows without a tap.
+  final VoidCallback? onFullScreen;
+
+  final ContactResolver? contactResolver;
+  final CallInfoStyle? style;
+  final CallListStyle? listStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final onFullScreen = this.onFullScreen;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CallRowHeader(
+          label: context.l10n.call_ConferencePanel_header(room.participants.length),
+          // What the call's own block would say of it and no row does: that it is held, being
+          // transferred, or that the host muted this client or stepped away.
+          note: _callNote(context),
+          noteIdentifier: conferenceCallNoteId,
+          trailing: onFullScreen == null ? null : _FullScreenButton(onPressed: onFullScreen, style: style),
+          style: style,
+        ),
+        for (final (index, participant) in room.participants.indexed)
+          _InvitedRow(
+            key: ValueKey('ConferenceParticipant-${participant.feed}'),
+            index: index,
+            participant: participant,
+            name: participant.nameWith(hostCall),
+            // This client is on a call with the host and with nobody else of the room.
+            call: participant.host ? hostCall : null,
+            camera: room.feeds[participant.feed],
+            speaking: room.speaker == participant.feed,
+            onTap: onFullScreen,
+            contactResolver: contactResolver,
+            style: style,
+            listStyle: listStyle,
+          ),
+      ],
+    );
+  }
+}
+
+extension on InvitedConferencePanel {
+  /// The state of the call this client takes part through, in the words of
+  /// the call's own block ([callDescription]); `null` while it only lasts.
+  String? _callNote(BuildContext context) {
+    final call = hostCall;
+    final quiet =
+        call.transfer is! Transfering &&
+        !call.held &&
+        call.peerReportedConferenceMute != true &&
+        call.peerReportedConferenceHostAway != true;
+    if (quiet) return null;
+    return callDescription(
+      context,
+      duration: Duration.zero,
+      transfering: call.transfer is Transfering,
+      requestToAttendedTransfer: false,
+      inviteToAttendedTransfer: call.transfer is InviteToAttendedTransfer,
+      isIncoming: call.isIncoming,
+      held: call.held,
+      peerReportedConferenceMute: call.peerReportedConferenceMute ?? false,
+      peerReportedConferenceHostAway: call.peerReportedConferenceHostAway ?? false,
+    );
+  }
+}
+
+/// One participant of somebody else's room: who they are, as the room names
+/// them, their picture and what the room says of them.
+class _InvitedRow extends StatelessWidget {
+  const _InvitedRow({
+    super.key,
+    required this.index,
+    required this.participant,
+    required this.name,
+    required this.call,
+    required this.camera,
+    required this.speaking,
+    required this.onTap,
+    required this.contactResolver,
+    required this.style,
+    required this.listStyle,
+  });
+
+  final int index;
+  final InvitedParticipant participant;
+  final String name;
+  final ActiveCall? call;
+  final ParticipantCamera? camera;
+  final bool speaking;
+  final VoidCallback? onTap;
+  final ContactResolver? contactResolver;
+  final CallInfoStyle? style;
+  final CallListStyle? listStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final call = this.call;
+    final status = participant.host
+        ? context.l10n.call_ConferencePanel_hostStatus
+        : participant.muted
+        ? context.l10n.call_ConferencePanel_participantMuted
+        : context.l10n.call_ConferencePanel_participantStatus;
+    final row = CallRowFrame(
+      name: name,
+      onTap: onTap,
+      leading: _ParticipantPicture(
+        index: index,
+        call: call,
+        name: name,
+        camera: camera,
+        contactResolver: contactResolver,
+      ),
+      // The time of this client's own call stands with the host it is with.
+      statusBuilder: (context, elapsed) => elapsed == null ? status : '$status  ${elapsed.format()}',
+      since: call?.acceptedTime,
+      style: style,
+      listStyle: listStyle,
+      trailing: const [],
+    );
+    return _RowShell(
+      index: index,
+      name: name,
+      speaking: speaking,
+      onTap: onTap,
+      tapHint: onTap == null ? null : context.l10n.call_SemanticsLabel_conferenceFullScreen,
+      child: row,
+    );
+  }
+}
+
+/// Who a participant is, on their row: their picture ([RoomParticipantAvatar]),
+/// and their camera over it - round and of the picture's size - while the room
+/// sends one.
 class _ParticipantPicture extends StatelessWidget {
   const _ParticipantPicture({
     required this.index,
     required this.call,
+    required this.name,
     required this.camera,
     required this.contactResolver,
   });
 
   final int index;
-  final ActiveCall call;
+
+  /// Their call with this client; `null` for a participant of somebody else's
+  /// room this client has no call with.
+  final ActiveCall? call;
+  final String name;
   final ParticipantCamera? camera;
   final ContactResolver? contactResolver;
 
@@ -338,7 +497,7 @@ class _ParticipantPicture extends StatelessWidget {
     return ConferenceParticipantCamera(
       camera: camera,
       diameter: CallRowAvatar.radius * 2,
-      avatar: CallRowAvatar(call: call, contactResolver: contactResolver),
+      avatar: RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver),
       identifier: numberedId(conferenceParticipantCameraId, index),
     );
   }
