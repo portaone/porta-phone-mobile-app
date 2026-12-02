@@ -9,6 +9,7 @@ import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 
 import '../../helpers/helpers.dart';
 import '../../helpers/screen_presets.dart';
@@ -24,13 +25,25 @@ const _signUp = LoginDefaultModeAction(titleL10n: 'login_Button_signUpToDemoInst
 
 /// The landing with the greeting's route over it, as the app declares it.
 class _Router extends RootStackRouter {
+  _Router({this.restyle});
+
+  /// The landing's style made from the shipped one; the shipped one when
+  /// null.
+  final LoginModeSelectScreenStyle Function(LoginModeSelectScreenStyle style)? restyle;
+
   @override
   List<AutoRoute> get routes => [
     AutoRoute(page: WatchTextScreenPageRoute.page),
     AutoRoute(
       page: PageInfo(
         'Landing',
-        builder: (_) => const LoginModeSelectScreen(appGreetingL10n: _note, launchButtons: [_signUp]),
+        builder: (_) => Builder(
+          builder: (context) => LoginModeSelectScreen(
+            appGreetingL10n: _note,
+            launchButtons: const [_signUp],
+            style: restyle?.call(Theme.of(context).extension<LoginModeSelectScreenStyles>()!.primary!),
+          ),
+        ),
       ),
       initial: true,
     ),
@@ -50,9 +63,13 @@ void main() {
     await harness.release();
   });
 
-  Future<void> landing(WidgetTester tester, ScreenPreset preset) async {
+  Future<void> landing(
+    WidgetTester tester,
+    ScreenPreset preset, {
+    LoginModeSelectScreenStyle Function(LoginModeSelectScreenStyle style)? restyle,
+  }) async {
     preset.apply(tester);
-    final router = _Router();
+    final router = _Router(restyle: restyle);
     await tester.pumpWidget(
       harness.wrap(
         Builder(
@@ -113,6 +130,29 @@ void main() {
       expect(find.byType(WatchTextScreen), findsOneWidget);
       expect(find.byKey(loginModeScreenGreetingKey), findsNothing);
       handle.dispose();
+    });
+  }
+
+  for (final preset in watchPresets) {
+    testWidgets('on $preset an action-first greeting the theme caps opens whole and goes back', (tester) async {
+      await landing(
+        tester,
+        preset,
+        restyle: (style) =>
+            style.copyWith(watchLayout: LoginModeSelectWatchLayout.actionFirst, watchGreetingMaxLines: 2),
+      );
+
+      await tester.ensureVisible(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+      expect(find.byType(WatchTextScreen), findsOneWidget);
+      expect(tester.widget<Text>(noteText()).maxLines, isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(WatchTextScreen), findsNothing);
+      expect(find.byKey(loginModeScreenSignUpButtonKey), findsOneWidget);
     });
   }
 }

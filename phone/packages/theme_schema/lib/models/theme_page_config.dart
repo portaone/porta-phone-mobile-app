@@ -184,6 +184,77 @@ class LoginSignupVerifyScreenPageConfig with _$LoginSignupVerifyScreenPageConfig
   Map<String, Object?> toJson() => _$LoginSignupVerifyScreenPageConfigToJson(this);
 }
 
+/// How the sign-in landing is arranged on a watch face.
+enum LoginModeSelectWatchLayout {
+  /// The logo and the greeting in the middle of the face, the way in along
+  /// its bottom edge.
+  @JsonValue('brandFirst')
+  brandFirst,
+
+  /// A small logo on top, the ways in under it, and the greeting below
+  /// them, one column that scrolls when the face does not hold it.
+  @JsonValue('actionFirst')
+  actionFirst,
+}
+
+/// Where the way in and the greeting sit on an action-first watch landing
+/// that has room to spare.
+enum LoginModeSelectWatchAlignment {
+  /// Right under the logo, the spare room below them.
+  @JsonValue('top')
+  top,
+
+  /// On the bottom of the face, the spare room between them and the logo.
+  @JsonValue('bottom')
+  bottom,
+}
+
+/// The landing on a watch face: everything here is read by the watch's
+/// arrangement only, and a brand that says nothing keeps the arrangement it
+/// has.
+///
+/// The enums are read leniently: a configurator may offer a value before an
+/// installed app knows how to draw it, and such a build falls back to the
+/// one it knows rather than fail to read its theme.
+@freezed
+@JsonSerializable(explicitToJson: true)
+class LoginModeSelectWatchConfig with _$LoginModeSelectWatchConfig {
+  const LoginModeSelectWatchConfig({
+    this.layout = LoginModeSelectWatchLayout.brandFirst,
+    this.actionAlignment = LoginModeSelectWatchAlignment.bottom,
+    this.logoRender,
+    this.greetingMaxLines,
+  });
+
+  /// How the landing is arranged.
+  @JsonKey(unknownEnumValue: LoginModeSelectWatchLayout.brandFirst)
+  final LoginModeSelectWatchLayout layout;
+
+  /// Where the way in and the greeting sit when the face has room to spare,
+  /// with [layout] set to [LoginModeSelectWatchLayout.actionFirst] and one
+  /// way in; nothing else reads it.
+  @JsonKey(unknownEnumValue: LoginModeSelectWatchAlignment.bottom)
+  final LoginModeSelectWatchAlignment actionAlignment;
+
+  /// The logo on the watch, as `mainLogo.render` is on the phone, in the
+  /// watch's own terms: `scale` multiplies the height the arrangement gives
+  /// the logo (kept within half and twice of it, so a logo never crowds out
+  /// the way in), `padding` is room around it in points, and `alignment`
+  /// places it across the face. `fit` is not read: the logo is fitted to its
+  /// height. Null keeps the arrangement's own logo.
+  final ImageRenderSpec? logoRender;
+
+  /// The most lines of the greeting the landing shows: a longer one is cut
+  /// there and opens whole on a page of its own. Null, or less than one,
+  /// leaves it to the arrangement - whole where the face scrolls, as many
+  /// lines as fit where it does not.
+  final int? greetingMaxLines;
+
+  factory LoginModeSelectWatchConfig.fromJson(Map<String, Object?> json) => _$LoginModeSelectWatchConfigFromJson(json);
+
+  Map<String, Object?> toJson() => _$LoginModeSelectWatchConfigToJson(this);
+}
+
 @freezed
 @JsonSerializable(explicitToJson: true)
 class LoginModeSelectPageConfig with _$LoginModeSelectPageConfig implements BasePageConfig {
@@ -197,6 +268,7 @@ class LoginModeSelectPageConfig with _$LoginModeSelectPageConfig implements Base
     this.greetingTextStyle,
     this.appBarBlurredSurface,
     this.appBarStyle,
+    this.watch = const LoginModeSelectWatchConfig(),
   });
 
   final ThemeOverrideConfig themeOverride;
@@ -219,6 +291,10 @@ class LoginModeSelectPageConfig with _$LoginModeSelectPageConfig implements Base
 
   @override
   final AppBarConfig? appBarStyle;
+
+  /// How the landing is drawn on a watch face; the phone's landing does not
+  /// read it.
+  final LoginModeSelectWatchConfig watch;
 
   factory LoginModeSelectPageConfig.fromJson(Map<String, Object?> json) => _$LoginModeSelectPageConfigFromJson(json);
 

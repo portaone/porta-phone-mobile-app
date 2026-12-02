@@ -19,6 +19,12 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     this.applyToAppBar,
     this.appBarBlurredSurface,
     this.appBarTheme,
+    this.watchLayout,
+    this.watchActionAlignment,
+    this.watchLogoScale,
+    this.watchLogoPadding,
+    this.watchLogoAlignment,
+    this.watchGreetingMaxLines,
   });
 
   final BackgroundStyle? background;
@@ -37,6 +43,28 @@ class LoginModeSelectScreenStyle with Diagnosticable {
   final BlurredSurfaceStyle? appBarBlurredSurface;
   final AppBarTheme? appBarTheme;
 
+  /// How the landing is arranged on a watch face; null keeps the brand
+  /// first. The phone's landing does not read it.
+  final LoginModeSelectWatchLayout? watchLayout;
+
+  /// Where the way in and the greeting of an action-first watch landing sit
+  /// when the face has room to spare; null keeps them on the bottom.
+  final LoginModeSelectWatchAlignment? watchActionAlignment;
+
+  /// How much the watch's logo is scaled from the height its arrangement
+  /// gives it; null keeps that height.
+  final double? watchLogoScale;
+
+  /// Room around the watch's logo; null leaves none.
+  final EdgeInsets? watchLogoPadding;
+
+  /// Where the watch's logo sits across the face; null centres it.
+  final AlignmentGeometry? watchLogoAlignment;
+
+  /// The most lines of the greeting a watch landing shows before cutting it
+  /// with a way to the rest; null leaves it to the arrangement.
+  final int? watchGreetingMaxLines;
+
   LoginModeSelectScreenStyle copyWith({
     BackgroundStyle? background,
     ElevatedButtonStyleType? signInTypeButton,
@@ -49,6 +77,12 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     bool? applyToAppBar,
     BlurredSurfaceStyle? appBarBlurredSurface,
     AppBarTheme? appBarTheme,
+    LoginModeSelectWatchLayout? watchLayout,
+    LoginModeSelectWatchAlignment? watchActionAlignment,
+    double? watchLogoScale,
+    EdgeInsets? watchLogoPadding,
+    AlignmentGeometry? watchLogoAlignment,
+    int? watchGreetingMaxLines,
   }) {
     return LoginModeSelectScreenStyle(
       background: background ?? this.background,
@@ -62,6 +96,12 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       applyToAppBar: applyToAppBar ?? this.applyToAppBar,
       appBarBlurredSurface: appBarBlurredSurface ?? this.appBarBlurredSurface,
       appBarTheme: appBarTheme ?? this.appBarTheme,
+      watchLayout: watchLayout ?? this.watchLayout,
+      watchActionAlignment: watchActionAlignment ?? this.watchActionAlignment,
+      watchLogoScale: watchLogoScale ?? this.watchLogoScale,
+      watchLogoPadding: watchLogoPadding ?? this.watchLogoPadding,
+      watchLogoAlignment: watchLogoAlignment ?? this.watchLogoAlignment,
+      watchGreetingMaxLines: watchGreetingMaxLines ?? this.watchGreetingMaxLines,
     );
   }
 
@@ -81,6 +121,12 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       applyToAppBar: b.applyToAppBar ?? a.applyToAppBar,
       appBarBlurredSurface: b.appBarBlurredSurface ?? a.appBarBlurredSurface,
       appBarTheme: b.appBarTheme ?? a.appBarTheme,
+      watchLayout: b.watchLayout ?? a.watchLayout,
+      watchActionAlignment: b.watchActionAlignment ?? a.watchActionAlignment,
+      watchLogoScale: b.watchLogoScale ?? a.watchLogoScale,
+      watchLogoPadding: b.watchLogoPadding ?? a.watchLogoPadding,
+      watchLogoAlignment: b.watchLogoAlignment ?? a.watchLogoAlignment,
+      watchGreetingMaxLines: b.watchGreetingMaxLines ?? a.watchGreetingMaxLines,
     );
   }
 
@@ -97,6 +143,12 @@ class LoginModeSelectScreenStyle with Diagnosticable {
       applyToAppBar: t < 0.5 ? a?.applyToAppBar : b?.applyToAppBar,
       appBarBlurredSurface: t < 0.5 ? a?.appBarBlurredSurface : b?.appBarBlurredSurface,
       appBarTheme: AppBarTheme.lerp(a?.appBarTheme, b?.appBarTheme, t),
+      watchLayout: t < 0.5 ? a?.watchLayout : b?.watchLayout,
+      watchActionAlignment: t < 0.5 ? a?.watchActionAlignment : b?.watchActionAlignment,
+      watchLogoScale: LerpTools.lerpDouble(a?.watchLogoScale, b?.watchLogoScale, t),
+      watchLogoPadding: EdgeInsets.lerp(a?.watchLogoPadding, b?.watchLogoPadding, t),
+      watchLogoAlignment: AlignmentGeometry.lerp(a?.watchLogoAlignment, b?.watchLogoAlignment, t),
+      watchGreetingMaxLines: t < 0.5 ? a?.watchGreetingMaxLines : b?.watchGreetingMaxLines,
     );
   }
 
@@ -114,5 +166,11 @@ class LoginModeSelectScreenStyle with Diagnosticable {
     properties.add(DiagnosticsProperty<bool?>('applyToAppBar', applyToAppBar));
     properties.add(DiagnosticsProperty<BlurredSurfaceStyle?>('appBarBlurredSurface', appBarBlurredSurface));
     properties.add(DiagnosticsProperty<AppBarTheme?>('appBarTheme', appBarTheme));
+    properties.add(EnumProperty<LoginModeSelectWatchLayout?>('watchLayout', watchLayout));
+    properties.add(EnumProperty<LoginModeSelectWatchAlignment?>('watchActionAlignment', watchActionAlignment));
+    properties.add(DoubleProperty('watchLogoScale', watchLogoScale));
+    properties.add(DiagnosticsProperty<EdgeInsets?>('watchLogoPadding', watchLogoPadding));
+    properties.add(DiagnosticsProperty<AlignmentGeometry?>('watchLogoAlignment', watchLogoAlignment));
+    properties.add(IntProperty('watchGreetingMaxLines', watchGreetingMaxLines));
   }
 }

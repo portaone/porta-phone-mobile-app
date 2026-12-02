@@ -1048,6 +1048,30 @@ const _$ThemeSettingsJsonSchema = {
         },
       },
     },
+    'LoginModeSelectWatchConfig': {
+      'type': 'object',
+      'properties': {
+        'layout': {
+          'type': 'object',
+          'description': 'How the landing is arranged.',
+        },
+        'actionAlignment': {
+          'type': 'object',
+          'description':
+              'Where the way in and the greeting sit when the face has room to spare,\nwith [layout] set to [LoginModeSelectWatchLayout.actionFirst] and one\nway in; nothing else reads it.',
+        },
+        'logoRender': {
+          r'$ref': r'#/$defs/ImageRenderSpec',
+          'description':
+              "The logo on the watch, as `mainLogo.render` is on the phone, in the\nwatch's own terms: `scale` multiplies the height the arrangement gives\nthe logo (kept within half and twice of it, so a logo never crowds out\nthe way in), `padding` is room around it in points, and `alignment`\nplaces it across the face. `fit` is not read: the logo is fitted to its\nheight. Null keeps the arrangement's own logo.",
+        },
+        'greetingMaxLines': {
+          'type': 'integer',
+          'description':
+              'The most lines of the greeting the landing shows: a longer one is cut\nthere and opens whole on a page of its own. Null, or less than one,\nleaves it to the arrangement - whole where the face scrolls, as many\nlines as fit where it does not.',
+        },
+      },
+    },
     'LoginModeSelectPageConfig': {
       'type': 'object',
       'properties': {
@@ -1060,6 +1084,11 @@ const _$ThemeSettingsJsonSchema = {
         'greetingTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
         'appBarBlurredSurface': {r'$ref': r'#/$defs/BlurredSurfaceConfig'},
         'appBarStyle': {r'$ref': r'#/$defs/AppBarConfig'},
+        'watch': {
+          r'$ref': r'#/$defs/LoginModeSelectWatchConfig',
+          'description':
+              "How the landing is drawn on a watch face; the phone's landing does not\nread it.",
+        },
       },
     },
     'LoginSwitchPageConfig': {

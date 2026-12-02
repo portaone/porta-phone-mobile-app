@@ -43,6 +43,12 @@ class LoginModeSelectScreenStyleFactory implements ThemeStyleFactory<LoginModeSe
         secondaryActionColor: _secondaryActionColor(textStyle, backgroundDecoration, backgroundStyle),
         appBarBlurredSurface: config?.appBarBlurredSurface?.toStyle(),
         appBarTheme: appBarTheme,
+        watchLayout: config?.watch.layout,
+        watchActionAlignment: config?.watch.actionAlignment,
+        watchLogoScale: config?.watch.logoRender?.scale,
+        watchLogoPadding: config?.watch.logoRender?.padding?.toEdgeInsets(),
+        watchLogoAlignment: config?.watch.logoRender?.alignment?.geometry,
+        watchGreetingMaxLines: config?.watch.greetingMaxLines,
       ),
     );
   }
