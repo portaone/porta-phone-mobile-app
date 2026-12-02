@@ -152,6 +152,10 @@ const String callMergeButtonId = 'callMergeButton';
 const String callAddToConferenceButtonId = 'callAddToConferenceButton';
 const String conferenceSelfMuteId = 'conferenceSelfMute';
 const String conferenceParkedNoteId = 'conferenceParkedNote';
+
+/// The line under the header of a room somebody else holds that says what stands of this
+/// client's own call in it: held, being transferred, muted by the host, the host away.
+const String conferenceCallNoteId = 'conferenceCallNote';
 const String conferenceParticipantMuteId = 'conferenceParticipantMute';
 const String conferenceParticipantHangupId = 'conferenceParticipantHangup';
 const String conferenceEndId = 'conferenceEnd';
