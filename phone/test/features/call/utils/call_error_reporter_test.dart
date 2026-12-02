@@ -113,6 +113,44 @@ void main() {
     });
   });
 
+  group('a hangup the server marks service unreachable', () {
+    List<Notification> unreachable({CallRefusalCause? cause, ActiveCall? call}) {
+      reporter.handle(
+        CallHangup(
+          callId: 'call',
+          code: 408,
+          reason: 'Request Timeout',
+          cause: cause,
+          serviceUnreachable: true,
+          call: call,
+        ),
+        null,
+        'test',
+      );
+      return shown;
+    }
+
+    test('says the service is unavailable', () {
+      expect(unreachable(call: _call()).single, isA<CallServiceUnavailableNotification>());
+    });
+
+    test('wins over a cause and over the meaning of the code', () {
+      expect(
+        unreachable(cause: CallRefusalCause.paymentRequired, call: _call()).single,
+        isA<CallServiceUnavailableNotification>(),
+      );
+    });
+
+    test('says nothing for a call the user already hung up', () {
+      final hungUp = _call().copyWith(hungUpTime: DateTime(2026, 11, 28, 0, 1));
+      expect(unreachable(call: hungUp), isEmpty);
+    });
+
+    test('says nothing for a call the app does not hold', () {
+      expect(unreachable(), isEmpty);
+    });
+  });
+
   group('the names the server sends', () {
     test('map to the causes', () {
       expect(CallRefusalCause.named('payment_required'), CallRefusalCause.paymentRequired);

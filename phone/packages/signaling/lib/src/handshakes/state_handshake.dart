@@ -17,14 +17,18 @@ enum RegistrationStatus {
 }
 
 class Registration extends Equatable {
-  const Registration({required this.status, this.code, this.reason});
+  const Registration({required this.status, this.code, this.reason, this.serviceUnreachable = false});
 
   final RegistrationStatus status;
   final int? code;
   final String? reason;
 
+  /// A failed registration the server marks as the phone service being unavailable, not as a
+  /// refusal of the account (see `RegistrationFailedEvent.serviceUnreachable`).
+  final bool serviceUnreachable;
+
   @override
-  List<Object?> get props => [status, code, reason];
+  List<Object?> get props => [status, code, reason, serviceUnreachable];
 }
 
 class Line extends Equatable {
@@ -136,6 +140,7 @@ class StateHandshake extends Handshake {
       status: RegistrationStatus.values.byName(registrationMessage['status']),
       code: registrationMessage['code'],
       reason: registrationMessage['reason'],
+      serviceUnreachable: registrationMessage['service_unreachable'] == true,
     );
     // An entry of a known kind that fails to decode fails this whole handshake, and since
     // the handshake is replayed on every reconnect it loops for as long as the call lives.

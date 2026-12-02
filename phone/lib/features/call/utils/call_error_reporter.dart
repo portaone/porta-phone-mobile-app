@@ -70,13 +70,23 @@ class DefaultCallErrorReporter implements CallErrorReporter {
 
   /// Tells the user why the server ended a call, when that is worth telling.
   ///
-  /// For an outgoing call ended before it is answered - a refused call - the decision goes in this
-  /// order: the cause the server named, then the app's own meaning of the code, then the neutral
-  /// message for any other failure code, so a refused call never ends silently. The server names
+  /// A hangup the server marks service unreachable comes first, whatever its code or cause: the
+  /// phone service never took the call, and the user is told so unless they had hung up already.
+  /// For an outgoing call ended before it is answered - a refused call - the decision then goes in
+  /// this order: the cause the server named, then the app's own meaning of the code, then the
+  /// neutral message for any other failure code, so a refused call never ends silently. The server names
   /// causes without looking at the call: the same hangup ending an incoming call or a call already
   /// answered is not a refusal and gets no cause message.
   void _handleHangup(CallHangup hangup) {
-    final CallHangup(:callId, :code, :reason, :cause, :call) = hangup;
+    final CallHangup(:callId, :code, :reason, :cause, :serviceUnreachable, :call) = hangup;
+    // The server says the phone service never took the call; the code is its own SIP stack's.
+    // A call the user already hung up ends silently: its SIP transaction can outlive it by
+    // up to half a minute, and the message would then appear over whatever is on screen.
+    if (serviceUnreachable) {
+      if (call != null && call.hungUpTime == null) submitNotification(CallServiceUnavailableNotification());
+      return;
+    }
+
     final refused = call != null && call.isOutgoing && !call.wasAccepted;
     if (refused && cause != null) {
       submitNotification(switch (cause) {
