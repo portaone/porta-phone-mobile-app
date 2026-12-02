@@ -83,7 +83,7 @@ void main() {
 void _onRootLogRecord(LogRecord record) {
   // firebase_crashlytics has no web implementation; calling it throws
   // MissingPluginException on every record (and the rethrow re-logs -> loop).
-  if (!kIsWeb) FirebaseCrashlytics.instance.log(record.toString());
+  if (!kIsWeb && CrashlyticsUtils.logsToCrashlytics(record.level)) FirebaseCrashlytics.instance.log(record.toString());
   if (!kIsWeb && record.level >= Level.SEVERE && record.loggerName == 'callkeep') {
     CrashlyticsUtils.recordNativeLogError(record.message);
   }

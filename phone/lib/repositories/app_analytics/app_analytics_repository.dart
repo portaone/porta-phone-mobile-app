@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
 
-/// Source of the navigator observer used to report screen views to analytics.
+/// What the app reports to analytics: the screens it shows, through the
+/// navigator observer, and the events it counts.
 abstract interface class AppAnalyticsRepository {
   NavigatorObserver createObserver();
+
+  /// Counts one occurrence of [name]. Never throws and never waits: a count
+  /// that could not be recorded must not disturb what was being counted.
+  void logEvent(String name, {Map<String, Object> parameters});
 }
 
 /// Firebase Analytics-backed implementation.
@@ -32,6 +39,15 @@ class FirebaseAppAnalyticsRepository implements AppAnalyticsRepository {
       },
     );
   }
+
+  @override
+  void logEvent(String name, {Map<String, Object> parameters = const {}}) {
+    try {
+      unawaited(_instance.logEvent(name: name, parameters: parameters).catchError((Object _) {}));
+    } catch (_) {
+      // Ignored, see the interface.
+    }
+  }
 }
 
 /// No-op implementation for builds that run without Firebase (e.g. embedded in a
@@ -42,4 +58,7 @@ class NoopAppAnalyticsRepository implements AppAnalyticsRepository {
 
   @override
   NavigatorObserver createObserver() => NavigatorObserver();
+
+  @override
+  void logEvent(String name, {Map<String, Object> parameters = const {}}) {}
 }

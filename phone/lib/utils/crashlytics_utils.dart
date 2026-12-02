@@ -6,8 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show NetworkImageLoadException;
 
 import 'package:api/api.dart';
+import 'package:logging/logging.dart';
 import 'package:stack_trace/stack_trace.dart';
 
+import 'crashlytics_repeat_guard.dart';
 import 'crashlytics_sink/crashlytics_sink.dart';
 
 /// How an error that nothing caught is recorded.
@@ -131,6 +133,37 @@ class CrashlyticsUtils {
     return StackTrace.fromString('#0      Uncaught.${error.runtimeType} (uncaught_error:1:1)');
   }
 
+  static final _repeats = CrashlyticsRepeatGuard();
+
+  /// What an error is told apart by when its repeats are held back: its type
+  /// and the frame it is filed under, which is the first one of [trace].
+  ///
+  /// The text is left out on purpose. It differs from one occurrence of a
+  /// defect to the next - a request id, a row, a time - and what Crashlytics
+  /// itself makes one issue of is the frame.
+  @visibleForTesting
+  static String repeatKey(Object? error, StackTrace trace) {
+    final frame = trace.toString().split('\n').firstWhere((line) => line.trim().isNotEmpty, orElse: () => '');
+
+    return '${error.runtimeType}|${frame.replaceFirst(_frameNumber, '')}';
+  }
+
+  static final _frameNumber = RegExp(r'^#\d+\s+');
+
+  /// The line a report carries about the reports of the same error from the
+  /// same place that were held back before it, or nothing when there were none.
+  @visibleForTesting
+  static List<String> heldBackNote(int heldBack) {
+    return heldBack == 0 ? const [] : ['held back since the last report of this error from this place: $heldBack'];
+  }
+
+  /// Whether a log record goes into the Crashlytics log.
+  ///
+  /// A report carries the last 64 kB of that log. With every record in it,
+  /// the fine ones of a call filled that in a second or two, and the report
+  /// showed nothing of what led to the event. From `INFO` up it covers minutes.
+  static bool logsToCrashlytics(Level level) => level >= Level.INFO;
+
   /// What stands in a text for the values that were taken out of it.
   static const sqlValuesRemoved = '<removed>';
 
@@ -180,6 +213,21 @@ class CrashlyticsUtils {
     return identical(error, details.exception) ? details : details.copyWith(exception: error);
   }
 
+  /// [details] with [heldBackNote] added to what the framework collected
+  /// about the error.
+  @visibleForTesting
+  static FlutterErrorDetails withHeldBackNote(FlutterErrorDetails details, int heldBack) {
+    if (heldBack == 0) return details;
+
+    final collect = details.informationCollector;
+    return details.copyWith(
+      informationCollector: () => [
+        ...?collect?.call(),
+        for (final note in heldBackNote(heldBack)) ErrorDescription(note),
+      ],
+    );
+  }
+
   /// `yyyy-MM-dd HH:mm:ss.SSS <level> <tag>: <message>` - an error line of the
   /// call plugin's native log.
   /// The message may be empty: the line then ends at the colon.
@@ -206,7 +254,15 @@ class CrashlyticsUtils {
     if (kDebugMode) return;
 
     final report = nativeLogReport(line);
-    await crashlyticsRecordError(report.message, report.stack, reason: 'native callkeep error');
+    final heldBack = _repeats.admit(repeatKey(report.message, report.stack));
+    if (heldBack == null) return;
+
+    await crashlyticsRecordError(
+      report.message,
+      report.stack,
+      reason: 'native callkeep error',
+      information: heldBackNote(heldBack),
+    );
   }
 
   /// The version of a build nobody gave one: the placeholder of `pubspec.yaml`,
@@ -299,13 +355,17 @@ class CrashlyticsUtils {
     if (kDebugMode && skipInDebug) return;
     if (!isWorthRecording(exception, skipNetwork: skipNetwork)) return;
 
+    // The current trace is taken here, not left to the plugin, so that an
+    // error with no trace of its own is filed under the caller.
+    final trace = traceOfCaught(stack, StackTrace.current);
+    final heldBack = _repeats.admit(repeatKey(exception, trace));
+    if (heldBack == null) return;
+
     await crashlyticsRecordError(
       reportable(exception),
-      // The current trace is taken here, not left to the plugin, so that an
-      // error with no trace of its own is filed under the caller.
-      traceOfCaught(stack, StackTrace.current),
+      trace,
       reason: reportable(reason),
-      information: information,
+      information: [...information, ...heldBackNote(heldBack)],
       fatal: fatal,
     );
   }
@@ -371,10 +431,15 @@ class CrashlyticsUtils {
     final report = uncaughtErrorReport(error);
     if (report == UncaughtErrorReport.skip) return;
 
+    final trace = traceOfUncaught(error, stack);
+    final heldBack = _repeats.admit(repeatKey(error, trace));
+    if (heldBack == null) return;
+
     await crashlyticsRecordError(
       reportable(error),
-      traceOfUncaught(error, stack),
+      trace,
       reason: reason,
+      information: heldBackNote(heldBack),
       fatal: report == UncaughtErrorReport.fatal,
     );
   }
@@ -387,8 +452,12 @@ class CrashlyticsUtils {
     final report = uncaughtErrorReport(details.exception, library: details.library);
     if (report == UncaughtErrorReport.skip) return;
 
+    final blamed = blamedOnApp(details);
+    final heldBack = _repeats.admit(repeatKey(details.exception, blamed.stack ?? StackTrace.empty));
+    if (heldBack == null) return;
+
     await crashlyticsRecordFlutterError(
-      reportableDetails(blamedOnApp(details)),
+      withHeldBackNote(reportableDetails(blamed), heldBack),
       fatal: report == UncaughtErrorReport.fatal,
     );
   }

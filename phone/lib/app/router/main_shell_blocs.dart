@@ -138,6 +138,7 @@ class MainShellBlocs extends StatelessWidget {
             final videoCapturingSettingsRepository = context.read<VideoCapturingSettingsRepository>();
             final encodingSettingsRepository = context.read<EncodingSettingsRepository>();
             final diagnosticService = context.read<DiagnosticService>();
+            final analytics = context.read<AppAnalyticsRepository>();
 
             final encodingConfig = featureAccess.callConfig.encoding;
             final peerConnectionConfig = featureAccess.callConfig.peerConnection;
@@ -248,6 +249,7 @@ class MainShellBlocs extends StatelessWidget {
                 DiagnosticType.androidCallkeepOnly,
                 extras: {'callId': id, 'error': error.name},
               ),
+              onIceFailureFound: (finding, parameters) => analytics.logEvent(finding.eventName, parameters: parameters),
               callSignaling: ModuleCallSignaling(signalingModule, events: signalingInbound.call),
               signalingReconnect: signalingReconnect,
               signalingEvents: signalingInbound.call,
