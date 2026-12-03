@@ -149,7 +149,10 @@ if (!envDefine.WEBTRIT_ANDROID_RELEASE_UPLOAD_KEYSTORE_PATH.isEmpty()) {
 
 android {
     namespace = "com.webtrit.phone"
-    compileSdkVersion flutter.compileSdkVersion
+    // 37, above Flutter's default (36): flutter_local_notifications 23 and permission_handler_android
+    // 14 compile against it and AGP refuses an app that compiles against less. Only the compile-time
+    // API level; the behaviour on devices follows targetSdkVersion.
+    compileSdkVersion 37
     ndkVersion flutter.ndkVersion
 
     // Native libraries (.so) are stored compressed and extracted to disk on install, for builds

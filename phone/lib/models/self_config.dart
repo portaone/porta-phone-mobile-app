@@ -12,7 +12,7 @@ final class SelfConfigUnsupported extends SelfConfig {
   const SelfConfigUnsupported();
 }
 
-final class SelfConfigSupported extends SelfConfig with EquatableMixin {
+final class SelfConfigSupported extends SelfConfig with Equatable {
   SelfConfigSupported({required this.url, required this.expiresAt});
 
   final Uri url;

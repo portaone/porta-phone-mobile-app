@@ -38,13 +38,20 @@ class QrSigninCubit extends Cubit<QrSigninState> {
   Timer? _retryCooldownTimer;
   String? _lastRaw;
 
+  /// The last [requestPermission] answered that the camera is denied for good. On Android the
+  /// status never says so (only a request can tell it from a permission never asked or reset to
+  /// "Ask every time"), so a status check keeps this until the camera is granted - otherwise the
+  /// return from the settings screen would offer the request again instead of the settings.
+  bool _requestDeniedForGood = false;
+
   Future<void> _checkPermission() async {
     final status = await appPermissions.getCameraPermissionStatus();
     if (isClosed) return;
+    if (status.isGranted) _requestDeniedForGood = false;
     emit(
       state.copyWith(
         status: status.isGranted ? QrSigninStatus.scanning : QrSigninStatus.permissionRequired,
-        cameraPermanentlyDenied: status.isPermanentlyDenied,
+        cameraPermanentlyDenied: status.isPermanentlyDenied || (_requestDeniedForGood && !status.isGranted),
       ),
     );
   }
@@ -59,6 +66,7 @@ class QrSigninCubit extends Cubit<QrSigninState> {
   Future<void> requestPermission() async {
     final status = await appPermissions.requestCameraPermission();
     if (isClosed) return;
+    _requestDeniedForGood = status.isPermanentlyDenied;
     emit(
       state.copyWith(
         status: status.isGranted ? QrSigninStatus.scanning : QrSigninStatus.permissionRequired,

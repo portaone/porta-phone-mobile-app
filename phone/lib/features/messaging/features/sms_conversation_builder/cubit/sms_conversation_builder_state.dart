@@ -1,7 +1,7 @@
 part of 'sms_conversation_builder_cubit.dart';
 
 /// Represents the base state of the sms conversation builder (next SmsCB).
-sealed class SmsCBState with EquatableMixin {
+sealed class SmsCBState with Equatable {
   const SmsCBState();
 
   factory SmsCBState.initializing() => const SmsCBInitializing();

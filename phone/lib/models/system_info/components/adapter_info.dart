@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
-class AdapterInfo with EquatableMixin {
+class AdapterInfo with Equatable {
   AdapterInfo({this.name, this.version, this.supported, this.custom});
 
   final String? name;

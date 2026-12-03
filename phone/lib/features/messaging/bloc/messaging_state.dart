@@ -2,7 +2,7 @@ part of 'messaging_bloc.dart';
 
 enum ConnectionStatus { initial, error, connecting, connected }
 
-class MessagingState with EquatableMixin {
+class MessagingState with Equatable {
   const MessagingState._(this.userId, this.client, this.status, this.messagingConfig, this.error);
 
   final String userId;

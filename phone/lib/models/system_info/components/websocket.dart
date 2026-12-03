@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-class Websocket with EquatableMixin {
+class Websocket with Equatable {
   Websocket({this.version});
 
   final String? version;

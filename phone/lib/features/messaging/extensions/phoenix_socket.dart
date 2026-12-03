@@ -956,7 +956,7 @@ sealed class UserChannelEvent {
   }
 }
 
-class ChatConversationJoin extends UserChannelEvent with EquatableMixin {
+class ChatConversationJoin extends UserChannelEvent with Equatable {
   ChatConversationJoin(this.chatId);
 
   final int chatId;
@@ -968,7 +968,7 @@ class ChatConversationJoin extends UserChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatConversationLeave extends UserChannelEvent with EquatableMixin {
+class ChatConversationLeave extends UserChannelEvent with Equatable {
   ChatConversationLeave(this.chatId);
 
   final int chatId;
@@ -980,7 +980,7 @@ class ChatConversationLeave extends UserChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsConversationJoin extends UserChannelEvent with EquatableMixin {
+class SmsConversationJoin extends UserChannelEvent with Equatable {
   SmsConversationJoin(this.conversationId);
 
   final int conversationId;
@@ -992,7 +992,7 @@ class SmsConversationJoin extends UserChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsConversationLeave extends UserChannelEvent with EquatableMixin {
+class SmsConversationLeave extends UserChannelEvent with Equatable {
   SmsConversationLeave(this.conversationId);
 
   final int conversationId;
@@ -1010,7 +1010,7 @@ class SmsConversationLeave extends UserChannelEvent with EquatableMixin {
 /// idempotent. The conversation topic carries nothing: a mute is the user's,
 /// not the conversation's, and an SMS conversation topic can hold several
 /// users of one shared number.
-class ChatConversationMuteUpdate extends UserChannelEvent with EquatableMixin {
+class ChatConversationMuteUpdate extends UserChannelEvent with Equatable {
   ChatConversationMuteUpdate(this.chatId, this.mute);
 
   final int chatId;
@@ -1025,7 +1025,7 @@ class ChatConversationMuteUpdate extends UserChannelEvent with EquatableMixin {
 
 /// An SMS conversation's mute changed for this user, on this device or another
 /// one. Idempotent for the same reason as [ChatConversationMuteUpdate].
-class SmsConversationMuteUpdate extends UserChannelEvent with EquatableMixin {
+class SmsConversationMuteUpdate extends UserChannelEvent with Equatable {
   SmsConversationMuteUpdate(this.conversationId, this.mute);
 
   final int conversationId;
@@ -1063,7 +1063,7 @@ sealed class ChatChannelEvent {
   }
 }
 
-class ChatChannelInfoUpdate extends ChatChannelEvent with EquatableMixin {
+class ChatChannelInfoUpdate extends ChatChannelEvent with Equatable {
   ChatChannelInfoUpdate(this.chat);
 
   final Chat chat;
@@ -1075,7 +1075,7 @@ class ChatChannelInfoUpdate extends ChatChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatChannelMessageUpdate extends ChatChannelEvent with EquatableMixin {
+class ChatChannelMessageUpdate extends ChatChannelEvent with Equatable {
   ChatChannelMessageUpdate(this.message);
 
   final ChatMessage message;
@@ -1087,7 +1087,7 @@ class ChatChannelMessageUpdate extends ChatChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatChannelCursorSet extends ChatChannelEvent with EquatableMixin {
+class ChatChannelCursorSet extends ChatChannelEvent with Equatable {
   ChatChannelCursorSet(this.cursor);
 
   final ChatMessageReadCursor cursor;
@@ -1099,7 +1099,7 @@ class ChatChannelCursorSet extends ChatChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatChannelTyping extends ChatChannelEvent with EquatableMixin {
+class ChatChannelTyping extends ChatChannelEvent with Equatable {
   ChatChannelTyping(this.userId);
 
   final String userId;
@@ -1147,7 +1147,7 @@ sealed class SmsChannelEvent {
   }
 }
 
-class SmsChannelInfoUpdate extends SmsChannelEvent with EquatableMixin {
+class SmsChannelInfoUpdate extends SmsChannelEvent with Equatable {
   SmsChannelInfoUpdate(this.conversation);
 
   final SmsConversation conversation;
@@ -1159,7 +1159,7 @@ class SmsChannelInfoUpdate extends SmsChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsChannelMessageUpdate extends SmsChannelEvent with EquatableMixin {
+class SmsChannelMessageUpdate extends SmsChannelEvent with Equatable {
   SmsChannelMessageUpdate(this.message);
 
   final SmsMessage message;
@@ -1171,7 +1171,7 @@ class SmsChannelMessageUpdate extends SmsChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsChannelCursorSet extends SmsChannelEvent with EquatableMixin {
+class SmsChannelCursorSet extends SmsChannelEvent with Equatable {
   SmsChannelCursorSet(this.cursor);
 
   final SmsMessageReadCursor cursor;
@@ -1183,7 +1183,7 @@ class SmsChannelCursorSet extends SmsChannelEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsChannelTyping extends SmsChannelEvent with EquatableMixin {
+class SmsChannelTyping extends SmsChannelEvent with Equatable {
   SmsChannelTyping({required this.number});
 
   final String number;
@@ -1206,7 +1206,7 @@ class SmsChannelUnknown extends SmsChannelEvent {
   String toString() => 'SmsChannelUnknown: $event';
 }
 
-class MessagingSocketException with EquatableMixin implements Exception {
+class MessagingSocketException with Equatable implements Exception {
   /// This message is intended to provide a human-readable description of the error from invokation side.
   final String message;
 

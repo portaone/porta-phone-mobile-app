@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:webtrit_phone/models/models.dart';
 
 // TODO(Serdun): Maybe better to use Freezed for avoid a lot of copyWith methods.
-class MediaSettingsState with EquatableMixin {
+class MediaSettingsState with Equatable {
   MediaSettingsState({
     required this.encodingSettings,
     required this.encodingPreset,

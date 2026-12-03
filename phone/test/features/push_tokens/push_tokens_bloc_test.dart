@@ -1,3 +1,6 @@
+// The bloc keeps the FCM token APIs firebase_messaging 17 deprecates; the tests stub them.
+// ignore_for_file: deprecated_member_use
+
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';

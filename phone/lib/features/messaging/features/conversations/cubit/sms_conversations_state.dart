@@ -1,6 +1,6 @@
 part of 'sms_conversations_cubit.dart';
 
-class SmsConversationsState with EquatableMixin {
+class SmsConversationsState with Equatable {
   final List<(SmsConversation, SmsMessage?)> conversations;
   final List<(SmsConversation, SmsMessage?)> conversationsToShow;
   final bool initialising;

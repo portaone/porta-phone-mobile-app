@@ -17,7 +17,7 @@ The app builds with Flutter 3.50.1 (`phone/.fvmrc`).
 | `minSdkVersion`    | 24                              | `callkeep/webtrit_callkeep_android/android/build.gradle`                          |
 | `minSdkVersion`    | 24                              | `phone/packages/signaling_service/signaling_service_android/android/build.gradle` |
 | `minSdk`           | 24                              | `device_auto_rotate` (porta-flutter-plugins, a git dependency)                    |
-| `compileSdk`       | 36                              | the three plugins above; the app uses `flutter.compileSdkVersion` (36)            |
+| `compileSdk`       | 36 / 37                         | 36 in the three plugins above; 37 in `phone/android/app/build.gradle`             |
 | `targetSdkVersion` | `flutter.targetSdkVersion` (36) | `phone/android/app/build.gradle`                                                  |
 | Java / Kotlin JVM  | 17                              | every Android module                                                              |
 

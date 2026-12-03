@@ -24,7 +24,7 @@ abstract base class AutoprovisionState {
 }
 
 /// Represents the initial state of the autoprovision cubit.
-final class Initial extends AutoprovisionState with EquatableMixin {
+final class Initial extends AutoprovisionState with Equatable {
   const Initial._();
 
   @override
@@ -35,7 +35,7 @@ final class Initial extends AutoprovisionState with EquatableMixin {
 }
 
 /// Represents the state of the autoprovision cubit when an error occurred.
-final class Error extends AutoprovisionState with EquatableMixin {
+final class Error extends AutoprovisionState with Equatable {
   const Error._(this.error);
 
   final Object error;
@@ -48,7 +48,7 @@ final class Error extends AutoprovisionState with EquatableMixin {
 }
 
 /// Represents the state of the autoprovision cubit when processing a token.
-final class ProcessingToken extends AutoprovisionState with EquatableMixin {
+final class ProcessingToken extends AutoprovisionState with Equatable {
   const ProcessingToken._();
 
   @override
@@ -59,7 +59,7 @@ final class ProcessingToken extends AutoprovisionState with EquatableMixin {
 }
 
 /// Represents the state of the autoprovision cubit when needed confirmation for replace the current user session.
-final class ReplaceConfirmationNeeded extends AutoprovisionState with EquatableMixin {
+final class ReplaceConfirmationNeeded extends AutoprovisionState with Equatable {
   const ReplaceConfirmationNeeded._();
 
   @override
@@ -70,7 +70,7 @@ final class ReplaceConfirmationNeeded extends AutoprovisionState with EquatableM
 }
 
 /// Represents the state of the autoprovision cubit when the session is created.
-final class SessionCreated extends AutoprovisionState with EquatableMixin {
+final class SessionCreated extends AutoprovisionState with Equatable {
   const SessionCreated._(this.systemInfo, this.token, this.userId, this.coreUrl, this.tenantId);
 
   final WebtritSystemInfo systemInfo;

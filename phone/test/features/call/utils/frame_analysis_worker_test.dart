@@ -9,6 +9,33 @@ import 'package:webtrit_phone/features/call/utils/frame_analysis_worker.dart';
 // Helpers
 // ---------------------------------------------------------------------------
 
+/// The bytes of a PNG of width and height 0: the signature, an IHDR chunk (8-bit RGBA) and IEND.
+Uint8List _emptyPng() {
+  int crc32(List<int> bytes) {
+    var crc = 0xFFFFFFFF;
+    for (final byte in bytes) {
+      crc ^= byte;
+      for (var k = 0; k < 8; k++) {
+        crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+      }
+    }
+    return crc ^ 0xFFFFFFFF;
+  }
+
+  List<int> chunk(String type, List<int> data) {
+    final typed = [...type.codeUnits, ...data];
+    final length = ByteData(4)..setUint32(0, data.length);
+    final crc = ByteData(4)..setUint32(0, crc32(typed));
+    return [...length.buffer.asUint8List(), ...typed, ...crc.buffer.asUint8List()];
+  }
+
+  return Uint8List.fromList([
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+    ...chunk('IHDR', [0, 0, 0, 0, 0, 0, 0, 0, 8, 6, 0, 0, 0]),
+    ...chunk('IEND', []),
+  ]);
+}
+
 /// Creates a solid-colour RGBA PNG of the given dimensions.
 Uint8List _solidPng(int width, int height, {required int r, required int g, required int b, int a = 255}) {
   final image = img.Image(width: width, height: height, numChannels: 4);
@@ -110,9 +137,9 @@ void main() {
     // --- degenerate geometry -------------------------------------------------
 
     test('returns true for a 0×0 image (no pixels)', () {
-      // img.Image(0,0) encodes to a valid PNG with empty pixel data.
-      final png = img.encodePng(img.Image(width: 0, height: 0));
-      expect(analyzeFrameInIsolate(png), isTrue);
+      // A PNG whose header says 0×0 and that carries no pixel data; the image package refuses to
+      // encode an empty image, so its bytes are written here.
+      expect(analyzeFrameInIsolate(_emptyPng()), isTrue);
     });
 
     test('returns true for a 1×1 black pixel', () {

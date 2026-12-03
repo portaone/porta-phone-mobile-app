@@ -21,7 +21,7 @@ abstract base class SmsConversationState {
 
 /// Represents the state of the conversation cubit when preparing the conversation.
 /// E.g fetching the chat id, messages, etc.
-final class SCSInit extends SmsConversationState with EquatableMixin {
+final class SCSInit extends SmsConversationState with Equatable {
   const SCSInit(this.creds);
 
   @override
@@ -32,7 +32,7 @@ final class SCSInit extends SmsConversationState with EquatableMixin {
 }
 
 /// Represents the error state of the conversation during the initialization.
-final class SCSError extends SmsConversationState with EquatableMixin {
+final class SCSError extends SmsConversationState with Equatable {
   const SCSError(this.creds, this.error);
 
   @override
@@ -45,7 +45,7 @@ final class SCSError extends SmsConversationState with EquatableMixin {
 }
 
 /// Represents the state of the conversation after user leaved/removed.
-final class SCSLeft extends SmsConversationState with EquatableMixin {
+final class SCSLeft extends SmsConversationState with Equatable {
   const SCSLeft(this.creds);
 
   @override
@@ -56,7 +56,7 @@ final class SCSLeft extends SmsConversationState with EquatableMixin {
 }
 
 /// Represents the state of the conversation cubit when the conversation is ready.
-final class SCSReady extends SmsConversationState with EquatableMixin {
+final class SCSReady extends SmsConversationState with Equatable {
   const SCSReady(
     this.creds, {
     this.conversation,

@@ -13,7 +13,7 @@ sealed class SystemNotificationEvent {
       SystemNotificationOutboxRemove(id, actionType);
 }
 
-final class SystemNotificationUpdate extends SystemNotificationEvent with EquatableMixin {
+final class SystemNotificationUpdate extends SystemNotificationEvent with Equatable {
   SystemNotificationUpdate(this.notification, {this.initialData = false});
   final SystemNotification notification;
   final bool initialData;
@@ -27,7 +27,7 @@ final class SystemNotificationUpdate extends SystemNotificationEvent with Equata
   bool get stringify => true;
 }
 
-final class SystemNotificationRemove extends SystemNotificationEvent with EquatableMixin {
+final class SystemNotificationRemove extends SystemNotificationEvent with Equatable {
   SystemNotificationRemove(this.notification);
 
   /// What was removed, read before the row went - a listener that must find
@@ -44,7 +44,7 @@ final class SystemNotificationRemove extends SystemNotificationEvent with Equata
   bool get stringify => true;
 }
 
-final class SystemNotificationOutboxUpdate extends SystemNotificationEvent with EquatableMixin {
+final class SystemNotificationOutboxUpdate extends SystemNotificationEvent with Equatable {
   SystemNotificationOutboxUpdate(this.entry);
   final SystemNotificationOutboxEntry entry;
   int get id => entry.notificationId;
@@ -56,7 +56,7 @@ final class SystemNotificationOutboxUpdate extends SystemNotificationEvent with 
   bool get stringify => true;
 }
 
-final class SystemNotificationOutboxRemove extends SystemNotificationEvent with EquatableMixin {
+final class SystemNotificationOutboxRemove extends SystemNotificationEvent with Equatable {
   SystemNotificationOutboxRemove(this.id, this.actionType);
   final int id;
   final SnOutboxActionType actionType;

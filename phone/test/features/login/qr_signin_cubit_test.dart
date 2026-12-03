@@ -69,6 +69,35 @@ void main() {
         expect(cubit.state.status, QrSigninStatus.permissionRequired);
         expect(cubit.state.cameraPermanentlyDenied, isTrue);
       });
+
+      test('a permanent denial from a request survives a recheck that reads denied', () async {
+        // Android's status never says permanentlyDenied; the return from the settings screen
+        // reads denied and must still offer the settings, not the request again.
+        final cubit = buildCubit(cameraStatus: PermissionStatus.denied);
+        await pumpEventQueue();
+        when(() => appPermissions.requestCameraPermission())
+            .thenAnswer((_) async => PermissionStatus.permanentlyDenied);
+        await cubit.requestPermission();
+
+        await cubit.recheckPermission();
+
+        expect(cubit.state.status, QrSigninStatus.permissionRequired);
+        expect(cubit.state.cameraPermanentlyDenied, isTrue);
+      });
+
+      test('a camera granted in the settings clears the permanent denial', () async {
+        final cubit = buildCubit(cameraStatus: PermissionStatus.denied);
+        await pumpEventQueue();
+        when(() => appPermissions.requestCameraPermission())
+            .thenAnswer((_) async => PermissionStatus.permanentlyDenied);
+        await cubit.requestPermission();
+        when(() => appPermissions.getCameraPermissionStatus()).thenAnswer((_) async => PermissionStatus.granted);
+
+        await cubit.recheckPermission();
+
+        expect(cubit.state.status, QrSigninStatus.scanning);
+        expect(cubit.state.cameraPermanentlyDenied, isFalse);
+      });
     });
 
     group('barcode handling', () {

@@ -53,7 +53,7 @@ sealed class AppCompatibility {
 }
 
 /// The running build satisfies both the core constraint and the declared minimum.
-final class AppCompatible extends AppCompatibility with EquatableMixin {
+final class AppCompatible extends AppCompatibility with Equatable {
   const AppCompatible();
 
   @override
@@ -61,7 +61,7 @@ final class AppCompatible extends AppCompatibility with EquatableMixin {
 }
 
 /// The backend core version is outside the app's supported [constraint].
-final class CoreVersionUnsupported extends AppCompatibility with EquatableMixin {
+final class CoreVersionUnsupported extends AppCompatibility with Equatable {
   const CoreVersionUnsupported({required this.coreVersion, required this.constraint});
 
   final Version coreVersion;
@@ -72,7 +72,7 @@ final class CoreVersionUnsupported extends AppCompatibility with EquatableMixin 
 }
 
 /// The running app is older than the backend-declared [minSupportedVersion].
-final class AppVersionTooOld extends AppCompatibility with EquatableMixin {
+final class AppVersionTooOld extends AppCompatibility with Equatable {
   const AppVersionTooOld({required this.appVersion, required this.minSupportedVersion});
 
   final Version appVersion;

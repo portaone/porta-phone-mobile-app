@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'plugins.dart';
 import 'transports.dart';
 
-class JanusInfo with EquatableMixin {
+class JanusInfo with Equatable {
   JanusInfo({this.plugins, this.transports, this.version});
 
   final Plugins? plugins;

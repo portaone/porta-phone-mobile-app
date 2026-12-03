@@ -34,6 +34,10 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
     required this.callkeep,
     required this.pushEnvironment,
   }) : super(PushTokensState.initial()) {
+    // The FCM token APIs (onTokenRefresh, getToken, deleteToken) are deprecated in
+    // firebase_messaging 17 for register()/onRegistered, which give a Firebase Installation ID
+    // instead of an FCM token; the push backend sends to FCM tokens, so the app keeps them.
+    // ignore: deprecated_member_use
     _onTokenRefreshSubscription = firebaseMessaging?.onTokenRefresh.listen((fcmToken) {
       add(PushTokensEventInsertedOrUpdated(AppPushTokenType.fcm, fcmToken));
     });
@@ -100,6 +104,7 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
     }
 
     try {
+      // ignore: deprecated_member_use
       await firebaseMessaging.deleteToken();
       _logger.fine('FCM token deleted successfully.');
     } catch (e, stackTrace) {
@@ -132,6 +137,7 @@ class PushTokensBloc extends Bloc<PushTokensEvent, PushTokensState> implements P
     }
 
     final fcmToken = await _backoffRetries.execute<String?>(
+      // ignore: deprecated_member_use
       (_) => firebaseMessaging!.getToken(vapidKey: vapidKey),
       shouldRetry: (e, attempt) async {
         _logger.warning('Attempt $attempt failed: $e');

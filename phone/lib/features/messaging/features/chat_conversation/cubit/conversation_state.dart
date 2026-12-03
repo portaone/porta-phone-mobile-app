@@ -10,7 +10,7 @@ typedef ChatCredentials = ({
 });
 
 /// Base class for the states of the conversation cubit.
-sealed class ConversationState with EquatableMixin {
+sealed class ConversationState with Equatable {
   const ConversationState(this.credentials);
   final ChatCredentials credentials;
 

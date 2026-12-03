@@ -3,7 +3,7 @@ import 'package:pub_semver/pub_semver.dart';
 
 import 'mobile_remote_logging_info.dart';
 
-class CoreInfo with EquatableMixin {
+class CoreInfo with Equatable {
   CoreInfo({
     required this.version,
     this.iceServersConfigured = false,

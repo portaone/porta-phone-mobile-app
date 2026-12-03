@@ -8,7 +8,7 @@ sealed class SmsEvent {
   const SmsEvent();
 }
 
-class SmsConversationUpdate extends SmsEvent with EquatableMixin {
+class SmsConversationUpdate extends SmsEvent with Equatable {
   const SmsConversationUpdate(this.conversation);
 
   final SmsConversation conversation;
@@ -23,7 +23,7 @@ class SmsConversationUpdate extends SmsEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsConversationRemove extends SmsEvent with EquatableMixin {
+class SmsConversationRemove extends SmsEvent with Equatable {
   const SmsConversationRemove(this.conversationId);
 
   @override
@@ -36,7 +36,7 @@ class SmsConversationRemove extends SmsEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsMessageUpdate extends SmsEvent with EquatableMixin {
+class SmsMessageUpdate extends SmsEvent with Equatable {
   const SmsMessageUpdate(this.message);
 
   final SmsMessage message;
@@ -51,7 +51,7 @@ class SmsMessageUpdate extends SmsEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class SmsReadCursorUpdate extends SmsEvent with EquatableMixin {
+class SmsReadCursorUpdate extends SmsEvent with Equatable {
   const SmsReadCursorUpdate(this.cursor);
 
   final SmsMessageReadCursor cursor;

@@ -1,7 +1,7 @@
 part of 'chat_conversation_builder_cubit.dart';
 
 /// Represents the base state of the chat conversation builder (next ChatCB).
-abstract class ChatCBState with EquatableMixin {
+abstract class ChatCBState with Equatable {
   ChatCBState();
 
   factory ChatCBState.initializing() => ChatCBInitializing();
