@@ -158,7 +158,7 @@ class _InfoZone extends StatelessWidget {
   Widget build(BuildContext context) {
     // A room can stand with a single call left in it, and it is still a room
     // rather than one call's info beside an avatar.
-    if (params.activeCalls.length > 1 || params.conference.isPresent) {
+    if (params.activeCalls.length > 1 || params.roomPanelShown) {
       return Center(child: SingleChildScrollView(child: _buildInfoBlock(context)));
     }
 

@@ -260,11 +260,37 @@ class _ParticipantRow extends StatelessWidget {
         ),
       ],
     );
+    return _RowShell(index: index, name: name, speaking: speaking, onTap: onTap, tapHint: tapHint, child: row);
+  }
+}
+
+/// What every row of a room has around it: the border of whoever the room
+/// shows as speaking, and the row's own node with its tap.
+class _RowShell extends StatelessWidget {
+  const _RowShell({
+    required this.index,
+    required this.name,
+    required this.speaking,
+    required this.onTap,
+    required this.tapHint,
+    required this.child,
+  });
+
+  final int index;
+  final String name;
+  final bool speaking;
+  final VoidCallback? onTap;
+  final String? tapHint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final onTap = this.onTap;
     // Always in the stack, so that the row keeps its state when the border comes and goes; the border
     // over the row's own shape, which CallRowFrame insets by 16 and 6 dp in its box.
     final frame = Stack(
       children: [
-        row,
+        child,
         if (speaking)
           Positioned.fill(
             child: SpeakingFrame(
@@ -277,8 +303,8 @@ class _ParticipantRow extends StatelessWidget {
       ],
     );
     if (onTap == null) return frame;
-    // The row's own node, with its tap: the mute and the menu inside keep nodes and taps of their
-    // own, which a merge of the row would swallow.
+    // The row's own node, with its tap: the controls inside keep nodes and taps of their own,
+    // which a merge of the row would swallow.
     return Semantics(
       container: true,
       button: true,

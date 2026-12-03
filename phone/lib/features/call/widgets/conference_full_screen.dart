@@ -35,6 +35,7 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../extensions/extensions.dart';
 import '../models/models.dart';
+import '../utils/contact_resolver.dart';
 import '../view/call_screen_styles.dart';
 import 'call_action_button.dart';
 import 'call_controls.dart';
@@ -589,6 +590,12 @@ class _OpenParticipant {
 
   String get name => call?.nameOrNumber ?? callId;
 
+  /// His picture where he sends none: the call's; `null` for a leg whose call is gone.
+  Widget? avatar(ContactResolver? contactResolver) {
+    final call = this.call;
+    return call == null ? null : CallRowAvatar(call: call, contactResolver: contactResolver);
+  }
+
   /// The same participant once he has left: nothing of him can be acted on,
   /// and his camera is gone with him.
   _OpenParticipant gone() => _OpenParticipant(
@@ -868,7 +875,7 @@ class _BigTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final call = participant.call;
+    final avatar = participant.avatar(params.contactResolver);
     return ClipRRect(
       borderRadius: BorderRadius.circular(_tileRadius),
       child: ColoredBox(
@@ -883,12 +890,9 @@ class _BigTile extends StatelessWidget {
                 fit: page
                     ? RTCVideoViewObjectFit.RTCVideoViewObjectFitContain
                     : RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-                placeholder: call == null
+                placeholder: avatar == null
                     ? const SizedBox.shrink()
-                    : Transform.scale(
-                        scale: page ? 4 : 2.5,
-                        child: CallRowAvatar(call: call, contactResolver: params.contactResolver),
-                      ),
+                    : Transform.scale(scale: page ? 4 : 2.5, child: avatar),
               ),
             ),
             Positioned(
@@ -934,7 +938,7 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final call = participant.call;
+    final avatar = participant.avatar(params.contactResolver);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: ColoredBox(
@@ -946,14 +950,11 @@ class _Thumbnail extends StatelessWidget {
               child: ParticipantVideo(
                 camera: participant.video,
                 // A little above the middle and 44 dp: the name strip at the bottom does not cover it.
-                placeholder: call == null
+                placeholder: avatar == null
                     ? const SizedBox.shrink()
                     : Align(
                         alignment: const Alignment(0, -0.35),
-                        child: Transform.scale(
-                          scale: avatarSize / (CallRowAvatar.radius * 2),
-                          child: CallRowAvatar(call: call, contactResolver: params.contactResolver),
-                        ),
+                        child: Transform.scale(scale: avatarSize / (CallRowAvatar.radius * 2), child: avatar),
                       ),
               ),
             ),

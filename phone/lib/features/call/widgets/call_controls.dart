@@ -230,6 +230,10 @@ class CallScreenParams {
   /// and not the other.
   bool get largeAvatarHasSubject => activeCalls.length < 2 && !remotePictureShown;
 
+  /// Whether a room's panel is what the screen is about: it can hold more than
+  /// the screen does, so each layout gives it a slot that scrolls.
+  bool get roomPanelShown => conference.isPresent;
+
   final bool keypadShown;
 
   /// The digits typed on the open keypad. One buffer for both orientations:
