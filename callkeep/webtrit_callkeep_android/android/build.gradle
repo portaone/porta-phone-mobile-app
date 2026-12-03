@@ -13,7 +13,7 @@ if (localPropertiesFile.exists()) {
 }
 
 buildscript {
-    ext.kotlin_version = '2.3.21'
+    ext.kotlin_version = '2.4.20'
     repositories {
         google()
         mavenCentral()
@@ -95,9 +95,9 @@ dependencies {
     // Provided by the Flutter tools Gradle plugin when building inside a Flutter app;
     // added explicitly here so standalone `./gradlew testDebugUnitTest` works too.
     if (flutterSdkPath) {
-        compileOnly files("$flutterSdkPath/bin/cache/artifacts/engine/android-x86/flutter.jar")
-        testCompileOnly files("$flutterSdkPath/bin/cache/artifacts/engine/android-x86/flutter.jar")
-        testRuntimeOnly files("$flutterSdkPath/bin/cache/artifacts/engine/android-x86/flutter.jar")
+        compileOnly files("$flutterSdkPath/bin/cache/artifacts/engine/android-arm64/flutter.jar")
+        testCompileOnly files("$flutterSdkPath/bin/cache/artifacts/engine/android-arm64/flutter.jar")
+        testRuntimeOnly files("$flutterSdkPath/bin/cache/artifacts/engine/android-arm64/flutter.jar")
     }
 
     // Lint rules — available only when building the library standalone.

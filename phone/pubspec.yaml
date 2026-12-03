@@ -10,7 +10,6 @@ workspace:
   - packages/ssl_certificates
   - packages/store_info_extractor
   - packages/theme_schema
-  - packages/device_auto_rotate
   - packages/phone_link
   - packages/data/app_database
   - packages/_http_client
@@ -133,7 +132,7 @@ dependencies:
   # Exact: frame messages read the plugin's iframe, which it exposes only as a
   # @visibleForTesting member that a patch release may change.
   webview_flutter_web: 0.2.3+4
-  workmanager: ^0.9.0+3
+  workmanager: ^0.10.10
 
   # Local path/workspace packages, sorted by name.
   adaptive_kit:
@@ -141,7 +140,10 @@ dependencies:
   app_database:
     path: ./packages/data/app_database
   device_auto_rotate:
-    path: ./packages/device_auto_rotate
+    git:
+      url: https://github.com/portaone/porta-flutter-plugins.git
+      path: packages/device_auto_rotate
+      ref: device_auto_rotate-v0.1.0
   phone_link:
     path: ./packages/phone_link
   durable_device_id: ^0.1.0

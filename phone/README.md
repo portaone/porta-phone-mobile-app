@@ -7,7 +7,7 @@ The PortaPhone Flutter app. What the product is and the other parts of the repos
 
 Use the following setup to ensure compatibility with this branch:
 
-- **Flutter**: 3.47.1 (stable channel)
+- **Flutter**: 3.50.1 (stable channel)
 - **Android SDK**: 35.0.1
 
 Please align your local environment with these versions for consistent behavior across development and testing workflows.

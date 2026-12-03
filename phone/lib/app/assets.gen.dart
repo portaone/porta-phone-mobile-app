@@ -137,9 +137,7 @@ class $AssetsThemesGen {
   ];
 }
 
-class Assets {
-  const Assets._();
-
+abstract final class Assets {
   static const $AssetsCallkeepGen callkeep = $AssetsCallkeepGen();
   static const $AssetsCertificatesGen certificates = $AssetsCertificatesGen();
   static const $AssetsFontsGen fonts = $AssetsFontsGen();

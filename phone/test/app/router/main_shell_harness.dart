@@ -106,7 +106,7 @@ class FakeFirebaseMessaging extends Fake implements FirebaseMessaging {
   Stream<String> get onTokenRefresh => const Stream.empty();
 
   @override
-  Future<String?> getToken({String? vapidKey}) async => null;
+  Future<String?> getToken({String? serviceWorkerScriptPath, String? vapidKey}) async => null;
 
   @override
   Future<String?> getAPNSToken() async => null;

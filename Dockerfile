@@ -4,8 +4,8 @@
 
 FROM ubuntu:noble-20260917 AS flutter
 # Matches phone/.fvmrc. sha256: releases_linux.json on storage.googleapis.com/flutter_infra_release.
-ARG FLUTTER_VERSION=3.47.1
-ARG FLUTTER_SHA256=a1d8166c0309267cb7dc99f1424eecf08b86946ad3b50723c6f59945964aea45
+ARG FLUTTER_VERSION=3.50.1
+ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
 ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}
 RUN apt-get update \
