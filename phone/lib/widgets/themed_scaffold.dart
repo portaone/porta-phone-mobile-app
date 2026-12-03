@@ -97,9 +97,6 @@ class ThemedScaffold extends StatelessWidget {
       overrideTheme = themeProvider.dark();
     }
 
-    // Resolve background decoration (Gradient/Image)
-    final boxDecoration = _resolveBoxDecoration(background);
-
     // Determine background color.
     final effectiveBackgroundColor = switch (background) {
       SolidBackgroundStyle s => s.color,
@@ -109,20 +106,7 @@ class ThemedScaffold extends StatelessWidget {
     final effectiveExtendBodyBehindAppBar =
         extendBodyBehindAppBar || (background is GradientBackgroundStyle || background is ImageBackgroundStyle);
 
-    Widget currentBody = body;
-
-    // Apply background decoration wrapper
-    if (boxDecoration != null) {
-      currentBody = Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: boxDecoration,
-        // A transparent Material above the background so descendants that paint as Ink on the
-        // nearest Material (ListTile.tileColor, Ink) render over the gradient/image instead of
-        // under it — otherwise this decoration Container hides those colors.
-        child: Material(type: MaterialType.transparency, child: currentBody),
-      );
-    }
+    Widget currentBody = _BackgroundLayer(background: background, child: body);
 
     // Apply override ONLY to body (AppBar keeps global theme)
     if (overrideTheme != null && !applyToAppBar) {
@@ -172,8 +156,33 @@ class ThemedScaffold extends StatelessWidget {
 
     return scaffold;
   }
+}
 
-  BoxDecoration? _resolveBoxDecoration(BackgroundStyle? style) {
+/// The scaffold's body over its [background]: a gradient or an image is painted here, under the
+/// body, so that everything the body draws lands over it. A solid background is the scaffold's
+/// own color and needs no layer.
+class _BackgroundLayer extends StatelessWidget {
+  const _BackgroundLayer({required this.background, required this.child});
+
+  final BackgroundStyle? background;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final decoration = _decorationOf(background);
+    if (decoration == null) return child;
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: decoration,
+      // A transparent Material above the background so descendants that paint as Ink on the
+      // nearest Material (ListTile.tileColor, Ink) render over the gradient/image instead of
+      // under it - otherwise this decoration Container hides those colors.
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+
+  static BoxDecoration? _decorationOf(BackgroundStyle? style) {
     return switch (style) {
       GradientBackgroundStyle g => BoxDecoration(gradient: g.gradient),
       ImageBackgroundStyle i => BoxDecoration(
