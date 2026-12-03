@@ -176,6 +176,7 @@ Widget buildCallScaffold(
   AddParticipantAvailability addParticipantAvailability = AddParticipantAvailability.hidden,
   bool canShareScreen = false,
   ScreenShareState? screenShare,
+  InvitedConferenceVideo? invitedVideo,
 }) {
   // The share as the screen reads it: from the state, as CallScreen does.
   final shareState = CallState(activeCalls: activeCalls, conference: conference, screenShare: screenShare);
@@ -192,6 +193,7 @@ Widget buildCallScaffold(
       canAdd: canAdd,
       conference: conference,
       conferenceParked: conferenceParked,
+      invitedVideo: invitedVideo,
       localePlaceholderBuilder: null,
       remotePlaceholderBuilder: null,
       keepControlsVisible: keepControlsVisible,

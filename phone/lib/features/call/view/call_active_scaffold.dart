@@ -226,8 +226,25 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     return activeCall.held ||
         activeCall.remoteCameraEnabled == false ||
         widget.focusedCall.callId != activeCall.callId ||
-        widget.conference.isLeg(activeCall.callId);
+        widget.conference.isLeg(activeCall.callId) ||
+        _invitedRoom != null;
   }
+
+  /// The room somebody else holds, while the screen is about it
+  /// (CallScreenParams.invitedRoom): its participants' pictures are in its
+  /// rows and tiles, as a host's are, and the call's own video is not what the
+  /// participant looks at - a host on the web sends his camera to the room
+  /// only.
+  /// The share that goes to the room the screen is about: the host's to his
+  /// own, or this client's to the room it was invited to - its controls mark
+  /// it and stop it the same way.
+  ScreenShareStatus? get _roomShare => widget.roomScreenShare ?? (_invitedRoom == null ? null : widget.screenShare);
+
+  InvitedConferenceVideo? get _invitedRoom => InvitedConferenceVideo.roomOf(
+    widget.invitedVideo,
+    hosts: widget.conference.isPresent,
+    focusedLine: widget.focusedCall.line,
+  );
 
   /// Whether the picture of the other person is on the screen right now - the
   /// far side sends frames with something in them, and nothing keeps them off.
@@ -466,9 +483,9 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       onConferenceCameraSwitched: () => _callBloc.add(const CallControlEvent.conferenceCameraSwitched()),
       // The focused call is a leg wherever the room's screens show it: the bloc takes a leg's share
       // for the room's.
-      roomScreenShare: widget.roomScreenShare,
+      roomScreenShare: _roomShare,
       screenShareHoldsCamera: widget.screenShareHoldsCamera,
-      onConferenceScreenShare: widget.canShareScreen || widget.roomScreenShare != null
+      onConferenceScreenShare: widget.canShareScreen || _roomShare != null
           ? (share) => _callBloc.add(
               share
                   ? CallControlEvent.screenShareStarted(widget.focusedCall.callId)
@@ -476,8 +493,10 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
             )
           : null,
       onConferenceFullScreen:
-          (widget.conference.hasVideo || widget.roomScreenShare != null) &&
-              CallScreenHandsetState.roomApplies(widget.conference, widget.focusedCall)
+          ((widget.conference.hasVideo || widget.roomScreenShare != null) &&
+                  CallScreenHandsetState.roomApplies(widget.conference, widget.focusedCall)) ||
+              ((_invitedRoom?.hasVideo ?? false) &&
+                  CallScreenHandsetState.invitedRoomApplies(_invitedRoom, widget.focusedCall))
           ? _openConferenceFullScreen
           : null,
       addParticipantAvailability: widget.addParticipantAvailability,
