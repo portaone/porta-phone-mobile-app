@@ -289,6 +289,10 @@ class ConversationCubit extends Cubit<ConversationState> {
 
         if (newMessages.isNotEmpty) {
           await _chatsRepository.upsertMessages(newMessages, silent: true);
+          // Stored silently, so the outbox worker does not hear of them: an
+          // edit or delete of an older message that the server made but never
+          // answered is settled here instead.
+          await _outboxRepository.dropSettledBy(newMessages);
           final newSyncCursor = ChatMessageSyncCursor(
             chatId: chatId,
             cursorType: MessageSyncCursorType.oldest,

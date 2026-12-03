@@ -37,6 +37,38 @@ class ChatsOutboxRepository with ChatsOutboxDriftMapper {
     return _chatsDao.deleteChatOutboxMessage(idKey);
   }
 
+  /// Drops what the server has already carried out, as [messages] - just
+  /// stored from it, by whichever path - show: the new message of the same
+  /// idempotency key, an edit whose text the message now has or of a message
+  /// now deleted, a delete of a message now deleted.
+  ///
+  /// The server can carry out a send whose answer never reaches the app. The
+  /// entry is then sent again or, once the outbox gives up, marked failed,
+  /// while the result arrives later with the message itself. The conversation
+  /// draws an entry over the message it belongs to, so one left behind would
+  /// show a message the server has as "not sent", or an edit or a delete it
+  /// has made as not saved.
+  Future<void> dropSettledBy(Iterable<ChatMessage> messages) async {
+    final byId = {for (final message in messages) message.id: message};
+    if (byId.isEmpty) return;
+
+    for (final message in byId.values) {
+      await _chatsDao.deleteChatOutboxMessage(message.idKey);
+    }
+    for (final edit in await getChatOutboxMessageEdits()) {
+      final message = byId[edit.id];
+      if (message == null) continue;
+      // A deleted message has no text left to edit, and Core would write the
+      // edit back onto it: the edit is over either way.
+      if (message.content == edit.newContent || message.deletedAt != null) {
+        await _chatsDao.deleteChatOutboxMessageEdit(edit.id);
+      }
+    }
+    for (final delete in await getChatOutboxMessageDeletes()) {
+      if (byId[delete.id]?.deletedAt != null) await _chatsDao.deleteChatOutboxMessageDelete(delete.id);
+    }
+  }
+
   Future<List<ChatOutboxMessageEditEntry>> getChatOutboxMessageEdits() async {
     final entriesData = await _chatsDao.getChatOutboxMessageEdits();
     return entriesData.map(outboxMessageEditEntryFromDrift).toList();

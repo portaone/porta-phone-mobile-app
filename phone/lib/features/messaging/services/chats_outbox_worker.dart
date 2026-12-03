@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:logging/logging.dart';
 import 'package:phoenix_socket/phoenix_socket.dart';
+import 'package:stream_transform/stream_transform.dart';
 
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -38,8 +39,12 @@ class ChatsOutboxWorker {
 
   bool _disposed = false;
 
+  StreamSubscription<ChatMessageUpdate>? _storedSub;
+
   void init() {
     _logger.fine('Initialising...');
+
+    _storedSub = _chatsRepository.eventBus.whereType<ChatMessageUpdate>().listen(_onMessageStored);
 
     /// Continuously processes messages, edits, deletes, and read cursors from the outbox repository
     /// until the worker is disposed. The loop waits [_pause] between passes.
@@ -66,6 +71,14 @@ class ChatsOutboxWorker {
   void dispose() {
     _logger.fine('Disposing...');
     _disposed = true;
+    _storedSub?.cancel();
+  }
+
+  /// Drops the outbox entries a message stored from the server shows to be
+  /// carried out already, whichever path it came by ([ChatsOutboxRepository.dropSettledBy]).
+  void _onMessageStored(ChatMessageUpdate event) {
+    if (_disposed) return;
+    _outboxRepository.dropSettledBy([event.message]);
   }
 
   /// Processes a new message from the chat outbox.

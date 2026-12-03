@@ -269,6 +269,82 @@ void main() {
     expect((await chats.getMessageById(_sentId))?.content, 'new text');
   });
 
+  test('a failed message the server turns out to have stored is dropped when that message arrives', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).single.isFailed), isTrue);
+
+    final now = DateTime.now();
+    await chats.upsertMessage(
+      ChatMessage(
+        id: 1001,
+        idKey: 'k1',
+        senderId: 'me',
+        chatId: _chatId,
+        replyToId: null,
+        forwardFromId: null,
+        authorId: null,
+        content: 'hello',
+        createdAt: now,
+        updatedAt: now,
+        editedAt: null,
+        deletedAt: null,
+      ),
+    );
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+  });
+
+  /// The message of the chat as the server has it after a change the app
+  /// never heard the answer to.
+  ChatMessage stored({required String content, DateTime? deletedAt}) {
+    final now = DateTime.now();
+    return ChatMessage(
+      id: _sentId,
+      idKey: 'sent-1',
+      senderId: 'me',
+      chatId: _chatId,
+      replyToId: null,
+      forwardFromId: null,
+      authorId: null,
+      content: content,
+      createdAt: now,
+      updatedAt: now,
+      editedAt: deletedAt == null ? now : null,
+      deletedAt: deletedAt,
+    );
+  }
+
+  test('a failed edit the server turns out to have made is dropped when the edited message arrives', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessageEdit(
+      const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+    );
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).single.isFailed), isTrue);
+
+    // Another change of the message, not this edit: the failed one stays.
+    await chats.upsertMessage(stored(content: 'other text'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await outbox.getChatOutboxMessageEdits()).single.isFailed, isTrue);
+
+    await chats.upsertMessage(stored(content: 'new text'));
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).isEmpty), isTrue);
+  });
+
+  test('a failed delete the server turns out to have made is dropped when the deleted message arrives', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessageDelete(
+      const ChatOutboxMessageDeleteEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId),
+    );
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageDeletes()).single.isFailed), isTrue);
+
+    await chats.upsertMessage(stored(content: 'original text', deletedAt: DateTime.now()));
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageDeletes()).isEmpty), isTrue);
+  });
+
   test('a failed message stays failed for a worker started later, as after a restart of the app', () async {
     await start((_) => _Answer.error);
     await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
@@ -391,5 +467,54 @@ void main() {
     expect(await eventually(() async => (await chats.getMessageHistory(_chatId)).any((m) => m.idKey == 'k1')), isTrue);
     expect(core.count(_newEvent), 9);
     expect(await outbox.getChatOutboxMessages(), isEmpty);
+  });
+
+  group('a stored copy that arrives while the send waits for its answer settles the entry for good', () {
+    test('a message whose last send gets no answer', () async {
+      final now = DateTime.now();
+      await start((_) {
+        if (core.count(_newEvent) < 7) return _Answer.error;
+        unawaited(
+          chats.upsertMessage(
+            ChatMessage(
+              id: 1001,
+              idKey: 'k1',
+              senderId: 'me',
+              chatId: _chatId,
+              replyToId: null,
+              forwardFromId: null,
+              authorId: null,
+              content: 'hello',
+              createdAt: now,
+              updatedAt: now,
+              editedAt: null,
+              deletedAt: null,
+            ),
+          ),
+        );
+        return _Answer.silent;
+      });
+      await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+      worker.init();
+
+      expect(await eventually(() async => core.count(_newEvent) == 7), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(await outbox.getChatOutboxMessages(), isEmpty);
+    });
+
+    test('an edit whose send is refused after the server made it', () async {
+      await start((_) {
+        unawaited(chats.upsertMessage(stored(content: 'new text')));
+        return _Answer.forbidden;
+      });
+      await outbox.upsertOutboxMessageEdit(
+        const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+      );
+      worker.init();
+
+      expect(await eventually(() async => core.count(_editEvent) == 1), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(await outbox.getChatOutboxMessageEdits(), isEmpty);
+    });
   });
 }
