@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Permissions options for the `webrtc` group -->
     <uses-feature android:name="android.hardware.camera"/>
@@ -45,12 +46,21 @@
             <data android:scheme="mailto"/>
         </intent>
     </queries>
+    <!-- workmanager 0.10 declares WorkManager's foreground service as a shortService for expedited
+         work, which the app does not schedule (one periodic task); kept out so the release does not
+         carry a foreground service type it never starts. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE"
+        tools:node="remove"/>
     <application
         android:label="${appName}"
         android:name=".WebtritApplication"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config">
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:remove="android:foregroundServiceType"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
