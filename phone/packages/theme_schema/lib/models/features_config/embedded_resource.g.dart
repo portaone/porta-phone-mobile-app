@@ -58,8 +58,9 @@ const _$EmbeddedResourceJsonSchema = {
       'description': 'The URI that points to the embedded resource.',
     },
     'type': {
-      'type': 'object',
+      'enum': ['terms', 'unknown'],
       'description': 'The type of the resource (e.g., web, file, etc.).',
+      'default': 'unknown',
     },
     'toolbar': {
       r'$ref': r'#/$defs/ToolbarConfig',
@@ -86,7 +87,7 @@ const _$EmbeddedResourceJsonSchema = {
       'description': 'Strategy applied when network reconnects.',
     },
     'resultStrategy': {
-      'type': 'object',
+      'enum': ['historyBack', 'notify', 'restart', 'reload', 'none'],
       'description':
           'What the app does with the page when a request it posted to the app ends without success.\n\nUnset, or a value this build does not know, leaves the choice to the app (see\n[ResultStrategyConfig]), so a configuration written for a newer build still loads.',
     },

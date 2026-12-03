@@ -785,9 +785,10 @@ const _$RecentsTabSchemeJsonSchema = {
       'default': true,
     },
     'layout': {
-      'type': 'object',
+      'enum': ['tabbed', 'unified'],
       'description':
           'How the section is arranged. A deployment that says nothing keeps the\narrangement it already has.\n\nRead leniently, as the contacts layout is: a configurator may offer an\narrangement before an installed app knows how to draw it, and such a\nbuild falls back to the one it knows rather than fail to read its\nsettings.',
+      'default': 'tabbed',
     },
     'type': {
       'type': 'string',
@@ -851,9 +852,10 @@ const _$ContactsTabSchemeJsonSchema = {
       'default': [],
     },
     'layout': {
-      'type': 'object',
+      'enum': ['tabbed', 'unified'],
       'description':
           'How the section is arranged. A deployment that says nothing keeps the\narrangement it already has.\n\nRead leniently: a configurator may offer an arrangement before an\ninstalled app knows how to draw it, and such a build has to fall back\nto the one it does know rather than fail to read its own settings.',
+      'default': 'tabbed',
     },
     'favorites': {
       'type': 'boolean',

@@ -24,7 +24,10 @@ const _$SupportedThemeModeJsonSchema = {
   r'$schema': 'https://json-schema.org/draft/2020-12/schema',
   'type': 'object',
   'properties': {
-    'mode': {'type': 'object'},
+    'mode': {
+      'enum': ['system', 'light', 'dark'],
+      'default': 'system',
+    },
     'type': {
       'type': 'string',
       'description': 'The discriminator. Always `themeMode`.',
