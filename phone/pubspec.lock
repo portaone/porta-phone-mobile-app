@@ -838,8 +838,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "po/1.6.3-1"
-      resolved-ref: b423d43fcaddce830f4baeb33b7f06e712c61183
+      ref: "po/1.6.3-2"
+      resolved-ref: "5eb9d95bb1642dc9209fc0ecd5e75f38d0ac52d3"
       url: "https://github.com/portaone/flutter-webrtc.git"
     source: git
     version: "1.6.3"
