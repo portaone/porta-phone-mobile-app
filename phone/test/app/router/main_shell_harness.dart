@@ -372,6 +372,7 @@ class MainShellHarness {
         Provider<StartupFeatureAccessCheck>.value(value: startupFeatureAccessCheck),
         Provider<FirebaseMessaging>.value(value: firebaseMessaging),
         Provider<DiagnosticService>.value(value: diagnosticService),
+        Provider<AppAnalyticsRepository>.value(value: const NoopAppAnalyticsRepository()),
         Provider<AppTime>.value(value: appTime),
         Provider<AppCertificates>.value(value: appCertificates),
         Provider<AppLogger>.value(value: appLogger),
