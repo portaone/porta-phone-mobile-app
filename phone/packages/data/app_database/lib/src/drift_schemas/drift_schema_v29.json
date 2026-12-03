@@ -1282,6 +1282,16 @@
             "default_dart": "const CustomExpression('\\'pending\\'')",
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": "NULL",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
           }
         ],
         "is_virtual": false,
@@ -3399,7 +3409,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"chat_outbox_messages\" (\"id_key\" TEXT NOT NULL, \"chat_id\" INTEGER NULL REFERENCES chats(id)ON DELETE CASCADE, \"participant_id\" TEXT NULL, \"reply_to_id\" INTEGER NULL, \"forward_from_id\" INTEGER NULL, \"author_id\" TEXT NULL, \"content\" TEXT NOT NULL, \"send_attempts\" INTEGER NOT NULL DEFAULT 0, \"state\" TEXT NOT NULL DEFAULT 'pending', PRIMARY KEY(id_key));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"chat_outbox_messages\" (\"id_key\" TEXT NOT NULL, \"chat_id\" INTEGER NULL REFERENCES chats(id)ON DELETE CASCADE, \"participant_id\" TEXT NULL, \"reply_to_id\" INTEGER NULL, \"forward_from_id\" INTEGER NULL, \"author_id\" TEXT NULL, \"content\" TEXT NOT NULL, \"send_attempts\" INTEGER NOT NULL DEFAULT 0, \"state\" TEXT NOT NULL DEFAULT 'pending', \"created_at\" INTEGER NULL, PRIMARY KEY(id_key));"
         }
       ]
     },

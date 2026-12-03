@@ -40,6 +40,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
+      createdAt: DateTime.now(),
       content: content,
     );
     _outboxRepository.upsertOutboxMessage(outboxEntry);
@@ -52,6 +53,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
+      createdAt: DateTime.now(),
       replyToId: refMessage.id,
       content: content,
     );
@@ -65,6 +67,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
+      createdAt: DateTime.now(),
       forwardFromId: refMessage.chatId,
       authorId: refMessage.senderId,
       content: refMessage.content,

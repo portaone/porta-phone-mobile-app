@@ -18,6 +18,9 @@ class MigrationV29 extends Migration {
     final deletes = v29.ChatOutboxMessageDeletes(db);
 
     await m.addColumn(messages, messages.state);
+    // The time an entry was sent: an entry already there gets none and, being
+    // pending, is drawn after the stored messages as before.
+    await m.addColumn(messages, messages.createdAt);
     await m.addColumn(edits, edits.state);
     await m.addColumn(deletes, deletes.state);
   }

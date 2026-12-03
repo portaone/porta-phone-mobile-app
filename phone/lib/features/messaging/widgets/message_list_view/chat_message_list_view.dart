@@ -411,47 +411,47 @@ _ComputeResult _computeList(_ComputeParams params) {
 
   final entries = <_ChatMessageListViewEntry>[];
 
-  for (final entry in outboxMessages.reversed) {
+  final thread = ChatThread.of(messages: messages, outbox: outboxMessages);
+  for (final entry in thread.sending) {
     entries.add(_MessageViewEntry(outboxMessage: entry));
   }
 
-  for (var i = 0; i <= messages.length - 1; i++) {
-    final message = messages[i];
-    final newEntry = outboxMessages.firstWhereOrNull((element) => element.idKey == message.idKey);
-    final editEntry = outboxMessageEdits.firstWhereOrNull((element) => element.idKey == message.idKey);
-    final deleteEntry = outboxMessageDeletes.firstWhereOrNull((element) => element.idKey == message.idKey);
-
-    if (newEntry != null) continue;
+  final rows = thread.rows;
+  for (var i = 0; i <= rows.length - 1; i++) {
+    final row = rows[i];
+    final message = row.message;
+    final editEntry = message == null
+        ? null
+        : outboxMessageEdits.firstWhereOrNull((element) => element.idKey == message.idKey);
+    final deleteEntry = message == null
+        ? null
+        : outboxMessageDeletes.firstWhereOrNull((element) => element.idKey == message.idKey);
 
     final isLast = i == 0;
-    final nextMessage = isLast ? null : messages[i - 1];
+    final nextRow = isLast ? null : rows[i - 1];
 
     var lastMsgOfTheDay = false;
     var firstMsgOfTheDay = false;
 
-    if (nextMessage != null) {
-      final nextMsgDate = nextMessage.createdAt;
-      final msgDate = message.createdAt;
-      lastMsgOfTheDay = !nextMsgDate.isSameDay(msgDate);
+    if (nextRow != null) {
+      lastMsgOfTheDay = !nextRow.time.isSameDay(row.time);
     }
 
-    if (i == messages.length - 1) {
+    if (i == rows.length - 1) {
       firstMsgOfTheDay = true;
     } else {
-      final prevMessage = messages[i + 1];
-      final prevMsgDate = prevMessage.createdAt;
-      final msgDate = message.createdAt;
-      firstMsgOfTheDay = !prevMsgDate.isSameDay(msgDate);
+      firstMsgOfTheDay = !rows[i + 1].time.isSameDay(row.time);
     }
 
-    final lastInSequence = isLast || nextMessage!.senderId != message.senderId || lastMsgOfTheDay;
+    final lastInSequence = isLast || nextRow!.senderId(userId) != row.senderId(userId) || lastMsgOfTheDay;
 
     final firstInSequence =
-        i == messages.length - 1 || messages[i + 1].senderId != message.senderId || firstMsgOfTheDay;
+        i == rows.length - 1 || rows[i + 1].senderId(userId) != row.senderId(userId) || firstMsgOfTheDay;
 
     entries.add(
       _MessageViewEntry(
         message: message,
+        outboxMessage: row.outbox,
         outboxEditEntry: editEntry,
         outboxDeleteEntry: deleteEntry,
         userReadedUntil: userReadedUntil,
@@ -462,7 +462,7 @@ _ComputeResult _computeList(_ComputeParams params) {
     );
 
     if (firstMsgOfTheDay) {
-      entries.add(_DateViewEntry(message.createdAt));
+      entries.add(_DateViewEntry(row.time));
     }
   }
 

@@ -9,4 +9,5 @@ export 'chat_outbox_message_delete_entry.dart';
 export 'chat_outbox_message_edit_entry.dart';
 export 'chat_outbox_message_entry.dart';
 export 'chat_outbox_read_cursor_entry.dart';
+export 'chat_thread.dart';
 export 'chats_events.dart';

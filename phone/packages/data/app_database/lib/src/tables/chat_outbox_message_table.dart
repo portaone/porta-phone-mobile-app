@@ -33,4 +33,7 @@ class ChatOutboxMessageTable extends Table {
   IntColumn get sendAttempts => integer().withDefault(const Constant(0))();
 
   TextColumn get state => textEnum<ChatOutboxDataState>().withDefault(Constant(ChatOutboxDataState.pending.name))();
+
+  /// When the user sent the message, by the device's clock.
+  DateTimeColumn get createdAt => dateTime().nullable()();
 }

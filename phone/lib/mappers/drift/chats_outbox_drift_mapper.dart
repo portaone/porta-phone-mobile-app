@@ -13,6 +13,7 @@ mixin ChatsOutboxDriftMapper {
       content: data.content,
       sendAttempts: data.sendAttempts,
       state: ChatOutboxState.values.byName(data.state.name),
+      createdAt: data.createdAt,
     );
   }
 
@@ -27,6 +28,7 @@ mixin ChatsOutboxDriftMapper {
       content: entry.content,
       sendAttempts: entry.sendAttempts,
       state: ChatOutboxDataState.values.byName(entry.state.name),
+      createdAt: entry.createdAt,
     );
   }
 

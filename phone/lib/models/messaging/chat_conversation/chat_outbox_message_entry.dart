@@ -15,6 +15,11 @@ class ChatOutboxMessageEntry extends Equatable {
   final int sendAttempts;
   final ChatOutboxState state;
 
+  /// When the user sent it, by the device's clock: a failed message stays in
+  /// the conversation at this time. Null for an entry stored before the time
+  /// was kept.
+  final DateTime? createdAt;
+
   const ChatOutboxMessageEntry({
     required this.idKey,
     required this.content,
@@ -25,6 +30,7 @@ class ChatOutboxMessageEntry extends Equatable {
     this.authorId,
     this.sendAttempts = 0,
     this.state = ChatOutboxState.pending,
+    this.createdAt,
   });
 
   @override
@@ -38,6 +44,7 @@ class ChatOutboxMessageEntry extends Equatable {
     authorId,
     sendAttempts,
     state,
+    createdAt,
   ];
 
   @override
@@ -53,6 +60,7 @@ class ChatOutboxMessageEntry extends Equatable {
     String? authorId,
     int? sendAttempts,
     ChatOutboxState? state,
+    DateTime? createdAt,
   }) {
     return ChatOutboxMessageEntry(
       idKey: idKey ?? this.idKey,
@@ -64,6 +72,7 @@ class ChatOutboxMessageEntry extends Equatable {
       authorId: authorId ?? this.authorId,
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 
@@ -78,11 +87,13 @@ class ChatOutboxMessageEntry extends Equatable {
   /// A copy the worker leaves alone until the user acts on it.
   ChatOutboxMessageEntry toFailed() => copyWith(state: ChatOutboxState.failed);
 
-  /// A copy the worker picks up again, with a fresh set of attempts.
-  ChatOutboxMessageEntry retry() => copyWith(state: ChatOutboxState.pending, sendAttempts: 0);
+  /// A copy the worker picks up again, with a fresh set of attempts, sent
+  /// [now]: should it fail again, it stays at the time of this send.
+  ChatOutboxMessageEntry retry([DateTime? now]) =>
+      copyWith(state: ChatOutboxState.pending, sendAttempts: 0, createdAt: now ?? DateTime.now());
 
   @override
   String toString() {
-    return 'ChatOutboxMessageEntry(idKey: $idKey, content: $content, chatId: $chatId, participantId: $participantId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, sendAttempts: $sendAttempts, state: $state)';
+    return 'ChatOutboxMessageEntry(idKey: $idKey, content: $content, chatId: $chatId, participantId: $participantId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, sendAttempts: $sendAttempts, state: $state, createdAt: $createdAt)';
   }
 }

@@ -1206,6 +1206,14 @@ class ChatOutboxMessages extends Table with TableInfo {
     $customConstraints: 'NOT NULL DEFAULT \'pending\'',
     defaultValue: const CustomExpression('\'pending\''),
   );
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     idKey,
@@ -1217,6 +1225,7 @@ class ChatOutboxMessages extends Table with TableInfo {
     content,
     sendAttempts,
     state,
+    createdAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;

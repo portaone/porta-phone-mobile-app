@@ -99,6 +99,15 @@ void main() {
     expect(calls, ['retry ${ChatOutboxMessageFailure(failed)}']);
   });
 
+  testWidgets('a failed message says the time it was sent; one on its way says none yet', (tester) async {
+    final sentAt = DateTime(2026, 9, 1, 9, 41);
+    await tester.pumpWidget(app(outboxMessage: failed.copyWith(createdAt: sentAt)));
+    expect(find.text('09:41'), findsOneWidget);
+
+    await tester.pumpWidget(app(outboxMessage: pending.copyWith(createdAt: sentAt)));
+    expect(find.text('09:41'), findsNothing);
+  });
+
   testWidgets('Delete on a failed message discards it', (tester) async {
     await tester.pumpWidget(app(outboxMessage: failed));
 

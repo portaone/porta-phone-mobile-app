@@ -472,11 +472,13 @@ void main() {
         // queued is being sent: none of it may come out of the upgrade failed.
         final checkDb = v29.DatabaseAtV29(schema.newConnection());
         final messages = await checkDb
-            .customSelect('SELECT id_key, send_attempts, state FROM chat_outbox_messages')
+            .customSelect('SELECT id_key, send_attempts, state, created_at FROM chat_outbox_messages')
             .get();
         expect(messages.single.read<String>('id_key'), 'k1');
         expect(messages.single.read<int>('send_attempts'), 3);
         expect(messages.single.read<String>('state'), 'pending');
+        // No time is known for it; being pending, it is drawn as the newest anyway.
+        expect(messages.single.read<int?>('created_at'), equals(null));
         final edits = await checkDb.customSelect('SELECT new_content, state FROM chat_outbox_message_edits').get();
         expect(edits.single.read<String>('new_content'), 'new text');
         expect(edits.single.read<String>('state'), 'pending');

@@ -77,6 +77,53 @@ void main() {
     expect(byKey['k-pending']!.mark, ConversationWatchMark.pending);
   });
 
+  testWidgets('a failed message stays at the time it was sent, with that time', (tester) async {
+    ChatMessage from(String idKey, String senderId, DateTime at) => ChatMessage(
+      id: at.hour,
+      idKey: idKey,
+      senderId: senderId,
+      chatId: 7,
+      replyToId: null,
+      forwardFromId: null,
+      authorId: null,
+      content: idKey,
+      createdAt: at,
+      updatedAt: at,
+      editedAt: null,
+      deletedAt: null,
+    );
+    final sentAt = DateTime(2026, 11, 30, 10);
+    late List<ConversationWatchMessage> result;
+    await tester.pumpWidget(
+      app((context) {
+        result = ConversationWatchChat.messagesOf(
+          context,
+          CVSReady(
+            (chatId: 7, participantId: 'peer'),
+            messages: [
+              from('reply', 'peer', DateTime(2026, 11, 30, 12)),
+              from('question', 'peer', DateTime(2026, 11, 30, 9)),
+            ],
+            outboxMessages: [
+              pending,
+              const ChatOutboxMessageEntry(
+                idKey: 'k-failed',
+                content: 'not sent',
+                chatId: 7,
+              ).copyWith(createdAt: sentAt).toFailed(),
+            ],
+          ),
+          'me',
+        );
+        return const SizedBox();
+      }),
+    );
+
+    expect([for (final message in result) message.key], ['k-pending', 'reply', 'k-failed', 'question']);
+    expect(result[2].time, sentAt);
+    expect(result[0].time, isNull);
+  });
+
   testWidgets('a failed edit or delete says so under its message', (tester) async {
     final byKey = await messages(tester);
 

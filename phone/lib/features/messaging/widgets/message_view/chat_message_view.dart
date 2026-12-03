@@ -129,6 +129,10 @@ class _ChatMessageViewState extends State<ChatMessageView> {
       delete: outboxDeleteEntry,
     );
 
+    // A failed message stands among the stored ones at the time it was sent,
+    // so it says that time; one on its way is the newest and says none yet.
+    final time = message?.createdAt ?? (failure is ChatOutboxMessageFailure ? outboxMessage?.createdAt : null);
+
     final isForward = message?.forwardFromId != null && message?.authorId != null;
     final isReply = message?.replyToId != null;
 
@@ -303,8 +307,7 @@ class _ChatMessageViewState extends State<ChatMessageView> {
                   child: Icon(Icons.done_all, color: colorScheme.tertiary, size: 12),
                 ),
               const SizedBox(width: 2),
-              if (message?.createdAt != null)
-                Text(widget.timeFormat.format(message!.createdAt.toLocal()), style: theme.subContentStyle),
+              if (time != null) Text(widget.timeFormat.format(time.toLocal()), style: theme.subContentStyle),
             ],
           ),
         ],

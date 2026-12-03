@@ -82,49 +82,50 @@ class ConversationWatchChat extends StatelessWidget {
   ///
   /// A send the outbox gave up on says so under its message, as on the
   /// phone ("Not sent", "Edit not saved", "Not deleted"), and a message not
-  /// sent carries no mark that would say otherwise. Sending it again or
-  /// discarding it stays on the phone, with editing and deleting.
+  /// sent carries no mark that would say otherwise. A failed message stays
+  /// at the time it was sent, among the stored ones, as on the phone. Sending
+  /// it again or discarding it stays on the phone, with editing and deleting.
   @visibleForTesting
   static List<ConversationWatchMessage> messagesOf(BuildContext context, CVSReady state, String userId) {
     final l10n = context.l10n;
     final readByOthers = state.readCursors.participantsReadedUntil(userId);
-    final outgoing = {for (final entry in state.outboxMessages) entry.idKey};
     final edits = {for (final entry in state.outboxMessageEdits) entry.idKey: entry};
     final deletes = {for (final entry in state.outboxMessageDeletes) entry.idKey: entry};
     final group = state.chat?.type == ChatType.group;
 
+    ConversationWatchMessage sending(ChatOutboxMessageEntry entry) => ConversationWatchMessage(
+      key: entry.idKey,
+      text: entry.content,
+      mine: true,
+      time: entry.isFailed ? entry.createdAt : null,
+      mark: entry.isFailed ? null : ConversationWatchMark.pending,
+      note: ChatOutboxFailure.of(message: entry)?.nameL10n(context),
+    );
+
+    ConversationWatchMessage stored(ChatMessage message) => ConversationWatchMessage(
+      key: message.idKey,
+      text: message.deletedAt != null || deletes[message.idKey]?.isFailed == false
+          ? l10n.messaging_MessageView_deleted
+          : edits[message.idKey]?.newContent ?? message.content,
+      mine: message.senderId == userId,
+      time: message.createdAt,
+      senderId: group ? message.senderId : null,
+      mark: message.senderId != userId
+          ? null
+          : readByOthers != null && !message.createdAt.isAfter(readByOthers)
+          ? ConversationWatchMark.read
+          : ConversationWatchMark.sent,
+      // An edit of a deleted message is over, as on the phone.
+      note: ChatOutboxFailure.of(
+        edit: message.deletedAt != null || deletes[message.idKey]?.isFailed == false ? null : edits[message.idKey],
+        delete: deletes[message.idKey],
+      )?.nameL10n(context),
+    );
+
+    final thread = ChatThread.of(messages: state.messages, outbox: state.outboxMessages);
     return [
-      for (final entry in state.outboxMessages.reversed)
-        ConversationWatchMessage(
-          key: entry.idKey,
-          text: entry.content,
-          mine: true,
-          mark: entry.isFailed ? null : ConversationWatchMark.pending,
-          note: ChatOutboxFailure.of(message: entry)?.nameL10n(context),
-        ),
-      for (final message in state.messages)
-        if (!outgoing.contains(message.idKey))
-          ConversationWatchMessage(
-            key: message.idKey,
-            text: message.deletedAt != null || deletes[message.idKey]?.isFailed == false
-                ? l10n.messaging_MessageView_deleted
-                : edits[message.idKey]?.newContent ?? message.content,
-            mine: message.senderId == userId,
-            time: message.createdAt,
-            senderId: group ? message.senderId : null,
-            mark: message.senderId != userId
-                ? null
-                : readByOthers != null && !message.createdAt.isAfter(readByOthers)
-                ? ConversationWatchMark.read
-                : ConversationWatchMark.sent,
-            // An edit of a deleted message is over, as on the phone.
-            note: ChatOutboxFailure.of(
-              edit: message.deletedAt != null || deletes[message.idKey]?.isFailed == false
-                  ? null
-                  : edits[message.idKey],
-              delete: deletes[message.idKey],
-            )?.nameL10n(context),
-          ),
+      for (final entry in thread.sending) sending(entry),
+      for (final row in thread.rows) row.outbox != null ? sending(row.outbox!) : stored(row.message!),
     ];
   }
 }

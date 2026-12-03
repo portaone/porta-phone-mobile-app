@@ -5681,6 +5681,17 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
       ).withConverter<ChatOutboxDataState>(
         $ChatOutboxMessageTableTable.$converterstate,
       );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     idKey,
@@ -5692,6 +5703,7 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
     content,
     sendAttempts,
     state,
+    createdAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5766,6 +5778,12 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
         ),
       );
     }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
     return context;
   }
 
@@ -5813,6 +5831,10 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
           data['${effectivePrefix}state'],
         )!,
       ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
     );
   }
 
@@ -5838,6 +5860,9 @@ class ChatOutboxMessageData extends DataClass
   final String content;
   final int sendAttempts;
   final ChatOutboxDataState state;
+
+  /// When the user sent the message, by the device's clock.
+  final DateTime? createdAt;
   const ChatOutboxMessageData({
     required this.idKey,
     this.chatId,
@@ -5848,6 +5873,7 @@ class ChatOutboxMessageData extends DataClass
     required this.content,
     required this.sendAttempts,
     required this.state,
+    this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5875,6 +5901,9 @@ class ChatOutboxMessageData extends DataClass
         $ChatOutboxMessageTableTable.$converterstate.toSql(state),
       );
     }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
     return map;
   }
 
@@ -5899,6 +5928,9 @@ class ChatOutboxMessageData extends DataClass
       content: Value(content),
       sendAttempts: Value(sendAttempts),
       state: Value(state),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
     );
   }
 
@@ -5919,6 +5951,7 @@ class ChatOutboxMessageData extends DataClass
       state: $ChatOutboxMessageTableTable.$converterstate.fromJson(
         serializer.fromJson<String>(json['state']),
       ),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
     );
   }
   @override
@@ -5936,6 +5969,7 @@ class ChatOutboxMessageData extends DataClass
       'state': serializer.toJson<String>(
         $ChatOutboxMessageTableTable.$converterstate.toJson(state),
       ),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
     };
   }
 
@@ -5949,6 +5983,7 @@ class ChatOutboxMessageData extends DataClass
     String? content,
     int? sendAttempts,
     ChatOutboxDataState? state,
+    Value<DateTime?> createdAt = const Value.absent(),
   }) => ChatOutboxMessageData(
     idKey: idKey ?? this.idKey,
     chatId: chatId.present ? chatId.value : this.chatId,
@@ -5963,6 +5998,7 @@ class ChatOutboxMessageData extends DataClass
     content: content ?? this.content,
     sendAttempts: sendAttempts ?? this.sendAttempts,
     state: state ?? this.state,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
   );
   ChatOutboxMessageData copyWithCompanion(ChatOutboxMessageDataCompanion data) {
     return ChatOutboxMessageData(
@@ -5981,6 +6017,7 @@ class ChatOutboxMessageData extends DataClass
           ? data.sendAttempts.value
           : this.sendAttempts,
       state: data.state.present ? data.state.value : this.state,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
@@ -5995,7 +6032,8 @@ class ChatOutboxMessageData extends DataClass
           ..write('authorId: $authorId, ')
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
-          ..write('state: $state')
+          ..write('state: $state, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -6011,6 +6049,7 @@ class ChatOutboxMessageData extends DataClass
     content,
     sendAttempts,
     state,
+    createdAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -6024,7 +6063,8 @@ class ChatOutboxMessageData extends DataClass
           other.authorId == this.authorId &&
           other.content == this.content &&
           other.sendAttempts == this.sendAttempts &&
-          other.state == this.state);
+          other.state == this.state &&
+          other.createdAt == this.createdAt);
 }
 
 class ChatOutboxMessageDataCompanion
@@ -6038,6 +6078,7 @@ class ChatOutboxMessageDataCompanion
   final Value<String> content;
   final Value<int> sendAttempts;
   final Value<ChatOutboxDataState> state;
+  final Value<DateTime?> createdAt;
   final Value<int> rowid;
   const ChatOutboxMessageDataCompanion({
     this.idKey = const Value.absent(),
@@ -6049,6 +6090,7 @@ class ChatOutboxMessageDataCompanion
     this.content = const Value.absent(),
     this.sendAttempts = const Value.absent(),
     this.state = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChatOutboxMessageDataCompanion.insert({
@@ -6061,6 +6103,7 @@ class ChatOutboxMessageDataCompanion
     required String content,
     this.sendAttempts = const Value.absent(),
     this.state = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : idKey = Value(idKey),
        content = Value(content);
@@ -6074,6 +6117,7 @@ class ChatOutboxMessageDataCompanion
     Expression<String>? content,
     Expression<int>? sendAttempts,
     Expression<String>? state,
+    Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6086,6 +6130,7 @@ class ChatOutboxMessageDataCompanion
       if (content != null) 'content': content,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
       if (state != null) 'state': state,
+      if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6100,6 +6145,7 @@ class ChatOutboxMessageDataCompanion
     Value<String>? content,
     Value<int>? sendAttempts,
     Value<ChatOutboxDataState>? state,
+    Value<DateTime?>? createdAt,
     Value<int>? rowid,
   }) {
     return ChatOutboxMessageDataCompanion(
@@ -6112,6 +6158,7 @@ class ChatOutboxMessageDataCompanion
       content: content ?? this.content,
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
+      createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6148,6 +6195,9 @@ class ChatOutboxMessageDataCompanion
         $ChatOutboxMessageTableTable.$converterstate.toSql(state.value),
       );
     }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6166,6 +6216,7 @@ class ChatOutboxMessageDataCompanion
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
           ..write('state: $state, ')
+          ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -21363,6 +21414,7 @@ typedef $$ChatOutboxMessageTableTableCreateCompanionBuilder =
       required String content,
       Value<int> sendAttempts,
       Value<ChatOutboxDataState> state,
+      Value<DateTime?> createdAt,
       Value<int> rowid,
     });
 typedef $$ChatOutboxMessageTableTableUpdateCompanionBuilder =
@@ -21376,6 +21428,7 @@ typedef $$ChatOutboxMessageTableTableUpdateCompanionBuilder =
       Value<String> content,
       Value<int> sendAttempts,
       Value<ChatOutboxDataState> state,
+      Value<DateTime?> createdAt,
       Value<int> rowid,
     });
 
@@ -21464,6 +21517,11 @@ class $$ChatOutboxMessageTableTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ChatsTableTableFilterComposer get chatId {
     final $$ChatsTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -21537,6 +21595,11 @@ class $$ChatOutboxMessageTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ChatsTableTableOrderingComposer get chatId {
     final $$ChatsTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -21599,6 +21662,9 @@ class $$ChatOutboxMessageTableTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   $$ChatsTableTableAnnotationComposer get chatId {
     final $$ChatsTableTableAnnotationComposer composer = $composerBuilder(
@@ -21672,6 +21738,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
                 Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatOutboxMessageDataCompanion(
                 idKey: idKey,
@@ -21683,6 +21750,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 content: content,
                 sendAttempts: sendAttempts,
                 state: state,
+                createdAt: createdAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -21696,6 +21764,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 required String content,
                 Value<int> sendAttempts = const Value.absent(),
                 Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatOutboxMessageDataCompanion.insert(
                 idKey: idKey,
@@ -21707,6 +21776,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 content: content,
                 sendAttempts: sendAttempts,
                 state: state,
+                createdAt: createdAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
