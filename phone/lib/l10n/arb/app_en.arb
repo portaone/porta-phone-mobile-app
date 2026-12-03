@@ -2039,16 +2039,36 @@
   },
   "messaging_MessageView_delete": "Delete",
   "@messaging_MessageView_delete": {},
+  "messaging_MessageView_deleteNotSent": "Not deleted",
+  "@messaging_MessageView_deleteNotSent": {
+    "description": "Shown in red under the user's own message when deleting it failed after every automatic attempt. The message is still there; the user can retry or discard the deletion."
+  },
   "messaging_MessageView_deleted": "[deleted]",
   "@messaging_MessageView_deleted": {},
+  "messaging_MessageView_discard": "Discard",
+  "@messaging_MessageView_discard": {
+    "description": "Menu item on a failed edit or deletion of the user's own message: drops the change, and the message stays as it is on the server."
+  },
   "messaging_MessageView_edit": "Edit",
   "@messaging_MessageView_edit": {},
+  "messaging_MessageView_editNotSent": "Edit not saved",
+  "@messaging_MessageView_editNotSent": {
+    "description": "Shown in red under the user's own message when saving an edit of it failed after every automatic attempt. The user can retry or discard the edit."
+  },
   "messaging_MessageView_edited": "[edited]",
   "@messaging_MessageView_edited": {},
   "messaging_MessageView_forward": "Forward",
   "@messaging_MessageView_forward": {},
+  "messaging_MessageView_notSent": "Not sent",
+  "@messaging_MessageView_notSent": {
+    "description": "Shown in red under the user's own message when sending it failed after every automatic attempt. The user can retry or delete it."
+  },
   "messaging_MessageView_reply": "Reply",
   "@messaging_MessageView_reply": {},
+  "messaging_MessageView_retry": "Retry",
+  "@messaging_MessageView_retry": {
+    "description": "Menu item on the user's own message that failed to send, to be edited or to be deleted: tries once more."
+  },
   "messaging_MessageView_textcopy": "Copy to clipboard",
   "@messaging_MessageView_textcopy": {},
   "messaging_MessageView_today": "Today",

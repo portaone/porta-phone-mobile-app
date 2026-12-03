@@ -56,6 +56,8 @@ void main() {
     handleSetForForward: (_) {},
     handleSetForEdit: (_) {},
     handleDelete: (_) {},
+    handleRetryFailed: (_) {},
+    handleDiscardFailed: (_) {},
   );
 
   Widget smsRow(SmsMessage message) =>

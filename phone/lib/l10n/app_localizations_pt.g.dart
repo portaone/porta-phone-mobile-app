@@ -2058,10 +2058,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_MessageView_delete => 'Excluir';
 
   @override
+  String get messaging_MessageView_deleteNotSent => 'Não excluída';
+
+  @override
   String get messaging_MessageView_deleted => '[excluída]';
 
   @override
+  String get messaging_MessageView_discard => 'Descartar';
+
+  @override
   String get messaging_MessageView_edit => 'Editar';
+
+  @override
+  String get messaging_MessageView_editNotSent => 'Edição não salva';
 
   @override
   String get messaging_MessageView_edited => '[editada]';
@@ -2070,7 +2079,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_MessageView_forward => 'Encaminhar';
 
   @override
+  String get messaging_MessageView_notSent => 'Não enviada';
+
+  @override
   String get messaging_MessageView_reply => 'Responder';
+
+  @override
+  String get messaging_MessageView_retry => 'Tentar novamente';
 
   @override
   String get messaging_MessageView_textcopy => 'Copiar para a área de transferência';

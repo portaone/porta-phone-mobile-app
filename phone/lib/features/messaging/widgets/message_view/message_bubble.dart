@@ -22,6 +22,7 @@ class MessageBubble extends StatefulWidget {
     required this.actions,
     required this.child,
     this.leading,
+    this.openOnTap = false,
     this.fadeIn = false,
   });
 
@@ -38,6 +39,10 @@ class MessageBubble extends StatefulWidget {
   /// What stands beside an incoming bubble: the sender's avatar, or the room
   /// kept for it.
   final Widget? leading;
+
+  /// Whether a tap opens the menu too, not only a long press: for a bubble
+  /// that asks the user to act on it.
+  final bool openOnTap;
 
   /// Whether the bubble fades in, as a message that has just arrived does.
   final bool fadeIn;
@@ -88,7 +93,9 @@ class _MessageBubbleState extends State<MessageBubble> {
       container: true,
       // Said after the content: "double-tap and hold to <hint>".
       onLongPressHint: hasActions ? context.l10n.messaging_MessageView_actionsHint : null,
+      onTapHint: hasActions && widget.openOnTap ? context.l10n.messaging_MessageView_actionsHint : null,
       child: GestureDetector(
+        onTap: hasActions && widget.openOnTap ? _openActions : null,
         onLongPress: hasActions ? _openActions : null,
         child: Container(
           key: _bubbleKey,

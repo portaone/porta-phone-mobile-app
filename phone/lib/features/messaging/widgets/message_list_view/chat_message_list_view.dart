@@ -36,6 +36,8 @@ class ChatMessageListView extends StatefulWidget {
     required this.onSendForward,
     required this.onSendEdit,
     required this.onDelete,
+    required this.onRetryFailed,
+    required this.onDiscardFailed,
     required this.userReadedUntilUpdate,
     required this.onFetchHistory,
     super.key,
@@ -55,6 +57,8 @@ class ChatMessageListView extends StatefulWidget {
   final Function(String content, ChatMessage refMessage) onSendForward;
   final Function(String content, ChatMessage refMessage) onSendEdit;
   final Function(ChatMessage refMessage) onDelete;
+  final Function(ChatOutboxFailure failure) onRetryFailed;
+  final Function(ChatOutboxFailure failure) onDiscardFailed;
   final Function(DateTime until) userReadedUntilUpdate;
   final Future Function() onFetchHistory;
 
@@ -243,6 +247,8 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
                   handleSetForForward: handleSetForForward,
                   handleSetForEdit: handleSetForEdit,
                   handleDelete: handleDelete,
+                  handleRetryFailed: widget.onRetryFailed,
+                  handleDiscardFailed: widget.onDiscardFailed,
                   onRendered: () {
                     final message = entry.message;
                     if (message == null) return;

@@ -93,6 +93,27 @@ class ConversationCubit extends Cubit<ConversationState> {
     _outboxRepository.upsertOutboxMessageDelete(outboxEntry);
   }
 
+  /// Hands a failed send back to the outbox worker, with a fresh set of
+  /// attempts. A new message keeps its idempotency key, so a copy the server
+  /// already stored is answered back instead of stored twice.
+  Future retryFailed(ChatOutboxFailure failure) {
+    return switch (failure) {
+      ChatOutboxMessageFailure(:final entry) => _outboxRepository.upsertOutboxMessage(entry.retry()),
+      ChatOutboxEditFailure(:final entry) => _outboxRepository.upsertOutboxMessageEdit(entry.retry()),
+      ChatOutboxDeleteFailure(:final entry) => _outboxRepository.upsertOutboxMessageDelete(entry.retry()),
+    };
+  }
+
+  /// Throws a failed send away: an unsent message is gone, a failed edit or
+  /// delete leaves the message as the server has it.
+  Future discardFailed(ChatOutboxFailure failure) {
+    return switch (failure) {
+      ChatOutboxMessageFailure(:final entry) => _outboxRepository.deleteOutboxMessage(entry.idKey),
+      ChatOutboxEditFailure(:final entry) => _outboxRepository.deleteOutboxMessageEdit(entry.id),
+      ChatOutboxDeleteFailure(:final entry) => _outboxRepository.deleteOutboxMessageDelete(entry.id),
+    };
+  }
+
   Future userReadedUntilUpdate(DateTime time) async {
     final (:chatId, :participantId) = state.credentials;
     if (chatId == null) return;

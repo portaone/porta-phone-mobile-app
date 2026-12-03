@@ -3688,17 +3688,35 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get messaging_MessageView_delete;
 
+  /// Shown in red under the user's own message when deleting it failed after every automatic attempt. The message is still there; the user can retry or discard the deletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Not deleted'**
+  String get messaging_MessageView_deleteNotSent;
+
   /// No description provided for @messaging_MessageView_deleted.
   ///
   /// In en, this message translates to:
   /// **'[deleted]'**
   String get messaging_MessageView_deleted;
 
+  /// Menu item on a failed edit or deletion of the user's own message: drops the change, and the message stays as it is on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get messaging_MessageView_discard;
+
   /// No description provided for @messaging_MessageView_edit.
   ///
   /// In en, this message translates to:
   /// **'Edit'**
   String get messaging_MessageView_edit;
+
+  /// Shown in red under the user's own message when saving an edit of it failed after every automatic attempt. The user can retry or discard the edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit not saved'**
+  String get messaging_MessageView_editNotSent;
 
   /// No description provided for @messaging_MessageView_edited.
   ///
@@ -3712,11 +3730,23 @@ abstract class AppLocalizations {
   /// **'Forward'**
   String get messaging_MessageView_forward;
 
+  /// Shown in red under the user's own message when sending it failed after every automatic attempt. The user can retry or delete it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get messaging_MessageView_notSent;
+
   /// No description provided for @messaging_MessageView_reply.
   ///
   /// In en, this message translates to:
   /// **'Reply'**
   String get messaging_MessageView_reply;
+
+  /// Menu item on the user's own message that failed to send, to be edited or to be deleted: tries once more.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get messaging_MessageView_retry;
 
   /// No description provided for @messaging_MessageView_textcopy.
   ///

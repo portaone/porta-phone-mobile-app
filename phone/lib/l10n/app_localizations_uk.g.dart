@@ -2078,10 +2078,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_MessageView_delete => 'Видалити';
 
   @override
+  String get messaging_MessageView_deleteNotSent => 'Не видалено';
+
+  @override
   String get messaging_MessageView_deleted => '[видалено]';
 
   @override
+  String get messaging_MessageView_discard => 'Скасувати';
+
+  @override
   String get messaging_MessageView_edit => 'Редагувати';
+
+  @override
+  String get messaging_MessageView_editNotSent => 'Зміну не збережено';
 
   @override
   String get messaging_MessageView_edited => '[відредаговано]';
@@ -2090,7 +2099,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_MessageView_forward => 'Переслати';
 
   @override
+  String get messaging_MessageView_notSent => 'Не надіслано';
+
+  @override
   String get messaging_MessageView_reply => 'Відповісти';
+
+  @override
+  String get messaging_MessageView_retry => 'Повторити';
 
   @override
   String get messaging_MessageView_textcopy => 'Копіювати в буфер обміну';

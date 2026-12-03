@@ -2045,10 +2045,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_MessageView_delete => 'Delete';
 
   @override
+  String get messaging_MessageView_deleteNotSent => 'Not deleted';
+
+  @override
   String get messaging_MessageView_deleted => '[deleted]';
 
   @override
+  String get messaging_MessageView_discard => 'Discard';
+
+  @override
   String get messaging_MessageView_edit => 'Edit';
+
+  @override
+  String get messaging_MessageView_editNotSent => 'Edit not saved';
 
   @override
   String get messaging_MessageView_edited => '[edited]';
@@ -2057,7 +2066,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_MessageView_forward => 'Forward';
 
   @override
+  String get messaging_MessageView_notSent => 'Not sent';
+
+  @override
   String get messaging_MessageView_reply => 'Reply';
+
+  @override
+  String get messaging_MessageView_retry => 'Retry';
 
   @override
   String get messaging_MessageView_textcopy => 'Copy to clipboard';
