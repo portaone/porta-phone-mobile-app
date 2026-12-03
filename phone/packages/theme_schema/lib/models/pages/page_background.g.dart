@@ -115,8 +115,17 @@ const _$PageBackgroundImageJsonSchema = {
   'properties': {
     'imageUrl': {'type': 'string'},
     'fit': {
-      'type': 'object',
+      'enum': [
+        'fill',
+        'contain',
+        'cover',
+        'fitWidth',
+        'fitHeight',
+        'none',
+        'scaleDown',
+      ],
       'description': 'How the image is fitted into the page.',
+      'default': 'cover',
     },
     'opacity': {'type': 'number', 'default': 1.0},
     'type': {

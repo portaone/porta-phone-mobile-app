@@ -607,9 +607,10 @@ const _$ThemeSettingsJsonSchema = {
       'type': 'object',
       'properties': {
         'type': {
-          'type': 'object',
+          'enum': ['underline', 'outline', 'none'],
           'description':
               'Border type:\n- [`BorderTypeConfig.underline`]\n- [`BorderTypeConfig.outline`]\n- [`BorderTypeConfig.none`]',
+          'default': 'underline',
         },
         'borderRadius': {
           'type': 'number',
@@ -637,10 +638,18 @@ const _$ThemeSettingsJsonSchema = {
         'labelPadding': {r'$ref': r'#/$defs/PaddingConfig'},
         'labelStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
         'unselectedLabelStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
-        'indicatorSize': {'type': 'object'},
-        'tabAlignment': {'type': 'object'},
-        'indicatorAnimation': {'type': 'object'},
-        'splashFactory': {'type': 'object'},
+        'indicatorSize': {
+          'enum': ['tab', 'label'],
+        },
+        'tabAlignment': {
+          'enum': ['start', 'startOffset', 'fill', 'center'],
+        },
+        'indicatorAnimation': {
+          'enum': ['linear', 'elastic'],
+        },
+        'splashFactory': {
+          'enum': ['noSplash', 'inkRipple', 'inkSparkle'],
+        },
         'indicatorBorder': {r'$ref': r'#/$defs/BorderConfig'},
       },
     },
@@ -659,8 +668,30 @@ const _$ThemeSettingsJsonSchema = {
       'properties': {
         'scale': {'type': 'number'},
         'padding': {r'$ref': r'#/$defs/PaddingConfig'},
-        'alignment': {'type': 'object'},
-        'fit': {'type': 'object'},
+        'alignment': {
+          'enum': [
+            'topLeft',
+            'topCenter',
+            'topRight',
+            'centerLeft',
+            'center',
+            'centerRight',
+            'bottomLeft',
+            'bottomCenter',
+            'bottomRight',
+          ],
+        },
+        'fit': {
+          'enum': [
+            'fill',
+            'contain',
+            'cover',
+            'fitWidth',
+            'fitHeight',
+            'none',
+            'scaleDown',
+          ],
+        },
       },
     },
     'Metadata': {
@@ -1028,9 +1059,10 @@ const _$ThemeSettingsJsonSchema = {
       'type': 'object',
       'properties': {
         'mode': {
-          'type': 'object',
+          'enum': ['system', 'light', 'dark'],
           'description':
               'The target mode to force (e.g., ensure screen is always Dark).',
+          'default': 'system',
         },
         'applyToAppBar': {
           'type': 'boolean',
@@ -1062,13 +1094,15 @@ const _$ThemeSettingsJsonSchema = {
       'type': 'object',
       'properties': {
         'layout': {
-          'type': 'object',
+          'enum': ['brandFirst', 'actionFirst'],
           'description': 'How the landing is arranged.',
+          'default': 'brandFirst',
         },
         'actionAlignment': {
-          'type': 'object',
+          'enum': ['top', 'bottom'],
           'description':
               'Where the way in and the greeting sit when the face has room to spare,\nwith [layout] set to [LoginModeSelectWatchLayout.actionFirst] and one\nway in; nothing else reads it.',
+          'default': 'bottom',
         },
         'logoRender': {
           r'$ref': r'#/$defs/ImageRenderSpec',
@@ -1088,8 +1122,14 @@ const _$ThemeSettingsJsonSchema = {
         'themeOverride': {r'$ref': r'#/$defs/ThemeOverrideConfig'},
         'systemUiOverlayStyle': {r'$ref': r'#/$defs/OverlayStyleModel'},
         'mainLogo': {r'$ref': r'#/$defs/ImageSource'},
-        'buttonLoginStyleType': {'type': 'object'},
-        'buttonSignupStyleType': {'type': 'object'},
+        'buttonLoginStyleType': {
+          'enum': ['primary', 'neutral', 'primaryOnDark', 'neutralOnDark'],
+          'default': 'primary',
+        },
+        'buttonSignupStyleType': {
+          'enum': ['primary', 'neutral', 'primaryOnDark', 'neutralOnDark'],
+          'default': 'primary',
+        },
         'background': {r'$ref': r'#/$defs/PageBackground'},
         'greetingTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
         'appBarBlurredSurface': {r'$ref': r'#/$defs/BlurredSurfaceConfig'},
