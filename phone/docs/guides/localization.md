@@ -97,8 +97,8 @@ hook; no CI job runs it) runs `tool/check_l10n.dart`, which fails when:
   (bare `flutter gen-l10n` or `build_runner` without the follow-up `dart format`).
 
 Because `dart format` output differs between SDK versions, the last check is only
-meaningful on the Dart that ships with the Flutter version in `.fvmrc` (Flutter 3.47.1 ->
-Dart 3.13.1). The hook runs whatever `dart` is on `PATH`; to check with the pinned SDK run
+meaningful on the Dart that ships with the Flutter version in `.fvmrc` (Flutter 3.50.1 ->
+Dart 3.14.0). The hook runs whatever `dart` is on `PATH`; to check with the pinned SDK run
 `fvm dart tool/check_l10n.dart` in `phone/`. The failure message names the Dart version it
 ran with, so a mismatch is recognisable as one.
 

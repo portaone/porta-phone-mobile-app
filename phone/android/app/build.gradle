@@ -152,6 +152,20 @@ android {
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
+    // Native libraries (.so) are stored compressed and extracted to disk on install, for builds
+    // installed outside Google Play. Without it the universal APK that bundletool makes from the
+    // app bundle stores them uncompressed, to be loaded straight from the APK; the package
+    // installer of devices without Google certification (Huawei without GMS, custom ROMs) does not
+    // do that, leaves lib/ empty, and the app dies at launch with a MissingLibraryException for
+    // libflutter.so. Play installs work either way; the cost here is the extracted copy on disk and
+    // a slightly longer install. This is android:extractNativeLibs="true", which AGP 9 refuses in
+    // the manifest and takes only here; the built APK still says extractNativeLibs="true".
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     compileOptions {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17

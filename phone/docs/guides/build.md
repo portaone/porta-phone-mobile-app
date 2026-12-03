@@ -185,7 +185,7 @@ falls back to it there.
 
 ```json
 {
-  "flutter": "3.47.1"
+  "flutter": "3.50.1"
 }
 ```
 

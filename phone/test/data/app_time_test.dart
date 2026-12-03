@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:clock/clock.dart';
@@ -14,7 +14,7 @@ void main() {
   // nothing initialises intl by hand here.
   Widget app(Locale locale, String Function(BuildContext) builder) => MaterialApp(
     locale: locale,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Builder(builder: (context) => Text(builder(context))),
   );
