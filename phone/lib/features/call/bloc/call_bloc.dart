@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Notification;
 
 import 'package:bloc/bloc.dart';
@@ -3275,16 +3276,19 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       if (peerConnection == null) {
         _logger.warning('__onMutationPerformSendDTMF: peerConnection is null');
       } else {
-        final senders = await peerConnection.senders;
+        // A muted call keeps its audio sender but not the microphone on it,
+        // and a key pressed then still has to reach the far end - an IVR
+        // menu is often dialled muted. So the sender is found by its
+        // transceiver, as mute finds it, not by the track it carries.
+        final audioSender = await peerConnection.audioSender();
+        if (audioSender == null) {
+          _logger.warning('__onMutationPerformSendDTMF: can\'t send DTMF, no audio sender');
+          return;
+        }
         try {
-          final audioSender = senders.firstWhere((sender) {
-            final track = sender.track;
-            if (track != null) return track.kind == 'audio';
-            return false;
-          });
           await audioSender.dtmfSender.insertDTMF(event.key);
-        } on StateError catch (_) {
-          _logger.warning('__onMutationPerformSendDTMF: can\'t send DTMF');
+        } on PlatformException catch (e) {
+          _logger.warning('__onMutationPerformSendDTMF: can\'t send DTMF: ${e.message}');
         }
       }
     });
