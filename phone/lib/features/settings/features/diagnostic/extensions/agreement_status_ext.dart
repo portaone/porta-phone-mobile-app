@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/models/models.dart';
 
 extension AgreementStatusExt on AgreementStatus {
-  // TODO(Serdun): Move to color scheme
-  Color get color {
+  Color color(BuildContext context) {
+    final theme = Theme.of(context);
     switch (this) {
       case AgreementStatus.accepted:
-        return Colors.green;
+        return theme.statusOk;
       case AgreementStatus.declined:
-        return Colors.redAccent;
+        return theme.statusError;
       case AgreementStatus.pending:
-        return Colors.yellow;
+        return theme.statusWarning;
     }
   }
 

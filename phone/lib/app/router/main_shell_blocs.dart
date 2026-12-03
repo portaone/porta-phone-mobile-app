@@ -16,6 +16,7 @@ import 'package:webtrit_phone/app/session/session.dart';
 import 'package:webtrit_phone/app/session/signaling_inbound.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -23,6 +24,7 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/push_notification/push_notifications.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
+import 'package:webtrit_phone/utils/utils.dart';
 
 // Shares the shell's logger name so the log output stays as it was before the
 // bloc layer moved into this file.
@@ -327,10 +329,32 @@ class MainShellBlocs extends StatelessWidget {
               ),
               BlocProvider(
                 lazy: false,
-                create: (_) => SessionStatusCubit(
+                create: (_) {
+                  final callBloc = context.read<CallBloc>();
+                  final pushTokensBloc = context.read<PushTokensBloc>();
+                  return PushDeliveryCubit(
+                    supported: PlatformInfo.isAndroid,
+                    pushServiceAvailability: pushTokensBloc.refreshAvailability,
+                    pushToken: () => pushTokensBloc.state.pushToken,
+                    incomingCallType: context.read<IncomingCallTypeRepository>().getIncomingCallType,
+                    records: context.read<PushDeliveryRecordsRepository>(),
+                    testPushes: RemotePushBroker.testForegroundPushs,
+                    serverReachable: callBloc.state.status == CallStatus.ready,
+                    serverReachability: callBloc.stream.map((state) => state.status == CallStatus.ready),
+                    networkChanges: pushDeliveryNetworkNames(context.read<ConnectivityService>()),
+                    pushTokenChanges: pushTokensBloc.stream.map((state) => state.pushToken),
+                    channelProbe: PushDeliveryChannelProbe(host: EnvironmentConfig.PUSH_DELIVERY_PROBE_HOST),
+                    requestTestPush: context.read<PushTokensRepository>().requestTestPush,
+                  );
+                },
+              ),
+              BlocProvider(
+                lazy: false,
+                create: (context) => SessionStatusCubit(
                   pushTokensBloc: context.read<PushTokensBloc>(),
                   callBloc: context.read<CallBloc>(),
                   appPermissions: context.read<AppPermissions>(),
+                  pushDeliveryCubit: context.read<PushDeliveryCubit>(),
                 ),
               ),
               BlocProvider(

@@ -329,7 +329,14 @@ class AppRouter extends RootStackRouter {
                 AutoRoute(page: AboutScreenPageRoute.page, path: 'about'),
                 AutoRoute(page: HelpScreenPageRoute.page, path: 'help'),
                 AutoRoute(page: LanguageScreenPageRoute.page, path: 'language'),
-                AutoRoute(page: NetworkScreenPageRoute.page, path: 'network'),
+                AutoRoute(
+                  page: NetworkRouterPageRoute.page,
+                  path: 'network',
+                  children: [
+                    AutoRoute(page: NetworkScreenPageRoute.page, path: ''),
+                    AutoRoute(page: IncomingCallTypeScreenPageRoute.page, path: 'type/:type'),
+                  ],
+                ),
                 AutoRoute(page: MediaSettingsScreenPageRoute.page, path: 'media-settings'),
                 AutoRoute(page: CacheManagementScreenPageRoute.page, path: 'cache-management'),
                 AutoRoute(page: SelfConfigScreenPageRoute.page, path: 'self_config'),

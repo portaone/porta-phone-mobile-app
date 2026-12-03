@@ -28,6 +28,7 @@ export 'route_match.dart';
 export 'rtc_peer_connection_extension.dart';
 export 'secure_storage_extension.dart';
 export 'session_issue.dart';
+export 'status_colors.dart';
 export 'session_status.dart';
 export 'signaling_exception.dart';
 export 'socket_exception.dart';

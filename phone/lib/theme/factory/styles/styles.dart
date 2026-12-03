@@ -9,6 +9,7 @@ export 'elevated_button_style_factory.dart';
 export 'embedded_request_error_dialog_factory.dart';
 export 'group_title_list_styles.dart';
 export 'input_decoration_style_factory.dart';
+export 'issue_status_style_factory.dart';
 export 'keypad_screen_style_factory.dart';
 export 'keypad_style_factory.dart';
 export 'leading_avatar_style_factory.dart';

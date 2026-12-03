@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:permission_handler/permission_handler.dart';
 
+import 'package:webtrit_phone/extensions/status_colors.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 extension PermissionStatusL10n on PermissionStatus {
@@ -22,18 +23,18 @@ extension PermissionStatusL10n on PermissionStatus {
     }
   }
 
-  // TODO(Serdun): Move to color scheme
   Color color(BuildContext context) {
+    final theme = Theme.of(context);
     switch (this) {
       case PermissionStatus.denied:
       case PermissionStatus.permanentlyDenied:
-        return Colors.red;
+        return theme.statusError;
       case PermissionStatus.granted:
-        return Colors.green;
+        return theme.statusOk;
       case PermissionStatus.restricted:
       case PermissionStatus.limited:
       case PermissionStatus.provisional:
-        return Colors.orange;
+        return theme.statusWarning;
     }
   }
 }

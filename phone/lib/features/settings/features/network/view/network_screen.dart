@@ -1,13 +1,17 @@
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webtrit_phone/app/keys.dart';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/app/router/app_router.dart';
+
+import 'package:webtrit_phone/features/push_delivery/push_delivery.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
+import '../../../widgets/widgets.dart';
 import '../extensions/extensions.dart';
 import '../bloc/network_cubit.dart';
 import '../models/incoming_call_type_model.dart';
@@ -41,43 +45,14 @@ class _NetworkScreenState extends State<NetworkScreen> {
         builder: (context, state) {
           return SingleChildScrollView(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                ListTile(
-                  title: Text(
-                    context.l10n.settings_network_incomingCallType_title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                RadioGroup<IncomingCallTypeModel?>(
-                  groupValue: state.incomingCallTypeModels.firstWhereOrNull((value) => value.selected),
-                  onChanged: (value) {
-                    if (value == null) return;
-
-                    _cubit.selectIncomingCallType(value);
-                  },
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: state.incomingCallTypeModels.length,
-                    itemBuilder: (context, index) {
-                      final item = state.incomingCallTypeModels[index];
-                      return SemanticAction(
-                        identifier: settingsOptionId(
-                          settingsIncomingCallTypeOptionIdPrefix,
-                          item.incomingCallType.name,
-                        ),
-                        child: RadioListTile<IncomingCallTypeModel?>(
-                          value: item,
-                          title: Text(item.incomingCallType.titleL10n(context)),
-                          secondary: InfoTooltip(message: item.incomingCallType.descriptionL10n(context)),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                GroupTitleListTile(titleData: context.l10n.settings_network_incomingCallType_title),
+                for (final (index, item) in state.incomingCallTypeModels.indexed) ...[
+                  if (index > 0) const ListTileSeparator(),
+                  _typeItem(context, item),
+                ],
               ],
             ),
           );
@@ -85,6 +60,31 @@ class _NetworkScreenState extends State<NetworkScreen> {
       ),
     );
   }
+
+  /// A type's item: its name, whether it is the one in use, a short line. Only the type the
+  /// warning is about carries the sign.
+  Widget _typeItem(BuildContext context, IncomingCallTypeModel item) {
+    final type = item.incomingCallType;
+    final isPush = type == IncomingCallType.pushNotification;
+
+    return BlocSelector<PushDeliveryCubit, PushDeliveryState, bool>(
+      selector: (delivery) => isPush && delivery.warns,
+      builder: (context, warns) => IncomingCallTypeItem(
+        identifier: settingsOptionId(settingsIncomingCallTypeRowIdPrefix, type.name),
+        warningIdentifier: settingsOptionId(settingsIncomingCallTypeWarningIdPrefix, type.name),
+        title: type.titleL10n(context),
+        summary: type.summaryL10n(context),
+        inUse: item.selected,
+        warns: warns,
+        onTap: () => _openType(type),
+      ),
+    );
+  }
+
+  /// Opens the screen of [type] over this one. Both share the cubit of the Network stack: a
+  /// switch made there is seen here at once, and what follows a switch stays with
+  /// [_onIncomingTypeChanged].
+  void _openType(IncomingCallType type) => context.router.push(IncomingCallTypeScreenPageRoute(type: type.name));
 
   Future<void> _onIncomingTypeChanged(NetworkState state) async {
     if (state.isSelectedTypeInRemainder) await _showTypeReminder(state.incomingCallType);

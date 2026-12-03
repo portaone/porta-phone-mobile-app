@@ -119,6 +119,7 @@ class ThemeStyleFactoryProvider {
     final snackBar = widgetConfig.dialog.snackBar;
     final callStatuses = widgetConfig.statuses.callStatuses;
     final registrationStatuses = widgetConfig.statuses.registrationStatuses;
+    final issueStatuses = widgetConfig.statuses.issueStatuses;
     final elevatedButton = widgetConfig.button.primaryElevatedButton;
     final groupTitleListTile = widgetConfig.group?.groupTitleListTile;
     final linkify = widgetConfig.text.linkify;
@@ -133,6 +134,7 @@ class ThemeStyleFactoryProvider {
     final outlinedButtonStyleFactory = OutlinedButtonStyleFactory(colorScheme);
     final registrationStatusStyleFactory = RegisteredStatusStyleFactory(colorScheme, registrationStatuses);
     final snackBarStyleFactory = SnackBarStyleFactory(colorScheme, snackBar);
+    final issueStatusStyleFactory = IssueStatusStyleFactory(colorScheme, issueStatuses);
     final groupTitleListStyleFactory = GroupTitleListStyleFactory(colorScheme, groupTitleListTile, defaultFontFamily);
     final loginModeSelectStyleFactory = LoginModeSelectScreenStyleFactory(
       loginPageScheme.modeSelect,
@@ -273,6 +275,7 @@ class ThemeStyleFactoryProvider {
       outlinedButtonStyleFactory.create(),
       registrationStatusStyleFactory.create(),
       snackBarStyleFactory.create(),
+      issueStatusStyleFactory.create(),
       groupTitleListStyleFactory.create(),
       loginModeSelectStyleFactory.create(),
       leadingAvatarStyleFactory.create(),

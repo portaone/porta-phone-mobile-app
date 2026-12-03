@@ -24,7 +24,7 @@ class DiagnosticAgreementItem extends StatelessWidget {
       onTap: onTap,
       title: Text(title),
       subtitle: Text(description),
-      trailing: Icon(status.icon, color: status.color),
+      trailing: Icon(status.icon, color: status.color(context)),
     );
   }
 }

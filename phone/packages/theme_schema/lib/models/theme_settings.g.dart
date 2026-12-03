@@ -991,6 +991,15 @@ const _$ThemeSettingsJsonSchema = {
         'ready': {'type': 'string', 'default': '#75B943'},
       },
     },
+    'IssueStatusesWidgetConfig': {
+      'type': 'object',
+      'properties': {
+        'ok': {'type': 'string', 'default': '#75B943'},
+        'warning': {'type': 'string', 'default': '#F95A14'},
+        'error': {'type': 'string', 'default': '#E74C3C'},
+        'info': {'type': 'string', 'default': '#494949'},
+      },
+    },
     'StatusesWidgetConfig': {
       'type': 'object',
       'properties': {
@@ -998,6 +1007,7 @@ const _$ThemeSettingsJsonSchema = {
           r'$ref': r'#/$defs/RegistrationStatusesWidgetConfig',
         },
         'callStatuses': {r'$ref': r'#/$defs/CallStatusesWidgetConfig'},
+        'issueStatuses': {r'$ref': r'#/$defs/IssueStatusesWidgetConfig'},
       },
     },
     'ThemeWidgetConfig': {

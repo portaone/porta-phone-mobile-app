@@ -452,11 +452,14 @@ class StatusesWidgetConfig with _$StatusesWidgetConfig {
   const StatusesWidgetConfig({
     this.registrationStatuses = const RegistrationStatusesWidgetConfig(),
     this.callStatuses = const CallStatusesWidgetConfig(),
+    this.issueStatuses = const IssueStatusesWidgetConfig(),
   });
 
   final RegistrationStatusesWidgetConfig registrationStatuses;
 
   final CallStatusesWidgetConfig callStatuses;
+
+  final IssueStatusesWidgetConfig issueStatuses;
 
   factory StatusesWidgetConfig.fromJson(Map<String, Object?> json) => _$StatusesWidgetConfigFromJson(json);
 
@@ -505,6 +508,32 @@ class CallStatusesWidgetConfig with _$CallStatusesWidgetConfig {
   factory CallStatusesWidgetConfig.fromJson(Map<String, Object?> json) => _$CallStatusesWidgetConfigFromJson(json);
 
   Map<String, Object?> toJson() => _$CallStatusesWidgetConfigToJson(this);
+}
+
+/// The colours a status of the app is said in wherever it is checked and
+/// reported - the Diagnostic screen, the issues beside the connection status:
+/// passed, to look at, failed, for information.
+@freezed
+@JsonSerializable(explicitToJson: true)
+class IssueStatusesWidgetConfig with _$IssueStatusesWidgetConfig {
+  const IssueStatusesWidgetConfig({
+    this.ok = '#75B943',
+    this.warning = '#F95A14',
+    this.error = '#E74C3C',
+    this.info = '#494949',
+  });
+
+  final String ok;
+
+  final String warning;
+
+  final String error;
+
+  final String info;
+
+  factory IssueStatusesWidgetConfig.fromJson(Map<String, Object?> json) => _$IssueStatusesWidgetConfigFromJson(json);
+
+  Map<String, Object?> toJson() => _$IssueStatusesWidgetConfigToJson(this);
 }
 
 /// Defines default property values for descendant [TabBar] widgets.

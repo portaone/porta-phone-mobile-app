@@ -2797,6 +2797,81 @@ class AppLocalizationsTh extends AppLocalizations {
   String get request_StatusName => 'ชื่อสถานะ';
 
   @override
+  String get pushDelivery_action_check => 'ตรวจสอบ';
+
+  @override
+  String get pushDelivery_action_dismiss => 'ไม่ต้องเตือนบนเครือข่ายนี้';
+
+  @override
+  String get pushDelivery_action_openDiagnostic => 'เปิดการวินิจฉัย';
+
+  @override
+  String get pushDelivery_stepStatus_failed => 'ไม่สำเร็จ';
+
+  @override
+  String get pushDelivery_stepStatus_passed => 'OK';
+
+  @override
+  String get pushDelivery_stepStatus_pending => 'ยังไม่ได้ตรวจสอบ';
+
+  @override
+  String get pushDelivery_stepStatus_running => 'กำลังตรวจสอบ...';
+
+  @override
+  String get pushDelivery_stepStatus_skipped => 'ไม่พร้อมใช้งาน';
+
+  @override
+  String get pushDelivery_step_deliveryChannel => 'การเชื่อมต่อกับเซิร์ฟเวอร์พุช';
+
+  @override
+  String get pushDelivery_step_pushService => 'บริการ Google Play';
+
+  @override
+  String get pushDelivery_step_pushToken => 'การลงทะเบียนพุช';
+
+  @override
+  String get pushDelivery_step_testPush => 'พุชทดสอบ';
+
+  @override
+  String get pushDelivery_step_pushService_failed =>
+      'ไม่มีบริการนี้ ถูกปิดอยู่ หรือต้องอัปเดต จึงไม่มีการแจ้งเตือนแบบพุชใดมาถึงได้';
+
+  @override
+  String get pushDelivery_step_pushToken_failed =>
+      'การลงทะเบียนไม่เสร็จสมบูรณ์ เซิร์ฟเวอร์จึงไม่มีที่ให้ส่งสายเรียกเข้า';
+
+  @override
+  String get pushDelivery_step_deliveryChannel_failed => 'เครือข่ายนี้ไม่ให้โทรศัพท์เชื่อมต่อกับเซิร์ฟเวอร์พุช';
+
+  @override
+  String get pushDelivery_step_testPush_failed => 'พุชทดสอบมาไม่ทันเวลา';
+
+  @override
+  String get pushDelivery_step_testPush_skipped => 'เซิร์ฟเวอร์ยังส่งพุชทดสอบไม่ได้ ผลลัพธ์จึงอิงจากขั้นตอนด้านบน';
+
+  @override
+  String get pushDelivery_verdict_delivered => 'การแจ้งเตือนแบบพุชมาถึงโทรศัพท์เครื่องนี้บนเครือข่ายนี้';
+
+  @override
+  String get pushDelivery_verdict_notDelivered =>
+      'การแจ้งเตือนแบบพุชมาไม่ถึงโทรศัพท์เครื่องนี้บนเครือข่ายนี้ อาจพลาดสายเรียกเข้าขณะที่แอปปิดอยู่';
+
+  @override
+  String get pushDelivery_verdict_offline => 'ไม่มีการเชื่อมต่อกับเซิร์ฟเวอร์ ตรวจสอบได้เมื่อโทรศัพท์ออนไลน์';
+
+  @override
+  String get pushDelivery_verdict_running => 'กำลังตรวจสอบ...';
+
+  @override
+  String get pushDelivery_verdict_unknown => 'ยังไม่ได้ตรวจสอบบนเครือข่ายนี้';
+
+  @override
+  String get sessionIssue_pushDelivery_caption => 'การแจ้งเตือนแบบพุชมาไม่ถึงบนเครือข่ายนี้';
+
+  @override
+  String get sessionIssue_pushDelivery_title => 'การแจ้งเตือนแบบพุช';
+
+  @override
   String get sessionStatus_AppBar_waitingForNetwork => 'กำลังรอเครือข่าย...';
 
   @override
@@ -3534,8 +3609,23 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settings_network_Watch_howTheyDiffer => 'ต่างกันอย่างไร';
 
   @override
+  String get settings_network_incomingCallType_activate => 'ใช้วิธีนี้';
+
+  @override
+  String get settings_network_incomingCallType_active => 'ใช้งานอยู่';
+
+  @override
+  String get settings_network_incomingCallType_inactive => 'ปิดอยู่';
+
+  @override
+  String get settings_network_incomingCallType_onThisNetwork => 'บนเครือข่ายนี้';
+
+  @override
   String get settings_network_incomingCallType_pushNotification_description =>
       'เมื่อไม่ได้ใช้งานแอป แอปจะหยุดทำงานและใช้ทรัพยากรน้อยที่สุด ซึ่งช่วยประหยัดแบตเตอรี่ ระหว่างที่มีสายเรียกเข้า เซิร์ฟเวอร์จะส่ง push notification ไปยังโทรศัพท์ เพื่อให้ระบบปฏิบัติการมือถือเปิดแอปขึ้นมารับสาย อย่างไรก็ตาม วิธีนี้ไม่รับประกันว่าจะได้รับทุกสาย หากโทรศัพท์ไม่ได้ใช้งานเป็นเวลานาน Android บางเวอร์ชันอาจจำกัด push notification ซึ่งอาจทำให้คุณพลาดสายเรียกเข้าได้';
+
+  @override
+  String get settings_network_incomingCallType_pushNotification_summary => 'ปลุกแอปเมื่อมีสายเข้า';
 
   @override
   String get settings_network_incomingCallType_pushNotification_title => 'การแจ้งเตือนแบบพุช';
@@ -3545,7 +3635,13 @@ class AppLocalizationsTh extends AppLocalizations {
       'แอปจะทำงานต่อในเบื้องหลังและรักษาการเชื่อมต่อกับเซิร์ฟเวอร์ไว้เสมอ ซึ่งจะเพิ่มโอกาสในการรับสายเรียกเข้า แต่อาจทำให้แบตเตอรี่หมดเร็วขึ้น';
 
   @override
+  String get settings_network_incomingCallType_socket_summary => 'คงการเชื่อมต่อกับเซิร์ฟเวอร์ไว้เอง';
+
+  @override
   String get settings_network_incomingCallType_socket_title => 'การเชื่อมต่อถาวรกับเซิร์ฟเวอร์';
+
+  @override
+  String get settings_network_incomingCallType_status => 'สถานะ';
 
   @override
   String get settings_network_incomingCallType_title => 'การส่งสายเรียกเข้า';

@@ -440,6 +440,11 @@ StatusesWidgetConfig _$StatusesWidgetConfigFromJson(
       : CallStatusesWidgetConfig.fromJson(
           json['callStatuses'] as Map<String, dynamic>,
         ),
+  issueStatuses: json['issueStatuses'] == null
+      ? const IssueStatusesWidgetConfig()
+      : IssueStatusesWidgetConfig.fromJson(
+          json['issueStatuses'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$StatusesWidgetConfigToJson(
@@ -447,6 +452,7 @@ Map<String, dynamic> _$StatusesWidgetConfigToJson(
 ) => <String, dynamic>{
   'registrationStatuses': instance.registrationStatuses.toJson(),
   'callStatuses': instance.callStatuses.toJson(),
+  'issueStatuses': instance.issueStatuses.toJson(),
 };
 
 RegistrationStatusesWidgetConfig _$RegistrationStatusesWidgetConfigFromJson(
@@ -480,6 +486,24 @@ Map<String, dynamic> _$CallStatusesWidgetConfigToJson(
   'connectIssue': instance.connectIssue,
   'inProgress': instance.inProgress,
   'ready': instance.ready,
+};
+
+IssueStatusesWidgetConfig _$IssueStatusesWidgetConfigFromJson(
+  Map<String, dynamic> json,
+) => IssueStatusesWidgetConfig(
+  ok: json['ok'] as String? ?? '#75B943',
+  warning: json['warning'] as String? ?? '#F95A14',
+  error: json['error'] as String? ?? '#E74C3C',
+  info: json['info'] as String? ?? '#494949',
+);
+
+Map<String, dynamic> _$IssueStatusesWidgetConfigToJson(
+  IssueStatusesWidgetConfig instance,
+) => <String, dynamic>{
+  'ok': instance.ok,
+  'warning': instance.warning,
+  'error': instance.error,
+  'info': instance.info,
 };
 
 TabBarConfig _$TabBarConfigFromJson(Map<String, dynamic> json) => TabBarConfig(
