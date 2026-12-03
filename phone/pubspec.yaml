@@ -75,7 +75,7 @@ dependencies:
   firebase_remote_config: ^7.1.0
   flutter_bloc: ^9.1.1
   flutter_contacts: ^2.5.0
-  flutter_local_notifications: ^21.0.0
+  flutter_local_notifications: ^23.0.4
   flutter_secure_storage: ^10.3.1
   flutter_svg: ^2.3.0
   formz: ^0.8.0
@@ -85,7 +85,7 @@ dependencies:
   gravatar_utils: ^1.0.0
   http: ^1.6.0
   image: ^4.0.0
-  in_app_update: ^4.2.5
+  in_app_update: ^5.0.0
   intl: any
   json_annotation: ^4.12.0
   just_audio: ^0.10.5
@@ -103,7 +103,7 @@ dependencies:
   package_info_plus: ^10.1.0
   path: ^1.9.1
   path_provider: ^2.1.5
-  permission_handler: ^12.0.1
+  permission_handler: ^13.0.2
   # Pinned to upstream #113: onPushReply leaves a whenComplete future unhandled,
   # so a socket close during an in-flight push reaches the zone handler as an
   # uncaught error. Merged upstream, not in the latest pub.dev release (0.8.0).
