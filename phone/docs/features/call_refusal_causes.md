@@ -46,14 +46,19 @@ The hangup event of the signaling protocol may carry an optional `cause` next to
 
 `DefaultCallErrorReporter`, given the hangup as a `CallHangup` through `handle`, decides, in this order:
 
+0. The server marks the hangup `service_unreachable`: Janus's own SIP stack failed the INVITE,
+   the SIP proxy gave no response at all (408) or could not be reached (503). The phone service
+   never took the call, so "Service temporarily unavailable", whatever the code or the cause;
+   nothing if the user had hung up the call already. A 408 or 503 the network sent back is not
+   marked and goes on to the steps below.
 1. The call is outgoing and not answered, and the hangup names a cause the app knows: that
    cause's message.
 2. The code is one the app has its own meaning for (busy, declined, invalid number, the neutral
    403, ...): that message, or nothing for an ordinary end of a call.
 3. The call is outgoing and not answered, and the code is 400 or above with no meaning in the
    app: the neutral "Unable to complete the call", so a refused call never ends silently. 408
-   is one of them: on PortaSIP it is the timeout of an INVITE the switch never answered, while an
-   unanswered call ends with 480 or goes to voicemail.
+   is one of them when the server does not mark it (step 0): on PortaSIP it is the timeout of an
+   INVITE the switch never answered, while an unanswered call ends with 480 or goes to voicemail.
 
 An incoming call, or a call already answered, ending with a named cause gets no reason message:
 it was not refused.

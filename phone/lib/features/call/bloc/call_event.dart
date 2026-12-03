@@ -197,6 +197,7 @@ sealed class _CallSignalingEvent extends CallEvent {
     required int code,
     required String reason,
     String? cause,
+    bool serviceUnreachable,
   }) = _CallSignalingEventHangup;
 
   const factory _CallSignalingEvent.callUpdating({
@@ -274,8 +275,12 @@ sealed class _CallSignalingEvent extends CallEvent {
     required String? content,
   }) = _CallSignalingEventNotifyUnknown;
 
-  const factory _CallSignalingEvent.registration(RegistrationStatus status, {int? code, String? reason}) =
-      _CallSignalingEventRegistration;
+  const factory _CallSignalingEvent.registration(
+    RegistrationStatus status, {
+    int? code,
+    String? reason,
+    bool serviceUnreachable,
+  }) = _CallSignalingEventRegistration;
 
   const factory _CallSignalingEvent.callError({
     required int? line,
@@ -423,18 +428,20 @@ class _CallSignalingEventHangup extends _CallSignalingEvent {
     required this.code,
     required this.reason,
     this.cause,
+    this.serviceUnreachable = false,
   });
 
   final int? line;
   final String callId;
   final int code;
   final String reason;
+  final bool serviceUnreachable;
 
   /// The server's name for why it refused the call, as the hangup carried it; null when none.
   final String? cause;
 
   @override
-  List<Object?> get props => [line, callId, code, reason, cause];
+  List<Object?> get props => [line, callId, code, reason, cause, serviceUnreachable];
 }
 
 class _CallSignalingEventPeerMediaState extends _CallSignalingEvent {
@@ -679,14 +686,15 @@ class _GlobalEventNumberDialogsUpdate extends _GlobalEvent {
 }
 
 class _CallSignalingEventRegistration extends _CallSignalingEvent {
-  const _CallSignalingEventRegistration(this.status, {this.code, this.reason});
+  const _CallSignalingEventRegistration(this.status, {this.code, this.reason, this.serviceUnreachable = false});
 
   final RegistrationStatus status;
   final int? code;
   final String? reason;
+  final bool serviceUnreachable;
 
   @override
-  List<Object?> get props => [status, code, reason];
+  List<Object?> get props => [status, code, reason, serviceUnreachable];
 }
 
 class _CallSignalingEventCallError extends _CallSignalingEvent {

@@ -47,7 +47,8 @@ extension _SignalingEventMapping on Event {
         );
       case HangupEvent():
         _logger.info(
-          'toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}" cause=${event.cause}',
+          'toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}" '
+          'cause=${event.cause} serviceUnreachable=${event.serviceUnreachable}',
         );
         return _CallSignalingEvent.hangup(
           line: event.line,
@@ -55,6 +56,7 @@ extension _SignalingEventMapping on Event {
           code: event.code,
           reason: event.reason,
           cause: event.cause,
+          serviceUnreachable: event.serviceUnreachable,
         );
       case CallErrorEvent():
         _logger.info('toCallEvent: CallErrorEvent');
@@ -160,6 +162,7 @@ extension _SignalingEventMapping on Event {
           RegistrationStatus.registration_failed,
           code: event.code,
           reason: event.reason,
+          serviceUnreachable: event.serviceUnreachable,
         );
       case UnregisteringEvent():
         _logger.info('toCallEvent: UnregisteringEvent');

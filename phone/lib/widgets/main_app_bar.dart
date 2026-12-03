@@ -93,15 +93,18 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 // The session state rides on an empty node laid under the
                 // title: it carries the state as its id and nothing else, so a
                 // screen reader passes it by and the title keeps the node that
-                // names the screen to itself.
+                // names the screen to itself. Keyed by the id, so a new state
+                // is a new node: on Android the accessibility tree was seen to
+                // keep the old id of this node for minutes when only its id
+                // changed (connecting to service unavailable, the title the same
+                // spinner row).
                 return Stack(
                   children: [
                     Positioned.fill(
                       child: Semantics(
+                        key: ValueKey(status.connectionStatusId),
                         container: true,
-                        identifier: status.isReady
-                            ? mainAppBarConnectionStatusConnectedId
-                            : mainAppBarConnectionStatusConnectingId,
+                        identifier: status.connectionStatusId,
                         child: const SizedBox.expand(),
                       ),
                     ),
