@@ -423,8 +423,9 @@ class StandaloneCallService : Service() {
         // Replace the placeholder foreground notification (posted by promoteToForeground) with
         // a full incoming call notification — including Answer/Decline buttons and CallStyle on
         // API 31+.  The placeholder uses FOREGROUND_CALL_NOTIFICATION_CHANNEL_ID (low importance)
-        // only to satisfy the 5-second startForeground() ANR window; this call switches to
-        // INCOMING_CALL_NOTIFICATION_CHANNEL_ID (high importance) so the system treats it as a
+        // only to satisfy the 5-second startForeground() ANR window; this call switches to the
+        // incoming-call channel (NotificationChannelManager.incomingCallChannelId, high
+        // importance) so the system treats it as a
         // ringing call rather than a silent ongoing service notification. It goes out under an
         // id of its own (see PLACEHOLDER_NOTIFICATION_ID), so the system takes it for a new
         // notification and sends its full-screen intent.

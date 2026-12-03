@@ -26,6 +26,7 @@ import com.webtrit.callkeep.common.PermissionsHelper
 import com.webtrit.callkeep.common.StorageDelegate
 import com.webtrit.callkeep.common.registerReceiverCompat
 import com.webtrit.callkeep.common.sendInternalBroadcast
+import com.webtrit.callkeep.managers.NotificationChannelManager
 import com.webtrit.callkeep.models.CallEndedBy
 import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.models.NotificationAction
@@ -177,6 +178,10 @@ class IncomingCallService :
         ContextHolder.init(applicationContext)
         AssetCacheManager.init(applicationContext)
         Log.initFromContext(applicationContext)
+        // The incoming-call notification needs its channel before startForeground; after an
+        // update a watch's channel exists only once something registers it, and a push can
+        // start this service before the app is opened.
+        NotificationChannelManager.registerNotificationChannels(applicationContext)
 
         Log.d(TAG, "IncomingCallService created")
 

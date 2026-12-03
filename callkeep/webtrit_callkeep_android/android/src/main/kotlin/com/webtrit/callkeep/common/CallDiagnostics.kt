@@ -217,7 +217,7 @@ object CallDiagnostics {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return emptyMap()
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = NotificationChannelManager.INCOMING_CALL_NOTIFICATION_CHANNEL_ID
+        val channelId = NotificationChannelManager.incomingCallChannelId(context)
 
         val channel =
             nm.getNotificationChannel(channelId)
