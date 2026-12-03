@@ -161,6 +161,12 @@ class ThemedScaffold extends StatelessWidget {
 /// The scaffold's body over its [background]: a gradient or an image is painted here, under the
 /// body, so that everything the body draws lands over it. A solid background is the scaffold's
 /// own color and needs no layer.
+///
+/// The background also fills the page transitions of any navigator inside the body. The Material
+/// transitions paint a fill (by default [ColorScheme.surface]) behind the leaving page, assuming
+/// opaque pages over nothing; here the pages lie over this background, so that fill would cover it
+/// for the length of every transition. A gradient or an image leaves the fill transparent, so the
+/// background shows through; a solid background fills with its own color.
 class _BackgroundLayer extends StatelessWidget {
   const _BackgroundLayer({required this.background, required this.child});
 
@@ -169,8 +175,10 @@ class _BackgroundLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fill = _transitionFillOf(background);
+    final content = fill == null ? child : _TransitionFill(fill: fill, child: child);
     final decoration = _decorationOf(background);
-    if (decoration == null) return child;
+    if (decoration == null) return content;
     return Container(
       width: double.infinity,
       height: double.infinity,
@@ -178,7 +186,7 @@ class _BackgroundLayer extends StatelessWidget {
       // A transparent Material above the background so descendants that paint as Ink on the
       // nearest Material (ListTile.tileColor, Ink) render over the gradient/image instead of
       // under it - otherwise this decoration Container hides those colors.
-      child: Material(type: MaterialType.transparency, child: child),
+      child: Material(type: MaterialType.transparency, child: content),
     );
   }
 
@@ -190,6 +198,71 @@ class _BackgroundLayer extends StatelessWidget {
         image: DecorationImage(image: NetworkImage(i.imageUrl), fit: i.fit, opacity: i.opacity),
       ),
       _ => null,
+    };
+  }
+
+  static Color? _transitionFillOf(BackgroundStyle? style) {
+    return switch (style) {
+      GradientBackgroundStyle() || ImageBackgroundStyle() => Colors.transparent,
+      SolidBackgroundStyle s => s.color,
+      null => null,
+    };
+  }
+}
+
+/// [child] under a copy of the ambient theme whose page transitions fill with [fill]. Only the
+/// builders that paint a fill are rebuilt; every other builder, and so every platform's motion, is
+/// kept.
+///
+/// The copy is kept while the ambient theme and [fill] stay equal. A builder has no equality of its
+/// own, so a copy made anew on every build would never equal the last one, and every widget under
+/// it that reads the theme would rebuild whenever the scaffold does.
+class _TransitionFill extends StatefulWidget {
+  const _TransitionFill({required this.fill, required this.child});
+
+  final Color fill;
+  final Widget child;
+
+  @override
+  State<_TransitionFill> createState() => _TransitionFillState();
+}
+
+class _TransitionFillState extends State<_TransitionFill> {
+  ThemeData? _source;
+  Color? _fill;
+  ThemeData? _filledTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = Theme.of(context);
+    if (_filledTheme == null || source != _source || widget.fill != _fill) {
+      _source = source;
+      _fill = widget.fill;
+      _filledTheme = _withFill(source, widget.fill);
+    }
+    return Theme(data: _filledTheme!, child: widget.child);
+  }
+
+  static ThemeData _withFill(ThemeData theme, Color fill) {
+    final builders = theme.pageTransitionsTheme.builders.map(
+      (platform, builder) => MapEntry(platform, _filled(builder, fill)),
+    );
+    return theme.copyWith(pageTransitionsTheme: PageTransitionsTheme(builders: builders));
+  }
+
+  static PageTransitionsBuilder _filled(PageTransitionsBuilder builder, Color fill) {
+    return switch (builder) {
+      PredictiveBackPageTransitionsBuilder() => PredictiveBackPageTransitionsBuilder(fallbackColor: fill),
+      PredictiveBackFullscreenPageTransitionsBuilder() => PredictiveBackFullscreenPageTransitionsBuilder(
+        fallbackColor: fill,
+      ),
+      FadeForwardsPageTransitionsBuilder() => FadeForwardsPageTransitionsBuilder(backgroundColor: fill),
+      ZoomPageTransitionsBuilder z => ZoomPageTransitionsBuilder(
+        allowSnapshotting: z.allowSnapshotting,
+        allowEnterRouteSnapshotting: z.allowEnterRouteSnapshotting,
+        backgroundColor: fill,
+      ),
+      _ => builder,
     };
   }
 }
