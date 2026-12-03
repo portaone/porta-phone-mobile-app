@@ -385,6 +385,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.15"
+  device_auto_rotate:
+    dependency: "direct main"
+    description:
+      path: "packages/device_auto_rotate"
+      ref: "device_auto_rotate-v0.1.0"
+      resolved-ref: "245344e54e1d82187d34430e21b234d3912530bd"
+      url: "https://github.com/portaone/porta-flutter-plugins.git"
+    source: git
+    version: "0.1.0"
   device_info_plus:
     dependency: "direct main"
     description:
