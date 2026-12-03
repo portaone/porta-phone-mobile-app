@@ -2,7 +2,7 @@ group = "com.webtrit.device_auto_rotate.device_auto_rotate"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    ext.kotlin_version = "2.3.21"
+    ext.kotlin_version = "2.4.20"
     repositories {
         google()
         mavenCentral()
