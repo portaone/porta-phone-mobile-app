@@ -39,7 +39,7 @@ class CallControlsPortrait extends StatelessWidget {
           // instead of pushing the controls off the screen. Only one child of
           // this column can be the flexible one, and with a room it is this:
           // the avatar below is the other, and it has nobody to show anyway.
-          _Flexed(flexed: params.conference.isPresent, child: CallInfoBlock.fromParams(params)),
+          _Flexed(flexed: params.roomPanelShown, child: CallInfoBlock.fromParams(params)),
           // Nothing to render in the video area (audio-only call,
           // remote camera off, or a held call): the remote party's
           // avatar takes its place, between the info block and the
@@ -50,7 +50,7 @@ class CallControlsPortrait extends StatelessWidget {
           //
           // Portrait gives the space to the open keypad and to a room's panel
           // instead; who the picture could be of is decided on the params.
-          if (params.largeAvatarHasSubject && !params.conference.isPresent && !params.keypadShown)
+          if (params.largeAvatarHasSubject && !params.roomPanelShown && !params.keypadShown)
             Flexible(
               child: Center(
                 child: FittedBox(
