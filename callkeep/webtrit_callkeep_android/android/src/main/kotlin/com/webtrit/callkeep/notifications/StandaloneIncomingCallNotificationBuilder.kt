@@ -14,7 +14,6 @@ import com.webtrit.callkeep.common.PermissionsHelper
 import com.webtrit.callkeep.common.Platform
 import com.webtrit.callkeep.common.StorageDelegate
 import com.webtrit.callkeep.managers.NotificationChannelManager
-import com.webtrit.callkeep.managers.NotificationChannelManager.INCOMING_CALL_NOTIFICATION_CHANNEL_ID
 import com.webtrit.callkeep.models.CallEndedBy
 import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.services.services.connection.StandaloneCallService
@@ -84,7 +83,7 @@ internal class StandaloneIncomingCallNotificationBuilder : NotificationBuilder()
         text: String,
         smallIcon: Int = R.drawable.ic_notification,
     ): Notification.Builder =
-        NotificationChannelManager.notificationBuilder(context, INCOMING_CALL_NOTIFICATION_CHANNEL_ID).apply {
+        NotificationChannelManager.notificationBuilder(context, NotificationChannelManager.incomingCallChannelId(context)).apply {
             setSmallIcon(smallIcon)
             setCategory(NotificationCompat.CATEGORY_CALL)
             setContentTitle(title)
@@ -131,7 +130,7 @@ internal class StandaloneIncomingCallNotificationBuilder : NotificationBuilder()
             builder
                 .setStyle(Notification.CallStyle.forIncomingCall(person, declineIntent, answerIntent))
                 .build()
-                .apply { flags = flags or NotificationCompat.FLAG_INSISTENT }
+                .apply { flags = flags or NotificationChannelManager.ringingFlags(context) }
         } else {
             builder
                 .addAction(
@@ -149,7 +148,7 @@ internal class StandaloneIncomingCallNotificationBuilder : NotificationBuilder()
                             answerIntent,
                         ).build(),
                 ).build()
-                .apply { flags = flags or NotificationCompat.FLAG_INSISTENT }
+                .apply { flags = flags or NotificationChannelManager.ringingFlags(context) }
         }
     }
 }

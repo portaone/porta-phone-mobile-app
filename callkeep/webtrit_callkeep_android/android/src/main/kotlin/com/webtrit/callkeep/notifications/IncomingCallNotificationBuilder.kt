@@ -16,7 +16,6 @@ import com.webtrit.callkeep.common.ContextHolder.context
 import com.webtrit.callkeep.common.PermissionsHelper
 import com.webtrit.callkeep.common.StorageDelegate
 import com.webtrit.callkeep.managers.NotificationChannelManager
-import com.webtrit.callkeep.managers.NotificationChannelManager.INCOMING_CALL_NOTIFICATION_CHANNEL_ID
 import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.models.NotificationAction
 import com.webtrit.callkeep.services.services.incoming_call.IncomingCallService
@@ -93,7 +92,7 @@ class IncomingCallNotificationBuilder : NotificationBuilder() {
         text: String? = null,
         smallIcon: Int = R.drawable.ic_notification,
     ): Notification.Builder =
-        NotificationChannelManager.notificationBuilder(context, INCOMING_CALL_NOTIFICATION_CHANNEL_ID).apply {
+        NotificationChannelManager.notificationBuilder(context, NotificationChannelManager.incomingCallChannelId(context)).apply {
             setSmallIcon(smallIcon)
             setCategory(NotificationCompat.CATEGORY_CALL)
             setContentTitle(title)
@@ -164,11 +163,11 @@ class IncomingCallNotificationBuilder : NotificationBuilder() {
             builder
                 .setStyle(style)
                 .build()
-                .apply { flags = flags or NotificationCompat.FLAG_INSISTENT }
+                .apply { flags = flags or NotificationChannelManager.ringingFlags(context) }
         } else {
             builder.addAction(createNotificationAction(icDecline, declineButton, declineIntent))
             builder.addAction(createNotificationAction(icAnswer, answerButton, answerIntent))
-            builder.build().apply { flags = flags or NotificationCompat.FLAG_INSISTENT }
+            builder.build().apply { flags = flags or NotificationChannelManager.ringingFlags(context) }
         }
     }
 
@@ -182,7 +181,7 @@ class IncomingCallNotificationBuilder : NotificationBuilder() {
         val content = incomingCallContent(meta)
 
         return NotificationCompat
-            .Builder(context, INCOMING_CALL_NOTIFICATION_CHANNEL_ID)
+            .Builder(context, NotificationChannelManager.incomingCallChannelId(context))
             .setSmallIcon(content.smallIcon)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setContentTitle(content.title)

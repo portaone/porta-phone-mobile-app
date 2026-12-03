@@ -14,6 +14,10 @@ share the same notification channels.
 | Incoming call (standalone)   | `StandaloneIncomingCallNotificationBuilder` | `INCOMING_CALL_NOTIFICATION_CHANNEL_ID`    |
 | Active call (standalone)     | `StandaloneActiveCallNotificationBuilder`   | `ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL` |
 
+On a watch (`FEATURE_WATCH`, API 26+) both incoming-call builders post to
+`INCOMING_CALL_WATCH_CARD_CHANNEL` instead (`NotificationChannelManager.incomingCallChannelId`),
+whose sound is a silent file - see [The watch's call card](#the-watchs-call-card).
+
 The abstract base `NotificationBuilder` (`kotlin/com/webtrit/callkeep/notifications/NotificationBuilder.kt`)
 centralizes the audio/video branching of the incoming-call content (title, description, small
 icon), so the ringing, silent and standalone variants stay in sync.
@@ -31,11 +35,51 @@ standalone path and from `ScreenShareService` when a screen share starts.
 
 | Channel ID                                 | Importance | Description                                                              |
 |--------------------------------------------|------------|--------------------------------------------------------------------------|
-| `INCOMING_CALL_NOTIFICATION_CHANNEL_ID`    | `HIGH`     | Heads-up notification with ringtone for incoming calls                   |
+| `INCOMING_CALL_NOTIFICATION_CHANNEL_ID`    | `HIGH`     | Incoming call, silent: the app plays the ringtone                        |
+| `INCOMING_CALL_WATCH_CARD_CHANNEL`         | `HIGH`     | Incoming call on a watch instead: silent sound for the call card         |
 | `ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL` | `LOW`      | Persistent silent notification for active calls                          |
 | `FOREGROUND_CALL_NOTIFICATION_CHANNEL_ID`  | `LOW`      | Standalone-service placeholder notification (see the standalone section) |
 | `QUEUED_CALL_NOTIFICATION_CHANNEL`         | `LOW`      | A call waiting in the core's queue while another incoming call rings     |
 | `SCREEN_SHARE_NOTIFICATION_CHANNEL`        | `LOW`      | The screen shown in a call, with its Stop (screen-share-service.md)      |
+
+---
+
+## The watch's call card
+
+Wear OS has no full-screen intent, so on a watch the incoming call is shown only by the
+notification, and Wear puts a notification up as a call card (a heads-up with Decline and
+Answer) only when it is noisy. Without a sound it logs `Not alerting: Notification is not
+noisy` and the call is a dot on the watch face. The phone's incoming-call channel has no sound
+on purpose: the app rings its own tone.
+
+The test Wear applies reads the channel's sound setting, not what is heard. So the watch's
+channel `INCOMING_CALL_WATCH_CARD_CHANNEL` carries a sound that plays nothing:
+
+- `res/raw/callkeep_watch_card_silence.wav` - 0.2 s of silence, 16-bit PCM, 8 kHz, mono
+  (about 3 KB). It is made with
+  `ffmpeg -f lavfi -i anullsrc=r=8000:cl=mono -t 0.2 -c:a pcm_s16le callkeep_watch_card_silence.wav`.
+- The channel names it by resource name,
+  `android.resource://<package>/raw/callkeep_watch_card_silence`, not by resource id: a channel
+  keeps its sound URI for as long as it exists, and an id moves whenever the app's resources
+  change. The file therefore keeps this name and stays in `res/raw` in every release; a test
+  (`IncomingCallWatchChannelTest`) checks both.
+- Usage `USAGE_NOTIFICATION_RINGTONE`, vibration off.
+- The watch's notification is not insistent (`NotificationChannelManager.ringingFlags`): the
+  silence plays once to bring the card up, while a looping sound would hold the audio focus
+  for the whole ringing.
+
+Everything a person hears stays the app's, exactly as on a phone: the ringtone (looped, the
+brand's or the system one), the vibration in vibrate mode, the call-waiting tone during
+another call, silencing through `PhoneConnection.onSilence`. A ringing channel with the system
+ringtone was tried instead: Wear plays that sound once, for about 5 s, and the app's own call
+handling (call waiting, silencing, the silent notification after an answer) would then have to
+switch channels for each quiet state.
+
+A channel's sound cannot change once the channel exists, which is why the watch has a channel
+of its own rather than a sound added to the phone's. On a watch the phone's channel is deleted
+when the channels are registered, so the watch's settings list one incoming-call channel; a
+person who had turned the old one off keeps the new one off. `IncomingCallService` registers
+the channels itself, because after an update a push can start it before the app has.
 
 ---
 
