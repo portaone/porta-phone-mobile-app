@@ -2028,10 +2028,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_MessageView_delete => 'ลบ';
 
   @override
+  String get messaging_MessageView_deleteNotSent => 'ลบไม่สำเร็จ';
+
+  @override
   String get messaging_MessageView_deleted => '[ลบแล้ว]';
 
   @override
+  String get messaging_MessageView_discard => 'ยกเลิก';
+
+  @override
   String get messaging_MessageView_edit => 'แก้ไข';
+
+  @override
+  String get messaging_MessageView_editNotSent => 'บันทึกการแก้ไขไม่สำเร็จ';
 
   @override
   String get messaging_MessageView_edited => '[แก้ไขแล้ว]';
@@ -2040,7 +2049,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_MessageView_forward => 'ส่งต่อ';
 
   @override
+  String get messaging_MessageView_notSent => 'ส่งไม่สำเร็จ';
+
+  @override
   String get messaging_MessageView_reply => 'ตอบกลับ';
+
+  @override
+  String get messaging_MessageView_retry => 'ลองอีกครั้ง';
 
   @override
   String get messaging_MessageView_textcopy => 'คัดลอกไปยังคลิปบอร์ด';

@@ -258,6 +258,16 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
     return into(chatOutboxMessageTable).insertOnConflictUpdate(chatOutboxMessage);
   }
 
+  /// Writes the failed sends and the state of the outbox message [idKey] only
+  /// if it is still there: an entry removed while its send was waiting for an
+  /// answer - discarded by the user, or carried out as its stored copy shows -
+  /// stays removed. Returns the number of rows written, 0 or 1.
+  Future<int> updateChatOutboxMessageSending(String idKey, int sendAttempts, ChatOutboxDataState state) {
+    return (update(chatOutboxMessageTable)..where((t) => t.idKey.equals(idKey))).write(
+      ChatOutboxMessageDataCompanion(sendAttempts: Value(sendAttempts), state: Value(state)),
+    );
+  }
+
   Future<int> deleteChatOutboxMessage(String idKey) {
     return (delete(chatOutboxMessageTable)..where((t) => t.idKey.equals(idKey))).go();
   }
@@ -276,6 +286,20 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
     return into(chatOutboxMessageEditTable).insertOnConflictUpdate(chatOutboxMessageEdit);
   }
 
+  /// As [updateChatOutboxMessageSending], for the edit of the message [id]
+  /// to [newContent]. A later edit of the same message, made while this one
+  /// was out, has its own text and is left alone: it has not been sent yet.
+  Future<int> updateChatOutboxMessageEditSending(
+    int id,
+    String newContent,
+    int sendAttempts,
+    ChatOutboxDataState state,
+  ) {
+    return (update(chatOutboxMessageEditTable)..where((t) => t.id.equals(id) & t.newContent.equals(newContent))).write(
+      ChatOutboxMessageEditDataCompanion(sendAttempts: Value(sendAttempts), state: Value(state)),
+    );
+  }
+
   Future<int> deleteChatOutboxMessageEdit(int id) {
     return (delete(chatOutboxMessageEditTable)..where((t) => t.id.equals(id))).go();
   }
@@ -292,6 +316,13 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
 
   Future<int> upsertChatOutboxMessageDelete(Insertable<ChatOutboxMessageDeleteData> chatOutboxMessageDelete) {
     return into(chatOutboxMessageDeleteTable).insertOnConflictUpdate(chatOutboxMessageDelete);
+  }
+
+  /// As [updateChatOutboxMessageSending], for the delete of the message [id].
+  Future<int> updateChatOutboxMessageDeleteSending(int id, int sendAttempts, ChatOutboxDataState state) {
+    return (update(chatOutboxMessageDeleteTable)..where((t) => t.id.equals(id))).write(
+      ChatOutboxMessageDeleteDataCompanion(sendAttempts: Value(sendAttempts), state: Value(state)),
+    );
   }
 
   Future<int> deleteChatOutboxMessageDelete(int id) {

@@ -168,6 +168,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 onSendForward: (content, refMessage) => conversationCubit.sendForward(refMessage),
                 onSendEdit: (content, refMessage) => conversationCubit.sendEdit(content, refMessage),
                 onDelete: (refMessage) => conversationCubit.deleteMessage(refMessage),
+                onRetryFailed: conversationCubit.retryFailed,
+                onDiscardFailed: conversationCubit.discardFailed,
                 userReadedUntilUpdate: (until) => conversationCubit.userReadedUntilUpdate(until),
                 onFetchHistory: conversationCubit.fetchHistory,
               );

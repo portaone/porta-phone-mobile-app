@@ -40,6 +40,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
+      createdAt: DateTime.now(),
       content: content,
     );
     _outboxRepository.upsertOutboxMessage(outboxEntry);
@@ -52,6 +53,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
+      createdAt: DateTime.now(),
       replyToId: refMessage.id,
       content: content,
     );
@@ -65,6 +67,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
+      createdAt: DateTime.now(),
       forwardFromId: refMessage.chatId,
       authorId: refMessage.senderId,
       content: refMessage.content,
@@ -91,6 +94,27 @@ class ConversationCubit extends Cubit<ConversationState> {
 
     final outboxEntry = ChatOutboxMessageDeleteEntry(id: message.id, idKey: message.idKey, chatId: chatId);
     _outboxRepository.upsertOutboxMessageDelete(outboxEntry);
+  }
+
+  /// Hands a failed send back to the outbox worker, with a fresh set of
+  /// attempts. A new message keeps its idempotency key, so a copy the server
+  /// already stored is answered back instead of stored twice.
+  Future retryFailed(ChatOutboxFailure failure) {
+    return switch (failure) {
+      ChatOutboxMessageFailure(:final entry) => _outboxRepository.upsertOutboxMessage(entry.retry()),
+      ChatOutboxEditFailure(:final entry) => _outboxRepository.upsertOutboxMessageEdit(entry.retry()),
+      ChatOutboxDeleteFailure(:final entry) => _outboxRepository.upsertOutboxMessageDelete(entry.retry()),
+    };
+  }
+
+  /// Throws a failed send away: an unsent message is gone, a failed edit or
+  /// delete leaves the message as the server has it.
+  Future discardFailed(ChatOutboxFailure failure) {
+    return switch (failure) {
+      ChatOutboxMessageFailure(:final entry) => _outboxRepository.deleteOutboxMessage(entry.idKey),
+      ChatOutboxEditFailure(:final entry) => _outboxRepository.deleteOutboxMessageEdit(entry.id),
+      ChatOutboxDeleteFailure(:final entry) => _outboxRepository.deleteOutboxMessageDelete(entry.id),
+    };
   }
 
   Future userReadedUntilUpdate(DateTime time) async {
@@ -268,6 +292,10 @@ class ConversationCubit extends Cubit<ConversationState> {
 
         if (newMessages.isNotEmpty) {
           await _chatsRepository.upsertMessages(newMessages, silent: true);
+          // Stored silently, so the outbox worker does not hear of them: an
+          // edit or delete of an older message that the server made but never
+          // answered is settled here instead.
+          await _outboxRepository.dropSettledBy(newMessages);
           final newSyncCursor = ChatMessageSyncCursor(
             chatId: chatId,
             cursorType: MessageSyncCursorType.oldest,

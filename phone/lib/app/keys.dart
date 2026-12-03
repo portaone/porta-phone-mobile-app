@@ -313,6 +313,26 @@ const String messageExchangeCancelId = 'messageExchangeCancel';
 const String messageExchangeConfirmId = 'messageExchangeConfirm';
 const String conversationMenuId = 'conversationMenu';
 
+/// Where one of the user's own chat messages stands: exactly one of the four is
+/// a child of the bubble, so a flow can wait for a message to go out, or to
+/// fail, without reading the translated mark. As with the state of a call row,
+/// the state is the id itself, on a node with nothing to say.
+const String chatMessageStatePendingId = 'chatMessageStatePending';
+const String chatMessageStateSentId = 'chatMessageStateSent';
+const String chatMessageStateReadId = 'chatMessageStateRead';
+const String chatMessageStateFailedId = 'chatMessageStateFailed';
+
+/// The entries of a chat message's menu. Discard throws a failed send away -
+/// an unsent message, a failed edit or a failed delete - whichever word it is
+/// shown under; Delete asks the server to delete a sent message.
+const String chatMessageMenuCopyId = 'chatMessageMenuCopy';
+const String chatMessageMenuReplyId = 'chatMessageMenuReply';
+const String chatMessageMenuForwardId = 'chatMessageMenuForward';
+const String chatMessageMenuEditId = 'chatMessageMenuEdit';
+const String chatMessageMenuRetryId = 'chatMessageMenuRetry';
+const String chatMessageMenuDiscardId = 'chatMessageMenuDiscard';
+const String chatMessageMenuDeleteId = 'chatMessageMenuDelete';
+
 // Identifier-only entries: controls that have no widget-test key.
 const String aboutBackendCapabilitiesButtonId = 'aboutBackendCapabilitiesButton';
 const String aboutBackendCapabilitiesId = 'aboutBackendCapabilities';

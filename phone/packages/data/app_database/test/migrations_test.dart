@@ -18,6 +18,7 @@ import 'package:app_database/src/migrations/generated/schema_v25.dart' as v25;
 import 'package:app_database/src/migrations/generated/schema_v26.dart' as v26;
 import 'package:app_database/src/migrations/generated/schema_v27.dart' as v27;
 import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
+import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -434,6 +435,56 @@ void main() {
         final checkDb = v25.DatabaseAtV25(schema.newConnection());
         final rows = await checkDb.customSelect('SELECT id FROM cdr_sync_cursors').get();
         expect(rows, isEmpty);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+  group('migration v29 data integrity', () {
+    test('keeps the queued message, edit and delete, each pending', () async {
+      final schema = await verifier.schemaAt(28);
+      try {
+        final oldDb = v28.DatabaseAtV28(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO chats (id, type, name, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', NULL, 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO chat_outbox_messages (id_key, chat_id, content, send_attempts)
+          VALUES ('k1', 7, 'hello', 3)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO chat_outbox_message_edits (id, id_key, chat_id, new_content, send_attempts)
+          VALUES (501, 'sent-1', 7, 'new text', 1)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO chat_outbox_message_deletes (id, id_key, chat_id, send_attempts)
+          VALUES (502, 'sent-2', 7, 0)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 29);
+        await appDatabase.close();
+
+        // Before this version a spent entry was deleted, so whatever is still
+        // queued is being sent: none of it may come out of the upgrade failed.
+        final checkDb = v29.DatabaseAtV29(schema.newConnection());
+        final messages = await checkDb
+            .customSelect('SELECT id_key, send_attempts, state, created_at FROM chat_outbox_messages')
+            .get();
+        expect(messages.single.read<String>('id_key'), 'k1');
+        expect(messages.single.read<int>('send_attempts'), 3);
+        expect(messages.single.read<String>('state'), 'pending');
+        // No time is known for it; being pending, it is drawn as the newest anyway.
+        expect(messages.single.read<int?>('created_at'), equals(null));
+        final edits = await checkDb.customSelect('SELECT new_content, state FROM chat_outbox_message_edits').get();
+        expect(edits.single.read<String>('new_content'), 'new text');
+        expect(edits.single.read<String>('state'), 'pending');
+        final deletes = await checkDb.customSelect('SELECT id, state FROM chat_outbox_message_deletes').get();
+        expect(deletes.single.read<int>('id'), 502);
+        expect(deletes.single.read<String>('state'), 'pending');
         await checkDb.close();
       } finally {
         schema.close();

@@ -1,3 +1,4 @@
+import 'package:app_database/src/tables/chat_outbox_message_table.dart';
 import 'package:app_database/src/tables/chats_table.dart';
 import 'package:drift/drift.dart';
 
@@ -16,4 +17,6 @@ class ChatOutboxMessageDeleteTable extends Table {
   IntColumn get chatId => integer().references(ChatsTable, #id, onDelete: KeyAction.cascade)();
 
   IntColumn get sendAttempts => integer().withDefault(const Constant(0))();
+
+  TextColumn get state => textEnum<ChatOutboxDataState>().withDefault(Constant(ChatOutboxDataState.pending.name))();
 }

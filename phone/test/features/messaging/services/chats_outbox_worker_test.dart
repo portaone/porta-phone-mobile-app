@@ -1,0 +1,520 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:drift/native.dart';
+import 'package:phoenix_socket/phoenix_socket.dart';
+
+import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
+import 'package:webtrit_phone/features/messaging/services/chats_outbox_worker.dart';
+import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
+
+/// How the fake server answers a push.
+enum _Answer { ok, error, forbidden, silent, drop }
+
+/// A Phoenix server (v2 frames) on a local port: it joins every topic and
+/// answers every other push as the test says, recording what was pushed. The
+/// worker talks to it through a real socket, so what is exercised is the wire
+/// the app really uses, not a stub of it.
+class _FakeCore {
+  _FakeCore(this.answerFor);
+
+  _Answer Function(String event) answerFor;
+  final pushes = <({String event, String? idKey})>[];
+  final _storedByKey = <String, Map<String, dynamic>>{};
+  var _nextId = 1000;
+  late final HttpServer _server;
+
+  String get url => 'ws://127.0.0.1:${_server.port}/messaging/v1/websocket';
+
+  int count(String event) => pushes.where((p) => p.event == event).length;
+
+  Future<void> start() async {
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server.listen((request) async {
+      final ws = await WebSocketTransformer.upgrade(request);
+      ws.listen((raw) {
+        final frame = jsonDecode(raw as String) as List<dynamic>;
+        final [joinRef, ref, topic as String, event as String, payload as Map] = frame;
+        void reply(String status, Object response) => ws.add(
+          jsonEncode([
+            joinRef,
+            ref,
+            topic,
+            'phx_reply',
+            {'status': status, 'response': response},
+          ]),
+        );
+
+        if (event == 'phx_join' || event == 'phx_leave' || event == 'heartbeat') return reply('ok', {});
+        pushes.add((event: event, idKey: payload['idempotency_key'] as String?));
+        switch (answerFor(event)) {
+          case _Answer.silent:
+            return;
+          case _Answer.drop:
+            // The connection goes away under the push, as on a network drop.
+            ws.close();
+            return;
+          case _Answer.error:
+            return reply('error', {'code': 'internal_server_error'});
+          case _Answer.forbidden:
+            return reply('error', {'code': 'forbidden'});
+          case _Answer.ok:
+            return reply('ok', _message(topic, event, payload.cast<String, dynamic>()));
+        }
+      });
+    });
+  }
+
+  Map<String, dynamic> _message(String topic, String event, Map<String, dynamic> payload) {
+    final chatId = int.parse(topic.split(':').last);
+    final now = DateTime.now().toUtc().toIso8601String();
+    if (event == 'message:new') {
+      // The server answers a repeated idempotency key with the message it
+      // already stored, the way the real one does.
+      final key = payload['idempotency_key'] as String;
+      return _storedByKey.putIfAbsent(
+        key,
+        () => {
+          'id': _nextId++,
+          'idempotency_key': key,
+          'sender_id': 'me',
+          'chat_id': chatId,
+          'content': payload['content'],
+          'created_at': now,
+          'updated_at': now,
+        },
+      );
+    }
+    return {
+      'id': int.parse(event.split(':').last),
+      'idempotency_key': 'sent-1',
+      'sender_id': 'me',
+      'chat_id': chatId,
+      'content': event.startsWith('message:edit') ? payload['new_content'] : '',
+      'created_at': now,
+      'updated_at': now,
+      if (event.startsWith('message:edit')) 'edited_at': now,
+      if (event.startsWith('message:delete')) 'deleted_at': now,
+    };
+  }
+
+  Future<void> stop() => _server.close(force: true);
+}
+
+const _chatId = 7;
+const _sentId = 501;
+const _newEvent = 'message:new';
+const _editEvent = 'message:edit:$_sentId';
+const _deleteEvent = 'message:delete:$_sentId';
+
+void main() {
+  late AppDatabase db;
+  late ChatsRepository chats;
+  late ChatsOutboxRepository outbox;
+  late _FakeCore core;
+  late PhoenixSocket socket;
+  late ChatsOutboxWorker worker;
+
+  Future<void> start(_Answer Function(String event) answerFor, {bool join = true}) async {
+    db = AppDatabase(NativeDatabase.memory());
+    chats = ChatsRepository(appDatabase: db);
+    outbox = ChatsOutboxRepository(appDatabase: db);
+    final now = DateTime.now();
+    await chats.upsertChat(
+      Chat(
+        id: _chatId,
+        type: ChatType.direct,
+        name: null,
+        createdAt: now,
+        updatedAt: now,
+        members: const [
+          ChatMember(id: 1, chatId: _chatId, userId: 'me', groupAuthorities: null),
+          ChatMember(id: 2, chatId: _chatId, userId: 'peer', groupAuthorities: null),
+        ],
+      ),
+    );
+    await chats.upsertMessage(
+      ChatMessage(
+        id: _sentId,
+        idKey: 'sent-1',
+        senderId: 'me',
+        chatId: _chatId,
+        replyToId: null,
+        forwardFromId: null,
+        authorId: null,
+        content: 'original text',
+        createdAt: now,
+        updatedAt: now,
+        editedAt: null,
+        deletedAt: null,
+      ),
+    );
+    core = _FakeCore(answerFor);
+    await core.start();
+    // A short push timeout stands for a server that does not answer, so a lost
+    // answer costs the test a fraction of a second instead of ten.
+    socket = PhoenixSocket(core.url, socketOptions: PhoenixSocketOptions(timeout: const Duration(milliseconds: 300)));
+    await socket.connect();
+    final channel = socket.createChatChannel(_chatId);
+    if (join) await channel.join().future;
+    worker = ChatsOutboxWorker(socket, chats, outbox, pause: const Duration(milliseconds: 10));
+  }
+
+  tearDown(() async {
+    worker.dispose();
+    socket.dispose();
+    await core.stop();
+    await db.close();
+  });
+
+  Future<bool> eventually(Future<bool> Function() condition) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (DateTime.now().isBefore(deadline)) {
+      if (await condition()) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    return condition();
+  }
+
+  /// No send in [period]: the worker leaves the outbox alone.
+  Future<int> pushesDuring(Duration period) async {
+    final before = core.pushes.length;
+    await Future<void>.delayed(period);
+    return core.pushes.length - before;
+  }
+
+  group('a send the server refuses every time', () {
+    test('a message is kept as failed after seven sends and not sent again', () async {
+      await start((_) => _Answer.error);
+      await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+      worker.init();
+
+      expect(await eventually(() async => (await outbox.getChatOutboxMessages()).single.isFailed), isTrue);
+      expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
+      expect(core.count(_newEvent), 7);
+      expect((await outbox.getChatOutboxMessages()).single.content, 'hello');
+    });
+
+    test('an edit is kept as failed after seven sends and the message keeps its text', () async {
+      await start((_) => _Answer.error);
+      await outbox.upsertOutboxMessageEdit(
+        const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+      );
+      worker.init();
+
+      expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).single.isFailed), isTrue);
+      expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
+      expect(core.count(_editEvent), 7);
+      expect((await chats.getMessageById(_sentId))?.content, 'original text');
+    });
+
+    test('a delete is kept as failed after seven sends and the message stays', () async {
+      await start((_) => _Answer.error);
+      await outbox.upsertOutboxMessageDelete(
+        const ChatOutboxMessageDeleteEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId),
+      );
+      worker.init();
+
+      expect(await eventually(() async => (await outbox.getChatOutboxMessageDeletes()).single.isFailed), isTrue);
+      expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
+      expect(core.count(_deleteEvent), 7);
+      expect((await chats.getMessageById(_sentId))?.deletedAt, isNull);
+    });
+  });
+
+  test('an edit the server forbids is failed after its first send', () async {
+    await start((_) => _Answer.forbidden);
+    await outbox.upsertOutboxMessageEdit(
+      const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+    );
+    worker.init();
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).single.isFailed), isTrue);
+    expect(core.count(_editEvent), 1);
+  });
+
+  test('a failed message sent again by the user goes with the same idempotency key and is stored once', () async {
+    var answer = _Answer.error;
+    await start((_) => answer);
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).single.isFailed), isTrue);
+
+    answer = _Answer.ok;
+    await outbox.upsertOutboxMessage((await outbox.getChatOutboxMessages()).single.retry());
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+    expect(core.pushes.map((p) => p.idKey).toSet(), {'k1'});
+    expect((await chats.getMessageHistory(_chatId)).where((m) => m.idKey == 'k1'), hasLength(1));
+  });
+
+  test('a failed edit sent again by the user is applied', () async {
+    var answer = _Answer.error;
+    await start((_) => answer);
+    await outbox.upsertOutboxMessageEdit(
+      const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+    );
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).single.isFailed), isTrue);
+
+    answer = _Answer.ok;
+    await outbox.upsertOutboxMessageEdit((await outbox.getChatOutboxMessageEdits()).single.retry());
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).isEmpty), isTrue);
+    expect((await chats.getMessageById(_sentId))?.content, 'new text');
+  });
+
+  test('a failed message the server turns out to have stored is dropped when that message arrives', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).single.isFailed), isTrue);
+
+    final now = DateTime.now();
+    await chats.upsertMessage(
+      ChatMessage(
+        id: 1001,
+        idKey: 'k1',
+        senderId: 'me',
+        chatId: _chatId,
+        replyToId: null,
+        forwardFromId: null,
+        authorId: null,
+        content: 'hello',
+        createdAt: now,
+        updatedAt: now,
+        editedAt: null,
+        deletedAt: null,
+      ),
+    );
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+  });
+
+  /// The message of the chat as the server has it after a change the app
+  /// never heard the answer to.
+  ChatMessage stored({required String content, DateTime? deletedAt}) {
+    final now = DateTime.now();
+    return ChatMessage(
+      id: _sentId,
+      idKey: 'sent-1',
+      senderId: 'me',
+      chatId: _chatId,
+      replyToId: null,
+      forwardFromId: null,
+      authorId: null,
+      content: content,
+      createdAt: now,
+      updatedAt: now,
+      editedAt: deletedAt == null ? now : null,
+      deletedAt: deletedAt,
+    );
+  }
+
+  test('a failed edit the server turns out to have made is dropped when the edited message arrives', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessageEdit(
+      const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+    );
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).single.isFailed), isTrue);
+
+    // Another change of the message, not this edit: the failed one stays.
+    await chats.upsertMessage(stored(content: 'other text'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await outbox.getChatOutboxMessageEdits()).single.isFailed, isTrue);
+
+    await chats.upsertMessage(stored(content: 'new text'));
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).isEmpty), isTrue);
+  });
+
+  test('a failed delete the server turns out to have made is dropped when the deleted message arrives', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessageDelete(
+      const ChatOutboxMessageDeleteEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId),
+    );
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageDeletes()).single.isFailed), isTrue);
+
+    await chats.upsertMessage(stored(content: 'original text', deletedAt: DateTime.now()));
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageDeletes()).isEmpty), isTrue);
+  });
+
+  test('a failed message stays failed for a worker started later, as after a restart of the app', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).single.isFailed), isTrue);
+
+    worker.dispose();
+    worker = ChatsOutboxWorker(socket, chats, outbox, pause: const Duration(milliseconds: 10))..init();
+
+    expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
+    expect((await outbox.getChatOutboxMessages()).single.isFailed, isTrue);
+  });
+
+  test('while the chat is not joined nothing is sent and no attempt is spent; once joined it goes once', () async {
+    await start((_) => _Answer.ok, join: false);
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    final waiting = (await outbox.getChatOutboxMessages()).single;
+    expect(waiting.sendAttempts, 0);
+    expect(waiting.isFailed, isFalse);
+    expect(core.pushes, isEmpty);
+
+    await socket.getChatChannel(_chatId)!.join().future;
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+    expect(core.count(_newEvent), 1);
+  });
+
+  test('a send whose answer was lost goes again with the same idempotency key', () async {
+    var answered = false;
+    await start((event) {
+      if (event != _newEvent || answered) return _Answer.ok;
+      answered = true;
+      return _Answer.silent;
+    });
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+    expect(core.pushes.map((p) => p.idKey), ['k1', 'k1']);
+    expect((await chats.getMessageHistory(_chatId)).where((m) => m.idKey == 'k1'), hasLength(1));
+  });
+  group('an entry removed while its send waits for an answer stays removed when the send fails', () {
+    test('a message', () async {
+      await start((_) {
+        // The user discards the message while this send is out.
+        unawaited(outbox.deleteOutboxMessage('k1'));
+        return _Answer.silent;
+      });
+      await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+      worker.init();
+
+      expect(await eventually(() async => core.count(_newEvent) == 1), isTrue);
+      expect(await pushesDuring(const Duration(milliseconds: 700)), 0);
+      expect(await outbox.getChatOutboxMessages(), isEmpty);
+    });
+
+    test('an edit', () async {
+      await start((_) {
+        unawaited(outbox.deleteOutboxMessageEdit(_sentId));
+        return _Answer.silent;
+      });
+      await outbox.upsertOutboxMessageEdit(
+        const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+      );
+      worker.init();
+
+      expect(await eventually(() async => core.count(_editEvent) == 1), isTrue);
+      expect(await pushesDuring(const Duration(milliseconds: 700)), 0);
+      expect(await outbox.getChatOutboxMessageEdits(), isEmpty);
+    });
+
+    test('a delete', () async {
+      await start((_) {
+        unawaited(outbox.deleteOutboxMessageDelete(_sentId));
+        return _Answer.silent;
+      });
+      await outbox.upsertOutboxMessageDelete(
+        const ChatOutboxMessageDeleteEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId),
+      );
+      worker.init();
+
+      expect(await eventually(() async => core.count(_deleteEvent) == 1), isTrue);
+      expect(await pushesDuring(const Duration(milliseconds: 700)), 0);
+      expect(await outbox.getChatOutboxMessageDeletes(), isEmpty);
+    });
+  });
+
+  test('a failure of the edit sent first leaves a later edit of the message to be sent', () async {
+    var first = true;
+    await start((_) {
+      if (!first) return _Answer.ok;
+      first = false;
+      // The user edits the message again while the first edit is out.
+      unawaited(
+        outbox.upsertOutboxMessageEdit(
+          const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'newer text'),
+        ),
+      );
+      return _Answer.forbidden;
+    });
+    await outbox.upsertOutboxMessageEdit(
+      const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+    );
+    worker.init();
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).isEmpty), isTrue);
+    expect(core.count(_editEvent), 2);
+    expect((await chats.getMessageById(_sentId))?.content, 'newer text');
+  });
+
+  test('a send the connection takes away spends no attempt and goes once the connection is back', () async {
+    var drops = 0;
+    await start((_) => drops++ < 8 ? _Answer.drop : _Answer.ok);
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+
+    expect(await eventually(() async => (await chats.getMessageHistory(_chatId)).any((m) => m.idKey == 'k1')), isTrue);
+    expect(core.count(_newEvent), 9);
+    expect(await outbox.getChatOutboxMessages(), isEmpty);
+  });
+
+  group('a stored copy that arrives while the send waits for its answer settles the entry for good', () {
+    test('a message whose last send gets no answer', () async {
+      final now = DateTime.now();
+      await start((_) {
+        if (core.count(_newEvent) < 7) return _Answer.error;
+        unawaited(
+          chats.upsertMessage(
+            ChatMessage(
+              id: 1001,
+              idKey: 'k1',
+              senderId: 'me',
+              chatId: _chatId,
+              replyToId: null,
+              forwardFromId: null,
+              authorId: null,
+              content: 'hello',
+              createdAt: now,
+              updatedAt: now,
+              editedAt: null,
+              deletedAt: null,
+            ),
+          ),
+        );
+        return _Answer.silent;
+      });
+      await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+      worker.init();
+
+      expect(await eventually(() async => core.count(_newEvent) == 7), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(await outbox.getChatOutboxMessages(), isEmpty);
+    });
+
+    test('an edit whose send is refused after the server made it', () async {
+      await start((_) {
+        unawaited(chats.upsertMessage(stored(content: 'new text')));
+        return _Answer.forbidden;
+      });
+      await outbox.upsertOutboxMessageEdit(
+        const ChatOutboxMessageEditEntry(id: _sentId, idKey: 'sent-1', chatId: _chatId, newContent: 'new text'),
+      );
+      worker.init();
+
+      expect(await eventually(() async => core.count(_editEvent) == 1), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(await outbox.getChatOutboxMessageEdits(), isEmpty);
+    });
+  });
+}

@@ -2,33 +2,52 @@ import 'dart:async';
 
 import 'package:logging/logging.dart';
 import 'package:phoenix_socket/phoenix_socket.dart';
+import 'package:stream_transform/stream_transform.dart';
 
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
 
+import 'chat_outbox_attempts.dart';
+
 final _logger = Logger('ChatsOutboxWorker');
 
 /// A worker class responsible for handling the outbox of chat messages.
 ///
 /// This class manages the sending of messages that are queued in the outbox,
-/// ensuring that they are delivered to their intended recipients. It handles
-/// retries and error management to ensure reliable message delivery.
+/// ensuring that they are delivered to their intended recipients. It retries a
+/// failed send on later passes, and once [ChatOutboxAttempts] says it is the
+/// last one, marks the entry failed and leaves it to the user.
 class ChatsOutboxWorker {
-  ChatsOutboxWorker(this._client, this._chatsRepository, this._outboxRepository);
+  ChatsOutboxWorker(
+    this._client,
+    this._chatsRepository,
+    this._outboxRepository, {
+    ChatOutboxAttempts attempts = const ChatOutboxAttempts(),
+    Duration pause = const Duration(seconds: 1),
+  }) : _attempts = attempts,
+       _pause = pause;
 
   final PhoenixSocket _client;
   final ChatsRepository _chatsRepository;
   final ChatsOutboxRepository _outboxRepository;
+  final ChatOutboxAttempts _attempts;
+
+  /// The wait between two passes over the outbox.
+  final Duration _pause;
 
   bool _disposed = false;
+
+  StreamSubscription<ChatMessageUpdate>? _storedSub;
 
   void init() {
     _logger.fine('Initialising...');
 
+    _storedSub = _chatsRepository.eventBus.whereType<ChatMessageUpdate>().listen(_onMessageStored);
+
     /// Continuously processes messages, edits, deletes, and read cursors from the outbox repository
-    /// until the worker is disposed. The loop runs every second.
+    /// until the worker is disposed. The loop waits [_pause] between passes.
     Future.doWhile(() async {
       if (_disposed) return false;
 
@@ -44,7 +63,7 @@ class ChatsOutboxWorker {
       final cursors = await _outboxRepository.getOutboxReadCursors();
       await Future.forEach(cursors, (entry) => _processReadCursor(entry));
 
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(_pause);
       return true;
     });
   }
@@ -52,6 +71,14 @@ class ChatsOutboxWorker {
   void dispose() {
     _logger.fine('Disposing...');
     _disposed = true;
+    _storedSub?.cancel();
+  }
+
+  /// Drops the outbox entries a message stored from the server shows to be
+  /// carried out already, whichever path it came by ([ChatsOutboxRepository.dropSettledBy]).
+  void _onMessageStored(ChatMessageUpdate event) {
+    if (_disposed) return;
+    _outboxRepository.dropSettledBy([event.message]);
   }
 
   /// Processes a new message from the chat outbox.
@@ -64,6 +91,9 @@ class ChatsOutboxWorker {
   ///
   /// Returns a [Future] that completes when the message processing is done.
   Future _processNewMessage(ChatOutboxMessageEntry outboxEntry) async {
+    // Left for the user to retry or discard; the worker does not send it again.
+    if (outboxEntry.isFailed) return;
+
     try {
       final PhoenixChannel? channel;
       // Check if it's message for existed chat or for virtual dialog with designated participant
@@ -87,12 +117,14 @@ class ChatsOutboxWorker {
       _logger.fine('Processed new message: ${message.id}');
     } catch (e, s) {
       _logger.severe('Error processing new message, attempt: ${outboxEntry.sendAttempts}', e, s);
-      if (outboxEntry.sendAttempts > 5) {
-        await _outboxRepository.deleteOutboxMessage(outboxEntry.idKey);
-        _handleError(e, s, '_processNewMessage.afterAttemptsExceeded');
-      } else {
-        await _outboxRepository.upsertOutboxMessage(outboxEntry.incAttempt());
-      }
+      await _afterFailure(
+        outboxEntry.sendAttempts,
+        e,
+        s,
+        context: '_processNewMessage',
+        retryLater: () => _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt()),
+        giveUp: () => _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt().toFailed()),
+      );
     }
   }
 
@@ -104,6 +136,9 @@ class ChatsOutboxWorker {
   ///
   /// Returns a [Future] that completes when the message edit process is finished.
   Future _processMessageEdit(ChatOutboxMessageEditEntry messageEdit) async {
+    // Left for the user to retry or discard; the worker does not send it again.
+    if (messageEdit.isFailed) return;
+
     try {
       final channel = _client.getChatChannel(messageEdit.chatId);
       if (channel == null) return;
@@ -115,12 +150,14 @@ class ChatsOutboxWorker {
       _logger.fine('Processed edit message: ${message.id}');
     } catch (e, s) {
       _logger.severe('Error processing message edit, attempt: ${messageEdit.sendAttempts}', e, s);
-      if (messageEdit.sendAttempts > 5) {
-        await _outboxRepository.deleteOutboxMessageEdit(messageEdit.id);
-        _handleError(e, s, '_processMessageEdit.afterAttemptsExceeded');
-      } else {
-        await _outboxRepository.upsertOutboxMessageEdit(messageEdit.incAttempts());
-      }
+      await _afterFailure(
+        messageEdit.sendAttempts,
+        e,
+        s,
+        context: '_processMessageEdit',
+        retryLater: () => _outboxRepository.updateOutboxMessageEditSending(messageEdit.incAttempts()),
+        giveUp: () => _outboxRepository.updateOutboxMessageEditSending(messageEdit.incAttempts().toFailed()),
+      );
     }
   }
 
@@ -132,6 +169,9 @@ class ChatsOutboxWorker {
   ///
   /// Returns a [Future] that completes when the message deletion process is finished.
   Future _processMessageDelete(ChatOutboxMessageDeleteEntry messageDelete) async {
+    // Left for the user to retry or discard; the worker does not send it again.
+    if (messageDelete.isFailed) return;
+
     try {
       final channel = _client.getChatChannel(messageDelete.chatId);
       if (channel == null) return;
@@ -143,12 +183,14 @@ class ChatsOutboxWorker {
       _logger.fine('Processed delete message: ${message.id}');
     } catch (e, s) {
       _logger.warning('Error processing message delete, attempt: ${messageDelete.sendAttempts}', e, s);
-      if (messageDelete.sendAttempts > 5) {
-        await _outboxRepository.deleteOutboxMessageDelete(messageDelete.id);
-        _handleError(e, s, '_processMessageDelete.afterAttemptsExceeded');
-      } else {
-        await _outboxRepository.upsertOutboxMessageDelete(messageDelete.incAttempts());
-      }
+      await _afterFailure(
+        messageDelete.sendAttempts,
+        e,
+        s,
+        context: '_processMessageDelete',
+        retryLater: () => _outboxRepository.updateOutboxMessageDeleteSending(messageDelete.incAttempts()),
+        giveUp: () => _outboxRepository.updateOutboxMessageDeleteSending(messageDelete.incAttempts().toFailed()),
+      );
     }
   }
 
@@ -172,12 +214,45 @@ class ChatsOutboxWorker {
       _logger.fine('Processed read cursor: ${readCursor.chatId}');
     } catch (e, s) {
       _logger.warning('Error processing read cursor, attempt: ${readCursor.sendAttempts}', e, s);
-      if (readCursor.sendAttempts > 5) {
-        await _outboxRepository.deleteOutboxReadCursor(readCursor.chatId);
-        _handleError(e, s, '_processReadCursor.afterAttemptsExceeded');
-      } else {
-        await _outboxRepository.upsertOutboxReadCursor(readCursor.incAttempts());
-      }
+      await _afterFailure(
+        readCursor.sendAttempts,
+        e,
+        s,
+        context: '_processReadCursor',
+        retryLater: () => _outboxRepository.upsertOutboxReadCursor(readCursor.incAttempts()),
+        giveUp: () => _outboxRepository.deleteOutboxReadCursor(readCursor.chatId),
+      );
+    }
+  }
+
+  /// Applies [_attempts] to an entry whose send has just failed. A send the
+  /// connection took away changes nothing. Otherwise [retryLater] counts the
+  /// failure and leaves the entry for the next pass, [giveUp] ends the
+  /// entry's sending and the failure is reported.
+  ///
+  /// Both write only the count and the state of an entry still in the
+  /// outbox: one removed while its send was waiting stays removed.
+  ///
+  /// What giving up means is the caller's. A message, an edit and a delete are
+  /// the user's own words and acts, so they are kept and shown as failed; a
+  /// read cursor is dropped, since the next message read moves it further
+  /// anyway and nobody waits for it.
+  Future<void> _afterFailure(
+    int failedBefore,
+    Object error,
+    StackTrace stack, {
+    required String context,
+    required Future<Object?> Function() retryLater,
+    required Future<Object?> Function() giveUp,
+  }) async {
+    // The entry waits for the next connection as is, as it does offline.
+    if (_attempts.isLost(error)) return;
+
+    if (_attempts.isLast(failedBefore, error)) {
+      await giveUp();
+      _handleError(error, stack, '$context.afterAttemptsExceeded');
+    } else {
+      await retryLater();
     }
   }
 
