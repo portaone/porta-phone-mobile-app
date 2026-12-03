@@ -152,6 +152,14 @@ android {
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
+    // Native libraries extracted on install, as android:extractNativeLibs="true" did (a crash on
+    // sideloaded installs, #1109); AGP 9 takes it here only, not from the manifest.
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     compileOptions {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17

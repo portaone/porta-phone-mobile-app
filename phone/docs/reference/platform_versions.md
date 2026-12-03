@@ -7,7 +7,7 @@ Last reviewed: 2026-10-15.
 
 ## Declared versions
 
-The app builds with Flutter 3.47.1 (`phone/.fvmrc`).
+The app builds with Flutter 3.50.1 (`phone/.fvmrc`).
 
 ### Android
 

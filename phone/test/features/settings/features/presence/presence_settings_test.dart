@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+// The emoji picker is built on flutter/material, deprecated since Flutter 3.47: its own types.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as legacy show InkWell;
 import 'package:flutter_test/flutter_test.dart';
 
