@@ -18,7 +18,7 @@ export 'components/transports.dart';
 export 'components/websocket.dart';
 export 'components/sip_version.dart';
 
-class WebtritSystemInfo with EquatableMixin {
+class WebtritSystemInfo with Equatable {
   WebtritSystemInfo({
     required this.core,
     required this.postgres,

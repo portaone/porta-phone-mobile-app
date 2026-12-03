@@ -8,7 +8,7 @@ sealed class ChatsEvent {
   const ChatsEvent();
 }
 
-class ChatUpdate extends ChatsEvent with EquatableMixin {
+class ChatUpdate extends ChatsEvent with Equatable {
   const ChatUpdate(this.chat);
   final Chat chat;
 
@@ -22,7 +22,7 @@ class ChatUpdate extends ChatsEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatRemove extends ChatsEvent with EquatableMixin {
+class ChatRemove extends ChatsEvent with Equatable {
   const ChatRemove(this.chatId);
 
   @override
@@ -35,7 +35,7 @@ class ChatRemove extends ChatsEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatMessageUpdate extends ChatsEvent with EquatableMixin {
+class ChatMessageUpdate extends ChatsEvent with Equatable {
   const ChatMessageUpdate(this.message);
   final ChatMessage message;
 
@@ -49,7 +49,7 @@ class ChatMessageUpdate extends ChatsEvent with EquatableMixin {
   bool get stringify => true;
 }
 
-class ChatReadCursorUpdate extends ChatsEvent with EquatableMixin {
+class ChatReadCursorUpdate extends ChatsEvent with Equatable {
   const ChatReadCursorUpdate(this.cursor);
   final ChatMessageReadCursor cursor;
 

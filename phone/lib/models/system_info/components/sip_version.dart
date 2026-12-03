@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-class SipVersion with EquatableMixin {
+class SipVersion with Equatable {
   SipVersion({this.version});
 
   final String? version;

@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'websocket.dart';
 
-class Transports with EquatableMixin {
+class Transports with Equatable {
   Transports({this.websocket});
 
   final Websocket? websocket;

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-class GorushInfo with EquatableMixin {
+class GorushInfo with Equatable {
   GorushInfo({this.version});
 
   final String? version;

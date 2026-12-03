@@ -1,6 +1,6 @@
 part of 'chat_conversations_cubit.dart';
 
-class ChatConversationsState with EquatableMixin {
+class ChatConversationsState with Equatable {
   final List<ChatWithMessageAndMemebers> conversations;
   final List<ChatWithMessageAndMemebers> conversationsToShow;
   final bool initialising;

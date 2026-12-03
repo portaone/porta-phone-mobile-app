@@ -31,7 +31,7 @@ sealed class NumberMatcher {
   int get matchIndex;
 }
 
-final class PrefixMatcher extends NumberMatcher with EquatableMixin {
+final class PrefixMatcher extends NumberMatcher with Equatable {
   PrefixMatcher(this.prefix, this.number, {this.country});
   final String prefix;
 

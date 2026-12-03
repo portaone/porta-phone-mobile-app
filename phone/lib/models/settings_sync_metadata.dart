@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-class SettingsSyncMetadata with EquatableMixin {
+class SettingsSyncMetadata with Equatable {
   const SettingsSyncMetadata({required this.version, required this.modifiedAt, required this.dirty});
 
   final int version;

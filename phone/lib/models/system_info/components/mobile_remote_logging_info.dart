@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 ///
 /// Absent from [CoreInfo] of a core that does not offer remote logging, which
 /// means the same as [enabled] false.
-class MobileRemoteLoggingInfo with EquatableMixin {
+class MobileRemoteLoggingInfo with Equatable {
   MobileRemoteLoggingInfo({
     this.available = false,
     this.enabled = false,

@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'sip_version.dart';
 
-class Plugins with EquatableMixin {
+class Plugins with Equatable {
   Plugins({this.sip});
 
   final SipVersion? sip;

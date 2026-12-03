@@ -46,7 +46,7 @@ class MessageSummaryUpdate extends Event {
 }
 
 /// Voice message counters of a [MessageSummaryUpdate].
-class SignalingVoiceMessageSummary with EquatableMixin {
+class SignalingVoiceMessageSummary with Equatable {
   const SignalingVoiceMessageSummary({
     required this.newCount,
     required this.oldCount,

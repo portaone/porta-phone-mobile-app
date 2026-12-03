@@ -112,7 +112,7 @@ final class ReferFailed extends ReferNotifyState {
 // ReferNotifyEvent
 // ---------------------------------------------------------------------------
 
-class ReferNotifyEvent extends NotifyEvent with EquatableMixin {
+class ReferNotifyEvent extends NotifyEvent with Equatable {
   const ReferNotifyEvent({
     super.transaction,
     required super.line,
@@ -166,7 +166,7 @@ class ReferNotifyEvent extends NotifyEvent with EquatableMixin {
 // UnknownNotifyEvent
 // ---------------------------------------------------------------------------
 
-class UnknownNotifyEvent extends NotifyEvent with EquatableMixin {
+class UnknownNotifyEvent extends NotifyEvent with Equatable {
   const UnknownNotifyEvent({
     super.transaction,
     required super.line,

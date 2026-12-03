@@ -101,7 +101,7 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
   }
 }
 
-class UnreadCountState with EquatableMixin {
+class UnreadCountState with Equatable {
   UnreadCountState._(
     this.chatUnreadCounts,
     this.chatsWithUnreadCount,
