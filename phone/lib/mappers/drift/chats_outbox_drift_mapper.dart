@@ -12,6 +12,7 @@ mixin ChatsOutboxDriftMapper {
       authorId: data.authorId,
       content: data.content,
       sendAttempts: data.sendAttempts,
+      state: ChatOutboxState.values.byName(data.state.name),
     );
   }
 
@@ -25,6 +26,7 @@ mixin ChatsOutboxDriftMapper {
       authorId: entry.authorId,
       content: entry.content,
       sendAttempts: entry.sendAttempts,
+      state: ChatOutboxDataState.values.byName(entry.state.name),
     );
   }
 
@@ -35,6 +37,7 @@ mixin ChatsOutboxDriftMapper {
       chatId: data.chatId,
       newContent: data.newContent,
       sendAttempts: data.sendAttempts,
+      state: ChatOutboxState.values.byName(data.state.name),
     );
   }
 
@@ -45,6 +48,7 @@ mixin ChatsOutboxDriftMapper {
       chatId: entry.chatId,
       newContent: entry.newContent,
       sendAttempts: entry.sendAttempts,
+      state: ChatOutboxDataState.values.byName(entry.state.name),
     );
   }
 
@@ -54,6 +58,7 @@ mixin ChatsOutboxDriftMapper {
       idKey: data.idKey,
       chatId: data.chatId,
       sendAttempts: data.sendAttempts,
+      state: ChatOutboxState.values.byName(data.state.name),
     );
   }
 
@@ -63,6 +68,7 @@ mixin ChatsOutboxDriftMapper {
       idKey: entry.idKey,
       chatId: entry.chatId,
       sendAttempts: entry.sendAttempts,
+      state: ChatOutboxDataState.values.byName(entry.state.name),
     );
   }
 

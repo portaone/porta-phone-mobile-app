@@ -26,6 +26,13 @@ class ChatsOutboxRepository with ChatsOutboxDriftMapper {
     return _chatsDao.upsertChatOutboxMessage(entryData);
   }
 
+  /// Writes [entry]'s failed sends and state to the outbox message of its key,
+  /// if that one is still there. The worker records a failure with it, so an
+  /// entry removed while its send was waiting is not brought back.
+  Future<int> updateOutboxMessageSending(ChatOutboxMessageEntry entry) {
+    return _chatsDao.updateChatOutboxMessageSending(entry.idKey, entry.sendAttempts, _stateToDrift(entry.state));
+  }
+
   Future<int> deleteOutboxMessage(String idKey) {
     return _chatsDao.deleteChatOutboxMessage(idKey);
   }
@@ -46,6 +53,18 @@ class ChatsOutboxRepository with ChatsOutboxDriftMapper {
     return _chatsDao.upsertChatOutboxMessageEdit(entryData);
   }
 
+  /// As [updateOutboxMessageSending], for an edit, and only while the stored
+  /// edit is still [entry]'s text: a newer edit of the message is not marked
+  /// by the failure of the one sent before it.
+  Future<int> updateOutboxMessageEditSending(ChatOutboxMessageEditEntry entry) {
+    return _chatsDao.updateChatOutboxMessageEditSending(
+      entry.id,
+      entry.newContent,
+      entry.sendAttempts,
+      _stateToDrift(entry.state),
+    );
+  }
+
   Future<int> deleteOutboxMessageEdit(int id) {
     return _chatsDao.deleteChatOutboxMessageEdit(id);
   }
@@ -64,6 +83,11 @@ class ChatsOutboxRepository with ChatsOutboxDriftMapper {
   Future<int> upsertOutboxMessageDelete(ChatOutboxMessageDeleteEntry entry) {
     final entryData = outboxMessageDeleteEntryToDrift(entry);
     return _chatsDao.upsertChatOutboxMessageDelete(entryData);
+  }
+
+  /// As [updateOutboxMessageSending], for a delete.
+  Future<int> updateOutboxMessageDeleteSending(ChatOutboxMessageDeleteEntry entry) {
+    return _chatsDao.updateChatOutboxMessageDeleteSending(entry.id, entry.sendAttempts, _stateToDrift(entry.state));
   }
 
   Future<int> deleteOutboxMessageDelete(int id) {
@@ -101,6 +125,8 @@ class ChatsOutboxRepository with ChatsOutboxDriftMapper {
   Future<int> deleteOutboxReadCursor(int chatId) {
     return _chatsDao.deleteChatOutboxReadCursor(chatId);
   }
+
+  ChatOutboxDataState _stateToDrift(ChatOutboxState state) => ChatOutboxDataState.values.byName(state.name);
 
   Future<void> wipeOutboxData() async {
     await _chatsDao.wipeOutboxMessagesData();

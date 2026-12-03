@@ -15,8 +15,9 @@ final _logger = Logger('ChatsOutboxWorker');
 /// A worker class responsible for handling the outbox of chat messages.
 ///
 /// This class manages the sending of messages that are queued in the outbox,
-/// ensuring that they are delivered to their intended recipients. It handles
-/// retries and error management to ensure reliable message delivery.
+/// ensuring that they are delivered to their intended recipients. It retries a
+/// failed send on later passes, and once [ChatOutboxAttempts] says it is the
+/// last one, marks the entry failed and leaves it to the user.
 class ChatsOutboxWorker {
   ChatsOutboxWorker(
     this._client,
@@ -77,6 +78,9 @@ class ChatsOutboxWorker {
   ///
   /// Returns a [Future] that completes when the message processing is done.
   Future _processNewMessage(ChatOutboxMessageEntry outboxEntry) async {
+    // Left for the user to retry or discard; the worker does not send it again.
+    if (outboxEntry.isFailed) return;
+
     try {
       final PhoenixChannel? channel;
       // Check if it's message for existed chat or for virtual dialog with designated participant
@@ -105,8 +109,8 @@ class ChatsOutboxWorker {
         e,
         s,
         context: '_processNewMessage',
-        retryLater: () => _outboxRepository.upsertOutboxMessage(outboxEntry.incAttempt()),
-        giveUp: () => _outboxRepository.deleteOutboxMessage(outboxEntry.idKey),
+        retryLater: () => _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt()),
+        giveUp: () => _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt().toFailed()),
       );
     }
   }
@@ -119,6 +123,9 @@ class ChatsOutboxWorker {
   ///
   /// Returns a [Future] that completes when the message edit process is finished.
   Future _processMessageEdit(ChatOutboxMessageEditEntry messageEdit) async {
+    // Left for the user to retry or discard; the worker does not send it again.
+    if (messageEdit.isFailed) return;
+
     try {
       final channel = _client.getChatChannel(messageEdit.chatId);
       if (channel == null) return;
@@ -135,8 +142,8 @@ class ChatsOutboxWorker {
         e,
         s,
         context: '_processMessageEdit',
-        retryLater: () => _outboxRepository.upsertOutboxMessageEdit(messageEdit.incAttempts()),
-        giveUp: () => _outboxRepository.deleteOutboxMessageEdit(messageEdit.id),
+        retryLater: () => _outboxRepository.updateOutboxMessageEditSending(messageEdit.incAttempts()),
+        giveUp: () => _outboxRepository.updateOutboxMessageEditSending(messageEdit.incAttempts().toFailed()),
       );
     }
   }
@@ -149,6 +156,9 @@ class ChatsOutboxWorker {
   ///
   /// Returns a [Future] that completes when the message deletion process is finished.
   Future _processMessageDelete(ChatOutboxMessageDeleteEntry messageDelete) async {
+    // Left for the user to retry or discard; the worker does not send it again.
+    if (messageDelete.isFailed) return;
+
     try {
       final channel = _client.getChatChannel(messageDelete.chatId);
       if (channel == null) return;
@@ -165,8 +175,8 @@ class ChatsOutboxWorker {
         e,
         s,
         context: '_processMessageDelete',
-        retryLater: () => _outboxRepository.upsertOutboxMessageDelete(messageDelete.incAttempts()),
-        giveUp: () => _outboxRepository.deleteOutboxMessageDelete(messageDelete.id),
+        retryLater: () => _outboxRepository.updateOutboxMessageDeleteSending(messageDelete.incAttempts()),
+        giveUp: () => _outboxRepository.updateOutboxMessageDeleteSending(messageDelete.incAttempts().toFailed()),
       );
     }
   }
@@ -202,9 +212,18 @@ class ChatsOutboxWorker {
     }
   }
 
-  /// Applies [_attempts] to an entry whose send has just failed: [retryLater]
-  /// counts the failure and leaves the entry for the next pass, [giveUp] ends
-  /// the entry's sending and the failure is reported.
+  /// Applies [_attempts] to an entry whose send has just failed. A send the
+  /// connection took away changes nothing. Otherwise [retryLater] counts the
+  /// failure and leaves the entry for the next pass, [giveUp] ends the
+  /// entry's sending and the failure is reported.
+  ///
+  /// Both write only the count and the state of an entry still in the
+  /// outbox: one removed while its send was waiting stays removed.
+  ///
+  /// What giving up means is the caller's. A message, an edit and a delete are
+  /// the user's own words and acts, so they are kept and shown as failed; a
+  /// read cursor is dropped, since the next message read moves it further
+  /// anyway and nobody waits for it.
   Future<void> _afterFailure(
     int failedBefore,
     Object error,
@@ -213,6 +232,9 @@ class ChatsOutboxWorker {
     required Future<Object?> Function() retryLater,
     required Future<Object?> Function() giveUp,
   }) async {
+    // The entry waits for the next connection as is, as it does offline.
+    if (_attempts.isLost(error)) return;
+
     if (_attempts.isLast(failedBefore, error)) {
       await giveUp();
       _handleError(error, stack, '$context.afterAttemptsExceeded');

@@ -1,3 +1,4 @@
+import 'package:app_database/src/tables/chat_outbox_message_table.dart';
 import 'package:app_database/src/tables/chats_table.dart';
 import 'package:drift/drift.dart';
 
@@ -18,4 +19,6 @@ class ChatOutboxMessageEditTable extends Table {
   TextColumn get newContent => text()();
 
   IntColumn get sendAttempts => integer().withDefault(const Constant(0))();
+
+  TextColumn get state => textEnum<ChatOutboxDataState>().withDefault(Constant(ChatOutboxDataState.pending.name))();
 }
