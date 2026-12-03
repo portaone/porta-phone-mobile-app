@@ -14,6 +14,16 @@ share the same notification channels.
 | Incoming call (standalone)   | `StandaloneIncomingCallNotificationBuilder` | `INCOMING_CALL_NOTIFICATION_CHANNEL_ID`    |
 | Active call (standalone)     | `StandaloneActiveCallNotificationBuilder`   | `ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL` |
 
+On a watch (`FEATURE_WATCH`, API 26+) both incoming-call builders post to
+`INCOMING_CALL_WATCH_CARD_CHANNEL` instead (`NotificationChannelManager.incomingCallChannelId`).
+Wear OS has no full-screen intent and shows a notification as a call card only when it is
+noisy, so that channel carries a sound that plays nothing (`res/raw/callkeep_watch_card_silence.wav`)
+and no vibration: the watch shows the card, and the app rings exactly as on a phone. The
+watch's notification is not insistent (`NotificationChannelManager.ringingFlags`): the silence
+plays once, and a looping sound would hold the audio focus against other media.
+`IncomingCallService` registers the channels itself, because after an update a push can start it
+before the app has registered the watch's channel.
+
 The abstract base `NotificationBuilder` (`kotlin/com/webtrit/callkeep/notifications/NotificationBuilder.kt`)
 centralizes the audio/video branching of the incoming-call content (title, description, small
 icon), so the ringing, silent and standalone variants stay in sync.
@@ -31,7 +41,8 @@ standalone path and from `ScreenShareService` when a screen share starts.
 
 | Channel ID                                 | Importance | Description                                                              |
 |--------------------------------------------|------------|--------------------------------------------------------------------------|
-| `INCOMING_CALL_NOTIFICATION_CHANNEL_ID`    | `HIGH`     | Heads-up notification with ringtone for incoming calls                   |
+| `INCOMING_CALL_NOTIFICATION_CHANNEL_ID`    | `HIGH`     | Incoming call, silent: the app plays the ringtone                        |
+| `INCOMING_CALL_WATCH_CARD_CHANNEL`         | `HIGH`     | Incoming call on a watch instead: silent sound for the call card         |
 | `ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL` | `LOW`      | Persistent silent notification for active calls                          |
 | `FOREGROUND_CALL_NOTIFICATION_CHANNEL_ID`  | `LOW`      | Standalone-service placeholder notification (see the standalone section) |
 | `QUEUED_CALL_NOTIFICATION_CHANNEL`         | `LOW`      | A call waiting in the core's queue while another incoming call rings     |

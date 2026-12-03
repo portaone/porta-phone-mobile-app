@@ -4,6 +4,9 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import com.webtrit.callkeep.R
@@ -25,6 +28,29 @@ object NotificationChannelManager {
     // person's own action, said once and kept in the shade with its Stop.
     const val SCREEN_SHARE_NOTIFICATION_CHANNEL_ID = "SCREEN_SHARE_NOTIFICATION_CHANNEL"
 
+    // The incoming-call channel of a watch. Wear OS supports no full-screen intent and puts a
+    // notification up as a call card only when it is noisy, while the phone's incoming-call
+    // channel is silent because the app rings its own tone. This channel carries a sound that
+    // plays nothing, so the watch shows the card and the app still rings as on a phone: its
+    // ringtone, its vibration, the call-waiting tone and silencing stay the app's. A channel's
+    // sound cannot change once it exists, hence a channel of its own.
+    const val INCOMING_CALL_WATCH_NOTIFICATION_CHANNEL_ID = "INCOMING_CALL_WATCH_CARD_CHANNEL"
+
+    /** Whether the incoming call needs the watch's channel: a watch with channels (API 26+). */
+    fun usesWatchCallCard(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
+
+    /**
+     * The insistent flag of a ringing incoming-call notification on this device. A phone's
+     * notification is insistent; a watch's is not: its channel's silent sound plays once to bring
+     * the card up, and a looping one would hold the audio focus against other media.
+     */
+    fun ringingFlags(context: Context): Int = if (usesWatchCallCard(context)) 0 else Notification.FLAG_INSISTENT
+
+    /** The channel of the incoming-call notification on this device. */
+    fun incomingCallChannelId(context: Context): String = if (usesWatchCallCard(context)) INCOMING_CALL_WATCH_NOTIFICATION_CHANNEL_ID else INCOMING_CALL_NOTIFICATION_CHANNEL_ID
+
     /**
      * What each channel is worth, in one place.
      *
@@ -37,6 +63,7 @@ object NotificationChannelManager {
     private val channelImportance =
         mapOf(
             INCOMING_CALL_NOTIFICATION_CHANNEL_ID to NotificationManager.IMPORTANCE_HIGH,
+            INCOMING_CALL_WATCH_NOTIFICATION_CHANNEL_ID to NotificationManager.IMPORTANCE_HIGH,
             ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL_ID to NotificationManager.IMPORTANCE_LOW,
             FOREGROUND_CALL_NOTIFICATION_CHANNEL_ID to NotificationManager.IMPORTANCE_LOW,
             QUEUED_CALL_NOTIFICATION_CHANNEL_ID to NotificationManager.IMPORTANCE_LOW,
@@ -162,6 +189,15 @@ object NotificationChannelManager {
      * @param context The context used to access system services and resources.
      */
     private fun registerIncomingCallChannel(context: Context) {
+        if (usesWatchCallCard(context)) {
+            // One incoming-call channel in the watch's settings, not two alike; a person who
+            // had turned the old one off keeps the new one off.
+            val manager = NotificationManagerCompat.from(context)
+            val blocked = manager.getNotificationChannel(INCOMING_CALL_NOTIFICATION_CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+            manager.deleteNotificationChannel(INCOMING_CALL_NOTIFICATION_CHANNEL_ID)
+            registerWatchIncomingCallChannel(context, blocked)
+            return
+        }
         registerNotificationChannel(
             context,
             channelId = INCOMING_CALL_NOTIFICATION_CHANNEL_ID,
@@ -172,6 +208,37 @@ object NotificationChannelManager {
             customSound = INCOMING_CALL_NOTIFICATION_CHANNEL_ID in silentChannels,
             showBadge = true,
         )
+    }
+
+    /** Registers the incoming-call channel of a watch: a sound that plays nothing, no vibration. */
+    private fun registerWatchIncomingCallChannel(
+        context: Context,
+        blocked: Boolean = false,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        // By name, not by id: the channel keeps this URI for good, and a resource id moves
+        // whenever the app's resources change.
+        val silence = Uri.parse("android.resource://${context.packageName}/raw/callkeep_watch_card_silence")
+        val channel =
+            NotificationChannel(
+                INCOMING_CALL_WATCH_NOTIFICATION_CHANNEL_ID,
+                context.getString(R.string.push_notification_incoming_call_channel_title),
+                if (blocked) NotificationManager.IMPORTANCE_NONE else importanceOf(INCOMING_CALL_WATCH_NOTIFICATION_CHANNEL_ID),
+            ).apply {
+                description = context.getString(R.string.push_notification_incoming_call_channel_description)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setShowBadge(true)
+                setSound(
+                    silence,
+                    AudioAttributes
+                        .Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                enableVibration(false)
+            }
+        NotificationManagerCompat.from(context).createNotificationChannel(channel)
     }
 
     /**
