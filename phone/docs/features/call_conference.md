@@ -951,17 +951,30 @@ for the state at once.
 
 The room in full screen is a page of the call screen's routes on a phone
 (`ConferenceFullScreenPage`, one participant `ConferenceParticipantPage`, in
-`callScreenRoutes`), declared by `CallScreenHandset` over the default screen. It opens
-from the control at the right of the panel's header - a plain 20 dp glyph without a ring, in
+`callScreenRoutes`), declared by `CallScreenHandset` over the default screen. It may open
+while the room has video - a participant's camera, the host's own camera or a shared screen - and
+the focused call is one of its legs, and it opens by itself, as a video call shows the picture of
+the other person, when that comes about while the call screen is up: video calls merged, or the
+first camera or share appearing in a room of voices. A call screen that comes up over a room that
+already has video - the call brought back from minimized, or a screen for a call ringing or a call
+outside the room - starts on the default screen and leaves that room's tiles to the user, as if
+they had left them: the screen keeps nothing while it is away, and the call's own screen is what
+coming back shows. A room of voices only stays on the
+default screen, whose list says more about who is in it than avatars on tiles would. By hand it
+opens from the control at the right of the panel's header - a plain 20 dp glyph without a ring, in
 a 40 dp tap target (`conferenceFullScreenId`) - or a tap on a participant's row
-(`conferenceParticipantRow<N>`; the row's mute and menu keep their own taps) while the room has
-video and the focused call is one of its legs. While the room stands aside for a call outside it,
-a row leads back into the room instead. Back - the arrow or the system Back - pops the top page. It
-closes by itself, as the watch's pages do: a call ringing, the focus moving to a call
-outside the room (calling somebody in through Add moves it) and the end of the room
-bring back the default screen; the focus moving from one leg to another - the first leg
-leaving a room that goes on - keeps it open. A participant who leaves takes his page
-with him, showing him until it is gone, and the page on top - the tiles or another
+(`conferenceParticipantRow<N>`; the row's mute and menu keep their own taps). While the room stands
+aside for a call outside it, a row leads back into the room instead. Back - the arrow or the system
+Back - pops the top page; leaving the tiles so (or for the keypad of More) keeps that room on the
+default screen until it ends or is opened by hand again, whatever its cameras do. It closes by
+itself, as the watch's pages do: a call ringing, the focus moving to a call outside the room
+(calling somebody in through Add moves it) and the end of the room bring back the default screen;
+once the ringing call or the call outside is gone and the focus is in the room again, the tiles
+come back by themselves, unless the user had left them. The focus moving from one leg to another
+- the first leg leaving a room that goes on - keeps it open. Cameras and shares that all stop
+leave the tiles open, with every participant a thumbnail. A room somebody else holds
+(`CallScreenParams.invitedRoom`) opens the same way. There is no setting for it. A participant
+who leaves takes his page with him, showing him until it is gone, and the page on top - the tiles or another
 participant - says who left, as a dark snackbar over the video that takes no place of its
 own. The tiles under a participant's page are not seen and hold no cameras; they get them
 back when the page closes. The routes

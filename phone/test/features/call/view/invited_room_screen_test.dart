@@ -191,6 +191,26 @@ void main() {
     await teardownCallScaffold(tester);
   });
 
+  testWidgets('a camera turned on in a room of voices opens the tiles; a screen over video does not', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpCallScaffold(tester, screen(invited: room(video: false)));
+    await tester.pumpAndSettle();
+    expect(fullScreenShown(), isFalse);
+
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    expect(fullScreenShown(), isTrue);
+    await teardownCallScaffold(tester);
+
+    // The call brought back from minimized over the same room.
+    await pumpCallScaffold(tester, screen());
+    await tester.pumpAndSettle();
+    expect(fullScreenShown(), isFalse);
+
+    semantics.dispose();
+    await teardownCallScaffold(tester);
+  });
+
   testWidgets('the tiles close when the call is held, and another call focused shows no room', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpCallScaffold(tester, screen());

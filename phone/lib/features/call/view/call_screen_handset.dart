@@ -6,11 +6,16 @@
 // The room is this client's own, or one somebody else holds and this client
 // takes part in through the focused call (CallScreenParams.invitedRoom).
 //
-// Steps: the screen opens the room through openConferenceFullScreen; the
-// stack is declared from what is open and what still applies - a call
-// ringing, the focus moving out of the room or the room ending bring back
-// the default screen, a participant who leaves takes his page with him; back
-// pops the top page (_onPopRoute).
+// Steps: the room opens in full screen by itself once a picture - a camera
+// or a shared screen - shows up in it while the screen is up, and by hand
+// through openConferenceFullScreen; a screen that comes up over a room with a
+// picture already starts on the default screen. The stack is declared from
+// what is open and what still applies - a call ringing, the focus moving out
+// of the room or the room ending bring back the default screen, and the room
+// comes back by itself once they are gone, a participant who leaves takes his
+// page with him; back pops the top page (_onPopRoute), and the user leaving
+// the tiles keeps that room on the default screen until it ends or is opened
+// again by hand.
 //
 // The first page shows what this widget hands over in CallScreenHomeScope,
 // the room's pages read CallScreenHandsetScope (conference_full_screen_pages
@@ -57,10 +62,68 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
   bool _room = false;
   String? _participant;
 
-  /// Opens the room in full screen over the default screen.
-  void openConferenceFullScreen() {
-    if (_roomApplies(widget.params)) setState(() => _room = true);
+  /// The room the user closed the full screen of (see [_roomKey]); it does not
+  /// open by itself again for that room. `null` while the user has closed none.
+  Object? _closedByUser;
+
+  @override
+  void initState() {
+    super.initState();
+    // The tiles open by themselves on a change the user sees: a picture showing
+    // up in the room while this screen is up. A screen that comes up over a
+    // room that already has one - the call brought back from minimized - starts
+    // on the default screen and leaves that room's tiles to the user, whatever
+    // was open when the screen went away: nothing keeps it while the screen is
+    // gone, and coming back to the call's own screen is what the user expects.
+    // The picture is the room's whether or not the room shows now: a screen
+    // that comes up for a call ringing or a call outside the room - while the
+    // call is minimized, or through Add - does not open the tiles once the
+    // focus is back in the room either.
+    if (_roomHasPicture(widget.params)) _closedByUser = _roomKey(widget.params);
   }
+
+  /// Opens the room in full screen over the default screen. Opened by hand,
+  /// the room is the user's to keep again: it comes back by itself after a
+  /// call that took its place.
+  void openConferenceFullScreen() {
+    if (!_roomApplies(widget.params)) return;
+    setState(() {
+      _room = true;
+      _closedByUser = null;
+    });
+  }
+
+  /// Names the room the screen is about, so closing its full screen by hand
+  /// holds for that room only: this client's own room by the room the server
+  /// gave it, somebody else's by the line of the call this client takes part
+  /// through. `null` while there is no room.
+  static Object? _roomKey(CallScreenParams params) {
+    if (params.conference.isPresent) return ('hosted', params.conference.room);
+    final invited = params.invitedVideo;
+    return invited == null ? null : ('invited', invited.line);
+  }
+
+  /// Whether the room the screen is about has a picture - a camera or a shared
+  /// screen, this client's own included - whether or not it applies now.
+  static bool _roomHasPicture(CallScreenParams params) {
+    if (params.conference.isPresent) return params.conference.hasVideo || params.roomScreenShare != null;
+    return params.invitedVideo?.hasVideo ?? false;
+  }
+
+  /// Whether the room opens in full screen by itself now: it has a picture to
+  /// show - a camera or a shared screen, this client's own included - and the
+  /// user has not closed it for this room. A room of voices only stays on the
+  /// default screen, where its list says more about who is in it than the
+  /// tiles' avatars would; a picture showing up later, a camera turned on in
+  /// the room, opens it then.
+  ///
+  /// The picture is what makes the control that opens the room by hand
+  /// available ([CallScreenParams.onConferenceFullScreen]), and the room must
+  /// apply as for that control: a ringing call or the focus outside the room
+  /// keeps the default screen, and the room comes back by itself once they
+  /// are gone.
+  bool _opensByItself(CallScreenParams params) =>
+      params.onConferenceFullScreen != null && _roomApplies(params) && _closedByUser != _roomKey(params);
 
   /// Whether the room may be in full screen: the focused call is one of its
   /// legs and nothing rings.
@@ -96,15 +159,33 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
     } else if (_participant != null && !_inRoom(params, _participant!)) {
       _participant = null;
     }
+    // A room that has ended takes the user's choice with it: the next room
+    // opens by itself again.
+    if (_closedByUser != null && _closedByUser != _roomKey(params)) _closedByUser = null;
+    if (!_room && _opensByItself(params)) {
+      _room = true;
+      // The tiles bring their own control bar; controls the default screen had
+      // put away would come back hidden over them. After the frame: the
+      // controller's listeners rebuild the screen this build is part of.
+      final compact = widget.compact;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // The call may have ended in that frame, and the controller with it.
+        if (mounted) compact.setCompact(false, reason: 'conference full screen opened by itself');
+      });
+    }
   }
 
   void _openParticipant(String callId) => setState(() => _participant = callId);
 
   void _closeParticipant() => setState(() => _participant = null);
 
+  /// The user leaves the tiles - their back arrow, the system Back or the
+  /// keypad of More: the room stays on the default screen until it ends or the
+  /// user opens it again.
   void _closeRoom() => setState(() {
     _room = false;
     _participant = null;
+    _closedByUser = _roomKey(widget.params);
   });
 
   /// Back pops the top page: a participant to the tiles, the tiles to the
