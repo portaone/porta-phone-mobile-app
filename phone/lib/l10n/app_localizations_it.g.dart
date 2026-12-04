@@ -2235,6 +2235,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceVideoLeg => 'Una videochiamata non può entrare in conferenza';
 
   @override
+  String get notifications_messageSnackBar_conferenceVideoUnavailable =>
+      'Il video non è disponibile per questa conferenza al momento - riprova';
+
+  @override
   String get notifications_messageSnackBar_conferenceEnded => 'La conferenza è terminata, le chiamate continuano';
 
   @override

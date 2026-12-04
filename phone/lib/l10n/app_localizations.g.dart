@@ -4018,6 +4018,12 @@ abstract class AppLocalizations {
   /// **'A video call cannot join a conference'**
   String get notifications_messageSnackBar_conferenceVideoLeg;
 
+  /// Shown when a conference failed because one of the merged calls is a video call and the video room of this conference could not be created; the server supports conference video, so merging again may work.
+  ///
+  /// In en, this message translates to:
+  /// **'Video is not available for this conference right now - please try again'**
+  String get notifications_messageSnackBar_conferenceVideoUnavailable;
+
   /// Shown when the server ends a conference while its calls are still up; they go on as separate calls.
   ///
   /// In en, this message translates to:

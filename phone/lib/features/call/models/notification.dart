@@ -417,9 +417,11 @@ final class ConferenceRefusedNotification extends MessageNotification {
 
 /// The room could not be built and the calls are ordinary calls again.
 ///
-/// Today the server refuses for one reason only, a video call among the
-/// legs, and that one the user can act on; anything else is reported as a
-/// conference that could not be set up.
+/// The server refuses for a video call among the legs, for one of two
+/// reasons the user acts on differently: the server has no conference video
+/// at all, so the video call cannot join; or it has, but the video room of
+/// this one conference could not be made, so merging again may work.
+/// Anything else is reported as a conference that could not be set up.
 final class ConferenceFailedNotification extends MessageNotification {
   const ConferenceFailedNotification({required this.reason});
 
@@ -427,11 +429,15 @@ final class ConferenceFailedNotification extends MessageNotification {
 
   @override
   String l10n(BuildContext context) {
-    if (reason == _videoNotSupported) return context.l10n.notifications_messageSnackBar_conferenceVideoLeg;
-    return context.l10n.notifications_messageSnackBar_conferenceFailed;
+    return switch (reason) {
+      _videoNotSupported => context.l10n.notifications_messageSnackBar_conferenceVideoLeg,
+      _videoUnavailable => context.l10n.notifications_messageSnackBar_conferenceVideoUnavailable,
+      _ => context.l10n.notifications_messageSnackBar_conferenceFailed,
+    };
   }
 
   static const _videoNotSupported = 'video_not_supported';
+  static const _videoUnavailable = 'video_unavailable';
 }
 
 /// The room's video has no place for this client's camera or screen: it

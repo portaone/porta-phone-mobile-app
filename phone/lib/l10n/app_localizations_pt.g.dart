@@ -2230,6 +2230,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Uma chamada de vídeo não pode entrar em uma conferência';
 
   @override
+  String get notifications_messageSnackBar_conferenceVideoUnavailable =>
+      'O vídeo não está disponível para esta conferência no momento - tente novamente';
+
+  @override
   String get notifications_messageSnackBar_conferenceEnded => 'A conferência terminou, as chamadas continuam';
 
   @override

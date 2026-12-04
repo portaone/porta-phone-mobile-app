@@ -2216,6 +2216,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceVideoLeg => 'A video call cannot join a conference';
 
   @override
+  String get notifications_messageSnackBar_conferenceVideoUnavailable =>
+      'Video is not available for this conference right now - please try again';
+
+  @override
   String get notifications_messageSnackBar_conferenceEnded => 'The conference has ended, the calls continue';
 
   @override

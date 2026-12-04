@@ -188,8 +188,10 @@ Core (`Conference.start/2`), synchronously before the response:
 
 Asynchronously, per leg, on the `bridge_in` reply:
 
-- the leg is a video call -> the whole room is abandoned: `conference_failed` with
-  `reason: video_not_supported`, then nothing else;
+- the leg is a video call and the conference has no video room -> the whole room is
+  abandoned: `conference_failed` with `reason: video_not_supported` where Janus has
+  no VideoRoom, or `video_unavailable` where it has one but the video room of this
+  conference could not be created; then nothing else;
 - the negotiated codec is not Opus, PCMA or PCMU (G.722 is the usual case) -> the
   leg is dropped silently: if two or more legs remain, wiring continues and the
   room is built without it; if fewer than two remain, `conference_terminated`;
@@ -413,17 +415,18 @@ control for entries that are now present.
 |---|---|---|---|
 | `event` | `"conference_failed"` | yes | |
 | `room` | int or absent | no | |
-| `reason` | string | yes | today always `video_not_supported` |
+| `reason` | string | yes | `video_not_supported`: Janus has no VideoRoom; `video_unavailable`: it has, but the video room of this conference could not be created, so merging again may work |
 | `detail` | string or absent | no | human-readable, e.g. `line 1 is a video call and the mixer is audio only` |
 
-When: a leg's `bridge_in` reply reports video. The room is gone; no
-`conference_terminated` follows. Every other assembly failure (a leg that never
-joins, an unsupported codec, an AudioBridge error) does not take this form: it
-either drops the leg (`conference_updated`) or ends the room
-(`conference_terminated`).
+When: a leg's `bridge_in` reply reports video and the conference has no video
+room. The room is gone; no `conference_terminated` follows. Every other assembly
+failure (a leg that never joins, an unsupported codec, an AudioBridge error) does
+not take this form: it either drops the leg (`conference_updated`) or ends the
+room (`conference_terminated`).
 
 Client obligation: undo the muting recorded since `ack` on every line, drop the
-local room state, show the reason.
+local room state, show the reason. Any other reason is shown as a conference that
+could not be set up.
 
 ### 5.5 `conference_terminated` - the room is over
 
@@ -901,7 +904,7 @@ The conference video Core keeps every message of sections 4-7 and adds to them:
   Janus loads its VideoRoom plugin). It is a hint: a conference whose room could not
   be made goes on audio only, its `conference_video_*` requests are refused with
   `video_disabled`, a `merge` that includes a video call still fails with
-  `conference_failed` `video_not_supported`, and a `conference_add` of a video call
+  `conference_failed` `video_unavailable`, and a `conference_add` of a video call
   ends the whole running conference (the Core guide, section 2). Where the flag is
   false or `video_disabled` came back, do not offer to merge or add a call with
   video.

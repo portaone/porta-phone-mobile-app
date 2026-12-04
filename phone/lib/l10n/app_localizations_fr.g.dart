@@ -2243,6 +2243,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceVideoLeg => 'Un appel vidéo ne peut pas rejoindre une conférence';
 
   @override
+  String get notifications_messageSnackBar_conferenceVideoUnavailable =>
+      'La vidéo n\'est pas disponible actuellement pour cette conférence - veuillez réessayer';
+
+  @override
   String get notifications_messageSnackBar_conferenceEnded => 'La conférence est terminée, les appels continuent';
 
   @override

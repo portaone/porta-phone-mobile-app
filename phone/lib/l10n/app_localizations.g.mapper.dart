@@ -952,6 +952,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         notifications_messageSnackBar_conferenceFailed,
       'notifications_messageSnackBar_conferenceVideoLeg' =>
         notifications_messageSnackBar_conferenceVideoLeg,
+      'notifications_messageSnackBar_conferenceVideoUnavailable' =>
+        notifications_messageSnackBar_conferenceVideoUnavailable,
       'notifications_messageSnackBar_conferenceEnded' =>
         notifications_messageSnackBar_conferenceEnded,
       'notifications_messageSnackBar_conferenceRoomFull' =>
