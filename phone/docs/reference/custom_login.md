@@ -4,7 +4,7 @@
 
 This document describes how to implement a custom login/sign-up page using a `WebView`.
 Communication between the custom
-web page and the Flutter application is handled via the `WebtritLoginChannel` JavaScript channel,
+web page and the Flutter application is handled via the `AppLoginChannel` JavaScript channel,
 allowing the web UI to
 securely transmit user data to the app for authentication.
 
@@ -26,6 +26,7 @@ alike; see [Supporting a Phone and a Browser](#supporting-a-phone-and-a-browser)
     - [What else differs](#what-else-differs)
     - [Template](#template)
     - [Checklist](#checklist)
+- [Former Names](#former-names)
 - [Migrating an Existing Page](#migrating-an-existing-page)
 - [Example Implementation](#example-implementation)
 - [Flutter-Side Handling](#flutter-side-handling)
@@ -40,7 +41,7 @@ JavaScript channel.
 
 ### JavaScript Channel
 
-On a phone the Flutter app injects a `WebtritLoginChannel` object into the `WebView`'s JavaScript
+On a phone the Flutter app injects a `AppLoginChannel` object into the `WebView`'s JavaScript
 context. In a browser there is none. A page does not call it: it posts to its parent window under
 the channel's name, and the app hands that to the channel on a phone and takes it directly in a
 browser (see [Supporting a Phone and a Browser](#supporting-a-phone-and-a-browser)).
@@ -88,7 +89,7 @@ final script = '''
 
 When the user completes an action (e.g., submitting a form), the web page must gather the data and
 send it to the
-Flutter app with `window.parent.postMessage({ channel: "WebtritLoginChannel", message }, "*")`.
+Flutter app with `window.parent.postMessage({ channel: "AppLoginChannel", message }, "*")`.
 The `message` must be a stringified JSON object with a specific structure.
 
 **JSON Payload Structure:**
@@ -120,23 +121,23 @@ to `core-url/tenant/{tenant_id}/api/v1/user`.
 The same page is opened in two places: the app's `WebView` on iOS and Android, and a browser when
 the app runs on the web (the configurator's Realtime preview is one). In a browser the `WebView` is
 a plain iframe, the page usually comes from another origin than the app, and there is no
-`WebtritLoginChannel` object in it. The page does not need to know which place it is in: it sends
+`AppLoginChannel` object in it. The page does not need to know which place it is in: it sends
 one way, and the app takes it in both.
 
 ### How to send
 
 ```javascript
-window.parent.postMessage({ channel: "WebtritLoginChannel", message: message }, "*");
+window.parent.postMessage({ channel: "AppLoginChannel", message: message }, "*");
 ```
 
 `message` is the string the channel takes: `JSON.stringify({ event: "signup", data: {...} })`.
 
 - **In a browser** the page is an iframe and `window.parent` is the app's window. The app takes
   messages posted by its own iframe, from the origin the page was opened at, under the
-  `WebtritLoginChannel` name.
+  `AppLoginChannel` name.
 - **On a phone** the page is the top window, so `window.parent` is the page itself. As soon as the
   page has finished loading, the app adds a listener to it that hands such messages to
-  `WebtritLoginChannel`.
+  `AppLoginChannel`.
 
 Either way `message` reaches the same handler and the sign-up goes on the same way.
 
@@ -151,14 +152,15 @@ page and read what it sends. On a phone this does not apply: the page is not fra
 
 An app built before the listener was added does not forward on a phone: there a page that posts to
 its parent sends into nothing. Such builds only call the channel object directly, which in turn
-does not exist in a browser. A page of your own that must work with them as well as in a browser
-uses both, until those builds are no longer in use:
+does not exist in a browser, and they know the channel only by its former name,
+`WebtritLoginChannel` (see [Former names](#former-names)). A page of your own that must work with
+them as well as in a browser uses both, until those builds are no longer in use:
 
 ```javascript
 if (window.WebtritLoginChannel) {
   WebtritLoginChannel.postMessage(message); // a phone, any app version
 } else {
-  window.parent.postMessage({ channel: "WebtritLoginChannel", message: message }, "*"); // a browser
+  window.parent.postMessage({ channel: "AppLoginChannel", message: message }, "*"); // a browser
 }
 ```
 
@@ -181,7 +183,7 @@ posts to its parent alone.
 | `initializePage({ locale })` | called by the app after load | never called |
 | Locale | from `initializePage` | from the `localeName` query parameter the app adds to the address |
 | `onMediaQueryReady()` (safe-area insets) | called by the app | never called |
-| `onWebTritResult(result)` (`resultStrategy: notify`) | called by the app | never called: the page gets the default `historyBack` |
+| `onAppResult(result)` (`resultStrategy: notify`) | called by the app | never called: the page gets the default `historyBack` |
 
 ### Template
 
@@ -200,7 +202,7 @@ if (localeName) {
 
 // On submit:
 const message = JSON.stringify({ event: "signup", data: { email: "user@example.com" } });
-window.parent.postMessage({ channel: "WebtritLoginChannel", message: message }, "*");
+window.parent.postMessage({ channel: "AppLoginChannel", message: message }, "*");
 ```
 
 ### Checklist
@@ -208,7 +210,8 @@ window.parent.postMessage({ channel: "WebtritLoginChannel", message: message }, 
 - The page sends with `window.parent.postMessage`; it calls `WebtritLoginChannel` only for
   [app versions without the listener](#app-versions-without-the-listener).
 - `message` is a string (`JSON.stringify(...)`), not an object.
-- The channel name is exactly `WebtritLoginChannel`; any other name is ignored.
+- The channel name is exactly `AppLoginChannel` (or its former name, see
+  [Former names](#former-names)); any other name is ignored.
 - The page sends after it has loaded, on a user action: on a phone the listener is added once the
   page has finished loading.
 - The page sends from the origin it was opened at: in a browser only that origin is listened to.
@@ -219,26 +222,43 @@ window.parent.postMessage({ channel: "WebtritLoginChannel", message: message }, 
 
 ---
 
+## Former Names
+
+The channel and the result callback were renamed so that a page names nothing but the app. The
+app still takes the former names, so a page written with them keeps working unchanged:
+
+| Name | Former name | What the app does with the former one |
+|---|---|---|
+| `AppLoginChannel` | `WebtritLoginChannel` | takes a signup posted on it the same way |
+| `window.onAppResult` | `window.onWebTritResult` | calls it when the page does not define `onAppResult`, with `channel` set to `WebtritLoginChannel` |
+
+App builds from before the rename know only the former names. A new page that must also work with
+them posts on the former channel name, as in
+[App versions without the listener](#app-versions-without-the-listener), or defines both result
+callbacks.
+
+---
+
 ## Migrating an Existing Page
 
-A page written before browsers were supported calls `WebtritLoginChannel.postMessage()` directly
+A page written before browsers were supported calls `AppLoginChannel.postMessage()` directly
 and relies on `initializePage()`. It keeps working on a phone; in a browser it is drawn but cannot
 sign anybody in (see [Which page works where](#which-page-works-where)). To make it work in both:
 
 1. **Find every direct call.** Search the page, and any script it loads, for
-   `WebtritLoginChannel`. Each `WebtritLoginChannel.postMessage(...)` is a place to change.
+   `AppLoginChannel`. Each `AppLoginChannel.postMessage(...)` is a place to change.
 
 2. **Post to the parent window instead.** Keep the message exactly as it was, the same string
    built with `JSON.stringify`; only the way it is sent changes. Remove any
-   `console.error("WebtritLoginChannel not found")` branch.
+   `console.error("AppLoginChannel not found")` branch.
 
    ```javascript
    // Before
-   WebtritLoginChannel.postMessage(JSON.stringify({ event: "signup", data: data }));
+   AppLoginChannel.postMessage(JSON.stringify({ event: "signup", data: data }));
 
    // After
    window.parent.postMessage(
-     { channel: "WebtritLoginChannel", message: JSON.stringify({ event: "signup", data: data }) },
+     { channel: "AppLoginChannel", message: JSON.stringify({ event: "signup", data: data }) },
      "*",
    );
    ```
@@ -269,7 +289,7 @@ sign anybody in (see [Which page works where](#which-page-works-where)). To make
 
 6. **Check it in both places.** On a phone, sign in through the page as before. In a browser, open
    the theme in the configurator, choose the page as the embedded login and sign in through the
-   Realtime preview; the browser console must show no `WebtritLoginChannel is not defined`.
+   Realtime preview; the browser console must show no `AppLoginChannel is not defined`.
 
 ---
 
@@ -318,7 +338,7 @@ app. It works on a phone and in a browser: it posts to its parent window and tak
         }
       };
   
-      window.parent.postMessage({ channel: "WebtritLoginChannel", message: JSON.stringify(payload) }, "*");
+      window.parent.postMessage({ channel: "AppLoginChannel", message: JSON.stringify(payload) }, "*");
     }
   
     window.initializePage = function (initData) {
@@ -349,9 +369,9 @@ following steps:
 
 1. **Receiving the Message**
    On a phone the Flutter `WebView` has a registered JavaScript channel named
-   `WebtritLoginChannel`, and an injected listener also hands it what the page posts to its own
+   `AppLoginChannel`, and an injected listener also hands it what the page posts to its own
    window. In a browser the app listens for `message` events on its window instead and takes only
-   those posted by its own iframe, from the page's origin, with `channel: "WebtritLoginChannel"`.
+   those posted by its own iframe, from the page's origin, with `channel: "AppLoginChannel"`.
    Either way the `message` goes to the same handler.
 
 2. **Parsing the Data**
@@ -379,11 +399,11 @@ following steps:
    the error dialog opens over the page, that happens after the user leaves it.
 
    A page that would rather handle the result itself - and keep what the user typed - sets
-   `"resultStrategy": "notify"` on its resource and defines `window.onWebTritResult`. For a signup
+   `"resultStrategy": "notify"` on its resource and defines `window.onAppResult`. For a signup
    it is called with:
 
    ```json
-   { "channel": "WebtritLoginChannel", "event": "signup", "ok": false, "reason": "device_limit" }
+   { "channel": "AppLoginChannel", "event": "signup", "ok": false, "reason": "device_limit" }
    ```
 
    | `reason`              | When                                                              |

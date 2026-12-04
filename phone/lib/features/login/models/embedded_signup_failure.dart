@@ -30,7 +30,10 @@ class EmbeddedSignupFailure {
   EmbeddedSignupFailure(this.reason);
 
   /// The channel the page posts its signup on.
-  static const channel = 'WebtritLoginChannel';
+  static const channel = 'AppLoginChannel';
+
+  /// The earlier name of [channel]; pages written with it still sign in through it.
+  static const formerChannel = 'WebtritLoginChannel';
 
   /// The event the page posts its signup as.
   static const event = 'signup';
@@ -38,7 +41,8 @@ class EmbeddedSignupFailure {
   final EmbeddedSignupFailureReason reason;
 
   /// What the page is answered with (`docs/reference/custom_login.md`).
-  PageResult get result => PageResult(channel: channel, event: event, ok: false, reason: reason.code);
+  PageResult get result =>
+      PageResult(channel: channel, formerChannel: formerChannel, event: event, ok: false, reason: reason.code);
 
   @override
   String toString() => 'EmbeddedSignupFailure(${reason.name})';

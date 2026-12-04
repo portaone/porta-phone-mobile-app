@@ -22,6 +22,7 @@ They can be launched as a bottom menu tab, a settings item, or as part of a cust
 - [JavaScript Channels (from Web to App)](#javascript-channels-from-web-to-app)
     - [Console Log Capture Channel](#console-log-capture-channel)
     - [Reload Channel](#reload-channel)
+    - [Former Names](#former-names)
 - [Advanced Features](#advanced-features)
     - [Connectivity Recovery](#connectivity-recovery)
     - [Request Results](#request-results)
@@ -96,7 +97,7 @@ The web page must implement these global functions to receive data from the app.
 | `onPayloadDataReady` | Business-level data like tokens and user ID. |
 | `onMediaQueryReady`  | Device screen metrics and theme info.        |
 | `onDeviceInfoReady`  | Application and device identification data.  |
-| `onWebTritResult`    | The outcome of a request the page posted, when its resource has `resultStrategy: notify` (see [Request Results](#request-results)). |
+| `onAppResult`    | The outcome of a request the page posted, when its resource has `resultStrategy: notify` (see [Request Results](#request-results)). |
 
 ### Injection Order & Timing
 
@@ -206,14 +207,14 @@ must be a JSON string with an `event` and an optional `data` field.
 
 ### Console Log Capture Channel
 
-- **Channel:** `WebtritConsoleLogChannel`
+- **Channel:** `AppConsoleLogChannel`
 - **Enablement:** Set `enableConsoleLogCapture: true` in the resource definition.
 - **Description:** Forwards `console.log/info/warn/error/debug` messages to the native logs. No
   changes are required on the web page; continue using `console` as usual.
 
 ### Reload Channel
 
-- **Channel:** `WebtritPageReloadChannel`
+- **Channel:** `AppPageReloadChannel`
 - **Event:** `reload`
 - **Description:** Allows the web page to request a native reload. The app debounces and rate-limits
   these requests.
@@ -222,11 +223,26 @@ must be a JSON string with an `event` and an optional `data` field.
 
 ```javascript
 function requestNativeReload() {
-  if (window.WebtritPageReloadChannel) {
-    window.WebtritPageReloadChannel.postMessage(JSON.stringify({ event: 'reload' }));
+  if (window.AppPageReloadChannel) {
+    window.AppPageReloadChannel.postMessage(JSON.stringify({ event: 'reload' }));
   }
 }
 ```
+
+### Former Names
+
+The channels and hooks were renamed so that a page names nothing but the app. The app still
+takes the former names, so a page written with them keeps working unchanged:
+
+| Name | Former name | What the app does with the former one |
+|---|---|---|
+| `AppLoginChannel` | `WebtritLoginChannel` | listens to it as well |
+| `AppConsoleLogChannel` | `WebtritConsoleLogChannel` | listens to it as well |
+| `AppPageReloadChannel` | `WebtritPageReloadChannel` | listens to it as well |
+| `window.onAppResult` | `window.onWebTritResult` | calls it when the page does not define `onAppResult`, with the channel under its former name |
+| `window.onAppReconnect` | `window.onWebTritReconnect` | calls it when the page does not define `onAppReconnect` |
+
+App builds from before the rename know only the former names.
 
 ---
 
@@ -240,7 +256,7 @@ interruptions.
 **Strategies:**
 
 - `none`: Shows a fallback error screen.
-- `notifyOnly`: (Default) Does not reload. Calls the `window.onWebTritReconnect()` JavaScript hook
+- `notifyOnly`: (Default) Does not reload. Calls the `window.onAppReconnect()` JavaScript hook
   when connectivity is restored, allowing SPAs to handle reconnection internally.
 - `softReload`: Retries `WebView.reload()`.
 - `hardReload`: Reloads the original URI forcibly.
@@ -269,7 +285,7 @@ that screen, so it is answered while it is in front of the user.
 - `historyBack` (default, also for a value the app does not know): back in the page's own history,
   or a reload when it has none. A page that knows nothing of this setting keeps working. The
   reload has the caveat of `reload`.
-- `notify`: calls `window.onWebTritResult(result)` and leaves the rest to the page - it keeps
+- `notify`: calls `window.onAppResult(result)` and leaves the rest to the page - it keeps
   what the user typed. A page without that function gets `historyBack`.
 - `restart`: loads the page again from its `uri`, with a fresh history.
 - `reload`: reloads the current page. A single-page app that submits again when a step is shown
@@ -289,9 +305,9 @@ that screen, so it is answered while it is in front of the user.
 answers, and the `reason` values belong to that request's contract:
 
 ```javascript
-window.onWebTritResult = function (result) {
-  // { "channel": "WebtritLoginChannel", "event": "signup", "ok": false, "reason": "device_limit" }
-  if (result.channel === "WebtritLoginChannel" && result.event === "signup") {
+window.onAppResult = function (result) {
+  // { "channel": "AppLoginChannel", "event": "signup", "ok": false, "reason": "device_limit" }
+  if (result.channel === "AppLoginChannel" && result.event === "signup") {
     setLoading(false); // clear the page's own waiting state, show a message, stay on the form
   }
 };
@@ -309,7 +325,7 @@ Telling the page (`notify`) is not held back.
 
 | Channel               | Event    | Reasons                                                                       | Contract                                                         |
 |-----------------------|----------|-------------------------------------------------------------------------------|------------------------------------------------------------------|
-| `WebtritLoginChannel` | `signup` | `device_limit`, `device_switch_limit`, `request_failed`, `unsupported_backend` | [Custom Login](custom_login.md#flutter-side-handling)            |
+| `AppLoginChannel` | `signup` | `device_limit`, `device_switch_limit`, `request_failed`, `unsupported_backend` | [Custom Login](custom_login.md#flutter-side-handling)            |
 
 ### External Navigation Protocol
 
@@ -323,9 +339,9 @@ custom URL scheme.
 
 ## Best Practices
 
-- Always check that JS hooks and channels (`window.on...`, `window.Webtrit...Channel`) exist before
+- Always check that JS hooks and channels (`window.on...`, `window.App...Channel`) exist before
   using them.
 - Send only valid JSON strings via channels.
 - Use the `notifyOnly` reconnect strategy for Single-Page Applications (SPAs) to manage reconnection
   state internally.
-- Avoid spamming the `WebtritPageReloadChannel`, as requests are rate-limited.
+- Avoid spamming the `AppPageReloadChannel`, as requests are rate-limited.

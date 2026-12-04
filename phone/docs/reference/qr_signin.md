@@ -89,12 +89,12 @@ and is covered by a unit-test matrix in
 ## JSON Format
 
 ```json
-{"t": "webtrit-signin", "v": 1, "user": "user123", "password": "p@ssword", "host": "EXAMPLE"}
+{"t": "app-signin", "v": 1, "user": "user123", "password": "p@ssword", "host": "EXAMPLE"}
 ```
 
 | Field      | Required | Description                                                                                                   |
 |------------|----------|-----------------------------------------------------------------------------------------------------------------|
-| `t`        | yes      | Marker discriminator; must be `webtrit-signin`. Bare JSON has no scheme, so any other JSON falls through as unrecognized. |
+| `t`        | yes      | Marker discriminator; must be `app-signin` (the former `webtrit-signin` is still accepted). Bare JSON has no scheme, so any other JSON falls through as unrecognized. |
 | `v`        | no       | Payload version; absent means `1`. Other versions are rejected as unsupported.                                    |
 | `user`     | yes      | Plain (not encoded) user reference.                                                                               |
 | `password` | no       | Plain password; missing or empty prefills the password tab instead of signing in.                                 |

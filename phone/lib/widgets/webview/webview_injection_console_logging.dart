@@ -4,7 +4,11 @@ import 'web_view_container.dart';
 
 /// Injects a console wrapper that forwards console.* messages through a JS channel.
 class ConsoleLoggingInjectionStrategy extends JavaScriptInjectionStrategy {
-  static const consoleLoggingChannelName = 'WebtritConsoleLogChannel';
+  static const consoleLoggingChannelName = 'AppConsoleLogChannel';
+
+  /// The earlier name of [consoleLoggingChannelName], still listened to for pages that post to it
+  /// themselves.
+  static const formerConsoleLoggingChannelName = 'WebtritConsoleLogChannel';
 
   ConsoleLoggingInjectionStrategy({String channelName = consoleLoggingChannelName})
     : super.raw(_buildScript(channelName), label: '[$consoleLoggingChannelName]', returnResult: true);
@@ -14,8 +18,8 @@ class ConsoleLoggingInjectionStrategy extends JavaScriptInjectionStrategy {
 
     return '''
 (function() {
-  if (window.__webtritConsoleWrapped) return 'ConsoleLog:already';
-  window.__webtritConsoleWrapped = true;
+  if (window.__appConsoleWrapped) return 'ConsoleLog:already';
+  window.__appConsoleWrapped = true;
 
   function safeToString(v) {
     try {

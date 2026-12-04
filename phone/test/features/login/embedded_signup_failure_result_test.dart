@@ -8,7 +8,13 @@ void main() {
   test('a signup failure answers the signup the page posted on the login channel', () {
     final result = EmbeddedSignupFailure(EmbeddedSignupFailureReason.deviceLimit).result;
 
-    expect(result.toJson(), {
+    expect(result.toJson(), {'channel': 'AppLoginChannel', 'event': 'signup', 'ok': false, 'reason': 'device_limit'});
+  });
+
+  test('a page written with the former names is answered with the former channel name', () {
+    final result = EmbeddedSignupFailure(EmbeddedSignupFailureReason.deviceLimit).result;
+
+    expect(result.toFormerJson(), {
       'channel': 'WebtritLoginChannel',
       'event': 'signup',
       'ok': false,

@@ -2,7 +2,7 @@ import 'package:logging/logging.dart';
 
 extension WebViewLoggerExtension on Logger {
   void webViewLog({required String level, required String message}) {
-    final prefixed = '[WebtritConsoleLogChannel] $message';
+    final prefixed = '[AppConsoleLogChannel] $message';
 
     switch (level.toUpperCase()) {
       case 'ERROR':

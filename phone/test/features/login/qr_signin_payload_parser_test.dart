@@ -26,7 +26,7 @@ void main() {
 
       test('only the configured formats are probed', () {
         final uriOnly = parser(formats: const [QrSigninFormatConfig(type: 'uri')]);
-        final jsonPayload = jsonEncode({'t': 'webtrit-signin', 'user': 'user123', 'password': 'p@ss'});
+        final jsonPayload = jsonEncode({'t': 'app-signin', 'user': 'user123', 'password': 'p@ss'});
 
         expect((uriOnly.parse(jsonPayload) as QrSigninParseFailure).error, QrSigninParseError.unrecognized);
         expect(uriOnly.parse('csc:user:pass@EXAMPLE'), isA<QrSigninCredentials>());
@@ -196,7 +196,7 @@ void main() {
     });
 
     group('json format', () {
-      String payload(Map<String, Object?> fields) => jsonEncode({'t': 'webtrit-signin', ...fields});
+      String payload(Map<String, Object?> fields) => jsonEncode({'t': 'app-signin', ...fields});
 
       test('parses a marker-discriminated credentials object', () {
         final result = parser().parse(payload({'v': 1, 'user': 'user123', 'password': 'p@ssword'}));
@@ -205,6 +205,12 @@ void main() {
         final credentials = result as QrSigninCredentials;
         expect(credentials.userRef, 'user123');
         expect(credentials.password, 'p@ssword');
+      });
+
+      test('accepts a code issued with the former marker', () {
+        final former = jsonEncode({'t': 'webtrit-signin', 'user': 'user123', 'password': 'p'});
+
+        expect(parser().parse(former), isA<QrSigninCredentials>());
       });
 
       test('the version defaults to 1 when absent', () {
@@ -304,9 +310,9 @@ void main() {
         final credentials = result as QrSigninCredentials;
         expect(credentials.userRef, 'user123');
         expect(credentials.password, 'p@ss');
-        // The default WebTrit shape is not this dialect's payload.
-        final webtrit = dialect.parse(jsonEncode({'t': 'webtrit-signin', 'user': 'u', 'password': 'p'}));
-        expect((webtrit as QrSigninParseFailure).error, QrSigninParseError.unrecognized);
+        // The default shape is not this dialect's payload.
+        final standard = dialect.parse(jsonEncode({'t': 'app-signin', 'user': 'u', 'password': 'p'}));
+        expect((standard as QrSigninParseFailure).error, QrSigninParseError.unrecognized);
       });
     });
   });

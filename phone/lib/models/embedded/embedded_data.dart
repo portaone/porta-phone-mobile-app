@@ -26,7 +26,7 @@ enum ResultStrategy {
   /// Back button has always done, so pages that know nothing of this setting keep working.
   historyBack,
 
-  /// Calls `window.onWebTritResult(result)` and leaves the rest to the page; a page
+  /// Calls `window.onAppResult(result)` and leaves the rest to the page; a page
   /// without that function gets [historyBack].
   notify,
 
