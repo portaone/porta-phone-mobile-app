@@ -12,9 +12,10 @@ SessionOtpProvisional _$SessionOtpProvisionalFromJson(
   otpId: json['otp_id'] as String,
   notificationType: $enumDecodeNullable(
     _$OtpNotificationTypeEnumMap,
-    json['notification_type'],
+    json['delivery_channel'],
+    unknownValue: JsonKey.nullForUndefinedEnumValue,
   ),
-  fromEmail: json['from_email'] as String?,
+  fromEmail: json['delivery_from'] as String?,
   tenantId: json['tenant_id'] as String?,
   $type: json['runtimeType'] as String?,
 );
@@ -23,13 +24,16 @@ Map<String, dynamic> _$SessionOtpProvisionalToJson(
   SessionOtpProvisional instance,
 ) => <String, dynamic>{
   'otp_id': instance.otpId,
-  'notification_type': _$OtpNotificationTypeEnumMap[instance.notificationType],
-  'from_email': instance.fromEmail,
+  'delivery_channel': _$OtpNotificationTypeEnumMap[instance.notificationType],
+  'delivery_from': instance.fromEmail,
   'tenant_id': instance.tenantId,
   'runtimeType': instance.$type,
 };
 
-const _$OtpNotificationTypeEnumMap = {OtpNotificationType.email: 'email'};
+const _$OtpNotificationTypeEnumMap = {
+  OtpNotificationType.email: 'email',
+  OtpNotificationType.sms: 'sms',
+};
 
 SessionToken _$SessionTokenFromJson(Map<String, dynamic> json) => SessionToken(
   token: json['token'] as String,

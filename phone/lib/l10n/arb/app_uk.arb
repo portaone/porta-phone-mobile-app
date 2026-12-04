@@ -1501,6 +1501,10 @@
   },
   "login_Text_otpSigninVerifyPostDescriptionGeneral": "Якщо ви не бачите електронного листа з кодом підтвердження у своїй скринці вхідних, будь ласка, перевірте папку спаму.",
   "@login_Text_otpSigninVerifyPostDescriptionGeneral": {},
+  "login_Text_otpSigninVerifyPreDescriptionSms": "Одноразовий код підтвердження надіслано SMS на мобільний номер, прив'язаний до вашого облікового запису.",
+  "@login_Text_otpSigninVerifyPreDescriptionSms": {
+    "description": "Shown above the code field of OTP sign-in when the code was sent by SMS. The SMS goes to the mobile number kept in the account, which need not be the number the user typed."
+  },
   "login_Text_otpSigninVerifyPreDescriptionUserRef": "На електронну пошту, прив'язану до наданого номера телефону чи електронної пошти, надіслано одноразовий код підтвердження.",
   "@login_Text_otpSigninVerifyPreDescriptionUserRef": {
     "placeholders": {

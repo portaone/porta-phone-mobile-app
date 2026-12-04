@@ -12,6 +12,7 @@ import 'package:api/api.dart';
 import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/environment_config.dart';
+import 'package:webtrit_phone/mappers/mappers.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
@@ -26,7 +27,7 @@ typedef LoginSuccessCallback = void Function(Session session, WebtritSystemInfo 
 
 final _logger = Logger('LoginCubit');
 
-class LoginCubit extends Cubit<LoginState> {
+class LoginCubit extends Cubit<LoginState> with OtpProvisionalApiMapper {
   LoginCubit({
     required this.authRepository,
     required this.notificationsBloc,
@@ -288,17 +289,14 @@ class LoginCubit extends Cubit<LoginState> {
     emit(state.copyWith(processing: true));
 
     try {
-      final sessionOtpProvisional = await authRepository.requestOtp(
+      final otpProvisional = await authRepository.requestOtp(
         coreUrl: state.coreUrl!,
         tenantId: state.tenantId!,
         userRef: state.otpSigninUserRefInput.value,
       );
 
       emit(
-        state.copyWith(
-          processing: false,
-          otpSigninSessionOtpProvisionalWithDateTime: (sessionOtpProvisional, DateTime.now()),
-        ),
+        state.copyWith(processing: false, otpSigninSessionOtpProvisionalWithDateTime: (otpProvisional, DateTime.now())),
       );
     } catch (e, s) {
       emit(state.copyWith(processing: false));
@@ -323,7 +321,7 @@ class LoginCubit extends Cubit<LoginState> {
       final sessionToken = await authRepository.verifyOtp(
         coreUrl: state.coreUrl!,
         tenantId: state.tenantId!,
-        sessionOtpProvisional: state.otpSigninSessionOtpProvisionalWithDateTime!.$1,
+        otpProvisional: state.otpSigninSessionOtpProvisionalWithDateTime!.$1,
         code: state.otpSigninCodeInput.value,
       );
 
@@ -554,7 +552,7 @@ class LoginCubit extends Cubit<LoginState> {
       emit(
         state.copyWith(
           processing: false,
-          signupSessionOtpProvisionalWithDateTime: (result, DateTime.now()),
+          signupSessionOtpProvisionalWithDateTime: (otpProvisionalFromApi(result), DateTime.now()),
           // Uses the same tenant as POST /user when provided; falls back safely otherwise.
           tenantId: propagatedTenantId ?? result.tenantId ?? defaultTenantId,
         ),
@@ -583,7 +581,7 @@ class LoginCubit extends Cubit<LoginState> {
       final sessionToken = await authRepository.verifyOtp(
         coreUrl: state.coreUrl!,
         tenantId: state.tenantId!,
-        sessionOtpProvisional: state.signupSessionOtpProvisionalWithDateTime!.$1,
+        otpProvisional: state.signupSessionOtpProvisionalWithDateTime!.$1,
         code: state.signupCodeInput.value,
       );
 

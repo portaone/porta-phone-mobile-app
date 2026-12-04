@@ -6,6 +6,7 @@ import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
@@ -30,18 +31,22 @@ class LoginSignupVerifyScreen extends StatelessWidget {
     return BlocBuilder<LoginCubit, LoginState>(
       buildWhen: (previous, current) => whenLoginSignupVerifyScreenPageActive(current),
       builder: (context, state) {
-        final sessionOtpProvisional = state.signupSessionOtpProvisionalWithDateTime!.$1;
-        final isOtpNotificationEmail = sessionOtpProvisional.notificationType?.isEmail ?? false;
-        final otpFromEmail = sessionOtpProvisional.fromEmail;
+        final otpProvisional = state.signupSessionOtpProvisionalWithDateTime!.$1;
+        final otpFromEmail = otpProvisional.fromEmail;
 
+        // Sign-up sends the code to the email the user typed: no adapter sends it another way, so the line
+        // above the field names that address whatever the channel. An adapter that sends sign-up codes by SMS
+        // needs its own wording here, as the OTP sign-in screen has.
         final signupVerifyPreDescriptionText = context.l10n.login_Text_signupVerifyPreDescriptionEmail(
           state.signupEmailInput.value,
         );
-        final signupVerifyPostDescriptionText = isOtpNotificationEmail
-            ? otpFromEmail == null
-                  ? context.l10n.login_Text_signupVerifyPostDescriptionGeneral
-                  : context.l10n.login_Text_signupVerifyPostDescriptionFromEmail(otpFromEmail)
-            : '';
+        final signupVerifyPostDescriptionText = switch (otpProvisional.deliveryChannel) {
+          OtpDeliveryChannel.email =>
+            otpFromEmail == null
+                ? context.l10n.login_Text_signupVerifyPostDescriptionGeneral
+                : context.l10n.login_Text_signupVerifyPostDescriptionFromEmail(otpFromEmail),
+          OtpDeliveryChannel.sms || null => '',
+        };
 
         return SemanticId(
           identifier: loginSignupVerifyScreenId,

@@ -1501,6 +1501,10 @@
   },
   "login_Text_otpSigninVerifyPostDescriptionGeneral": "Se non vedi un'e-mail con il codice di verifica nella tua casella di posta, controlla la cartella della posta indesiderata.",
   "@login_Text_otpSigninVerifyPostDescriptionGeneral": {},
+  "login_Text_otpSigninVerifyPreDescriptionSms": "Un codice di verifica monouso è stato inviato via SMS al numero di cellulare associato al tuo account.",
+  "@login_Text_otpSigninVerifyPreDescriptionSms": {
+    "description": "Shown above the code field of OTP sign-in when the code was sent by SMS. The SMS goes to the mobile number kept in the account, which need not be the number the user typed."
+  },
   "login_Text_otpSigninVerifyPreDescriptionUserRef": "Un codice di verifica monouso è stato inviato all'email associata al numero di telefono o all'email fornita.",
   "@login_Text_otpSigninVerifyPreDescriptionUserRef": {
     "placeholders": {

@@ -1632,6 +1632,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Se você não encontrar na caixa de entrada um e-mail com o código de verificação, confira a pasta de spam.';
 
   @override
+  String get login_Text_otpSigninVerifyPreDescriptionSms =>
+      'Um código de verificação de uso único foi enviado por SMS para o número de celular vinculado à sua conta.';
+
+  @override
   String login_Text_otpSigninVerifyPreDescriptionUserRef(String userRef) {
     return 'Um código de verificação de uso único foi enviado para o e-mail associado ao número de telefone ou e-mail informado.';
   }

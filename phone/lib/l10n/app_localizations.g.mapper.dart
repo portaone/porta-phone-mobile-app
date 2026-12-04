@@ -675,6 +675,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         login_Text_otpSigninRequestPreDescription,
       'login_Text_otpSigninVerifyPostDescriptionGeneral' =>
         login_Text_otpSigninVerifyPostDescriptionGeneral,
+      'login_Text_otpSigninVerifyPreDescriptionSms' =>
+        login_Text_otpSigninVerifyPreDescriptionSms,
       'login_Text_passwordSigninPostDescription' =>
         login_Text_passwordSigninPostDescription,
       'login_Text_passwordSigninPreDescription' =>
