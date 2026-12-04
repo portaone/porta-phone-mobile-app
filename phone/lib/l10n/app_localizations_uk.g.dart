@@ -2248,6 +2248,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceVideoLeg => 'Відеодзвінок не може приєднатися до конференції';
 
   @override
+  String get notifications_messageSnackBar_conferenceVideoUnavailable =>
+      'Відео для цієї конференції зараз недоступне - спробуйте ще раз';
+
+  @override
   String get notifications_messageSnackBar_conferenceEnded => 'Конференцію завершено, дзвінки тривають';
 
   @override

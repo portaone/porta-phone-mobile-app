@@ -2223,6 +2223,10 @@
   "@notifications_messageSnackBar_conferenceVideoLeg": {
     "description": "Shown when a conference failed because one of the merged calls is a video call, which the audio mixer cannot take."
   },
+  "notifications_messageSnackBar_conferenceVideoUnavailable": "Video is not available for this conference right now - please try again",
+  "@notifications_messageSnackBar_conferenceVideoUnavailable": {
+    "description": "Shown when a conference failed because one of the merged calls is a video call and the video room of this conference could not be created; the server supports conference video, so merging again may work."
+  },
   "notifications_messageSnackBar_conferenceEnded": "The conference has ended, the calls continue",
   "@notifications_messageSnackBar_conferenceEnded": {
     "description": "Shown when the server ends a conference while its calls are still up; they go on as separate calls."

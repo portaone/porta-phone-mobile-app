@@ -1996,6 +1996,10 @@
   "@notifications_messageSnackBar_conferenceVideoLeg": {
     "description": "Shown when a conference failed because one of the merged calls is a video call, which the audio mixer cannot take."
   },
+  "notifications_messageSnackBar_conferenceVideoUnavailable": "Відео для цієї конференції зараз недоступне - спробуйте ще раз",
+  "@notifications_messageSnackBar_conferenceVideoUnavailable": {
+    "description": "Shown when a conference failed because one of the merged calls is a video call and the video room of this conference could not be created; the server supports conference video, so merging again may work."
+  },
   "notifications_messageSnackBar_conferenceEnded": "Конференцію завершено, дзвінки тривають",
   "@notifications_messageSnackBar_conferenceEnded": {
     "description": "Shown when the server ends a conference while its calls are still up; they go on as separate calls."

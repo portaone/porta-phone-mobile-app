@@ -2197,6 +2197,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceVideoLeg => 'สายวิดีโอไม่สามารถเข้าร่วมการประชุมสายได้';
 
   @override
+  String get notifications_messageSnackBar_conferenceVideoUnavailable =>
+      'ขณะนี้ไม่สามารถใช้วิดีโอสำหรับการประชุมสายนี้ได้ - โปรดลองอีกครั้ง';
+
+  @override
   String get notifications_messageSnackBar_conferenceEnded => 'การประชุมสายสิ้นสุดแล้ว สายยังคงดำเนินต่อ';
 
   @override

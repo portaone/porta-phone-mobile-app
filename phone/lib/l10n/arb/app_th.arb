@@ -1996,6 +1996,10 @@
   "@notifications_messageSnackBar_conferenceVideoLeg": {
     "description": "Shown when a conference failed because one of the merged calls is a video call, which the audio mixer cannot take."
   },
+  "notifications_messageSnackBar_conferenceVideoUnavailable": "ขณะนี้ไม่สามารถใช้วิดีโอสำหรับการประชุมสายนี้ได้ - โปรดลองอีกครั้ง",
+  "@notifications_messageSnackBar_conferenceVideoUnavailable": {
+    "description": "Shown when a conference failed because one of the merged calls is a video call and the video room of this conference could not be created; the server supports conference video, so merging again may work."
+  },
   "notifications_messageSnackBar_conferenceEnded": "การประชุมสายสิ้นสุดแล้ว สายยังคงดำเนินต่อ",
   "@notifications_messageSnackBar_conferenceEnded": {
     "description": "Shown when the server ends a conference while its calls are still up; they go on as separate calls."

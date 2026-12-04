@@ -309,6 +309,32 @@ void main() {
     expect(h.peerFactory.created, isEmpty, reason: 'no offer, no mixer connection');
   });
 
+  test('a room refused its video brings the legs back and keeps the reason', () async {
+    final h = _harness();
+    addTearDown(h.close);
+    final a = h.seedEstablishedCall('a', line: 0);
+    final b = h.seedEstablishedCall('b', line: 1);
+    await _merge(h, ['a', 'b']);
+
+    h.signaling.emit(
+      const ConferenceFailedEvent(
+        reason: 'video_unavailable',
+        detail: 'line 1 is a video call and this conference has no video room',
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(h.bloc.state.conference.isPresent, isFalse);
+    expect(_audioOf(h, a, 'a').hearing, isTrue);
+    expect(_audioOf(h, b, 'b').hearing, isTrue);
+    expect(h.callkeep.held, [(callId: 'a', onHold: false), (callId: 'b', onHold: true)]);
+    expect(
+      h.notifications.single,
+      isA<ConferenceFailedNotification>().having((n) => n.reason, 'reason', 'video_unavailable'),
+    );
+    expect(h.peerFactory.created, isEmpty, reason: 'no offer, no mixer connection');
+  });
+
   test('a leg the server could not mix is a call again, on hold', () async {
     final h = _harness();
     addTearDown(h.close);

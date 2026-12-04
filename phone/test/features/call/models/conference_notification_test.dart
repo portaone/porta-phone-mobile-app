@@ -72,6 +72,18 @@ void main() {
     expect(other, isNot(contains('answer_failed')));
   });
 
+  testWidgets('a room left without video asks to merge again, apart from a server without video', (tester) async {
+    await pumpContext(tester);
+
+    final unavailable = const ConferenceFailedNotification(reason: 'video_unavailable').l10n(context);
+    final notSupported = const ConferenceFailedNotification(reason: 'video_not_supported').l10n(context);
+    final other = const ConferenceFailedNotification(reason: 'answer_failed').l10n(context);
+
+    expect(unavailable, 'Video is not available for this conference right now - please try again');
+    expect(unavailable, isNot(notSupported));
+    expect(unavailable, isNot(other));
+  });
+
   testWidgets('a full room names its limit when the room said it, and reads as a sentence without it', (tester) async {
     await pumpContext(tester);
 

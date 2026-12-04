@@ -169,6 +169,33 @@ void main() {
       );
     });
 
+    test('a video call added before the room\'s video is refused ends the room with that reason', () async {
+      // Until the answer to the subscribe arrives the room counts as one that
+      // takes video, so a separate video call is offered and added. Core then
+      // ends the whole room; the calls come back and the reason is shown.
+      await _roomUp(h);
+      h.seedEstablishedCall('c', line: 2, video: true, held: true);
+      await pumpEventQueue();
+      expect(h.bloc.state.conference.videoDisabled, isFalse);
+      expect(h.bloc.state.mergeableCallIds, ['c']);
+
+      h.bloc.add(const CallControlEvent.conferenceAdded('c'));
+      await pumpEventQueue();
+      expect(h.signaling.requests.last, isA<ConferenceAddRequest>().having((r) => r.line, 'line', 2));
+
+      h.signaling.emit(
+        const ConferenceFailedEvent(room: 7, reason: 'video_unavailable', detail: 'line 2 is a video call'),
+      );
+      h.signaling.emit(const ConferenceTerminatedEvent(room: 7));
+      await pumpEventQueue();
+
+      expect(h.bloc.state.conference.isPresent, isFalse);
+      expect(h.callkeep.held, [(callId: 'a', onHold: false), (callId: 'b', onHold: true), (callId: 'c', onHold: true)]);
+      expect(h.notifications, [
+        isA<ConferenceFailedNotification>().having((n) => n.reason, 'reason', 'video_unavailable'),
+      ]);
+    });
+
     test('the room\'s end takes the refusal with it', () async {
       h.signaling.failureFor = _refuse<ConferenceVideoSubscribeRequest>('video_disabled');
       await _roomUp(h);
