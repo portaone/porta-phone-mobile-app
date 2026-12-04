@@ -134,6 +134,14 @@ class CallScreenParams {
   InvitedConferenceVideo? get invitedRoom =>
       InvitedConferenceVideo.roomOf(invitedVideo, hosts: conference.isPresent, focusedLine: focusedCall.line);
 
+  /// The room the screen is about, as the screen weighs it.
+  RoomOnScreen get room => RoomOnScreen.of(
+    conference: conference,
+    focusedCall: focusedCall,
+    invitedVideo: invitedVideo,
+    share: roomScreenShare,
+  );
+
   /// Whether the room has stood aside for a call outside it
   /// ([CallState.conferenceMustPark]). The action area needs no branch of its
   /// own for it - the focus has already moved to that call - but the panel says

@@ -493,10 +493,12 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
             )
           : null,
       onConferenceFullScreen:
-          ((widget.conference.hasVideo || widget.roomScreenShare != null) &&
-                  CallScreenHandsetState.roomApplies(widget.conference, widget.focusedCall)) ||
-              ((_invitedRoom?.hasVideo ?? false) &&
-                  CallScreenHandsetState.invitedRoomApplies(_invitedRoom, widget.focusedCall))
+          RoomOnScreen.of(
+            conference: widget.conference,
+            focusedCall: widget.focusedCall,
+            invitedVideo: widget.invitedVideo,
+            share: _roomShare,
+          ).offersFullScreen
           ? _openConferenceFullScreen
           : null,
       addParticipantAvailability: widget.addParticipantAvailability,

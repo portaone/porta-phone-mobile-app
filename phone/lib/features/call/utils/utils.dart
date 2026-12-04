@@ -19,6 +19,7 @@ export 'peer_connection_policy_applier.dart';
 export 'pulled_call_resumer.dart';
 export 'remote_frame_probe.dart';
 export 'renegotiation_coordinator.dart';
+export 'room_pages.dart';
 export 'rtp_traffic_monitor.dart';
 export 'screen_broadcast.dart';
 export 'screen_capturer.dart';
