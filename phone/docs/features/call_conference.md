@@ -26,6 +26,7 @@ lib/features/call/
   models/conference_state.dart        ConferenceState, ConferencePhase
   models/linked_call.dart             LinkedCall: a call placed to join a call or the room (purpose join)
   bloc/call_bloc.dart                 composes the room: hands it the room's events and the user's requests
+  bloc/call_client_offer.dart         the offers of the client, the move's among them
   bloc/call_conference_event_mapping.dart  which step of the room takes each conference event of the queue
   bloc/call_state.dart                the derivations: mergeableCallIds, mergeableLegs, canMerge, canAdd
   widgets/conference_panel.dart       the room on screen: its participants
@@ -447,6 +448,10 @@ attended transfer and described in [`call_arch.md`](call_arch.md) under
     is not written into the offer instead: the connection would then see its
     transceiver differ from what was agreed and renegotiate again, sendrecv, on
     what is by then a leg of the room (seen on the stand);
+  - an offer the client makes for an update of the far end without one (a
+    re-INVITE without SDP) is a renegotiation for the move as well: it goes
+    through the same steps (`bloc/call_client_offer.dart`), so a move is
+    taken back, withdrawn or rolled back there as for any offer;
   - a moved call that ends takes nothing with it: the request asked again
     finds fewer calls and does nothing, and the person has seen the call end.
 
