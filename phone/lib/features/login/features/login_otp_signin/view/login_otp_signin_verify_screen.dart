@@ -6,6 +6,7 @@ import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
@@ -28,25 +29,30 @@ class LoginOtpSigninVerifyScreen extends StatelessWidget {
     return BlocBuilder<LoginCubit, LoginState>(
       buildWhen: (previous, current) => whenLoginOtpSigninVerifyScreenPageActive(current),
       builder: (context, state) {
-        final sessionOtpProvisional = state.otpSigninSessionOtpProvisionalWithDateTime!.$1;
-        final isOtpNotificationEmail = sessionOtpProvisional.notificationType?.isEmail ?? false;
-        final otpFromEmail = sessionOtpProvisional.fromEmail;
-
-        final otpSigninVerifyPreDescriptionText = context.l10n.login_Text_otpSigninVerifyPreDescriptionUserRef(
+        final otpProvisional = state.otpSigninSessionOtpProvisionalWithDateTime!.$1;
+        final otpFromEmail = otpProvisional.fromEmail;
+        final emailPreDescriptionText = context.l10n.login_Text_otpSigninVerifyPreDescriptionUserRef(
           state.otpSigninUserRefInput.value,
         );
-        final otpSigninVerifyPostDescriptionText = isOtpNotificationEmail
-            ? otpFromEmail == null
-                  ? context.l10n.login_Text_otpSigninVerifyPostDescriptionGeneral
-                  : context.l10n.login_Text_otpSigninVerifyPostDescriptionFromEmail(otpFromEmail)
-            : '';
+
+        final (preDescriptionText, postDescriptionText) = switch (otpProvisional.deliveryChannel) {
+          OtpDeliveryChannel.email => (
+            emailPreDescriptionText,
+            otpFromEmail == null
+                ? context.l10n.login_Text_otpSigninVerifyPostDescriptionGeneral
+                : context.l10n.login_Text_otpSigninVerifyPostDescriptionFromEmail(otpFromEmail),
+          ),
+          OtpDeliveryChannel.sms => (context.l10n.login_Text_otpSigninVerifyPreDescriptionSms, ''),
+          // Without a channel the code went by email: the only channel servers sent it by before they said which.
+          null => (emailPreDescriptionText, ''),
+        };
 
         return SemanticId(
           identifier: loginOtpVerifyScreenId,
           child: LoginFormLayout(
             content: [
-              if (otpSigninVerifyPreDescriptionText.isNotEmpty) ...[
-                Description(text: otpSigninVerifyPreDescriptionText),
+              if (preDescriptionText.isNotEmpty) ...[
+                Description(text: preDescriptionText),
                 const SizedBox(height: kInset / 2),
               ],
               SemanticId(
@@ -67,9 +73,9 @@ class LoginOtpSigninVerifyScreen extends StatelessWidget {
                   onFieldSubmitted: !state.otpSigninCodeInput.isValid ? null : (_) => _onSubmitted(context),
                 ),
               ),
-              if (otpSigninVerifyPostDescriptionText.isNotEmpty) ...[
+              if (postDescriptionText.isNotEmpty) ...[
                 const SizedBox(height: kInset / 8),
-                Description(text: otpSigninVerifyPostDescriptionText),
+                Description(text: postDescriptionText),
               ],
             ],
             secondary: CountDownBuilder(

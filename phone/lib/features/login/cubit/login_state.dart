@@ -1,6 +1,6 @@
 part of 'login_cubit.dart';
 
-typedef SessionOtpProvisionalWithDateTime = (SessionOtpProvisional, DateTime);
+typedef OtpProvisionalWithDateTime = (OtpProvisional, DateTime);
 
 @freezed
 class LoginState with _$LoginState {
@@ -48,11 +48,11 @@ class LoginState with _$LoginState {
 
   final List<LoginType>? supportedLoginTypes;
 
-  final SessionOtpProvisionalWithDateTime? otpSigninSessionOtpProvisionalWithDateTime;
+  final OtpProvisionalWithDateTime? otpSigninSessionOtpProvisionalWithDateTime;
 
   final bool passwordSigninPasswordInputObscureText;
 
-  final SessionOtpProvisionalWithDateTime? signupSessionOtpProvisionalWithDateTime;
+  final OtpProvisionalWithDateTime? signupSessionOtpProvisionalWithDateTime;
 
   final String? token;
 

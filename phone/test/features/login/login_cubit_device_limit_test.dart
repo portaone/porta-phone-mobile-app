@@ -57,7 +57,7 @@ void main() {
   late List<Session> loggedIn;
 
   setUpAll(() {
-    registerFallbackValue(const SessionOtpProvisional(otpId: 'fallback'));
+    registerFallbackValue(const OtpProvisional(otpId: 'fallback'));
     registerFallbackValue(const RawHttpRequest(method: 'GET', url: 'https://example.com'));
   });
 
@@ -153,7 +153,7 @@ void main() {
       final cubit = buildCubit();
       cubit.emit(
         cubit.state.copyWith(
-          otpSigninSessionOtpProvisionalWithDateTime: (const SessionOtpProvisional(otpId: 'otp-1'), DateTime(2026)),
+          otpSigninSessionOtpProvisionalWithDateTime: (const OtpProvisional(otpId: 'otp-1'), DateTime(2026)),
           otpSigninCodeInput: const CodeInput.dirty('123456'),
         ),
       );
@@ -161,7 +161,7 @@ void main() {
         () => authRepository.verifyOtp(
           coreUrl: any(named: 'coreUrl'),
           tenantId: any(named: 'tenantId'),
-          sessionOtpProvisional: any(named: 'sessionOtpProvisional'),
+          otpProvisional: any(named: 'otpProvisional'),
           code: any(named: 'code'),
         ),
       ).thenThrow(_deviceLimitReached());
@@ -178,7 +178,7 @@ void main() {
 
     test('by password leaves a one-time code that is still waiting alone', () async {
       final cubit = buildCubit();
-      final waitingCode = (const SessionOtpProvisional(otpId: 'otp-1'), DateTime(2026));
+      final waitingCode = (const OtpProvisional(otpId: 'otp-1'), DateTime(2026));
       cubit.emit(
         cubit.state.copyWith(
           otpSigninSessionOtpProvisionalWithDateTime: waitingCode,
@@ -301,7 +301,7 @@ void main() {
       final cubit = buildCubit();
       cubit.emit(
         cubit.state.copyWith(
-          otpSigninSessionOtpProvisionalWithDateTime: (const SessionOtpProvisional(otpId: 'otp-1'), DateTime(2026)),
+          otpSigninSessionOtpProvisionalWithDateTime: (const OtpProvisional(otpId: 'otp-1'), DateTime(2026)),
           otpSigninCodeInput: const CodeInput.dirty('123456'),
         ),
       );
@@ -309,7 +309,7 @@ void main() {
         () => authRepository.verifyOtp(
           coreUrl: any(named: 'coreUrl'),
           tenantId: any(named: 'tenantId'),
-          sessionOtpProvisional: any(named: 'sessionOtpProvisional'),
+          otpProvisional: any(named: 'otpProvisional'),
           code: any(named: 'code'),
         ),
       ).thenThrow(_deviceSwitchLimitReached());

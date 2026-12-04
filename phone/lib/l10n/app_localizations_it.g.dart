@@ -1637,6 +1637,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Se non vedi un\'e-mail con il codice di verifica nella tua casella di posta, controlla la cartella della posta indesiderata.';
 
   @override
+  String get login_Text_otpSigninVerifyPreDescriptionSms =>
+      'Un codice di verifica monouso è stato inviato via SMS al numero di cellulare associato al tuo account.';
+
+  @override
   String login_Text_otpSigninVerifyPreDescriptionUserRef(String userRef) {
     return 'Un codice di verifica monouso è stato inviato all\'email associata al numero di telefono o all\'email fornita.';
   }

@@ -1648,6 +1648,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Якщо ви не бачите електронного листа з кодом підтвердження у своїй скринці вхідних, будь ласка, перевірте папку спаму.';
 
   @override
+  String get login_Text_otpSigninVerifyPreDescriptionSms =>
+      'Одноразовий код підтвердження надіслано SMS на мобільний номер, прив\'язаний до вашого облікового запису.';
+
+  @override
   String login_Text_otpSigninVerifyPreDescriptionUserRef(String userRef) {
     return 'На електронну пошту, прив\'язану до наданого номера телефону чи електронної пошти, надіслано одноразовий код підтвердження.';
   }

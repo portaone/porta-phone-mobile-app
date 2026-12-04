@@ -154,7 +154,7 @@ return data(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String otpId,  OtpNotificationType? notificationType,  String? fromEmail,  String? tenantId)?  otpProvisional,TResult Function( String token,  String? userId,  String? tenantId)?  token,TResult Function( Map<String, dynamic> data)?  data,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String otpId, @JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  OtpNotificationType? notificationType, @JsonKey(name: 'delivery_from')  String? fromEmail,  String? tenantId)?  otpProvisional,TResult Function( String token,  String? userId,  String? tenantId)?  token,TResult Function( Map<String, dynamic> data)?  data,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SessionOtpProvisional() when otpProvisional != null:
 return otpProvisional(_that.otpId,_that.notificationType,_that.fromEmail,_that.tenantId);case SessionToken() when token != null:
@@ -177,7 +177,7 @@ return data(_that.data);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String otpId,  OtpNotificationType? notificationType,  String? fromEmail,  String? tenantId)  otpProvisional,required TResult Function( String token,  String? userId,  String? tenantId)  token,required TResult Function( Map<String, dynamic> data)  data,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String otpId, @JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  OtpNotificationType? notificationType, @JsonKey(name: 'delivery_from')  String? fromEmail,  String? tenantId)  otpProvisional,required TResult Function( String token,  String? userId,  String? tenantId)  token,required TResult Function( Map<String, dynamic> data)  data,}) {final _that = this;
 switch (_that) {
 case SessionOtpProvisional():
 return otpProvisional(_that.otpId,_that.notificationType,_that.fromEmail,_that.tenantId);case SessionToken():
@@ -199,7 +199,7 @@ return data(_that.data);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String otpId,  OtpNotificationType? notificationType,  String? fromEmail,  String? tenantId)?  otpProvisional,TResult? Function( String token,  String? userId,  String? tenantId)?  token,TResult? Function( Map<String, dynamic> data)?  data,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String otpId, @JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue)  OtpNotificationType? notificationType, @JsonKey(name: 'delivery_from')  String? fromEmail,  String? tenantId)?  otpProvisional,TResult? Function( String token,  String? userId,  String? tenantId)?  token,TResult? Function( Map<String, dynamic> data)?  data,}) {final _that = this;
 switch (_that) {
 case SessionOtpProvisional() when otpProvisional != null:
 return otpProvisional(_that.otpId,_that.notificationType,_that.fromEmail,_that.tenantId);case SessionToken() when token != null:
@@ -216,12 +216,12 @@ return data(_that.data);case _:
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class SessionOtpProvisional implements SessionResult {
-  const SessionOtpProvisional({required this.otpId, this.notificationType, this.fromEmail, this.tenantId,  String? $type}): $type = $type ?? 'otpProvisional';
+  const SessionOtpProvisional({required this.otpId, @JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue) this.notificationType, @JsonKey(name: 'delivery_from') this.fromEmail, this.tenantId,  String? $type}): $type = $type ?? 'otpProvisional';
   factory SessionOtpProvisional.fromJson(Map<String, dynamic> json) => _$SessionOtpProvisionalFromJson(json);
 
  final  String otpId;
- final  OtpNotificationType? notificationType;
- final  String? fromEmail;
+@JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue) final  OtpNotificationType? notificationType;
+@JsonKey(name: 'delivery_from') final  String? fromEmail;
  final  String? tenantId;
 
 @JsonKey(name: 'runtimeType')
@@ -260,7 +260,7 @@ abstract mixin class $SessionOtpProvisionalCopyWith<$Res> implements $SessionRes
   factory $SessionOtpProvisionalCopyWith(SessionOtpProvisional value, $Res Function(SessionOtpProvisional) _then) = _$SessionOtpProvisionalCopyWithImpl;
 @useResult
 $Res call({
- String otpId, OtpNotificationType? notificationType, String? fromEmail, String? tenantId
+ String otpId,@JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue) OtpNotificationType? notificationType,@JsonKey(name: 'delivery_from') String? fromEmail, String? tenantId
 });
 
 

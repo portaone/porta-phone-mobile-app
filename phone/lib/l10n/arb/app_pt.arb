@@ -1651,6 +1651,10 @@
   },
   "login_Text_otpSigninVerifyPostDescriptionGeneral": "Se você não encontrar na caixa de entrada um e-mail com o código de verificação, confira a pasta de spam.",
   "@login_Text_otpSigninVerifyPostDescriptionGeneral": {},
+  "login_Text_otpSigninVerifyPreDescriptionSms": "Um código de verificação de uso único foi enviado por SMS para o número de celular vinculado à sua conta.",
+  "@login_Text_otpSigninVerifyPreDescriptionSms": {
+    "description": "Shown above the code field of OTP sign-in when the code was sent by SMS. The SMS goes to the mobile number kept in the account, which need not be the number the user typed."
+  },
   "login_Text_otpSigninVerifyPreDescriptionUserRef": "Um código de verificação de uso único foi enviado para o e-mail associado ao número de telefone ou e-mail informado.",
   "@login_Text_otpSigninVerifyPreDescriptionUserRef": {
     "placeholders": {

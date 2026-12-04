@@ -1646,6 +1646,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Si vous ne voyez pas d\'e-mail avec le code de vérification dans votre boîte de réception, vérifiez votre dossier de courrier indésirable.';
 
   @override
+  String get login_Text_otpSigninVerifyPreDescriptionSms =>
+      'Un code de vérification à usage unique a été envoyé par SMS au numéro de mobile associé à votre compte.';
+
+  @override
   String login_Text_otpSigninVerifyPreDescriptionUserRef(String userRef) {
     return 'Un code de vérification à usage unique a été envoyé à l\'adresse e-mail associée au numéro de téléphone ou à l\'adresse e-mail fourni.';
   }

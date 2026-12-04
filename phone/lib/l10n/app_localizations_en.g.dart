@@ -1625,6 +1625,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'If you do not see an email with the verification code in your inbox, please check your spam folder.';
 
   @override
+  String get login_Text_otpSigninVerifyPreDescriptionSms =>
+      'A one-time verification code was sent by SMS to the mobile phone number linked to your account.';
+
+  @override
   String login_Text_otpSigninVerifyPreDescriptionUserRef(String userRef) {
     return 'A one-time verification code was sent to the email assigned to provided phone number or email.';
   }

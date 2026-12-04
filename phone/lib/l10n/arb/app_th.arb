@@ -1501,6 +1501,10 @@
   },
   "login_Text_otpSigninVerifyPostDescriptionGeneral": "หากคุณไม่พบอีเมลที่มีรหัสยืนยันในกล่องจดหมาย โปรดตรวจสอบในโฟลเดอร์สแปม",
   "@login_Text_otpSigninVerifyPostDescriptionGeneral": {},
+  "login_Text_otpSigninVerifyPreDescriptionSms": "รหัสยืนยันแบบใช้ครั้งเดียวถูกส่งทาง SMS ไปยังหมายเลขโทรศัพท์มือถือที่เชื่อมโยงกับบัญชีของคุณ",
+  "@login_Text_otpSigninVerifyPreDescriptionSms": {
+    "description": "Shown above the code field of OTP sign-in when the code was sent by SMS. The SMS goes to the mobile number kept in the account, which need not be the number the user typed."
+  },
   "login_Text_otpSigninVerifyPreDescriptionUserRef": "รหัสยืนยันแบบใช้ครั้งเดียวถูกส่งไปยังอีเมลที่เชื่อมโยงกับหมายเลขโทรศัพท์หรืออีเมลที่ระบุ",
   "@login_Text_otpSigninVerifyPreDescriptionUserRef": {
     "placeholders": {

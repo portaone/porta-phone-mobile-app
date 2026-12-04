@@ -2905,6 +2905,12 @@ abstract class AppLocalizations {
   /// **'If you do not see an email with the verification code in your inbox, please check your spam folder.'**
   String get login_Text_otpSigninVerifyPostDescriptionGeneral;
 
+  /// Shown above the code field of OTP sign-in when the code was sent by SMS. The SMS goes to the mobile number kept in the account, which need not be the number the user typed.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-time verification code was sent by SMS to the mobile phone number linked to your account.'**
+  String get login_Text_otpSigninVerifyPreDescriptionSms;
+
   /// No description provided for @login_Text_otpSigninVerifyPreDescriptionUserRef.
   ///
   /// In en, this message translates to:

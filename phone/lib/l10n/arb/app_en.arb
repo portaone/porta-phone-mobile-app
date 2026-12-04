@@ -1659,6 +1659,10 @@
   },
   "login_Text_otpSigninVerifyPostDescriptionGeneral": "If you do not see an email with the verification code in your inbox, please check your spam folder.",
   "@login_Text_otpSigninVerifyPostDescriptionGeneral": {},
+  "login_Text_otpSigninVerifyPreDescriptionSms": "A one-time verification code was sent by SMS to the mobile phone number linked to your account.",
+  "@login_Text_otpSigninVerifyPreDescriptionSms": {
+    "description": "Shown above the code field of OTP sign-in when the code was sent by SMS. The SMS goes to the mobile number kept in the account, which need not be the number the user typed."
+  },
   "login_Text_otpSigninVerifyPreDescriptionUserRef": "A one-time verification code was sent to the email assigned to provided phone number or email.",
   "@login_Text_otpSigninVerifyPreDescriptionUserRef": {
     "placeholders": {

@@ -4,10 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:api/api.dart' show SessionOtpProvisional;
-
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/login/login.dart';
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../../helpers/screen_presets.dart';
@@ -34,8 +33,16 @@ void main() {
     return LoginHarness.wrapCubit(cubit, Scaffold(body: screen));
   }
 
-  // A code sent just now, so Resend shows its longest label, the countdown.
-  (SessionOtpProvisional, DateTime) otpSession() => (const SessionOtpProvisional(otpId: 'otp'), DateTime.now());
+  // A code sent just now by email from a long address, so Resend shows its longest label, the
+  // countdown, and the form its longest text: the spam folder hint naming the sender.
+  OtpProvisionalWithDateTime otpSession() => (
+    const OtpProvisional(
+      otpId: 'otp',
+      deliveryChannel: OtpDeliveryChannel.email,
+      fromEmail: 'one-time-codes.notifications@long-company-name.example.com',
+    ),
+    DateTime.now(),
+  );
 
   final forms = <String, (Widget Function(), Key)>{
     'OTP request': (() => form(const LoginOtpSigninRequestScreen()), otpButtonKey),

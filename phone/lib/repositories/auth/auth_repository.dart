@@ -54,18 +54,14 @@ abstract class AuthRepository {
     required String password,
   });
 
-  /// Initiates the OTP flow by requesting a temporary session.
-  Future<SessionOtpProvisional> requestOtp({
-    required String coreUrl,
-    required String tenantId,
-    required String userRef,
-  });
+  /// Initiates the OTP flow: the backend sends a one-time code and answers with how it went.
+  Future<OtpProvisional> requestOtp({required String coreUrl, required String tenantId, required String userRef});
 
-  /// Completes the OTP flow by verifying the [code] against the provisional session.
+  /// Completes the OTP flow by verifying the [code] of [otpProvisional].
   Future<SessionToken> verifyOtp({
     required String coreUrl,
     required String tenantId,
-    required SessionOtpProvisional sessionOtpProvisional,
+    required OtpProvisional otpProvisional,
     required String code,
   });
 
@@ -103,7 +99,7 @@ abstract class AuthRepository {
 /// This approach is necessary for the login business case where the user is
 /// attempting to connect to a custom Core URL that has not yet been validated
 /// or stored in the application's persistent settings.
-class AuthRepositoryImpl with ActiveSessionApiMapper implements AuthRepository {
+class AuthRepositoryImpl with ActiveSessionApiMapper, OtpProvisionalApiMapper implements AuthRepository {
   AuthRepositoryImpl({
     required this.apiClientFactory,
     required this.systemInfoRemoteDatasource,
@@ -148,14 +144,14 @@ class AuthRepositoryImpl with ActiveSessionApiMapper implements AuthRepository {
   }
 
   @override
-  Future<SessionOtpProvisional> requestOtp({
+  Future<OtpProvisional> requestOtp({
     required String coreUrl,
     required String tenantId,
     required String userRef,
   }) async {
     final client = apiClientFactory.createWebtritApiClient(coreUrl: Uri.parse(coreUrl), tenantId: tenantId);
 
-    return await client.createSessionOtp(
+    final otp = await client.createSessionOtp(
       SessionOtpCredential(
         bundleId: _appBundleId,
         type: PlatformInfo.appType,
@@ -163,18 +159,19 @@ class AuthRepositoryImpl with ActiveSessionApiMapper implements AuthRepository {
         userRef: userRef,
       ),
     );
+    return otpProvisionalFromApi(otp);
   }
 
   @override
   Future<SessionToken> verifyOtp({
     required String coreUrl,
     required String tenantId,
-    required SessionOtpProvisional sessionOtpProvisional,
+    required OtpProvisional otpProvisional,
     required String code,
   }) async {
     final client = apiClientFactory.createWebtritApiClient(coreUrl: Uri.parse(coreUrl), tenantId: tenantId);
 
-    return _namingDeviceLimit(tenantId, () => client.verifySessionOtp(sessionOtpProvisional, code));
+    return _namingDeviceLimit(tenantId, () => client.verifySessionOtp(otpProvisionalToApi(otpProvisional), code));
   }
 
   @override

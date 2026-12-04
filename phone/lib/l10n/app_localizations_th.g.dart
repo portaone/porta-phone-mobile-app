@@ -1604,6 +1604,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'หากคุณไม่พบอีเมลที่มีรหัสยืนยันในกล่องจดหมาย โปรดตรวจสอบในโฟลเดอร์สแปม';
 
   @override
+  String get login_Text_otpSigninVerifyPreDescriptionSms =>
+      'รหัสยืนยันแบบใช้ครั้งเดียวถูกส่งทาง SMS ไปยังหมายเลขโทรศัพท์มือถือที่เชื่อมโยงกับบัญชีของคุณ';
+
+  @override
   String login_Text_otpSigninVerifyPreDescriptionUserRef(String userRef) {
     return 'รหัสยืนยันแบบใช้ครั้งเดียวถูกส่งไปยังอีเมลที่เชื่อมโยงกับหมายเลขโทรศัพท์หรืออีเมลที่ระบุ';
   }

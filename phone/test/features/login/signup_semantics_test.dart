@@ -5,8 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pub_semver/pub_semver.dart';
 
-import 'package:api/api.dart';
-
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/data/data.dart';
@@ -101,7 +99,7 @@ void main() {
     // their field label, so only the anchor tells them apart.
     cubit.emit(
       cubit.state.copyWith(
-        signupSessionOtpProvisionalWithDateTime: (const SessionOtpProvisional(otpId: 'otp-1'), DateTime.now()),
+        signupSessionOtpProvisionalWithDateTime: (const OtpProvisional(otpId: 'otp-1'), DateTime.now()),
       ),
     );
     await tester.pumpWidget(wrap(const LoginSignupVerifyScreen(bodySafeAreaSides: {})));

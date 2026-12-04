@@ -250,7 +250,7 @@ void main() {
           equals({'bundle_id': null, 'type': 'web', 'identifier': 'identifier_1', 'email': 'email_1'}),
         );
         return Response(
-          jsonEncode({'otp_id': 'otp_id_1', 'notification_type': 'email', 'from_email': 'from_email_1'}),
+          jsonEncode({'otp_id': 'otp_id_1', 'delivery_channel': 'email', 'delivery_from': 'from_email_1'}),
           200,
           request: request,
         );
@@ -265,7 +265,7 @@ void main() {
           equals({'bundle_id': 'bundle_id_2', 'type': 'web', 'identifier': 'identifier_2', 'email': 'email_2'}),
         );
         return Response(
-          jsonEncode({'otp_id': 'otp_id_2', 'notification_type': 'email', 'from_email': 'from_email_2'}),
+          jsonEncode({'otp_id': 'otp_id_2', 'delivery_channel': 'email', 'delivery_from': 'from_email_2'}),
           200,
           request: request,
         );
@@ -403,7 +403,7 @@ void main() {
           equals({'bundle_id': null, 'type': 'web', 'identifier': 'identifier_1', 'user_ref': 'phone_1'}),
         );
         return Response(
-          jsonEncode({'otp_id': 'otp_id_1', 'notification_type': 'email', 'from_email': 'from_email_1'}),
+          jsonEncode({'otp_id': 'otp_id_1', 'delivery_channel': 'email', 'delivery_from': 'from_email_1'}),
           200,
           request: request,
         );
@@ -418,7 +418,7 @@ void main() {
           equals({'bundle_id': 'bundle_id_2', 'type': 'web', 'identifier': 'identifier_2', 'user_ref': 'phone_2'}),
         );
         return Response(
-          jsonEncode({'otp_id': 'otp_id_2', 'notification_type': 'email', 'from_email': 'from_email_2'}),
+          jsonEncode({'otp_id': 'otp_id_2', 'delivery_channel': 'email', 'delivery_from': 'from_email_2'}),
           200,
           request: request,
         );

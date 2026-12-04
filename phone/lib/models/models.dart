@@ -47,6 +47,7 @@ export 'main_flavor.dart';
 export 'messaging/messaging.dart';
 export 'metrics/metrics.dart';
 export 'negotiation_settings.dart';
+export 'otp_provisional.dart';
 export 'peer_connection_settings.dart';
 export 'pending_login.dart';
 export 'presence/presence.dart';
