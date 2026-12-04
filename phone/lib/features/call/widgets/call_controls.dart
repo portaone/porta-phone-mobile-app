@@ -57,7 +57,7 @@ class CallScreenParams {
     this.onConferenceSelfMuted,
     this.onConferenceParticipantMuted,
     this.onConferenceParticipantHangup,
-    this.onConferenceFullScreen,
+    this.openConferenceFullScreen,
     this.onConferenceCameraChanged,
     this.onConferenceCameraSwitched,
     this.onConferenceScreenShare,
@@ -134,6 +134,14 @@ class CallScreenParams {
   InvitedConferenceVideo? get invitedRoom =>
       InvitedConferenceVideo.roomOf(invitedVideo, hosts: conference.isPresent, focusedLine: focusedCall.line);
 
+  /// The room the screen is about, as the screen weighs it.
+  ConferenceOnScreen get conferenceOnScreen => ConferenceOnScreen.of(
+    conference: conference,
+    focusedCall: focusedCall,
+    invitedVideo: invitedVideo,
+    share: roomScreenShare,
+  );
+
   /// Whether the room has stood aside for a call outside it
   /// ([CallState.conferenceMustPark]). The action area needs no branch of its
   /// own for it - the focus has already moved to that call - but the panel says
@@ -162,8 +170,13 @@ class CallScreenParams {
   /// can join, which shows the control disabled rather than hiding it.
   final VoidCallback? onConferenceAdd;
 
-  /// Opens the room in full screen; `null` where the room has no video.
-  final VoidCallback? onConferenceFullScreen;
+  /// Opens the room in full screen, wherever [conferenceOnScreen] offers it.
+  final VoidCallback? openConferenceFullScreen;
+
+  /// The control that opens the room in full screen; `null` where
+  /// [conferenceOnScreen] does not offer it - a room of voices, a ringing
+  /// call, the focus outside the room.
+  VoidCallback? get onConferenceFullScreen => conferenceOnScreen.offersFullScreen ? openConferenceFullScreen : null;
 
   /// Publishes this client's camera to the room's video, or takes it off.
   final ValueChanged<bool>? onConferenceCameraChanged;
