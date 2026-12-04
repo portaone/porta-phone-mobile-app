@@ -6,11 +6,10 @@
 // The room is this client's own, or one somebody else holds and this client
 // takes part in through the focused call (CallScreenParams.invitedRoom).
 //
-// Steps: the screen opens the room through openConferenceFullScreen; the
-// stack is declared from what is open and what still applies - a call
-// ringing, the focus moving out of the room or the room ending bring back
-// the default screen, a participant who leaves takes his page with him; back
-// pops the top page (_onPopRoute).
+// Steps: the stack is declared from ConferenceFullScreenStack, which the screen hands the
+// room (CallScreenParams.conferenceOnScreen) on every change of the calls: the room opens in
+// full screen by itself once, on its first picture, and by hand through
+// openConferenceFullScreen; back pops the top page (_onPopRoute).
 //
 // The first page shows what this widget hands over in CallScreenHomeScope,
 // the room's pages read CallScreenHandsetScope (conference_full_screen_pages
@@ -26,8 +25,8 @@ import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/app/router/app_router_observer.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-import '../models/models.dart';
 import '../utils/compact_auto_reset_controller.dart';
+import 'conference_full_screen_stack.dart';
 import '../widgets/call_controls.dart';
 import '../widgets/call_screen_home_scope.dart';
 
@@ -53,59 +52,37 @@ class CallScreenHandset extends StatefulWidget {
 }
 
 class CallScreenHandsetState extends State<CallScreenHandset> {
-  /// Whether the room is open in full screen, and which participant of it.
-  bool _room = false;
-  String? _participant;
+  /// Which of the room's pages are open; [ConferenceFullScreenStack] holds the rules.
+  late final ConferenceFullScreenStack _fullScreen;
 
-  /// Opens the room in full screen over the default screen.
-  void openConferenceFullScreen() {
-    if (_roomApplies(widget.params)) setState(() => _room = true);
+  @override
+  void initState() {
+    super.initState();
+    _fullScreen = ConferenceFullScreenStack(widget.params.conferenceOnScreen);
   }
 
-  /// Whether the room may be in full screen: the focused call is one of its
-  /// legs and nothing rings.
-  static bool roomApplies(ConferenceState conference, ActiveCall focusedCall) =>
-      conference.isPresent && !focusedCall.isIncomingRinging && conference.isLeg(focusedCall.callId);
-
-  /// Whether a room somebody else holds may be in full screen: the focused
-  /// call is this client's part in it, answered and not held.
-  static bool invitedRoomApplies(InvitedConferenceVideo? invited, ActiveCall focusedCall) =>
-      invited != null && !focusedCall.isIncomingRinging && !focusedCall.held;
-
-  static bool _roomApplies(CallScreenParams params) =>
-      roomApplies(params.conference, params.focusedCall) || invitedRoomApplies(params.invitedRoom, params.focusedCall);
-
-  /// Whether [id] names somebody of the room in full screen: a leg of this
-  /// client's own, or a participant somebody else's room lists.
-  static bool _inRoom(CallScreenParams params, String id) =>
-      params.conference.isLeg(id) ||
-      (params.invitedRoom?.participants.any((participant) => InvitedConferenceVideo.idOf(participant.feed) == id) ??
-          false);
+  /// Opens the room in full screen over the default screen.
+  void openConferenceFullScreen() => setState(() => _fullScreen.openByUser(widget.params.conferenceOnScreen));
 
   @override
   void didUpdateWidget(covariant CallScreenHandset oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final params = widget.params;
-    // Calling somebody in through Add moves the focus out of the room: the
-    // default screen shows that call, as it shows a ringing one and the end
-    // of the room. The focus moving from one leg to another - the first leg
-    // leaving a room that goes on - keeps the room open.
-    if (!_roomApplies(params)) {
-      _room = false;
-      _participant = null;
-    } else if (_participant != null && !_inRoom(params, _participant!)) {
-      _participant = null;
-    }
+    if (!_fullScreen.update(widget.params.conferenceOnScreen)) return;
+    // The tiles bring their own control bar; controls the default screen had
+    // put away would come back hidden over them. After the frame: the
+    // controller's listeners rebuild the screen this build is part of.
+    final compact = widget.compact;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // The call may have ended in that frame, and the controller with it.
+      if (mounted) compact.setCompact(false, reason: 'conference full screen opened by itself');
+    });
   }
 
-  void _openParticipant(String callId) => setState(() => _participant = callId);
+  void _openParticipant(String callId) => setState(() => _fullScreen.openParticipant(callId));
 
-  void _closeParticipant() => setState(() => _participant = null);
+  void _closeParticipant() => setState(_fullScreen.closeParticipant);
 
-  void _closeRoom() => setState(() {
-    _room = false;
-    _participant = null;
-  });
+  void _closeRoom() => setState(_fullScreen.close);
 
   /// Back pops the top page: a participant to the tiles, the tiles to the
   /// default screen.
@@ -119,18 +96,18 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
 
   @override
   Widget build(BuildContext context) {
-    final participant = _participant;
+    final participant = _fullScreen.participant;
     return CallScreenHandsetScope(
       params: widget.params,
-      participant: _room ? participant : null,
+      participant: participant,
       onParticipantOpened: _openParticipant,
       onParticipantClosed: _closeParticipant,
       onRoomClosed: _closeRoom,
       child: _routes(
         routes: [
           const CallHomeScreenPageRoute(),
-          if (_room) const ConferenceFullScreenPageRoute(),
-          if (_room && participant != null) ConferenceParticipantPageRoute(callId: participant),
+          if (_fullScreen.isOpen) const ConferenceFullScreenPageRoute(),
+          if (participant != null) ConferenceParticipantPageRoute(callId: participant),
         ],
       ),
     );
