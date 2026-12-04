@@ -128,6 +128,12 @@ class CallScreenParams {
   /// of its calls; the camera control of that call is the room's.
   final InvitedConferenceVideo? invitedVideo;
 
+  /// The room somebody else holds, while the screen is about it: the focused
+  /// call is the one this client takes part in it through, and the room has
+  /// listed who is in it. `null` in a room of this client's own.
+  InvitedConferenceVideo? get invitedRoom =>
+      InvitedConferenceVideo.roomOf(invitedVideo, hosts: conference.isPresent, focusedLine: focusedCall.line);
+
   /// Whether the room has stood aside for a call outside it
   /// ([CallState.conferenceMustPark]). The action area needs no branch of its
   /// own for it - the focus has already moved to that call - but the panel says
@@ -169,7 +175,8 @@ class CallScreenParams {
   /// cannot be started and none runs: a phone that cannot share, a room without video.
   final ValueChanged<bool>? onConferenceScreenShare;
 
-  /// Where the host's share to his room stands ([CallState.roomScreenShare]); `null` while none.
+  /// Where the share to the room the screen is about stands: the host's to his own
+  /// ([CallState.roomScreenShare]), or this client's to the room it was invited to; `null` while none.
   final ScreenShareStatus? roomScreenShare;
 
   /// Whether a screen share holds the focused call's own video sender: its camera control is then
@@ -228,7 +235,14 @@ class CallScreenParams {
   /// to the open keypad, landscape needs the width - but the part that is
   /// about the calls is decided once, or a new condition reaches one layout
   /// and not the other.
-  bool get largeAvatarHasSubject => activeCalls.length < 2 && !remotePictureShown;
+  ///
+  /// Somebody else's room has rows with a picture each too, the host's among them.
+  bool get largeAvatarHasSubject => activeCalls.length < 2 && !remotePictureShown && invitedRoom == null;
+
+  /// Whether a room's panel is what the screen is about - this client's own
+  /// room or one somebody else holds: it can hold more than the screen does,
+  /// so each layout gives it a slot that scrolls.
+  bool get roomPanelShown => conference.isPresent || invitedRoom != null;
 
   final bool keypadShown;
 

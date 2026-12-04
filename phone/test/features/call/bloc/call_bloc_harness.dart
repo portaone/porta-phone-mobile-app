@@ -1042,12 +1042,35 @@ class FakeRtpSender extends Fake implements RTCRtpSender {
   @override
   MediaStreamTrack? get track => _track;
 
+  /// The tones sent on this sender, in order.
+  final FakeDtmfSender dtmf = FakeDtmfSender();
+
+  @override
+  RTCDTMFSender get dtmfSender => dtmf;
+
   @override
   Future<void> replaceTrack(MediaStreamTrack? track) async {
     replaced.add(track);
     await gate?.future;
     if (replaceError case final error?) throw error;
     _track = track;
+  }
+}
+
+class FakeDtmfSender extends Fake implements RTCDTMFSender {
+  /// Every tone string passed to [insertDTMF].
+  final List<String> tones = [];
+
+  /// When set, the next [insertDTMF] throws it instead of sending, as the
+  /// plugin does when its sender cannot send DTMF.
+  PlatformException? failNext;
+
+  @override
+  Future<void> insertDTMF(String tones, {int duration = 100, int interToneGap = 70}) async {
+    final failure = failNext;
+    failNext = null;
+    if (failure != null) throw failure;
+    this.tones.add(tones);
   }
 }
 

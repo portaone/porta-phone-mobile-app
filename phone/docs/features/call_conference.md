@@ -819,13 +819,39 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
 - The camera is opened once and shared with the calls that send video. The room's
   camera button turns the legs' camera on and off with it - their video is not
   forwarded in the room, and a call left alone when the room is gone goes on as the
-  camera was - and a camera switch tells the legs which camera they show. A participant sees
-  the host by the video of its own call with him, so a leg that is a voice call is given the
+  camera was - and a camera switch tells the legs which camera they show. A SIP participant sees
+  the host only by the video of its own call with him, so a leg that is a voice call is given the
   camera when the room's is turned on: its call renegotiated with video, as a call's camera
   button does; a far end that refuses the video stays a voice call. A video
   call outside the room that has its camera on keeps it when the room's is turned
   off, and when the room lets the camera go it stays on only for a call whose own
   camera the user has on.
+- On the web the renderer reports a picture's size and never a first frame, so `ParticipantVideo`
+  takes a size for the first frame there (`sizeIsFirstFrame`): without it a room's picture stays
+  behind its placeholder for good.
+- An invited far end sees the room as its host does. The session keeps everyone the room lists
+  (`participants` of `conference_video_updated`, whether they send video or not, this client left
+  out; `ConferenceVideoSession.members`), and the invitation carries them with what the room
+  sends of each (`InvitedConferenceVideo`: `participants`, `feeds`, `screens`, `presenter`,
+  `speaker`). While the focused call is the one the invitation came through
+  (`CallScreenParams.invitedRoom`), the default screen shows `InvitedConferencePanel` in the
+  place of the call's own block - the header with the count, a row for every participant, the
+  host first, with the round picture the room sends, "Host" / "In the conference" / "Muted for
+  everyone", the speaker's border - and the call's own video is kept off the screen: a host on
+  the web moves his camera from the call into the room and leaves the call a black track. The
+  header's control and a tap on a row open the same `ConferenceFullScreen` a host has (tiles by
+  who sends video, thumbnails for the rest, a shared screen in the main place) once the room
+  carries any video. Nothing there acts on anybody: the rows have no mute or menu, a tap on a
+  tile shows the participant large, and the control bar's microphone, hold and end are the
+  call's own, its camera this client's in the room. The tiles close when the call is held or
+  another call is focused. The rows and tiles carry the host's identifiers
+  (`conferenceParticipantRow<N>`, `conferenceParticipantCamera<N>`, `conferenceTile<N>`), numbered
+  in the room's order. What stands of the call itself and no row says - held, being transferred,
+  muted by the host, the host away - is a line under the header (`conferenceCallNote`, the words
+  of `callDescription`); the panel takes the scrolling slot a host's has
+  (`CallScreenParams.roomPanelShown`); and a share of this client to that room is marked and
+  stopped by the same controls as a host's (`roomScreenShare` of the params). The watch keeps its
+  call screen.
 - The camera control of the default screen is the room's on a leg, and on the call
   an invitation came through (`CallActionAvailability.cameraActsOnRoom`); for a room
   with no video it offers nothing.
@@ -885,8 +911,8 @@ for the state at once.
   the same accent. In the background the screen stays in the room - the
   person shares what they look at elsewhere - while a camera would leave. The room's SIP phones
   get the screen (Core sends them the presenter's screen first).
-- **The host's participants.** A participant sees the host by the video of its own call with
-  him, not by the room's, so the host's share also goes on every leg's video sender in the
+- **The host's participants.** A SIP participant sees the host by the video of its own call
+  with him, not by the room's, so the host's share also goes on every leg's video sender in the
   camera's place (`RoomScreenDestination` with a `CallSenderDestination` per leg) and the camera
   goes back there after it, on or soft-muted as it was. A leg that is a voice call is given a
   video sender for the screen, its call renegotiated, and keeps it empty after: the camera need

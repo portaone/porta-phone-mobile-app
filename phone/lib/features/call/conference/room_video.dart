@@ -148,6 +148,10 @@ class RoomVideo implements RoomVideoControls {
   /// This client's camera as it is published; `null` while it is not.
   MediaStream? get camera => _session.camera;
 
+  /// Everyone else in the room as it last listed them; empty before its first
+  /// list.
+  List<ConferenceRoomMember> get members => _session.members;
+
   /// Whether this client takes part in a room's video: its own, or one it was
   /// invited to.
   bool get _inVideo => _conference().isPresent || _plan.invitedLine != null;
@@ -192,10 +196,12 @@ class RoomVideo implements RoomVideoControls {
   /// The camera is opened once and shared, so the calls of the room that send
   /// video turn theirs on and off with it: their video is not forwarded in the
   /// room, and a call left alone when the room is gone goes on as the camera
-  /// was. A participant sees the host by the video of its call with him, so a
-  /// leg of the host's own room that is a voice call is given the camera when
-  /// it is turned on - its call renegotiated with video, as a call's camera
-  /// button does; a far end that refuses the video stays a voice call.
+  /// was. A far end that is not in the room's video - a SIP phone - sees the
+  /// host only by the video of its call with him, so a leg of the host's own
+  /// room that is a voice call is given the camera when it is turned on - its
+  /// call renegotiated with video, as a call's camera button does; a far end
+  /// that refuses the video stays a voice call. An invited participant sees the
+  /// host in the room's rows and tiles instead (InvitedConferencePanel).
   ///
   /// While the host shares his screen the legs carry it, and a camera turned
   /// on then reaches them after the share ([stopScreenShare]).

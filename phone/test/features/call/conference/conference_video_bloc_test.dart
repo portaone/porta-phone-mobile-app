@@ -770,6 +770,55 @@ void main() {
       expect(h.bloc.state.invitedVideo?.feeds[1], ParticipantCamera(stream: stream, trackId: 'v0'));
     });
 
+    test('an invitation carries everyone the room lists, with what it sends of each', () async {
+      // An invited client has no call with anybody but the host: the room's list is the only way
+      // its screen can say who is in the conference.
+      await invited(video: false);
+      h.signaling.emit(const ConferenceVideoOfferEvent(jsep: _videoOffer));
+      await pumpEventQueue();
+      for (final mid in ['0', '1']) {
+        h.peerFactory.created.last.onTrack!(
+          RTCTrackEvent(
+            track: FakeMediaStreamTrack(kind: 'video', id: 'v$mid'),
+            streams: [FakeMediaStream('remote-$mid', tracks: const [])],
+            transceiver: _Transceiver(mid),
+          ),
+        );
+      }
+      h.signaling.emit(
+        const ConferenceVideoUpdatedEvent(
+          room: 4242,
+          self: 2,
+          streams: [
+            ConferenceVideoStream(mid: '0', feed: 1, kind: ConferenceVideoKind.camera),
+            ConferenceVideoStream(mid: '1', feed: 3, kind: ConferenceVideoKind.screen),
+          ],
+          participants: [
+            ConferenceVideoParticipant(feed: 1, display: 'Alice', host: true),
+            ConferenceVideoParticipant(feed: 2, display: 'Bob'),
+            ConferenceVideoParticipant(feed: 3, display: 'Carol'),
+            ConferenceVideoParticipant(feed: 4, display: 'Dan', muted: true),
+          ],
+          presenter: 3,
+          speaker: 4,
+        ),
+      );
+      await pumpEventQueue();
+      // The speaker is held against flicker before it is told.
+      await Future<void>.delayed(const Duration(seconds: 2));
+
+      final video = h.bloc.state.invitedVideo;
+      expect(video?.participants, const [
+        InvitedParticipant(feed: 1, name: 'Alice', host: true),
+        InvitedParticipant(feed: 3, name: 'Carol'),
+        InvitedParticipant(feed: 4, name: 'Dan', muted: true),
+      ], reason: 'everyone but this client, the one without video too');
+      expect(video?.feeds.keys, unorderedEquals([1, 3]));
+      expect(video?.screens, {3});
+      expect(video?.mainScreenFeed, 3);
+      expect(video?.speaker, 4);
+    });
+
     test('a share of the call stops when its far end invites it to a room', () async {
       // The call's own video is not used by the room: the share would show nothing there.
       final peer = h.seedEstablishedCall('a', line: 0, video: true);

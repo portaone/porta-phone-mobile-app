@@ -13,7 +13,8 @@ import 'call_list_action.dart';
 import 'conference_panel.dart';
 
 /// Who the screen is about: with a conference - the room's panel and, below
-/// it, the roster of whatever calls are outside the room; with several calls
+/// it, the roster of whatever calls are outside the room; on the call through
+/// which this client takes part in somebody else's room - that room's panel; with several calls
 /// and no room - the tappable roster (every call a row, the focused one
 /// highlighted); with a single call - its central info block.
 ///
@@ -26,6 +27,7 @@ class CallInfoBlock extends StatelessWidget {
     required this.focusedCall,
     required this.onCallSelected,
     this.conference = const ConferenceState(),
+    this.invitedRoom,
     this.conferenceParked = false,
     this.onConversationSwitched,
     this.onParticipantMutedChanged,
@@ -46,6 +48,7 @@ class CallInfoBlock extends StatelessWidget {
       focusedCall = params.focusedCall,
       onCallSelected = params.onCallSelected,
       conference = params.conference,
+      invitedRoom = params.invitedRoom,
       conferenceParked = params.conferenceParked,
       onConversationSwitched = params.onConversationSwitched,
       onParticipantMutedChanged = params.onConferenceParticipantMuted,
@@ -65,6 +68,10 @@ class CallInfoBlock extends StatelessWidget {
 
   /// The room, when there is one; see [ConferencePanel].
   final ConferenceState conference;
+
+  /// The room somebody else holds and the focused call takes part in, when
+  /// there is one; see [InvitedConferencePanel].
+  final InvitedConferenceVideo? invitedRoom;
 
   /// Whether that room has stood aside for a call outside it.
   final bool conferenceParked;
@@ -142,6 +149,36 @@ class CallInfoBlock extends StatelessWidget {
               // Under a room this list is the other conversation, so a tap
               // goes to it rather than only pointing the controls at it.
               onCallTap: onConversationSwitched ?? onCallSelected,
+            ),
+        ],
+      );
+    }
+
+    // Somebody else's room, through the focused call: who is in it takes the
+    // place of that call's own block, as a host's room does; the other calls
+    // keep their rows underneath.
+    if (invitedRoom case final room?) {
+      final outside = activeCalls.where((call) => call.callId != focusedCall.callId).toList();
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InvitedConferencePanel(
+            room: room,
+            hostCall: focusedCall,
+            onFullScreen: onFullScreen,
+            contactResolver: contactResolver,
+            style: style?.callInfo,
+            listStyle: style?.list,
+          ),
+          if (outside.isNotEmpty)
+            CallList(
+              calls: outside,
+              focusedCallId: focusedCall.callId,
+              header: context.l10n.call_CallList_outsideHeader(outside.length),
+              contactResolver: contactResolver,
+              style: style?.callInfo,
+              listStyle: style?.list,
+              onCallTap: onCallSelected,
             ),
         ],
       );

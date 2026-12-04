@@ -4,6 +4,7 @@ export 'call_network_quality_l10n.dart';
 export 'conference_refusal_reason_l10n.dart';
 export 'connectivity.dart';
 export 'ice_connection_issue_l10n.dart';
+export 'invited_participant_extension.dart';
 export 'processing_status.dart';
 export 'rtc_enities.dart';
 export 'rtc_video_view_object_fit_extensions.dart';
