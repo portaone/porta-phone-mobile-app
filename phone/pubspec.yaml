@@ -232,7 +232,7 @@ dependency_overrides:
   flutter_webrtc:
     git:
       url: https://github.com/portaone/flutter-webrtc.git
-      ref: po/1.6.3-2
+      ref: po/1.6.3-3
 
 flutter:
   generate: true
