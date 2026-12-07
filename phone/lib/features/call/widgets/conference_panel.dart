@@ -95,7 +95,8 @@ class ConferencePanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         CallRowHeader(
-          label: context.l10n.call_ConferencePanel_header(legs.length),
+          // Everyone in the room, this client included, as the tiles count it.
+          label: context.l10n.call_ConferencePanel_header(legs.length + 1),
           note: roomParked ? context.l10n.call_ConferencePanel_parkedNote : null,
           noteIdentifier: conferenceParkedNoteId,
           trailing: onFullScreen == null ? null : _FullScreenButton(onPressed: onFullScreen!, style: style),
@@ -355,7 +356,8 @@ class InvitedConferencePanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         CallRowHeader(
-          label: context.l10n.call_ConferencePanel_header(room.participants.length),
+          // Everyone in the room, this client included, as the tiles count it.
+          label: context.l10n.call_ConferencePanel_header(room.participants.length + 1),
           // What the call's own block would say of it and no row does: that it is held, being
           // transferred, or that the host muted this client or stepped away.
           note: _callNote(context),

@@ -85,7 +85,11 @@ void main() {
     await pumpCallScaffold(tester, screen(invited: room(speaker: 3)));
 
     expect(find.byType(InvitedConferencePanel), findsOneWidget);
-    expect(find.text('CONFERENCE - 3 PARTICIPANTS'), findsOneWidget);
+    expect(
+      find.text('CONFERENCE - 4 PARTICIPANTS'),
+      findsOneWidget,
+      reason: 'three others and this client, as the tiles count',
+    );
     for (final name in ['Alice Host', 'Carol Web', 'Dan Voice']) {
       expect(find.text(name), findsOneWidget);
     }

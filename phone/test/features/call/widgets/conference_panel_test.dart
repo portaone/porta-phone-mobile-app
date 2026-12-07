@@ -90,7 +90,11 @@ void main() {
       expect(find.bySemanticsIdentifier(conferenceSelfMuteId), findsNothing);
       expect(find.text('Anna Marchenko'), findsOneWidget);
       expect(find.text('Boris Klein'), findsOneWidget);
-      expect(find.text(context.l10n.call_ConferencePanel_header(2).toUpperCase()), findsOneWidget);
+      expect(
+        find.text(context.l10n.call_ConferencePanel_header(3).toUpperCase()),
+        findsOneWidget,
+        reason: 'two legs and the host, as the tiles count the room',
+      );
 
       // Ordered by line, whatever order the legs were recorded in.
       final names = tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).toList();
