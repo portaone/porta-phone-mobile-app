@@ -4,7 +4,7 @@ Announcements the operator sends to the app: a list, an unread badge, and a
 local push when one arrives. This page is about how that data moves - what
 keeps it up to date, and what happens the moment the user touches it.
 
-Last reviewed: 2026-10-09.
+Last reviewed: 2026-12-07.
 
 The scheduler these workers run on is documented in
 [`../architecture/polling.md`](../architecture/polling.md); the worker/owner pattern itself in
@@ -202,6 +202,32 @@ task applies it the same way.
 | Many deleted at once | a bulk delete stamps one moment on every row, and the anchor moves by that moment. The backend therefore never splits notifications changed at the same instant between pages - a page can be longer than the limit asked for - so none is left behind the anchor |
 | Away for too long | the backend reports a deleted notification for as long as its administrator keeps notifications (`NOTIFICATION_RETENTION` days), and names that in the system info as `core.notification_deleted_retention_days`; `0`, the default, is without limit. The sync records when it last brought the store up to date (`SystemNotificationsSyncJournal`). A store older than that time may hold notifications deleted since with nothing left to read about them, so the cycle reads the first page of the history again and drops the rest - quietly, as a first load, keeping the rows the outbox has yet to send something for. Such a row stays even when the backend no longer has it: its receipt is then answered "not found", which counts as sent, and nothing drops the row afterwards - it remains until deleted on this device. With no limit a store is never too old. No record at all counts as stale once, whatever the limit: that is a store filled before the app could hear of deletes |
 
+## Kinds of notification
+
+The backend tags each notification with a kind - `announcement`, `promotion`,
+`security`, `system` - which picks its icon and colour. The backend may add
+kinds after a build is released, so a kind this build does not know decodes as
+`unrecognized` (`@JsonKey(unknownEnumValue: ...)` in the api package) instead of
+failing. The updates feed is read a page at a time and the anchor moves only
+after a page is stored: one value that failed to decode would fail its page,
+every cycle would ask for the same page again, and no later notification would
+reach the device - not even a tombstone of the failing one clears it, since a
+deleted notification keeps its kind.
+
+An `unrecognized` notification is stored, counted, synced, marked seen and
+deleted like any other, and shown with the look of `system`. It is not dropped
+at decoding: the anchor is read from the store, so a page made only of dropped
+rows would be fetched again forever. It keeps the kind `unrecognized` in the
+store; a later build that knows the kind shows it once the backend sends that
+notification again.
+
+A new kind is added as a value in three enums - the api package's
+`SystemNotificationType`, the app's model and the database table's (a text
+column, no migration); the mappers match them by name, and the compiler lists
+the icon and colour switches to fill in. A backend must not send
+a new kind to builds released before it, which threw on any unknown kind; that
+is the backend's part, decided per kind.
+
 ## Two properties of the sync cycle
 
 Both follow from the shape of the endpoints rather than from the pattern.
@@ -237,7 +263,9 @@ genuine notification on a new account would be silently swallowed.
 | `lib/repositories/system_notifications/` | local (Drift) and remote (API) repositories; the record of the last sync |
 
 Tests: `test/features/system_notifications/` - a worker suite per direction, a
-push suite, a suite for the Workmanager task, and eleven component scenarios shared between the host and Patrol
+push suite, a suite for the Workmanager task, a suite for kinds this build does not know
+(`system_notifications_unknown_kind_test.dart`, decoding through the real API client into a real
+Drift store), and eleven component scenarios shared between the host and Patrol
 (`patrol_test/system_notifications_sync_test.dart`) over a real Drift store. The
 registrations themselves are asserted in
 `test/app/router/main_shell_polling_config_test.dart`.

@@ -12,7 +12,11 @@ SystemNotification _$SystemNotificationFromJson(Map<String, dynamic> json) =>
       title: json['title'] as String,
       content: json['content'] as String,
       seen: json['seen'] as bool,
-      type: $enumDecode(_$SystemNotificationTypeEnumMap, json['type']),
+      type: $enumDecode(
+        _$SystemNotificationTypeEnumMap,
+        json['type'],
+        unknownValue: SystemNotificationType.unrecognized,
+      ),
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
       readAt: json['read_at'] == null
@@ -41,6 +45,7 @@ const _$SystemNotificationTypeEnumMap = {
   SystemNotificationType.promotion: 'promotion',
   SystemNotificationType.security: 'security',
   SystemNotificationType.system: 'system',
+  SystemNotificationType.unrecognized: 'unrecognized',
 };
 
 SystemNotificationResponce _$SystemNotificationResponceFromJson(

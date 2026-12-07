@@ -1,6 +1,11 @@
 import 'package:equatable/equatable.dart';
 
-enum SystemNotificationType { announcement, promotion, security, system }
+/// The kind of a system notification.
+///
+/// [unrecognized] is a kind the backend sent that this build does not know.
+/// Such a notification is stored, synced and shown like any other, with a
+/// neutral look, so the list and the unseen count stay in step.
+enum SystemNotificationType { announcement, promotion, security, system, unrecognized }
 
 class SystemNotification extends Equatable {
   const SystemNotification({
