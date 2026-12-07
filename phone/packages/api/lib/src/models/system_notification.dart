@@ -4,7 +4,15 @@ part 'system_notification.freezed.dart';
 
 part 'system_notification.g.dart';
 
-enum SystemNotificationType { announcement, promotion, security, system }
+/// The kind of a system notification as the backend reports it.
+///
+/// `unrecognized` is the landing place for a kind this build does not know.
+/// The backend may add kinds after a build is released, and the updates feed
+/// is read a page at a time: one value that fails to decode would fail the
+/// whole page, the sync would ask for the same page again on every cycle, and
+/// no later notification would ever reach the device.
+@JsonEnum(fieldRename: FieldRename.snake)
+enum SystemNotificationType { announcement, promotion, security, system, unrecognized }
 
 @freezed
 @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
@@ -29,6 +37,7 @@ class SystemNotification with _$SystemNotification {
 
   final bool seen;
 
+  @JsonKey(unknownEnumValue: SystemNotificationType.unrecognized)
   final SystemNotificationType type;
 
   final DateTime createdAt;

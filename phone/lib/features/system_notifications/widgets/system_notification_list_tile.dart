@@ -272,4 +272,5 @@ Color _typeColor(SystemNotificationType type, ColorScheme colorScheme) => switch
   SystemNotificationType.promotion => colorScheme.tertiary,
   SystemNotificationType.security => colorScheme.error,
   SystemNotificationType.system => colorScheme.secondary,
+  SystemNotificationType.unrecognized => colorScheme.secondary,
 };
