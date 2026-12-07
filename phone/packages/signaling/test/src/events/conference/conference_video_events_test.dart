@@ -28,9 +28,9 @@ void main() {
      "publishers": [{"feed": 1, "display": "Alice", "line": null, "kinds": ["camera"]},
                     {"feed": 2, "display": "1002", "line": 0, "kinds": ["camera"]},
                     {"feed": 3, "display": "Bob", "line": 1, "kinds": ["camera", "screen"]}],
-     "participants": [{"feed": 1, "display": "Alice", "host": true, "muted": false},
-                      {"feed": 2, "display": "1002", "host": false, "muted": false},
-                      {"feed": 3, "display": "Bob", "host": false, "muted": true},
+     "participants": [{"feed": 1, "display": "Alice", "number": "1001", "host": true, "muted": false},
+                      {"feed": 2, "display": "1002", "number": "1002", "host": false, "muted": false},
+                      {"feed": 3, "display": "Bob", "number": "1003", "host": false, "muted": true},
                       {"feed": 100, "display": "Ann", "host": false, "muted": false, "guest": true}],
      "speaker": 2, "presenter": 3}
     ''';
@@ -52,9 +52,9 @@ void main() {
         ),
       ],
       participants: [
-        ConferenceVideoParticipant(feed: 1, display: 'Alice', host: true),
-        ConferenceVideoParticipant(feed: 2, display: '1002'),
-        ConferenceVideoParticipant(feed: 3, display: 'Bob', muted: true),
+        ConferenceVideoParticipant(feed: 1, display: 'Alice', number: '1001', host: true),
+        ConferenceVideoParticipant(feed: 2, display: '1002', number: '1002'),
+        ConferenceVideoParticipant(feed: 3, display: 'Bob', number: '1003', muted: true),
         ConferenceVideoParticipant(feed: 100, display: 'Ann', guest: true),
       ],
       speaker: 2,
@@ -110,7 +110,7 @@ void main() {
                 ],
                 'participants': [
                   'not a participant',
-                  {'feed': 3, 'display': 'Bob'},
+                  {'feed': 3, 'display': 'Bob', 'number': 1003},
                 ],
               })
               as ConferenceVideoUpdatedEvent;

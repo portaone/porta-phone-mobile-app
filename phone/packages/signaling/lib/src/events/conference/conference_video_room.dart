@@ -56,11 +56,15 @@ class ConferenceVideoPublisher extends Equatable {
 
 /// Someone in the conference, with or without video, as every participant is
 /// told: the host first, then the far ends by line, then admitted guests.
-/// [muted] is the host's mute for the room.
+/// [muted] is the host's mute for the room. [number] is the host's own number
+/// and, for a far end, the number of whoever has that call now; `null` for a
+/// guest, for a participant known only by a device name, and from a server
+/// that does not send it.
 class ConferenceVideoParticipant extends Equatable {
   const ConferenceVideoParticipant({
     required this.feed,
     this.display,
+    this.number,
     this.host = false,
     this.muted = false,
     this.guest = false,
@@ -68,16 +72,18 @@ class ConferenceVideoParticipant extends Equatable {
 
   final int feed;
   final String? display;
+  final String? number;
   final bool host;
   final bool muted;
   final bool guest;
 
   @override
-  List<Object?> get props => [feed, display, host, muted, guest];
+  List<Object?> get props => [feed, display, number, host, muted, guest];
 
   factory ConferenceVideoParticipant.fromJson(Map<String, dynamic> json) => ConferenceVideoParticipant(
     feed: json['feed'] as int,
     display: json['display'] as String?,
+    number: json['number'] as String?,
     host: json['host'] == true,
     muted: json['muted'] == true,
     guest: json['guest'] == true,
@@ -86,6 +92,7 @@ class ConferenceVideoParticipant extends Equatable {
   Map<String, dynamic> toJson() => {
     'feed': feed,
     'display': display,
+    if (number != null) 'number': number,
     'host': host,
     'muted': muted,
     if (guest) 'guest': true,
@@ -125,6 +132,7 @@ ConferenceVideoParticipant? _participantOf(Map<String, dynamic> json) {
     return ConferenceVideoParticipant(
       feed: feed,
       display: json['display'] is String ? json['display'] as String : null,
+      number: json['number'] is String ? json['number'] as String : null,
       host: json['host'] == true,
       muted: json['muted'] == true,
       guest: json['guest'] == true,
