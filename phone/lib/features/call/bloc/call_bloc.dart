@@ -1436,6 +1436,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// Best-effort informational signal so the remote side can reflect the
   /// camera state without SDP renegotiation - the only channel that works
   /// while the call is still ringing.
+  ///
+  /// A held call sends no video: the camera turned on while it is held is
+  /// announced only with the resume ([ActiveCall.isCameraSent], [_announceHoldToPeer]).
   void _sendMediaState(ActiveCall call, {required bool video}) {
     // An older core does not know the peer_message request and would tear down
     // the whole signaling socket (code 4600) in response, so skip the signal
@@ -1451,6 +1454,23 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           MediaStatePeerMessageRequest(transaction: transaction, line: call.line, callId: call.callId, video: video),
         )
         ?.catchError((Object e) => _logger.info('_sendMediaState: $e'));
+  }
+
+  /// Tells the far end of an answered call whether its picture of this side
+  /// goes on: no video while the call is held here - with music on hold the
+  /// far end gets a `sendrecv` re-INVITE from the switch, not this side's
+  /// hold, and its screen would keep the last frame it got - and, on resume,
+  /// the camera's state. No screen share is running then: a share of the
+  /// call stops before the call is held and does not start while it is
+  /// ([ScreenShareCoordinator.stands]).
+  ///
+  /// Only an answered call: a call still ringing out is held too when another
+  /// call is answered, and its callee would take "no video" as the offer
+  /// turned into a voice call.
+  void _announceHoldToPeer(String callId) {
+    if (state.retrieveActiveCall(callId) case final call? when call.wasAccepted) {
+      _sendMediaState(call, video: call.isCameraSent);
+    }
   }
 
   /// A media_state sent before the first provisional response is rejected
@@ -1556,17 +1576,18 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
     final video = event.video;
 
-    if (!activeCall.isIncoming) {
-      _logger.info('__onCallSignalingEventPeerMediaState: ignoring for ${activeCall.direction.name}');
+    if (activeCall.wasAccepted) {
+      // In-call, in either direction: only the remote camera state changes.
+      // The negotiated track keeps flowing (soft mute = black frames) or stops
+      // altogether (the far end holds the call and its last frame would stay),
+      // so without this flag the UI would keep presenting the picture; `video`
+      // stays untouched - it is the LOCAL camera intent.
+      emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(remoteCameraEnabled: video)));
       return;
     }
 
-    if (activeCall.wasAccepted) {
-      // In-call: only the remote camera state changes. The negotiated track
-      // keeps flowing (soft mute = black frames), so without this flag the UI
-      // would keep presenting a video call; `video` stays untouched - it is
-      // the LOCAL camera intent.
-      emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(remoteCameraEnabled: video)));
+    if (!activeCall.isIncoming) {
+      _logger.info('__onCallSignalingEventPeerMediaState: ignoring for an unanswered ${activeCall.direction.name}');
       return;
     }
 
@@ -2688,8 +2709,13 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   final Duration declineUpdateReplyWait;
 
   /// Applies one change the room asks for as one change of the state.
-  ConferenceWrite _conferenceWrite(Emitter<CallState> emit) =>
-      (update) => emit(_withConferenceUpdate(update));
+  ConferenceWrite _conferenceWrite(Emitter<CallState> emit) => (update) {
+    emit(_withConferenceUpdate(update));
+    // A call the server took off hold as it joined carries video again: its
+    // far end heard "no video" when it was held, and keeps the call's own
+    // picture once the room is gone.
+    update.unheld.forEach(_announceHoldToPeer);
+  };
 
   /// The offer of the client for the call, made the way every offer of the
   /// client is made: the constraints of the media policy, then the SDP munger
@@ -3229,6 +3255,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         case OfferHoldStep.nothing:
           _logger.info('__onMutationPerformSetHeld: ${event.callId} is held by its offer, nothing to send');
           emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(held: true)));
+          _announceHoldToPeer(event.callId);
           return;
         case OfferHoldStep.send:
           break;
@@ -3264,6 +3291,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           return activeCall.copyWith(held: event.onHold);
         }),
       );
+      _announceHoldToPeer(event.callId);
       // The resume this call was held back for: the server took it, so the
       // leg is an ordinary call again and gets its audio with it.
       if (!event.onHold && state.retrieveActiveCall(event.callId)?.transition == CallTransition.releasedFromRoom) {
@@ -3611,7 +3639,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       // Soft mute changes no SDP, so the remote side cannot learn about the
       // camera state from the media plane - signal it explicitly (matters
       // most while the call is still ringing on the other end).
-      _sendMediaState(activeCall, video: e.enabled);
+      if (state.retrieveActiveCall(callId) case final call?) _sendMediaState(call, video: call.isCameraSent);
       if (e.enabled) {
         await _mediaManager.onVideoEnabled(e.callId, speakerDevice: state.availableAudioDevices.getSpeaker);
       } else {
@@ -3660,7 +3688,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       // The added track reaches the remote side only after renegotiation
       // completes (post-answer for a ringing call) - signal the camera state
       // explicitly so the remote UI can reflect the upgrade right away.
-      _sendMediaState(activeCall, video: true);
+      if (state.retrieveActiveCall(e.callId) case final call?) _sendMediaState(call, video: call.isCameraSent);
       await _mediaManager.onVideoEnabled(e.callId, speakerDevice: state.availableAudioDevices.getSpeaker);
       await callkeep.reportUpdateCall(e.callId, hasVideo: true);
     } on UserMediaError catch (e) {
@@ -3956,6 +3984,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
             return activeCall.copyWith(transfer: transfer);
           }),
         );
+        // A call held here told its far end "no video"; handed over, it goes
+        // on with somebody else, who will not take that word back. Withdraw it,
+        // so the far end goes by the media of the party it is connected to.
+        for (final call in [referorCall, replaceCall]) {
+          if (state.retrieveActiveCall(call.callId)?.held == true) _sendMediaState(call, video: true);
+        }
         // The hand-over is the linked call's purpose fulfilled: from here the
         // server ends both calls, in either order, and the first of them to go
         // must not read as the second one failing and take the other off hold.
