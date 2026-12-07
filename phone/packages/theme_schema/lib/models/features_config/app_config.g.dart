@@ -1025,6 +1025,7 @@ EmbeddedTabScheme _$EmbeddedTabSchemeFromJson(Map<String, dynamic> json) =>
       titleL10n: json['titleL10n'] as String,
       icon: json['icon'] as String,
       embeddedResourceId: json['embeddedResourceId'] as String,
+      showAppBar: json['showAppBar'] as bool? ?? true,
       type: json['type'] as String? ?? 'embedded',
     );
 
@@ -1035,6 +1036,7 @@ Map<String, dynamic> _$EmbeddedTabSchemeToJson(EmbeddedTabScheme instance) =>
       'titleL10n': instance.titleL10n,
       'icon': instance.icon,
       'embeddedResourceId': instance.embeddedResourceId,
+      'showAppBar': instance.showAppBar,
       'type': instance.type,
     };
 
@@ -1049,6 +1051,12 @@ const _$EmbeddedTabSchemeJsonSchema = {
     'embeddedResourceId': {
       'type': 'string',
       'description': 'Names the [EmbeddedResource] this tab shows.',
+    },
+    'showAppBar': {
+      'type': 'boolean',
+      'description':
+          'Whether the tab shows the app bar above the page: its title and the account button.\n\nA page that brings a header of its own sets it to `false`, so the screen does not carry\ntwo of them; the page then starts right below the status bar.',
+      'default': true,
     },
     'type': {
       'type': 'string',

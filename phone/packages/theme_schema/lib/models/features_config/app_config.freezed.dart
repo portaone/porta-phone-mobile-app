@@ -4685,20 +4685,20 @@ $EmbeddedTabSchemeCopyWith<EmbeddedTabScheme> get copyWith => _$EmbeddedTabSchem
 @override
 bool operator ==(Object other) {
   final _this = this as EmbeddedTabScheme;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EmbeddedTabScheme&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.initial, _this.initial) || other.initial == _this.initial)&&(identical(other.titleL10n, _this.titleL10n) || other.titleL10n == _this.titleL10n)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.embeddedResourceId, _this.embeddedResourceId) || other.embeddedResourceId == _this.embeddedResourceId)&&(identical(other.type, _this.type) || other.type == _this.type));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EmbeddedTabScheme&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.initial, _this.initial) || other.initial == _this.initial)&&(identical(other.titleL10n, _this.titleL10n) || other.titleL10n == _this.titleL10n)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.embeddedResourceId, _this.embeddedResourceId) || other.embeddedResourceId == _this.embeddedResourceId)&&(identical(other.showAppBar, _this.showAppBar) || other.showAppBar == _this.showAppBar)&&(identical(other.type, _this.type) || other.type == _this.type));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as EmbeddedTabScheme;
-  return Object.hash(runtimeType,_this.enabled,_this.initial,_this.titleL10n,_this.icon,_this.embeddedResourceId,_this.type);
+  return Object.hash(runtimeType,_this.enabled,_this.initial,_this.titleL10n,_this.icon,_this.embeddedResourceId,_this.showAppBar,_this.type);
 }
 
 @override
 String toString() {
   final _this = this as EmbeddedTabScheme;
-  return 'EmbeddedTabScheme(enabled: ${_this.enabled}, initial: ${_this.initial}, titleL10n: ${_this.titleL10n}, icon: ${_this.icon}, embeddedResourceId: ${_this.embeddedResourceId}, type: ${_this.type})';
+  return 'EmbeddedTabScheme(enabled: ${_this.enabled}, initial: ${_this.initial}, titleL10n: ${_this.titleL10n}, icon: ${_this.icon}, embeddedResourceId: ${_this.embeddedResourceId}, showAppBar: ${_this.showAppBar}, type: ${_this.type})';
 }
 
 
@@ -4709,7 +4709,7 @@ abstract mixin class $EmbeddedTabSchemeCopyWith<$Res>  {
   factory $EmbeddedTabSchemeCopyWith(EmbeddedTabScheme value, $Res Function(EmbeddedTabScheme) _then) = _$EmbeddedTabSchemeCopyWithImpl;
 @useResult
 $Res call({
- bool enabled, bool initial, String titleL10n, String icon, String embeddedResourceId, String type
+ bool enabled, bool initial, String titleL10n, String icon, String embeddedResourceId, bool showAppBar, String type
 });
 
 
@@ -4726,14 +4726,15 @@ class _$EmbeddedTabSchemeCopyWithImpl<$Res>
 
 /// Create a copy of EmbeddedTabScheme
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? initial = null,Object? titleL10n = null,Object? icon = null,Object? embeddedResourceId = null,Object? type = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? initial = null,Object? titleL10n = null,Object? icon = null,Object? embeddedResourceId = null,Object? showAppBar = null,Object? type = null,}) {
   return _then(EmbeddedTabScheme(
 enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,initial: null == initial ? _self.initial : initial // ignore: cast_nullable_to_non_nullable
 as bool,titleL10n: null == titleL10n ? _self.titleL10n : titleL10n // ignore: cast_nullable_to_non_nullable
 as String,icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
 as String,embeddedResourceId: null == embeddedResourceId ? _self.embeddedResourceId : embeddedResourceId // ignore: cast_nullable_to_non_nullable
-as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,showAppBar: null == showAppBar ? _self.showAppBar : showAppBar // ignore: cast_nullable_to_non_nullable
+as bool,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
