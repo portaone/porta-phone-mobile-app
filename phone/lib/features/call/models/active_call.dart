@@ -111,10 +111,12 @@ class ActiveCall with _$ActiveCall implements CallEntry {
 
   final MediaStream? remoteStream;
 
-  /// Last known remote camera state, delivered via the media_state signaling
-  /// event. `null` until the remote side reports anything. Soft mute keeps
-  /// the negotiated video track alive (black frames), so the track presence
-  /// alone cannot tell whether the remote camera is actually on - this flag
+  /// Whether the remote side says it sends a picture, delivered via the
+  /// media_state signaling event: its camera state, and no video while it
+  /// holds the call. `null` until the remote side reports anything. Soft
+  /// mute keeps the negotiated video track alive (black frames), and with
+  /// music on hold the switch keeps the call `sendrecv` while no video comes,
+  /// so the track alone cannot tell whether a picture is coming - this flag
   /// can.
   final bool? remoteCameraEnabled;
 
