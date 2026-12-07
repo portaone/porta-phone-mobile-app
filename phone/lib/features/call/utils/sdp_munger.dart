@@ -16,7 +16,12 @@ final _logger = Logger('SDPMunger');
 /// Modifies the SDP of a [RTCSessionDescription] object.
 /// Used to change outgoing SDP before sending it to the server to change some specific parameters of negotiation.
 abstract class SDPMunger {
-  void apply(RTCSessionDescription description);
+  /// Changes [description] in place. [audioSettings] false leaves the audio
+  /// codecs as they are: the answer of a call in the conference room, whose
+  /// offer was already narrowed to the room's codecs (RoomCodecs.restrict),
+  /// must name the codec this side sends even where the person disabled it
+  /// for ordinary calls.
+  void apply(RTCSessionDescription description, {bool audioSettings = true});
 }
 
 /// A class that modifies SDP (Session Description Protocol) with encoding settings.
@@ -68,7 +73,7 @@ class ModifyWithEncodingSettings implements SDPMunger {
   }
 
   @override
-  void apply(RTCSessionDescription description) {
+  void apply(RTCSessionDescription description, {bool audioSettings = true}) {
     final settings = this.settings;
     if (settings == null) return;
 
@@ -97,23 +102,20 @@ class ModifyWithEncodingSettings implements SDPMunger {
     final builder = SDPModBuilder(sdp: sdp);
     bool modified = false;
 
-    if (audioProfiles != null) {
-      final profiles = audioProfiles;
-      final toRemove = profiles.where((p) => p.enabled == false).map((e) => e.option).toList();
-      final toReorder = profiles.where((p) => p.enabled == true).map((e) => e.option).toList();
+    // An answer keeps the order of the offer it answers: the far end sends
+    // the first codec of the answer while this side sends the first codec of
+    // the offer, so an answer in another order makes each direction run a
+    // different codec. The codecs the person disabled come off an incoming
+    // offer before it is set (see RemoteSdpSanitizer); its order stays.
+    final reorder = description.type != 'answer';
 
-      toRemove.forEach((p) => builder.removeProfile(p));
-      builder.reorderProfiles(toReorder, RTPCodecKind.audio);
+    if (audioProfiles != null && audioSettings) {
+      builder.applyProfiles(audioProfiles, RTPCodecKind.audio, reorder: reorder);
       modified = true;
     }
 
     if (videoProfiles != null) {
-      final profiles = videoProfiles;
-      final toRemove = profiles.where((p) => p.enabled == false).map((e) => e.option).toList();
-      final toReorder = profiles.where((p) => p.enabled == true).map((e) => e.option).toList();
-
-      toRemove.forEach((p) => builder.removeProfile(p));
-      builder.reorderProfiles(toReorder, RTPCodecKind.video);
+      builder.applyProfiles(videoProfiles, RTPCodecKind.video, reorder: reorder);
       modified = true;
     }
 

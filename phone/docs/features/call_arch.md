@@ -16,6 +16,8 @@ room, and what that does to each of them, in [`call_conference.md`](call_confere
       `call_client_offer.dart` is the part of the bloc that makes, sends and settles an offer of
       the client - a renegotiation of its own and the offer an update without one asks for go
       through the same steps there.
+      `call_codec_refusal.dart` is the part that refuses an offer of the far end with no voice
+      codec the person enabled.
     - `view/call_active_scaffold.dart` - the active call screen layout.
     - `widgets/` - `CallInfo`, `IncomingCallActions`, `ActiveCallActions`,
       video overlays, keypad.
@@ -364,6 +366,40 @@ without it `isSupported` is false. With it:
 
 What the unit tests cannot show: the consent dialog, the system's refusal of the service, the
 system stopping the projection, the capture itself, and how a far end renders the screen.
+
+## Codecs of a call
+
+libwebrtc takes the codecs it **sends** from the remote description and sends the first voice codec
+of it; the local description only sets what it **receives**. A codec removed only from this side's
+answer is therefore still sent, and an answer in another order than the offer makes each direction
+run a different codec.
+
+- **An incoming offer** goes through `RemoteSdpSanitizer` before `setRemoteDescription`: the codecs
+  the app does not know are removed (every remote description), and so are the codecs the person
+  disabled in Media settings (offers only, audio and video). The caller's order is kept, as the Web
+  Dialer does. A section turned off (port 0, the media server's inactive video stub) is not touched;
+  one the settings would leave with no codec of its own is left as received, since an m= line with
+  nothing to carry cannot be set.
+- **This side's answer** keeps the order of the offer it answers (`ModifyWithEncodingSettings` does
+  not reorder an answer, only removes the disabled codecs), so both directions run the caller's first
+  codec. This side's own offers go in the person's order.
+- **An incoming call whose offer has no voice codec** the person enabled (or the app knows) is
+  declined at once with 488 (`_refuseOfferWithoutVoice` in `bloc/call_codec_refusal.dart`,
+  `RemoteSdpSanitizer.offersVoice`, `DeclineRequest.code`), before the phone rings; answered, it
+  would carry comfort noise and DTMF alone. A call that came by push
+  already rings when the offer arrives; it is ended as failed right after the decline. The code reaches
+  the caller only when Core passes `code` on to the media server (Janus sends 603 otherwise).
+- **An update (re-INVITE) whose offer has no voice codec** the person enabled is refused with
+  `DeclineUpdateRequest` (`decline_update`, 488; `_refuseUpdateWithoutVoice` in
+  `bloc/call_codec_refusal.dart`) before the offer is set; the call keeps its codec.
+  The offer is judged before the room's codecs narrow it. A taken refusal counts as the update's
+  answer (`CallUpdateAnswer.declined`): it is not handed over again, and a restored call still makes
+  its own offer. The request goes only to a Core that names it (`core.decline_update` of the system
+  info, `CallCapabilitiesConfig.isUpdateDeclineEnabled`): a Core without it closes the signaling on a
+  request it does not know and the call would be lost, so there the update is answered as before. So
+  is one whose refusal Core rejects or the media server answers with an error within
+  `declineUpdateReplyWait` (`CallSignaling.exchange`); a refusal lost with the signaling leaves the update owed, as a lost answer
+  does.
 
 ## Isolates
 

@@ -18,6 +18,7 @@ export 'subscription_state.dart';
 export 'transfer_accepted_event.dart';
 export 'transfer_failed_event.dart';
 export 'transferring_event.dart';
+export 'update_declined_event.dart';
 export 'updated_event.dart';
 export 'updating_call_event.dart';
 export 'updating_event.dart';

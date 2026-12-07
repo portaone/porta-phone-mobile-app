@@ -46,6 +46,8 @@ part 'call_bloc.freezed.dart';
 
 part 'call_client_offer.dart';
 
+part 'call_codec_refusal.dart';
+
 part 'call_conference_event_mapping.dart';
 
 part 'call_event.dart';
@@ -254,6 +256,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     this.voiceNoiseReductionFailed,
     Stream<void>? foregroundCallPushSignal,
     this.conferenceAssemblyTimeout = const Duration(seconds: 20),
+    this.declineUpdateReplyWait = const Duration(seconds: 3),
     bool Function()? speakerOnMinimize,
     CallMediaManager? mediaManager,
     Timer Function(Duration, void Function())? roomOfferDeadlineTimer,
@@ -1278,6 +1281,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   Future<void> __onCallSignalingEventIncoming(_CallSignalingEventIncoming event, Emitter<CallState> emit) async {
     _logger.infoPretty(event.jsep?.sdp, tag: '__onCallSignalingEventIncoming');
 
+    if (await _refuseOfferWithoutVoice(event, emit)) return;
+
     final handle = CallkeepHandle.number(event.caller);
 
     if (event.jsep != null) {
@@ -1598,24 +1603,34 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       'direction=${call?.direction.name} status=${call?.processingStatus.name}',
     );
 
-    callErrorReporter.handle(
-      CallHangup(
-        callId: event.callId,
-        code: event.code,
-        reason: event.reason,
-        cause: CallRefusalCause.named(event.cause),
-        serviceUnreachable: event.serviceUnreachable,
-        call: call,
-      ),
-      null,
-      '__onCallSignalingEventHangup',
-    );
-
     // The server confirms a termination this side asked for with a hangup:
     // the queued request has done its work and is not replayed. Whether it
     // was the user's decline is read before it goes: the end reported for a
     // call already gone from state says so (declinedByUser).
     final queued = queuedTerminationRequestsRepository.getAll;
+
+    // A call this side refused with a code of its own (488 for an offer with
+    // no usable codec) is ended by the server with that code: the hangup only
+    // confirms the refusal, and reported it would show the person a failed
+    // call for one that never rang.
+    final ownRefusal = queued.values.any(
+      (r) => r.callId == event.callId && r.type == QueuedTerminationRequestType.decline && r.code == event.code,
+    );
+    if (!ownRefusal) {
+      callErrorReporter.handle(
+        CallHangup(
+          callId: event.callId,
+          code: event.code,
+          reason: event.reason,
+          cause: CallRefusalCause.named(event.cause),
+          serviceUnreachable: event.serviceUnreachable,
+          call: call,
+        ),
+        null,
+        '__onCallSignalingEventHangup',
+      );
+    }
+
     final declinedByUser = queued.values.any((r) => r.callId == event.callId && r.declinedByUser);
     for (final request in queued.values) {
       if (request.callId == event.callId) queuedTerminationRequestsRepository.remove(request);
@@ -2632,11 +2647,44 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   /// Restricts [description] to the conference codecs for a call in or on
   /// its way into the room.
-  void _keepConferenceCodecs(String callId, RTCSessionDescription description) {
-    final linked = state.linkedCall;
-    final joining = linked?.callId == callId && linked?.purpose == LinkedCallPurpose.join;
-    _room.restrictToConferenceCodecs(callId, description, joining: joining);
+  ///
+  /// The person's order goes only on this side's own offers. The far end's
+  /// offer ([remote]) and every answer keep their order: this side sends the
+  /// first codec of the far end's offer and the far end the first codec of
+  /// this side's answer, so a reordered answer would split the two directions.
+  void _keepConferenceCodecs(String callId, RTCSessionDescription description, {bool remote = false}) {
+    _room.restrictToConferenceCodecs(
+      callId,
+      description,
+      joining: state.joinsRoom(callId),
+      reorder: !remote && description.type == 'offer',
+    );
   }
+
+  /// Takes in, in place and before it is set, the far end's offer of an
+  /// update of [callId], and says whether it is for the room ([forRoom]) and
+  /// still carries a voice codec this side may answer with ([offersVoice]).
+  ({bool forRoom, bool offersVoice}) _takeFarEndOffer(String callId, RTCSessionDescription offer) {
+    // A call in the room takes the room's codecs, not the person's list for
+    // ordinary calls: a codec disabled there may be the one the room mixes,
+    // and cutting it first would leave the leg on one it does not.
+    final forRoom = _room.takesConferenceCodecs(callId, offer, joining: state.joinsRoom(callId));
+    sdpSanitizer?.apply(offer, audioSettings: !forRoom);
+    // Judged before the room's codecs narrow the offer: a move into a
+    // conference is not refused for the room's codecs alone. An offer that
+    // names a codec of the room has a voice codec for a call in it, whatever
+    // the person's list for ordinary calls says.
+    final offersVoice = forRoom || (sdpSanitizer?.offersVoice(offer) ?? true);
+    // What this side sends is taken from the offer, not from its answer: a
+    // call in the room keeps to the conference codecs only when the offer is
+    // restricted to them before it is set.
+    _keepConferenceCodecs(callId, offer, remote: true);
+    return (forRoom: forRoom, offersVoice: offersVoice);
+  }
+
+  /// How long a refusal of an update waits for the media server's word
+  /// after Core acknowledged it; no error by then is the refusal taken.
+  final Duration declineUpdateReplyWait;
 
   /// Applies one change the room asks for as one change of the state.
   ConferenceWrite _conferenceWrite(Emitter<CallState> emit) =>
@@ -2665,7 +2713,6 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _keepConferenceCodecs(callId, offer);
     return offer;
   }
-
 
   /// The state with [update] applied: the calls first, then the room, then
   /// the focus of a placed call.
@@ -2904,7 +2951,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
                   'elapsed=${DateTime.now().difference(offerWaitStart).inMilliseconds}ms',
                 );
               }
-              return activeCall?.incomingOffer != null;
+              // A call that left the state meanwhile - refused for its offer,
+              // or hung up by the far end - has no offer to wait for.
+              return activeCall == null || activeCall.incomingOffer != null;
             })
             .timeout(
               const Duration(seconds: 10),
@@ -2921,7 +2970,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         final offerWaitMs = DateTime.now().difference(offerWaitStart).inMilliseconds;
         _logger.info('__onMutationPerformAnswer: offer received after ${offerWaitMs}ms');
 
-        call = state.retrieveActiveCall(event.callId)!;
+        final offered = state.retrieveActiveCall(event.callId);
+        if (offered == null) {
+          _logger.info('__onMutationPerformAnswer: the call ended while its offer was awaited');
+          return;
+        }
+        call = offered;
       }
       final offer = call.incomingOffer!;
 
@@ -4274,12 +4328,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
 
     if (call.wasHungUp == false) {
-      call = call.copyWith(hungUpTime: clock.now());
-      _addToRecents(call);
-      // Publish it before the teardown awaits below: until the call is popped
+      // Published before the teardown awaits below: until the call is popped
       // the state is what every other queue reads, and a provisional event
       // arriving meanwhile must not treat this call as still ringing.
-      emit(state.copyWithMappedActiveCall(event.callId, (_) => call!));
+      call = _recordCallEnd(call, emit);
     }
 
     final code = SignalingResponseCode.values.byCode(event.code);
@@ -4350,6 +4402,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     if (answer == CallUpdateAnswer.acknowledged) {
       _logger.info('_endUpdateAttempt: answer to $attempt taken');
       _renegotiationCoordinator.pullServerOfferAnswered(callId, sendRecv: sendRecv);
+    } else if (answer == CallUpdateAnswer.declined) {
+      _logger.info('_endUpdateAttempt: refusal of $attempt taken, the call keeps its media');
+      _renegotiationCoordinator.pullServerOfferLeft(callId);
     } else {
       _logger.warning('_endUpdateAttempt: $attempt left unanswered ($answer)');
       _renegotiationCoordinator.pullServerOfferLeft(callId);
@@ -4382,6 +4437,22 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final activeCall = state.retrieveActiveCall(event.callId);
     if (activeCall == null) return CallUpdateOutcome(answer: answer);
 
+    final jsep = event.jsep;
+    final remoteDescription = jsep?.toDescription();
+    var forRoom = false;
+    if (remoteDescription != null) {
+      final taken = _takeFarEndOffer(event.callId, remoteDescription);
+      forRoom = taken.forRoom;
+      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
+      // An offer with no voice codec the person enabled is refused before
+      // anything of the update is taken, the platform's view of the call
+      // included (call_codec_refusal.dart).
+      if (!taken.offersVoice) {
+        final declined = await _refuseUpdateWithoutVoice(activeCall);
+        if (declined != null) return CallUpdateOutcome(answer: declined);
+      }
+    }
+
     // The proximity flag goes only as "on". On iOS "off" switches the audio session to
     // VideoChat, whose route is the loudspeaker, so every update of the far end took a video
     // call off the earpiece the user had chosen. Android ignores the flag for a video call.
@@ -4394,13 +4465,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     );
 
     try {
-      final jsep = event.jsep;
-      if (jsep == null) {
+      if (jsep == null || remoteDescription == null) {
         return await _answerUpdateWithOwnOffer(event.callId, emit);
       }
-      final remoteDescription = jsep.toDescription();
-      sdpSanitizer?.apply(remoteDescription);
-      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
       await state.performOnActiveCall(event.callId, (activeCall) async {
         final peerConnection = await _callPeerConnectionManager.retrieve(event.callId);
         if (peerConnection == null) {
@@ -4459,7 +4526,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           // According to RFC 8829 5.6 (https://datatracker.ietf.org/doc/html/rfc8829#section-5.6),
           // localDescription should be set before sending the answer to transition into stable state.
           final localDescription = await peerConnection.createAnswer({});
-          sdpMunger?.apply(localDescription);
+          // The answer of a call in the room keeps the room's codec of the
+          // offer, which this side sends: the person's list for ordinary
+          // calls stays off it, as it stayed off the offer.
+          sdpMunger?.apply(localDescription, audioSettings: !forRoom);
           _keepConferenceCodecs(activeCall.callId, localDescription);
           _logger.infoPretty(localDescription.sdp, tag: '__onMutationSignalingCallUpdating created answer SDP');
 
@@ -5310,6 +5380,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
                 type: QueuedTerminationRequestType.decline,
                 line: action.line,
                 callId: action.callId,
+                code: action.code,
               ),
               source: '_handleHandshakeReceived',
             ),
@@ -5956,10 +6027,15 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// is what the server's answer to the decline is reported as.
   QueuedTerminationRequest _putTerminationRequest(QueuedTerminationRequest request) {
     final queued = queuedTerminationRequestsRepository.getAll[request.key];
-    final keepsUserDecline = !request.declinedByUser && (queued?.declinedByUser ?? false);
-    final put = keepsUserDecline
-        ? QueuedTerminationRequest(type: request.type, callId: request.callId, line: request.line, declinedByUser: true)
-        : request;
+    // A later put of the same decline (a ring timeout, the handshake's replay)
+    // names no code of its own and may not come from the user: the code the
+    // call was first refused with and a decline the user made stay.
+    final put = queued == null
+        ? request
+        : request.copyWith(
+            declinedByUser: request.declinedByUser || queued.declinedByUser,
+            code: request.code ?? queued.code,
+          );
     queuedTerminationRequestsRepository.put(put);
     return put;
   }
@@ -5980,9 +6056,19 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
             transaction: WebtritSignalingClient.generateTransactionId(),
             line: request.line,
             callId: request.callId,
+            code: request.code,
           ),
         );
     }
+  }
+
+  /// Ends [call] now: its end time in the state, published at once, and its
+  /// row in the recents. Returns the ended call.
+  ActiveCall _recordCallEnd(ActiveCall call, Emitter<CallState> emit) {
+    final ended = call.copyWith(hungUpTime: clock.now());
+    _addToRecents(ended);
+    emit(state.copyWithMappedActiveCall(ended.callId, (_) => ended));
+    return ended;
   }
 
   void _addToRecents(ActiveCall activeCall) {

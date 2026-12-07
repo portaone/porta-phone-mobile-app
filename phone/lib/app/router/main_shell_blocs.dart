@@ -234,7 +234,7 @@ class MainShellBlocs extends StatelessWidget {
               sdpMunger: sdpMunger,
               conferenceAudioCodecs: encodingConfig.conferenceAudioCodecs,
               conferenceAudioProfiles: () => sdpMunger.settings?.conferenceAudioProfiles,
-              sdpSanitizer: RemoteSdpSanitizer(),
+              sdpSanitizer: RemoteSdpSanitizer(settings: () => sdpMunger.settings),
               webRtcOptionsBuilder: WebrtcOptionsWithAppSettingsBuilder(audioProcessingSettingsRepository),
               userMediaBuilder: userMediaBuilder,
               voiceNoiseReductionFailed: voiceNoiseReduction?.failed,

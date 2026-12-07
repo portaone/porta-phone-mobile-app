@@ -56,6 +56,7 @@ class CoreInfo with _$CoreInfo {
     this.notificationDeletedRetentionDays,
     this.mobileRemoteLogging,
     this.conferenceVideo,
+    this.declineUpdate,
   });
 
   @VersionConverter()
@@ -86,6 +87,11 @@ class CoreInfo with _$CoreInfo {
   /// video room. A hint, not a guarantee: a conference whose video room could
   /// not be made goes on with audio only. `null` = the core predates it.
   final bool? conferenceVideo;
+
+  /// Whether the core and its media server take `decline_update`, the refusal
+  /// of an update of the far end (JSON key `decline_update`). `null` = the
+  /// core predates the request, and closes the signaling on it.
+  final bool? declineUpdate;
 
   factory CoreInfo.fromJson(Map<String, Object?> json) => _$CoreInfoFromJson(json);
 

@@ -33,7 +33,13 @@ class QueuedTerminationRequestJsonMapper {
   }
 
   static Map<String, dynamic> requestToMap(QueuedTerminationRequest data) {
-    return {'type': data.type.name, 'callId': data.callId, 'line': data.line, 'declinedByUser': data.declinedByUser};
+    return {
+      'type': data.type.name,
+      'callId': data.callId,
+      'line': data.line,
+      'declinedByUser': data.declinedByUser,
+      if (data.code != null) 'code': data.code,
+    };
   }
 
   static QueuedTerminationRequest? requestFromMap(Map<dynamic, dynamic> map) {
@@ -52,7 +58,14 @@ class QueuedTerminationRequestJsonMapper {
       final type = QueuedTerminationRequestType.values.byName(typeName);
       // Records written before the flag existed read as a decline not by the user.
       final declinedByUser = map['declinedByUser'] == true;
-      return QueuedTerminationRequest(type: type, callId: callId, line: line, declinedByUser: declinedByUser);
+      final code = map['code'] is int ? map['code'] as int : null;
+      return QueuedTerminationRequest(
+        type: type,
+        callId: callId,
+        line: line,
+        declinedByUser: declinedByUser,
+        code: code,
+      );
     } catch (_) {
       return null;
     }

@@ -46,6 +46,12 @@ import '../../../mocks/fake_app_lifecycle.dart';
 /// });
 /// ```
 class CallBlocHarness {
+  /// The calls written to the recents, in order.
+  final List<NewCall> recents = [];
+
+  /// The calls a missed-call notice was asked for, in order.
+  final List<String> missedCalls = [];
+
   CallBlocHarness({
     bool sendPresenceSettings = false,
     UserMediaBuilder? userMediaBuilder,
@@ -61,6 +67,7 @@ class CallBlocHarness {
     Timer Function(Duration, void Function())? roomCodecMoveTimer,
     Set<RTPCodec> conferenceAudioCodecs = EncodingConfig.defaultConferenceAudioCodecs,
     List<Enableble<RTPCodecProfile>>? Function()? conferenceAudioProfiles,
+    SDPMunger? sdpMunger,
     FakePeerConnectionFactory? peerConnectionFactory,
     ContactResolver? contactResolver,
     int? lines,
@@ -68,6 +75,8 @@ class CallBlocHarness {
     SignalingReconnect? signalingReconnect,
     bool screenShareSupported = true,
     FakeAppLifecycle? appLifecycle,
+    SdpSanitizer? sdpSanitizer,
+    Duration declineUpdateReplyWait = const Duration(milliseconds: 50),
   }) : peerFactory = peerConnectionFactory ?? FakePeerConnectionFactory(),
        appLifecycle = appLifecycle ?? FakeAppLifecycle() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -81,8 +90,8 @@ class CallBlocHarness {
     final recordingLines = _RecordingLinesStateRepository(linesRepository, sideEffectOrder);
     publishedLines = recordingLines.published;
     bloc = CallBloc(
-      callLogsRepository: _FakeCallLogsRepository(),
-      onMissedCall: (_, _) {},
+      callLogsRepository: _FakeCallLogsRepository(recents),
+      onMissedCall: (callId, _) => missedCalls.add(callId),
       linesStateRepository: recordingLines,
       presenceInfoRepository: _FakePresenceInfoRepository(),
       dialogInfoRepository: _FakeDialogInfoRepository(),
@@ -120,7 +129,10 @@ class CallBlocHarness {
       roomCodecMoveTimer: roomCodecMoveTimer,
       conferenceAudioCodecs: conferenceAudioCodecs,
       conferenceAudioProfiles: conferenceAudioProfiles,
+      sdpMunger: sdpMunger,
       screenCapturer: screen,
+      sdpSanitizer: sdpSanitizer,
+      declineUpdateReplyWait: declineUpdateReplyWait,
       onCallEnded: () {
         callsEnded++;
         sideEffectOrder.add('call ended');
@@ -609,10 +621,14 @@ class FakeCallkeep extends Fake implements Callkeep {
     bool? hasVideo,
     bool? proximityEnabled,
   }) async {
+    updateReports.add(callId);
     if (updateError != null) throw updateError!;
     if (updateGate != null) await updateGate!.future;
     if (proximityEnabled != null) proximityUpdates.add((callId: callId, enabled: proximityEnabled));
   }
+
+  /// The calls whose update the OS was told about, in order.
+  final List<String> updateReports = [];
 
   /// What the OS was told about each call's proximity sensor, in order.
   final List<({String callId, bool enabled})> proximityUpdates = [];
@@ -1288,8 +1304,12 @@ class _FakeCallkeepPlatform extends WebtritCallkeepPlatform {
 }
 
 class _FakeCallLogsRepository extends Fake implements CallLogsRepository {
+  _FakeCallLogsRepository(this._added);
+
+  final List<NewCall> _added;
+
   @override
-  Future<void> add(NewCall call) async {}
+  Future<void> add(NewCall call) async => _added.add(call);
 }
 
 class _FakePresenceInfoRepository extends Fake implements PresenceInfoRepository {
