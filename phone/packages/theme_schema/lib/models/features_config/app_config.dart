@@ -604,6 +604,7 @@ sealed class BottomMenuTabScheme {
     required String titleL10n,
     required String icon,
     required String embeddedResourceId,
+    bool showAppBar,
     String type,
   }) = EmbeddedTabScheme;
 
@@ -951,6 +952,7 @@ class EmbeddedTabScheme extends BottomMenuTabScheme with _$EmbeddedTabScheme {
     required this.titleL10n,
     required this.icon,
     required this.embeddedResourceId,
+    this.showAppBar = true,
     this.type = 'embedded',
   });
 
@@ -968,6 +970,12 @@ class EmbeddedTabScheme extends BottomMenuTabScheme with _$EmbeddedTabScheme {
 
   /// Names the [EmbeddedResource] this tab shows.
   final String embeddedResourceId;
+
+  /// Whether the tab shows the app bar above the page: its title and the account button.
+  ///
+  /// A page that brings a header of its own sets it to `false`, so the screen does not carry
+  /// two of them; the page then starts right below the status bar.
+  final bool showAppBar;
 
   /// The discriminator. Always `embedded`.
   @override

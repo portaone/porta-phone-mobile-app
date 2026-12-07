@@ -36,7 +36,10 @@ class EmbeddedScreen extends StatefulWidget {
   final String userAgent;
   final MediaQueryMetrics? mediaQueryMetricsData;
   final Map<String, String>? deviceInfoData;
-  final PreferredSizeWidget appBar;
+
+  /// The bar above the page; `null` for a page that brings a header of its own, which then
+  /// starts right below the status bar.
+  final PreferredSizeWidget? appBar;
 
   /// Builder for creating the page injection strategy.
   final PageInjectionStrategyBuilder pageInjectionStrategyBuilder;
@@ -93,27 +96,35 @@ class _EmbeddedScreenState extends State<EmbeddedScreen> {
       applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
       appBarTheme: effectiveStyle?.appBarTheme,
       appBar: widget.appBar,
-      body: BlocConsumer<EmbeddedCubit, EmbeddedState>(
-        builder: (context, state) {
-          final forwardPop = widget.shouldForwardPop && state.canGoBack;
+      // Without an app bar nothing keeps the page clear of the status bar; the bottom inset is
+      // the web view container's own.
+      body: SafeArea(
+        top: widget.appBar == null,
+        left: false,
+        right: false,
+        bottom: false,
+        child: BlocConsumer<EmbeddedCubit, EmbeddedState>(
+          builder: (context, state) {
+            final forwardPop = widget.shouldForwardPop && state.canGoBack;
 
-          return PopScope(
-            onPopInvokedWithResult: (_, _) => _webViewController.goBackInPage(),
-            canPop: forwardPop == false,
-            child: WebViewContainer(
-              initialUri: widget.initialUri,
-              webViewController: _webViewController,
-              connectivityRecoveryStrategy: _connectivityRecoveryStrategy,
-              pageInjectionStrategies: _pageInjectionStrategies,
-              jSChannelStrategies: _jSChannelStrategies,
-              showToolbar: false,
-              userAgent: widget.userAgent,
-              errorBuilder: _buildErrorBuilder(),
-              onUrlChange: _handleUrlChange,
-            ),
-          );
-        },
-        listener: _onBlocStateChanged,
+            return PopScope(
+              onPopInvokedWithResult: (_, _) => _webViewController.goBackInPage(),
+              canPop: forwardPop == false,
+              child: WebViewContainer(
+                initialUri: widget.initialUri,
+                webViewController: _webViewController,
+                connectivityRecoveryStrategy: _connectivityRecoveryStrategy,
+                pageInjectionStrategies: _pageInjectionStrategies,
+                jSChannelStrategies: _jSChannelStrategies,
+                showToolbar: false,
+                userAgent: widget.userAgent,
+                errorBuilder: _buildErrorBuilder(),
+                onUrlChange: _handleUrlChange,
+              ),
+            );
+          },
+          listener: _onBlocStateChanged,
+        ),
       ),
     );
   }

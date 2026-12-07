@@ -379,6 +379,9 @@ Embedded web resource tab.
 
 - `embeddedResourceId`: reference to a resource from the `embeddedResources` array in the root
   configuration.
+- `showAppBar` (optional, default `true`): whether the tab shows the app bar above the page,
+  with the tab title and the account button. Set `false` for a page that has a header of its
+  own; the page then starts right below the status bar.
 
 ### Notes
 

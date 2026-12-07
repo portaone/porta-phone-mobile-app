@@ -73,7 +73,7 @@ class EmbeddedTabPage extends StatelessWidget {
                         userAgent: appMetadataProvider.userAgent,
                         mediaQueryMetricsData: context.mediaQueryMetrics,
                         deviceInfoData: context.read<AppMetadataProvider>().logLabels,
-                        appBar: _buildAppBar(context, data.titleL10n),
+                        appBar: data.showAppBar ? _buildAppBar(context, data.titleL10n) : null,
                         pageInjectionStrategyBuilder: () => _defaultPageInjectionStrategy(cubit.state.payload),
                         connectivityRecoveryStrategyBuilder: () =>
                             _createConnectivityRecoveryStrategy(context, data.data!),
@@ -90,7 +90,7 @@ class EmbeddedTabPage extends StatelessWidget {
                         userAgent: appMetadataProvider.userAgent,
                         mediaQueryMetricsData: context.mediaQueryMetrics,
                         deviceInfoData: context.read<AppMetadataProvider>().logLabels,
-                        appBar: _buildAppBar(context, data.titleL10n),
+                        appBar: data.showAppBar ? _buildAppBar(context, data.titleL10n) : null,
                         pageInjectionStrategyBuilder: () => _defaultPageInjectionStrategy(cubit.state.payload),
                         connectivityRecoveryStrategyBuilder: () =>
                             _createConnectivityRecoveryStrategy(context, data.data!),
