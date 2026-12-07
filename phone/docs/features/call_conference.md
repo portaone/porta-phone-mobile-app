@@ -846,7 +846,7 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   sends of each (`InvitedConferenceVideo`: `participants`, `feeds`, `screens`, `presenter`,
   `speaker`). While the focused call is the one the invitation came through
   (`CallScreenParams.invitedRoom`), the default screen shows `InvitedConferencePanel` in the
-  place of the call's own block - the header with the count, a row for every participant, the
+  place of the call's own block - the header with the count of everyone in the room, this client too, a row for every participant, the
   host first, with the round picture the room sends, "Host" / "In the conference" / "Muted for
   everyone", the speaker's border - and the call's own video is kept off the screen: a host on
   the web moves his camera from the call into the room and leaves the call a black track. The
@@ -988,12 +988,14 @@ when it moves to another row. The end control of its bar ends the room, as the d
 screen's hangup does while the focused call is a leg.
 
 The participants take the screen; the title counts everyone in the room, the host too
-("Conference · 3 participants"). Whoever sends video is a big tile: the picture across it,
+("Conference · 3 participants"), as the conference panel's header does. Whoever sends video is a big tile: the picture across it,
 the name on a dark gradient at its foot. The big tiles take the column count, from one to as many
 as there are tiles (the leftover tiles sharing the last row across), under which the most of their
 pictures is seen when each covers its tile - the sum over the tiles of min(tile, picture) /
 max(tile, picture) of their proportions - and the widest tiles go to the most landscape pictures
-(`widgets/conference_tile_grid.dart`). A picture's proportions are its renderer's once the first
+(`widgets/conference_tile_grid.dart`). More columns are taken only where they show at least 10%
+more than fewer: two tall phone cameras on an upright phone show about as much side by side as one
+over the other, and side by side they are two narrow strips. A picture's proportions are its renderer's once the first
 frame is drawn; before that, and for a tile with no picture, an upright phone camera's (3:4). The
 grid lays itself out again when a picture changes its proportions (a phone turned, a share started),
 but keeps a layout at least 3 s before the next, so the tiles do not jump; a new tile count or
