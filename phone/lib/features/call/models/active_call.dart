@@ -111,10 +111,12 @@ class ActiveCall with _$ActiveCall implements CallEntry {
 
   final MediaStream? remoteStream;
 
-  /// Last known remote camera state, delivered via the media_state signaling
-  /// event. `null` until the remote side reports anything. Soft mute keeps
-  /// the negotiated video track alive (black frames), so the track presence
-  /// alone cannot tell whether the remote camera is actually on - this flag
+  /// Whether the remote side says it sends a picture, delivered via the
+  /// media_state signaling event: its camera state, and no video while it
+  /// holds the call. `null` until the remote side reports anything. Soft
+  /// mute keeps the negotiated video track alive (black frames), and with
+  /// music on hold the switch keeps the call `sendrecv` while no video comes,
+  /// so the track alone cannot tell whether a picture is coming - this flag
   /// can.
   final bool? remoteCameraEnabled;
 
@@ -270,6 +272,11 @@ class ActiveCall with _$ActiveCall implements CallEntry {
   /// 2. A valid video track exists in the [localStream] (technical state [hasLocalVideoTrack] is `true`).
   bool get isCameraActive =>
       video && hasLocalVideoTrack && localStream?.getVideoTracks().any((track) => track.enabled) == true;
+
+  /// Whether the far end gets the camera's picture: the camera is active and the call is not held
+  /// here - a held call sends no video, so a camera turned on while it is held shows only after the
+  /// resume.
+  bool get isCameraSent => isCameraActive && !held;
 }
 
 extension ActiveCallIterableExtension<T extends ActiveCall> on Iterable<T> {
