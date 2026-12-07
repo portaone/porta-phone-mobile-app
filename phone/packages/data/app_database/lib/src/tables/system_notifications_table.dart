@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
-enum SystemNotificationType { announcement, promotion, security, system }
+/// Mirrors the app's notification kinds value for value. Stored by name in a
+/// text column, so a new value needs no schema migration.
+enum SystemNotificationType { announcement, promotion, security, system, unrecognized }
 
 @DataClassName('SystemNotificationData')
 class SystemNotificationsTable extends Table {

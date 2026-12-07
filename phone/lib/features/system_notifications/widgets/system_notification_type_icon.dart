@@ -9,5 +9,7 @@ extension SystemNotificationTypeIcon on SystemNotificationType {
     SystemNotificationType.promotion => Icons.local_offer_outlined,
     SystemNotificationType.security => Icons.security_outlined,
     SystemNotificationType.system => Icons.settings_outlined,
+    // A kind this build does not know reads as a plain system message.
+    SystemNotificationType.unrecognized => Icons.settings_outlined,
   };
 }
