@@ -26,6 +26,12 @@ void main() {
       expect(choose([portrait, portrait, portrait, portrait]), ConferenceGridLayout.inOrder(4, columns: 2));
     });
 
+    test('two tall phone cameras on a tall phone go one over the other, not as two strips', () {
+      // Side by side shows a hair more of them (0.996 against 0.973), not enough for strips.
+      const tall = 9 / 16;
+      expect(choose([tall, tall], size: const Size(400, 700)), ConferenceGridLayout.inOrder(2, columns: 1));
+    });
+
     test('a picture not known yet counts as an upright phone camera', () {
       expect(choose([null, null, null, null]), choose([portrait, portrait, portrait, portrait]));
     });

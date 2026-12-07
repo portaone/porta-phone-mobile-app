@@ -3,11 +3,11 @@
 //
 // chooseConferenceGridLayout is the rule, a pure function: every column count from one to the
 // number of tiles, the leftover tiles sharing the last row across; for each, the part of every
-// picture seen when it covers its tile, summed; the layout with the most wins, its widest tiles
-// given to the most landscape pictures. ConferenceGridHold keeps a layout on screen for a while
-// before the next, so tiles do not jump while pictures change their shape. ConferenceTileGrid
-// lays the tiles out by both. The tiles themselves, their pictures and menus are the full
-// screen's.
+// picture seen when it covers its tile, summed; the layout with the most wins - more columns only
+// by a clear margin - its widest tiles given to the most landscape pictures. ConferenceGridHold
+// keeps a layout on screen for a while before the next, so tiles do not jump while pictures
+// change their shape. ConferenceTileGrid lays the tiles out by both. The tiles themselves, their
+// pictures and menus are the full screen's.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -19,6 +19,11 @@ import 'package:collection/collection.dart';
 /// The proportions (width / height) taken for a picture whose size is not known yet - before its
 /// first frame - and for a tile with no picture at all: a phone camera held upright, 3:4.
 const double conferenceDefaultAspect = 3 / 4;
+
+/// How much more of the pictures a layout of more columns must show to be taken over one of
+/// fewer: a few per cent more of two tall phone cameras, side by side as strips, reads worse
+/// than the same pictures one under the other.
+const double conferenceMoreColumnsMargin = 0.10;
 
 /// Where the tiles of the full screen go: [columns] in each full row, the leftover tiles sharing
 /// the last row across, and [order] - the tile (by its index in the list given) in each place,
@@ -70,7 +75,8 @@ double conferenceVisibleFraction(double tile, double picture) => math.min(tile, 
 /// as [conferenceDefaultAspect]) in [area]: the column count, from one to the number of tiles,
 /// under which the most of the pictures is seen, each covering its tile; the widest tiles to the
 /// most landscape pictures, the narrowest to the most portrait. Rows share the height, none lower
-/// than [minRowHeight]. Equal pictures keep their order; of equal sums, the fewer columns.
+/// than [minRowHeight]. Equal pictures keep their order; more columns are taken only where they
+/// show [conferenceMoreColumnsMargin] more than the fewer.
 ConferenceGridLayout chooseConferenceGridLayout({
   required Size area,
   required List<double?> aspects,
@@ -108,8 +114,7 @@ ConferenceGridLayout chooseConferenceGridLayout({
       order[bySlot[i]] = byPicture[i];
       seen += conferenceVisibleFraction(slots[bySlot[i]], pictures[byPicture[i]]);
     }
-    // A hair over: a tie by rounding keeps the fewer columns.
-    if (seen > bestSeen + 1e-9) {
+    if (best == null || seen > bestSeen * (1 + conferenceMoreColumnsMargin)) {
       bestSeen = seen;
       best = ConferenceGridLayout(columns: columns, order: List.unmodifiable(order));
     }
