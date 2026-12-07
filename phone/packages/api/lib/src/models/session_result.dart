@@ -13,8 +13,12 @@ class SessionResult with _$SessionResult {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory SessionResult.otpProvisional({
     required String otpId,
+    // A channel this client does not know, such as `call`, reads as none rather than failing the sign-in.
+    @JsonKey(name: 'delivery_channel', unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
     OtpNotificationType? notificationType,
-    String? fromEmail,
+    // Who sent the code, as the adapter describes it: an address for an email, possibly a number or
+    // a description for other channels. Core passes it through unchanged.
+    @JsonKey(name: 'delivery_from') String? fromEmail,
     String? tenantId,
   }) = SessionOtpProvisional;
 

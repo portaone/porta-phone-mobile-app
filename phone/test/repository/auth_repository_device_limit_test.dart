@@ -3,6 +3,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:api/api.dart';
 
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
@@ -82,7 +83,7 @@ void main() {
       (repository, tenantId) => repository.verifyOtp(
         coreUrl: _coreUrl,
         tenantId: tenantId,
-        sessionOtpProvisional: const SessionOtpProvisional(otpId: 'otp-1'),
+        otpProvisional: const OtpProvisional(otpId: 'otp-1'),
         code: '123456',
       ),
     ),

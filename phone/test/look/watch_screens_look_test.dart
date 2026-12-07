@@ -7,8 +7,6 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:api/api.dart' show SessionOtpProvisional;
-
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/features/call/call.dart';
@@ -76,8 +74,16 @@ void main() {
     return cubit;
   }
 
-  // Taken as each picture is built, so every run shows the full countdown.
-  (SessionOtpProvisional, DateTime) otpSession() => (const SessionOtpProvisional(otpId: 'otp'), DateTime.now());
+  // Taken as each picture is built, so every run shows the full countdown. Sent by email from a
+  // long address, so the picture shows the longest text the form gets.
+  OtpProvisionalWithDateTime otpSession() => (
+    const OtpProvisional(
+      otpId: 'otp',
+      deliveryChannel: OtpDeliveryChannel.email,
+      fromEmail: 'one-time-codes.notifications@long-company-name.example.com',
+    ),
+    DateTime.now(),
+  );
 
   // Landing
   looks('landing', (_) async {
