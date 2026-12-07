@@ -19,16 +19,18 @@ const _videoOffer = {'type': 'offer', 'sdp': 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\
 
 ConferenceParticipant _participant(String callId, int line) => ConferenceParticipant(line: line, callId: callId);
 
-CallBlocHarness _harness({UserMediaBuilder? media, FakeAppLifecycle? appLifecycle}) => CallBlocHarness(
-  userMediaBuilder: media,
-  appLifecycle: appLifecycle,
-  lines: 3,
-  capabilities: const CallCapabilitiesConfig(
-    isConferenceEnabled: true,
-    isConferenceVideoEnabled: true,
-    isVideoCallEnabled: true,
-  ),
-);
+CallBlocHarness _harness({UserMediaBuilder? media, FakeAppLifecycle? appLifecycle, ContactResolver? contacts}) =>
+    CallBlocHarness(
+      userMediaBuilder: media,
+      appLifecycle: appLifecycle,
+      contactResolver: contacts,
+      lines: 3,
+      capabilities: const CallCapabilitiesConfig(
+        isConferenceEnabled: true,
+        isConferenceVideoEnabled: true,
+        isVideoCallEnabled: true,
+      ),
+    );
 
 /// Room 7 of legs a and b, the mixer's offer answered: the host is in.
 Future<void> _roomUp(CallBlocHarness h, {bool videoLeg = false}) async {
@@ -846,6 +848,39 @@ void main() {
       expect(video?.speaker, 4);
     });
 
+    test('a participant with a contact is named by it, as an ordinary call with him would be', () async {
+      final carol = Contact(id: 3, sourceType: ContactSourceType.local, kind: ContactKind.visible, firstName: 'Carol');
+      final looked = <String>[];
+      h = _harness(contacts: _Contacts({'1003': carol}, looked));
+      await invited(video: false);
+      ConferenceVideoUpdatedEvent listing({bool dan = false}) => ConferenceVideoUpdatedEvent(
+        room: 4242,
+        self: 2,
+        participants: [
+          const ConferenceVideoParticipant(feed: 1, display: 'Alice', number: '1001', host: true),
+          const ConferenceVideoParticipant(feed: 2, display: 'Bob', number: '1002'),
+          const ConferenceVideoParticipant(feed: 3, display: '1003', number: '1003'),
+          const ConferenceVideoParticipant(feed: 100, display: 'Guest', guest: true),
+          if (dan) const ConferenceVideoParticipant(feed: 4, display: 'Dan', number: '1004', muted: true),
+        ],
+      );
+
+      h.signaling.emit(listing());
+      await pumpEventQueue();
+
+      expect(h.bloc.state.invitedVideo?.participants, [
+        const InvitedParticipant(feed: 1, name: 'Alice', number: '1001', host: true),
+        InvitedParticipant(feed: 3, name: '1003', number: '1003', contact: carol),
+        const InvitedParticipant(feed: 100, name: 'Guest'),
+      ], reason: 'the contact found for the number, nobody without one, a guest without a number');
+
+      h.signaling.emit(listing(dan: true));
+      await pumpEventQueue();
+
+      expect(h.bloc.state.invitedVideo?.participants[1].contact, carol, reason: 'kept as the room changes');
+      expect(looked, ['1001', '1003', '1004'], reason: 'each number asked once, this client\'s own never');
+    });
+
     test('a share of the call stops when its far end invites it to a room', () async {
       // The call's own video is not used by the room: the share would show nothing there.
       final peer = h.seedEstablishedCall('a', line: 0, video: true);
@@ -883,4 +918,18 @@ void main() {
       );
     });
   });
+}
+
+/// This client's contacts by number, recording the numbers asked for.
+class _Contacts implements ContactResolver {
+  _Contacts(this.byNumber, this.looked);
+
+  final Map<String, Contact> byNumber;
+  final List<String> looked;
+
+  @override
+  Future<Contact?> resolve(String? number) async {
+    if (number != null) looked.add(number);
+    return byNumber[number];
+  }
 }

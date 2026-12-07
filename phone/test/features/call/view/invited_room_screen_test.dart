@@ -9,6 +9,7 @@ import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/widgets/leading_avatar.dart';
 
 import 'call_active_scaffold_harness.dart';
 
@@ -105,6 +106,38 @@ void main() {
     expect(find.byType(RTCVideoView), findsNothing, reason: 'no picture before a first frame, none of the call');
 
     semantics.dispose();
+    await teardownCallScaffold(tester);
+  });
+
+  testWidgets('a participant is named as an ordinary call names him: the contact, then the room', (tester) async {
+    final carol = Contact(id: 3, sourceType: ContactSourceType.local, kind: ContactKind.visible, firstName: 'Carol');
+    final named = InvitedConferenceVideo(
+      line: 0,
+      participants: [
+        const InvitedParticipant(feed: 1, name: 'Alice Host', number: '1001', host: true),
+        InvitedParticipant(feed: 3, name: '1003', number: '1003', contact: carol),
+        const InvitedParticipant(feed: 4, number: '1004'),
+        const InvitedParticipant(feed: 100, name: 'Guest'),
+      ],
+      feeds: {3: ParticipantCamera(stream: _Camera('carol'), trackId: 'carol-video')},
+    );
+    await pumpCallScaffold(tester, screen(invited: named));
+
+    for (final name in ['Alice Host', 'Carol', '1004', 'Guest']) {
+      expect(find.text(name), findsOneWidget, reason: '$name on its row');
+    }
+    expect(find.text('1003'), findsNothing, reason: 'the contact stands in for the number the room gives as a name');
+    expect(
+      tester.widgetList<LeadingAvatar>(find.byType(LeadingAvatar)).map((avatar) => avatar.username),
+      containsAll(['Carol', '1004', 'Guest']),
+      reason: 'the pictures are made of the same names',
+    );
+
+    await tester.tap(byId(conferenceFullScreenId));
+    await tester.pumpAndSettle();
+    expect(find.text('Carol'), findsWidgets, reason: 'the tile names her the same way');
+    expect(find.text('1003'), findsNothing);
+
     await teardownCallScaffold(tester);
   });
 

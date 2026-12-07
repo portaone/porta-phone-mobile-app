@@ -863,6 +863,14 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   (`CallScreenParams.roomPanelShown`); and a share of this client to that room is marked and
   stopped by the same controls as a host's (`roomScreenShare` of the params). The watch keeps its
   call screen.
+- A participant of somebody else's room is named the way an ordinary call names its far end:
+  this client's contact first, found by the number the room gives (`participants[].number`,
+  Core 1.4.3 and later), then the room's `display`; without either the host goes by this
+  client's call with him and anybody else by the number, else the feed. The picture of a
+  participant this client has no call with is the contact's, else one made of that name.
+  `RoomContacts` looks each number up once per invitation and the room writes the participants
+  again when a contact is found (`InvitedContactFoundStep`); a guest and a participant known by
+  a device name come without a number and keep the room's name.
 - The camera control of the default screen is the room's on a leg, and on the call
   an invitation came through (`CallActionAvailability.cameraActsOnRoom`); for a room
   with no video it offers nothing.

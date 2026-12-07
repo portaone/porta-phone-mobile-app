@@ -36,6 +36,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/models/contact.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../extensions/extensions.dart';
@@ -195,6 +196,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
           callId: InvitedConferenceVideo.idOf(participant.feed),
           call: participant.host ? params.focusedCall : null,
           roomName: participant.nameWith(params.focusedCall),
+          contact: participant.contact,
           video: covered ? null : room.feeds[participant.feed],
           sendsVideo: room.feeds.containsKey(participant.feed),
           muted: participant.muted,
@@ -605,6 +607,7 @@ class _OpenParticipant {
     required this.callId,
     required this.call,
     this.roomName,
+    this.contact,
     required this.video,
     required this.sendsVideo,
     required this.muted,
@@ -626,6 +629,10 @@ class _OpenParticipant {
   /// room, where he is named by his call.
   final String? roomName;
 
+  /// This client's contact for him in somebody else's room; `null` in this
+  /// client's own room and where none is found.
+  final Contact? contact;
+
   /// Whether he is a participant of somebody else's room: nothing of him can
   /// be acted on from here.
   bool get invited => roomName != null;
@@ -645,7 +652,7 @@ class _OpenParticipant {
   /// somebody else's room; `null` for a leg whose call is gone.
   Widget? avatar(ContactResolver? contactResolver) {
     if (call == null && roomName == null) return null;
-    return RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver);
+    return RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver, contact: contact);
   }
 
   /// The same participant once he has left: nothing of him can be acted on,
@@ -655,6 +662,7 @@ class _OpenParticipant {
     callId: callId,
     call: call,
     roomName: roomName,
+    contact: contact,
     video: null,
     sendsVideo: false,
     muted: muted,
