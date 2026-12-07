@@ -159,6 +159,7 @@ void main() {
     assemblyTimeout: const Duration(seconds: 30),
     offerDeadlineTimer: deadline.createTimer,
     audioCodecs: EncodingConfig.defaultConferenceAudioCodecs,
+    contactLookup: (_) async => null,
   );
 
   setUp(() {

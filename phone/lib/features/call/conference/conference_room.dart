@@ -58,6 +58,7 @@ import 'conference_room_ports.dart';
 import 'conference_video_session.dart';
 import 'leg_mute_sync.dart';
 import 'room_codecs.dart';
+import 'room_contacts.dart';
 import 'room_offer_wait.dart';
 import 'room_video.dart';
 
@@ -78,6 +79,7 @@ class ConferenceRoom {
     required UserMediaBuilder userMediaBuilder,
     required Duration assemblyTimeout,
     required Set<RTPCodec> audioCodecs,
+    required ContactLookup contactLookup,
     Timer Function(Duration, void Function())? offerDeadlineTimer,
     List<Enableble<RTPCodecProfile>>? Function()? audioProfiles,
     Timer Function(Duration, void Function())? codecMoveTimer,
@@ -90,6 +92,7 @@ class ConferenceRoom {
        _onNotice = onNotice,
        _onError = onError {
     _offerWait = RoomOfferWait(timeout: assemblyTimeout, createTimer: offerDeadlineTimer);
+    _contacts = RoomContacts(lookup: contactLookup, onFound: () => _onStep(const InvitedContactFoundStep()));
     _roomCodecs = RoomCodecs(
       onCommand: _executeRoomCodecsCommand,
       codecs: audioCodecs,
@@ -164,6 +167,7 @@ class ConferenceRoom {
     SpeakerChangedStep(:final speaker) => _speakerChanged(speaker, write),
     VideoDisabledStep() => _videoDisabled(write),
     CameraSwitchedStep(:final frontCamera, :final trackId) => _cameraSwitched(frontCamera, trackId, write),
+    InvitedContactFoundStep() => _invitedContactFound(write),
   };
 
   /// What a call's own negotiation tells the room, for the calls being moved
@@ -1075,6 +1079,7 @@ class ConferenceRoom {
       // A room of this client's own: an invitation that stood before it is
       // over, and its video with it.
       _invited = null;
+      _contacts.clear();
       write(
         ConferenceUpdate(
           conference: _calls.conference.copyWith(
@@ -1089,14 +1094,16 @@ class ConferenceRoom {
       return;
     }
     final invitedLine = _video.invitedLine;
+    if (invitedLine == null) {
+      _contacts.clear();
+    } else {
+      _contacts.look(_video.members.map((member) => member.number));
+    }
     _invited = invitedLine == null
         ? null
         : InvitedConferenceVideo(
             line: invitedLine,
-            participants: [
-              for (final member in _video.members)
-                InvitedParticipant(feed: member.feed, name: member.name, host: member.host, muted: member.muted),
-            ],
+            participants: _invitedParticipants(),
             feeds: {...cameras, ...screens},
             screens: screens.keys.toSet(),
             presenter: presenter,
@@ -1109,6 +1116,35 @@ class ConferenceRoom {
   /// The room somebody else holds as this client last wrote it to the owner's
   /// state: what the speaker's change is added to. `null` without one.
   InvitedConferenceVideo? _invited;
+
+  /// This client's contacts for the participants of [_invited].
+  late final RoomContacts _contacts;
+
+  /// Everyone the room lists, each with this client's contact found so far:
+  /// the room's name alone would show a person differently from an ordinary
+  /// call with them, which names them by the contact.
+  List<InvitedParticipant> _invitedParticipants() => [
+    for (final member in _video.members)
+      InvitedParticipant(
+        feed: member.feed,
+        name: member.name,
+        number: member.number,
+        contact: _contacts.of(member.number),
+        host: member.host,
+        muted: member.muted,
+      ),
+  ];
+
+  /// A contact was found for a participant of the room this client was
+  /// invited to: the participants are written again with it.
+  Future<void> _invitedContactFound(ConferenceWrite write) async {
+    final invited = _invited;
+    if (invited == null) return;
+    final updated = invited.withParticipants(_invitedParticipants());
+    if (updated == invited) return;
+    _invited = updated;
+    write(ConferenceUpdate(invitedVideo: (value: updated)));
+  }
 
   /// The room shows another participant as speaking: kept with the room the
   /// host holds, or with the one this client was invited to.

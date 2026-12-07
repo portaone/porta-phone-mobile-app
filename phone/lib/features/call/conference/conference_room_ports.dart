@@ -288,6 +288,12 @@ final class SpeakerChangedStep extends ConferenceStep {
   final int? speaker;
 }
 
+/// A contact was found for a participant of the room this client was invited
+/// to, after the room listed them.
+final class InvitedContactFoundStep extends ConferenceStep {
+  const InvitedContactFoundStep();
+}
+
 /// The server refused the room's video with `video_disabled`.
 final class VideoDisabledStep extends ConferenceStep {
   const VideoDisabledStep();

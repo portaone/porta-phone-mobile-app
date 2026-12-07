@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:webtrit_phone/models/contact.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../models/models.dart';
@@ -191,20 +192,36 @@ class CallRowAvatar extends StatelessWidget {
 }
 
 /// A participant of a room, by the picture of their call with this client, the same as
-/// [CallRowAvatar]; one this client has no call with - in a room somebody else holds - by a picture
-/// made of their name. Shared by the room's rows and tiles.
+/// [CallRowAvatar]; one this client has no call with - in a room somebody else holds - by the
+/// picture of this client's contact for them, else one made of their name. Shared by the room's
+/// rows and tiles.
 class RoomParticipantAvatar extends StatelessWidget {
-  const RoomParticipantAvatar({super.key, required this.call, required this.name, required this.contactResolver});
+  const RoomParticipantAvatar({
+    super.key,
+    required this.call,
+    required this.name,
+    required this.contactResolver,
+    this.contact,
+  });
 
   final ActiveCall? call;
   final String name;
   final ContactResolver? contactResolver;
 
+  /// This client's contact for a participant it has no call with, whose
+  /// picture stands in for the one made of [name].
+  final Contact? contact;
+
   @override
   Widget build(BuildContext context) {
     final call = this.call;
     return call == null
-        ? LeadingAvatar(username: name, radius: CallRowAvatar.radius)
+        ? LeadingAvatar(
+            username: name,
+            thumbnail: contact?.thumbnail,
+            thumbnailUrl: contact?.thumbnailUrl,
+            radius: CallRowAvatar.radius,
+          )
         : CallRowAvatar(call: call, contactResolver: contactResolver);
   }
 }

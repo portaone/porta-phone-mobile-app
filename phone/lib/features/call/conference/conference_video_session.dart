@@ -52,7 +52,7 @@ class ConferenceVideoFeed {
 /// it has no call with anybody but the host.
 @immutable
 class ConferenceRoomMember {
-  const ConferenceRoomMember({required this.feed, this.name, this.host = false, this.muted = false});
+  const ConferenceRoomMember({required this.feed, this.name, this.number, this.host = false, this.muted = false});
 
   /// The participant's feed: the host is 1, the far end of the host's line N
   /// is N + 2.
@@ -60,6 +60,10 @@ class ConferenceRoomMember {
 
   /// The name the room gives; `null` where it gives none.
   final String? name;
+
+  /// The participant's number as the room gives it, to find them among this
+  /// client's contacts; `null` where it gives none.
+  final String? number;
 
   /// Whether the participant holds the room.
   final bool host;
@@ -72,11 +76,12 @@ class ConferenceRoomMember {
       other is ConferenceRoomMember &&
       other.feed == feed &&
       other.name == name &&
+      other.number == number &&
       other.host == host &&
       other.muted == muted;
 
   @override
-  int get hashCode => Object.hash(feed, name, host, muted);
+  int get hashCode => Object.hash(feed, name, number, host, muted);
 
   @override
   String toString() => 'ConferenceRoomMember($feed, $name${host ? ', host' : ''}${muted ? ', muted' : ''})';
@@ -834,7 +839,7 @@ class ConferenceVideoSession {
   /// Everyone in the room but this client. A room that lists no participants
   /// (an older server) is known by whoever publishes.
   static List<ConferenceRoomMember> _membersOf(ConferenceVideoUpdatedEvent event) {
-    String? named(String? display) => display == null || display.isEmpty ? null : display;
+    String? named(String? text) => text == null || text.isEmpty ? null : text;
     if (event.participants.isEmpty) {
       return List.unmodifiable([
         for (final publisher in event.publishers)
@@ -848,6 +853,7 @@ class ConferenceVideoSession {
           ConferenceRoomMember(
             feed: participant.feed,
             name: named(participant.display),
+            number: named(participant.number),
             host: participant.host,
             muted: participant.muted,
           ),

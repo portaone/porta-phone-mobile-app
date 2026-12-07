@@ -291,6 +291,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       assemblyTimeout: conferenceAssemblyTimeout,
       offerDeadlineTimer: roomOfferDeadlineTimer,
       audioCodecs: conferenceAudioCodecs,
+      contactLookup: contactResolver.resolve,
       audioProfiles: conferenceAudioProfiles,
       codecMoveTimer: roomCodecMoveTimer,
     );

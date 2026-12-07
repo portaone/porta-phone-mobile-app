@@ -1,13 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import 'package:webtrit_phone/models/contact.dart';
+
 import 'participant_camera.dart';
 
 /// One participant of a room this client was invited to, as the room lists
 /// them: this client has no call with anybody but the host to know them by.
 @immutable
 class InvitedParticipant {
-  const InvitedParticipant({required this.feed, this.name, this.host = false, this.muted = false});
+  const InvitedParticipant({
+    required this.feed,
+    this.name,
+    this.number,
+    this.contact,
+    this.host = false,
+    this.muted = false,
+  });
 
   /// The participant's feed: the host is 1, the far end of the host's line N
   /// is N + 2.
@@ -15,6 +24,14 @@ class InvitedParticipant {
 
   /// The name the room gives; `null` where it gives none.
   final String? name;
+
+  /// The participant's number as the room gives it; `null` where it gives
+  /// none.
+  final String? number;
+
+  /// This client's contact with [number], as an ordinary call with the
+  /// participant would find it; `null` while none is found.
+  final Contact? contact;
 
   /// Whether the participant holds the room.
   final bool host;
@@ -27,11 +44,13 @@ class InvitedParticipant {
       other is InvitedParticipant &&
       other.feed == feed &&
       other.name == name &&
+      other.number == number &&
+      other.contact == contact &&
       other.host == host &&
       other.muted == muted;
 
   @override
-  int get hashCode => Object.hash(feed, name, host, muted);
+  int get hashCode => Object.hash(feed, name, number, contact, host, muted);
 
   @override
   String toString() => 'InvitedParticipant($feed, $name)';
@@ -106,6 +125,16 @@ class InvitedConferenceVideo {
     if (presenter != null && screens.contains(presenter)) return presenter;
     return screens.reduce((a, b) => a < b ? a : b);
   }
+
+  InvitedConferenceVideo withParticipants(List<InvitedParticipant> participants) => InvitedConferenceVideo(
+    line: line,
+    participants: participants,
+    feeds: feeds,
+    screens: screens,
+    presenter: presenter,
+    speaker: speaker,
+    selfVideo: selfVideo,
+  );
 
   InvitedConferenceVideo withSpeaker(int? speaker) => InvitedConferenceVideo(
     line: line,

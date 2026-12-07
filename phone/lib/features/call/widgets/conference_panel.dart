@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/models/contact.dart';
 
 import '../extensions/extensions.dart';
 import '../models/models.dart';
@@ -452,6 +453,7 @@ class _InvitedRow extends StatelessWidget {
         name: name,
         camera: camera,
         contactResolver: contactResolver,
+        contact: participant.contact,
       ),
       // The time of this client's own call stands with the host it is with.
       statusBuilder: (context, elapsed) => elapsed == null ? status : '$status  ${elapsed.format()}',
@@ -481,6 +483,7 @@ class _ParticipantPicture extends StatelessWidget {
     required this.name,
     required this.camera,
     required this.contactResolver,
+    this.contact,
   });
 
   final int index;
@@ -492,12 +495,15 @@ class _ParticipantPicture extends StatelessWidget {
   final ParticipantCamera? camera;
   final ContactResolver? contactResolver;
 
+  /// This client's contact for a participant of somebody else's room.
+  final Contact? contact;
+
   @override
   Widget build(BuildContext context) {
     return ConferenceParticipantCamera(
       camera: camera,
       diameter: CallRowAvatar.radius * 2,
-      avatar: RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver),
+      avatar: RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver, contact: contact),
       identifier: numberedId(conferenceParticipantCameraId, index),
     );
   }
