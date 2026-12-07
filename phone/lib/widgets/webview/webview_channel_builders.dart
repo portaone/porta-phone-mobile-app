@@ -16,6 +16,9 @@ class ReloadChannelOptions {
   /// Channel name (must match the name used in the web page).
   final String name;
 
+  /// Earlier names of the channel, still listened to for pages written with them.
+  final List<String> formerNames;
+
   /// Debounce delay between consecutive reload requests.
   final Duration debounce;
 
@@ -35,7 +38,8 @@ class ReloadChannelOptions {
   final void Function(JsonJsEvent e)? onUnknown;
 
   const ReloadChannelOptions({
-    this.name = 'WebtritPageReloadChannel',
+    this.name = 'AppPageReloadChannel',
+    this.formerNames = const ['WebtritPageReloadChannel'],
     this.debounce = const Duration(seconds: 5),
     this.maxReloads = 10,
     this.window = const Duration(minutes: 1),
@@ -92,7 +96,10 @@ class JSChannelBuilders {
   /// Supports two formats:
   /// 1. **JSON format**: `{ "event": "info", "data": { "message": "..." } }`
   /// 2. **Legacy raw string format**: `"INFO: some message"`
-  static JSChannelStrategy consoleLogger({String name = ConsoleLoggingInjectionStrategy.consoleLoggingChannelName}) {
+  static JSChannelStrategy consoleLogger({
+    String name = ConsoleLoggingInjectionStrategy.consoleLoggingChannelName,
+    List<String> formerNames = const [ConsoleLoggingInjectionStrategy.formerConsoleLoggingChannelName],
+  }) {
     String pickLevel(String s) => s.toUpperCase();
 
     void log(String level, String message) {
@@ -119,6 +126,7 @@ class JSChannelBuilders {
 
     return JSChannelStrategy(
       name: name,
+      formerNames: formerNames,
       onEvent: (_, it) {
         final level = pickLevel(it.event);
         final message = it.data?['message']?.toString() ?? it.raw?['message']?.toString() ?? it.raw?.toString() ?? '';
@@ -170,6 +178,7 @@ class JSChannelBuilders {
 
     return JSChannelStrategy.route(
       name: options.name,
+      formerNames: options.formerNames,
       routes: {'reload': (controller, it) => handle(controller, it)},
       onUnknown: options.onUnknown ?? (e) => _logger.fine('[reload] Unknown event: ${e.event}'),
     );

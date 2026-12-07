@@ -17,8 +17,8 @@ String windowMessageForwarderScript(Iterable<String> channels) {
   final names = jsonEncode(channels.toList());
   return '''
 (function () {
-  if (window.__webtritForwardsWindowMessages) return;
-  window.__webtritForwardsWindowMessages = true;
+  if (window.__appForwardsWindowMessages) return;
+  window.__appForwardsWindowMessages = true;
   var names = $names;
   window.addEventListener('message', function (event) {
     if (event.source !== window) return;

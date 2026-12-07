@@ -80,6 +80,7 @@ class _LoginSignupEmbeddedRequestScreenState extends State<LoginSignupEmbeddedRe
       custom: [
         JSChannelStrategy.route(
           name: EmbeddedSignupFailure.channel,
+          formerNames: const [EmbeddedSignupFailure.formerChannel],
           routes: {EmbeddedSignupFailure.event: _onJSMessageReceived},
         ),
       ],

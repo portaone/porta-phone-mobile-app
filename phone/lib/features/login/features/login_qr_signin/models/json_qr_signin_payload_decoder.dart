@@ -5,7 +5,7 @@ import 'qr_signin_payload_decoder.dart';
 
 /// Where the sign-in fields live in a JSON payload.
 ///
-/// The default layout is the WebTrit-issued code shape; a dialect that only
+/// The default layout is the app's own code shape; a dialect that only
 /// renames fields or uses another marker is a different [JsonQrSigninStructure]
 /// passed to the same decoder - no new decoder class needed. Payloads whose
 /// shape differs beyond field names (nesting, different semantics) still get
@@ -13,7 +13,8 @@ import 'qr_signin_payload_decoder.dart';
 class JsonQrSigninStructure {
   const JsonQrSigninStructure({
     this.markerKey = 't',
-    this.markerValue = 'webtrit-signin',
+    this.markerValue = 'app-signin',
+    this.formerMarkerValues = const ['webtrit-signin'],
     this.versionKey = 'v',
     this.supportedVersion = 1,
     this.userKey = 'user',
@@ -25,6 +26,12 @@ class JsonQrSigninStructure {
   /// only objects declaring the marker are treated as sign-in codes.
   final String markerKey;
   final String markerValue;
+
+  /// Earlier values of the marker, still accepted so that codes issued with them keep working.
+  final List<String> formerMarkerValues;
+
+  /// Whether [value] declares this structure: the marker or one of its former values.
+  bool isMarker(Object? value) => value == markerValue || formerMarkerValues.contains(value);
 
   /// Payload version field; an absent field means [supportedVersion].
   final String versionKey;
@@ -38,7 +45,7 @@ class JsonQrSigninStructure {
 /// Decodes credential payloads carried as a JSON object:
 ///
 /// ```json
-/// {"t": "webtrit-signin", "v": 1, "user": "user123", "password": "p@ssword", "host": "EXAMPLE"}
+/// {"t": "app-signin", "v": 1, "user": "user123", "password": "p@ssword", "host": "EXAMPLE"}
 /// ```
 ///
 /// The field layout comes from [structure] (see [JsonQrSigninStructure]); any
@@ -64,7 +71,7 @@ class JsonQrSigninPayloadDecoder implements QrSigninPayloadDecoder {
       return null; // Not JSON at all - not this decoder's payload.
     }
     if (decoded is! Map<String, Object?>) return null;
-    if (decoded[structure.markerKey] != structure.markerValue) return null;
+    if (!structure.isMarker(decoded[structure.markerKey])) return null;
 
     final version = decoded[structure.versionKey] ?? structure.supportedVersion;
     if (version != structure.supportedVersion) {

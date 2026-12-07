@@ -348,7 +348,10 @@ class _WebViewContainerState extends State<WebViewContainer> with WidgetStateMix
     _stopFrameListener = listenFrameMessages(
       _webViewController,
       pageUri: widget.initialUri,
-      channels: {for (final s in widget.jSChannelStrategies) s.name: (m) => s._deliver(_webViewController, m)},
+      channels: {
+        for (final s in widget.jSChannelStrategies)
+          for (final name in s.names) name: (m) => s._deliver(_webViewController, m),
+      },
     );
   }
 
@@ -367,7 +370,7 @@ class _WebViewContainerState extends State<WebViewContainer> with WidgetStateMix
     if (widget.jSChannelStrategies.isEmpty) return;
     final at = Uri.tryParse(url);
     if (at == null || pageOrigin(at) != pageOrigin(widget.initialUri)) return;
-    final script = windowMessageForwarderScript(widget.jSChannelStrategies.map((s) => s.name));
+    final script = windowMessageForwarderScript(widget.jSChannelStrategies.expand((s) => s.names));
     _webViewController.runJavaScript(script).catchError(_onForwarderFailed);
   }
 
@@ -994,13 +997,15 @@ class SoftReloadRecoveryStrategy implements ConnectivityRecoveryStrategy {
 }
 
 /// Notifies the WebView of connectivity restoration via JS callback.
-/// Calls `window.onReconnect?.()` once upon reconnect.
+/// Calls `window.onAppReconnect()` once upon reconnect, or the former
+/// `window.onWebTritReconnect()` on a page that defines only that one.
 /// Does not trigger reload or retry logic.
 class NotifyOnlyConnectivityRecoveryStrategy extends SoftReloadRecoveryStrategy {
   NotifyOnlyConnectivityRecoveryStrategy({
     required super.connectivityStream,
     required ConnectivityChecker connectivityChecker,
-    this.reconnectCallbackFunction = 'onWebTritReconnect',
+    this.reconnectCallbackFunction = 'onAppReconnect',
+    this.formerReconnectCallbackFunction = 'onWebTritReconnect',
     super.retryDelay,
     super.maxAttempts,
   }) : _connectivityChecker = connectivityChecker;
@@ -1009,6 +1014,10 @@ class NotifyOnlyConnectivityRecoveryStrategy extends SoftReloadRecoveryStrategy 
 
   /// JS method to call when connectivity is restored.
   final String reconnectCallbackFunction;
+
+  /// The earlier name of [reconnectCallbackFunction], called on a page that does not define the
+  /// current one, so that pages written with it keep working.
+  final String formerReconnectCallbackFunction;
 
   /// The strategy type for this recovery strategy.
   @override
@@ -1022,7 +1031,7 @@ class NotifyOnlyConnectivityRecoveryStrategy extends SoftReloadRecoveryStrategy 
 
       // Wait for the next event loop to ensure the WebView is ready.
       await Future.delayed(Duration.zero);
-      _controller.runJavaScript('window.$reconnectCallbackFunction?.()');
+      _controller.runJavaScript('(window.$reconnectCallbackFunction || window.$formerReconnectCallbackFunction)?.()');
       _stopRetries();
     } else {
       super._onRetryAttempt();
@@ -1164,26 +1173,36 @@ class HistoryBackPageResultStrategy extends PageResultStrategy {
       _move(await controller.canGoBackInPage() ? controller.goBackInPage : controller.reloadPage);
 }
 
-/// Tells the page the result through `window.onWebTritResult` and leaves the rest to it; a page
+/// Tells the page the result through `window.onAppResult` and leaves the rest to it; a page
 /// without that function is stepped back as by [HistoryBackPageResultStrategy].
+///
+/// A page written before the function had its current name defines `window.onWebTritResult`
+/// instead. It is told through that one, with the channel under the name it posted on
+/// ([PageResult.toFormerJson]), so it keeps working unchanged.
 class NotifyPageResultStrategy extends HistoryBackPageResultStrategy {
   /// The function on `window` a page defines to take results.
-  static const callbackFunction = 'onWebTritResult';
+  static const callbackFunction = 'onAppResult';
+
+  /// The earlier name of [callbackFunction].
+  static const formerCallbackFunction = 'onWebTritResult';
 
   @override
   ResultStrategy get strategy => ResultStrategy.notify;
 
   @override
   Future<void> _bringBack(WebViewController controller, PageResult result) async {
-    if (await _takesResults(controller)) {
+    if (await _defines(controller, callbackFunction)) {
       return controller.runJavaScript('window.$callbackFunction(${jsonEncode(result.toJson())})');
+    }
+    if (await _defines(controller, formerCallbackFunction)) {
+      return controller.runJavaScript('window.$formerCallbackFunction(${jsonEncode(result.toFormerJson())})');
     }
     return super._bringBack(controller, result);
   }
 
-  Future<bool> _takesResults(WebViewController controller) async {
+  Future<bool> _defines(WebViewController controller, String function) async {
     try {
-      final defined = await controller.runJavaScriptReturningResult("typeof window.$callbackFunction === 'function'");
+      final defined = await controller.runJavaScriptReturningResult("typeof window.$function === 'function'");
       return defined == true || defined.toString() == 'true';
     } catch (_) {
       // A browser web view cannot run scripts in the page's frame: the page cannot be told.
@@ -1259,10 +1278,19 @@ class JSChannelStrategy {
   /// - [name]: The JavaScript channel name to listen for (must match the name used in the web page).
   /// - [onEvent]: Callback invoked with the [WebViewController] and parsed [JsonJsEvent] when a valid message is received.
   /// - [onMalformed]: Optional callback when the incoming message is not valid JSON or cannot be parsed.
-  const JSChannelStrategy({required this.name, required this.onEvent, this.onMalformed});
+  /// - [formerNames]: Names the channel had before [name]; a page written with one of them still
+  ///   reaches the channel.
+  const JSChannelStrategy({required this.name, required this.onEvent, this.onMalformed, this.formerNames = const []});
 
   /// The JavaScript channel name.
   final String name;
+
+  /// Earlier names of the channel, kept so that pages written with them keep working: the
+  /// channel is registered and listened to under each of them as well as under [name].
+  final List<String> formerNames;
+
+  /// Every name a page can reach this channel by: [name] first, then [formerNames].
+  Iterable<String> get names => [name, ...formerNames];
 
   /// Handler for successfully decoded events (with controller).
   final JsonEventHandler onEvent;
@@ -1274,8 +1302,13 @@ class JSChannelStrategy {
   ///
   /// Called internally by [WebViewContainer] to register the channel.
   void _attach(WebViewController controller) {
-    controller.addJavaScriptChannel(name, onMessageReceived: (m) => _deliver(controller, m.message));
+    for (final channelName in names) {
+      controller.addJavaScriptChannel(channelName, onMessageReceived: (m) => _deliver(controller, m.message));
+    }
   }
+
+  @visibleForTesting
+  void attachForTesting(WebViewController controller) => _attach(controller);
 
   /// Hands a message the page sent to [onEvent], or to [onMalformed] when it
   /// cannot be read; the same whether it came through the channel or, in a
@@ -1312,9 +1345,11 @@ class JSChannelStrategy {
     required Map<String, JsonEventHandler> routes,
     void Function(String raw)? onMalformed,
     void Function(JsonJsEvent e)? onUnknown,
+    List<String> formerNames = const [],
   }) {
     return JSChannelStrategy(
       name: name,
+      formerNames: formerNames,
       onMalformed: onMalformed,
       onEvent: (controller, e) {
         final handler = routes[e.event];

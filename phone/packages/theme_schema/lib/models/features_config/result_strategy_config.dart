@@ -8,7 +8,7 @@ enum ResultStrategyConfig {
   /// Back in the page's own history, or a reload when it has none.
   historyBack,
 
-  /// Calls `window.onWebTritResult(result)` on the page and leaves the rest to it; a page
+  /// Calls `window.onAppResult(result)` on the page and leaves the rest to it; a page
   /// without that function gets [historyBack].
   notify,
 

@@ -8,7 +8,13 @@ import 'package:webtrit_phone/widgets/webview/web_view_container.dart';
 
 class MockWebViewController extends Mock implements WebViewController {}
 
-const _refused = PageResult(channel: 'SomeChannel', event: 'request', ok: false, reason: 'refused');
+const _refused = PageResult(
+  channel: 'SomeChannel',
+  formerChannel: 'FormerChannel',
+  event: 'request',
+  ok: false,
+  reason: 'refused',
+);
 
 final _address = Uri.parse('https://example.com/login');
 
@@ -21,7 +27,7 @@ void main() {
 
   setUpAll(() => registerFallbackValue(Uri()));
 
-  MockWebViewController page({bool history = false, bool takesResults = false}) {
+  MockWebViewController page({bool history = false, bool takesResults = false, bool takesFormerResults = false}) {
     controller = MockWebViewController();
     calls = [];
     rememberOpenedAddressForTesting(controller, _address);
@@ -29,7 +35,12 @@ void main() {
     when(() => controller.goBack()).thenAnswer((_) async => calls.add('goBack'));
     when(() => controller.reload()).thenAnswer((_) async => calls.add('reload'));
     when(() => controller.loadRequest(any())).thenAnswer((i) async => calls.add('load ${i.positionalArguments.first}'));
-    when(() => controller.runJavaScriptReturningResult(any())).thenAnswer((_) async => takesResults);
+    when(() => controller.runJavaScriptReturningResult(any())).thenAnswer((i) async {
+      final script = i.positionalArguments.first as String;
+      if (script.contains('onAppResult')) return takesResults;
+      if (script.contains('onWebTritResult')) return takesFormerResults;
+      return false;
+    });
     when(() => controller.runJavaScript(any())).thenAnswer((i) async => calls.add('js ${i.positionalArguments.first}'));
     return controller;
   }
@@ -59,7 +70,19 @@ void main() {
 
     test('is told the result when it takes one', () async {
       expect(await answered(ResultStrategy.notify, page(history: true, takesResults: true)), [
-        'js window.onWebTritResult({"channel":"SomeChannel","event":"request","ok":false,"reason":"refused"})',
+        'js window.onAppResult({"channel":"SomeChannel","event":"request","ok":false,"reason":"refused"})',
+      ]);
+    });
+
+    test('written with the former names is told the result in them', () async {
+      expect(await answered(ResultStrategy.notify, page(history: true, takesFormerResults: true)), [
+        'js window.onWebTritResult({"channel":"FormerChannel","event":"request","ok":false,"reason":"refused"})',
+      ]);
+    });
+
+    test('that takes results under both names is told once, under the current one', () async {
+      expect(await answered(ResultStrategy.notify, page(history: true, takesResults: true, takesFormerResults: true)), [
+        'js window.onAppResult({"channel":"SomeChannel","event":"request","ok":false,"reason":"refused"})',
       ]);
     });
 
