@@ -859,6 +859,12 @@ abstract class AppLocalizations {
   /// **'{name} is sharing the screen'**
   String call_ConferenceFullScreen_sharing(String name);
 
+  /// The camera control and the screen share item of a call the far end put into a conference without video: in place, disabled; the long-press hint and the spoken label of the camera, the text of the menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'This call is in a conference without video'**
+  String get call_conferenceWithoutVideo_hint;
+
   /// Hint on a long press of Hold in the conference full screen menu: a leg of the room cannot be held.
   ///
   /// In en, this message translates to:

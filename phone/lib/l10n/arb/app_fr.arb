@@ -530,6 +530,8 @@
       }
     }
   },
+  "call_conferenceWithoutVideo_hint": "Cet appel est dans une conférence sans vidéo",
+  "@call_conferenceWithoutVideo_hint": {},
   "call_ConferenceFullScreen_holdUnavailable": "La mise en attente n'est pas disponible dans une conférence",
   "@call_ConferenceFullScreen_holdUnavailable": {},
   "call_ConferenceFullScreen_showLarge": "Afficher en grand",

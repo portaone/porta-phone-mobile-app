@@ -18,6 +18,7 @@ class ActiveCallActions extends StatefulWidget {
     super.key,
     required this.enableInteractions,
     required this.cameraValue,
+    this.cameraOffInConferenceWithoutVideo = false,
     this.cameraPermissionDenied = false,
     this.onCameraPermissionDeniedPressed,
     this.onCameraChanged,
@@ -51,6 +52,10 @@ class ActiveCallActions extends StatefulWidget {
 
   final bool enableInteractions;
   final bool cameraValue;
+
+  /// The camera is off and cannot be turned on: the call is in a conference without video. The
+  /// control says so in place of its name.
+  final bool cameraOffInConferenceWithoutVideo;
 
   /// Whether camera permission was denied for this call (audio-only downgrade).
   /// When set, the camera button shows a settings hint instead of toggling.
@@ -306,7 +311,9 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
     final onHangupPressed = widget.onHangupPressed;
 
     // The camera button flips between three intents (see cameraPermissionDenied).
-    final onCameraPressed = widget.cameraPermissionDenied
+    final onCameraPressed = widget.cameraOffInConferenceWithoutVideo
+        ? null
+        : widget.cameraPermissionDenied
         ? onCameraPermissionDeniedPressed
         : (onCameraChanged != null ? () => onCameraChanged(!widget.cameraValue) : null);
 
@@ -383,7 +390,9 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
         CallActionButton(
           key: callActionsCameraKey,
           identifier: callActionsCameraId,
-          label: widget.cameraPermissionDenied
+          label: widget.cameraOffInConferenceWithoutVideo
+              ? context.l10n.call_conferenceWithoutVideo_hint
+              : widget.cameraPermissionDenied
               ? context.l10n.call_CallActionsTooltip_cameraPermissionDenied
               : widget.cameraValue
               ? context.l10n.call_CallActionsTooltip_disableCamera
