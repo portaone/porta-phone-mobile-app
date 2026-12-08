@@ -178,6 +178,7 @@ extension AppLocalizationsExtension on AppLocalizations {
       'call_ConferencePanel_end' => call_ConferencePanel_end,
       'call_ConferenceFullScreen_switchCamera' =>
         call_ConferenceFullScreen_switchCamera,
+      'call_conferenceWithoutVideo_hint' => call_conferenceWithoutVideo_hint,
       'call_ConferenceFullScreen_holdUnavailable' =>
         call_ConferenceFullScreen_holdUnavailable,
       'call_ConferenceFullScreen_showLarge' =>

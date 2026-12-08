@@ -69,6 +69,11 @@ class CallActionAvailability {
     return (focusedIsLeg ? params.conference.selfVideo : params.invitedVideo?.selfVideo) != null;
   }
 
+  /// The far end put the focused call into a conference without video and its camera is off: the
+  /// camera control stays in place, disabled, and says why. A camera already on can be turned off.
+  bool get cameraOffInConferenceWithoutVideo =>
+      cameraOffered && params.inConferenceWithoutVideo && !_call.isCameraActive;
+
   /// Turns the camera on or off - the room's where it acts on the room; null
   /// where video calls are off, and for a room the server gave no video.
   ///
@@ -80,6 +85,7 @@ class CallActionAvailability {
     // A screen on the call's own sender holds it; a screen in the room leaves the room's camera to
     // the room's video, which remembers it and brings it back after the share.
     if (params.screenShareHoldsCamera) return null;
+    if (cameraOffInConferenceWithoutVideo) return null;
     if (!cameraActsOnRoom) return params.onCameraChanged;
     if (focusedIsLeg && params.conference.videoDisabled) return null;
     return params.onConferenceCameraChanged;

@@ -138,6 +138,18 @@ void main() {
     expect(peer.fakeSenders.last.track?.id, isNot('screen-1'), reason: 'the screen left before the room came');
   });
 
+  test('the far end putting the call into a conference without video stops the share', () async {
+    final (:peer, camera: _) = seedVideoCall('a');
+    await share('a');
+
+    h.signaling.emit(const ConferenceJoinedEvent(room: 7, line: 0));
+    await h.settle(() => h.bloc.state.screenShareOf('a') == null);
+
+    expect(h.bloc.state.screenShareOf('a'), isNull);
+    expect(h.screen.serviceRunning, isFalse);
+    expect(peer.fakeSenders.last.track, same(reopenedCamera()));
+  });
+
   test('the transfer picker leaves the share running', () async {
     seedVideoCall('a');
     await share('a');

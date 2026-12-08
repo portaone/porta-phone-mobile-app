@@ -530,6 +530,8 @@
       }
     }
   },
+  "call_conferenceWithoutVideo_hint": "Esta chamada está em uma conferência sem vídeo",
+  "@call_conferenceWithoutVideo_hint": {},
   "call_ConferenceFullScreen_holdUnavailable": "A espera não está disponível em uma conferência",
   "@call_ConferenceFullScreen_holdUnavailable": {},
   "call_ConferenceFullScreen_showLarge": "Mostrar em tamanho grande",

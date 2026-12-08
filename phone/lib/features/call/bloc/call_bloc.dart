@@ -1234,7 +1234,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   // processing handshake signaling events
 
   Future<void> _onHandshakeSignalingEventState(_HandshakeSignalingEventState event, Emitter<CallState> emit) async {
-    emit(state.copyWith(linesCount: event.linesCount));
+    // The handshake is the whole truth of which calls are in a conference without video: what the
+    // events said before the reconnect is replaced, a `conference_left` missed meanwhile included.
+    emit(state.copyWith(linesCount: event.linesCount, conferenceWithoutVideo: event.conferenceWithoutVideo));
     _room.video.onSessionBack();
 
     add(_RegistrationChanged(registration: event.registration));
@@ -1257,6 +1259,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _CallSignalingEventPeerMediaState() => __onCallSignalingEventPeerMediaState(event, emit),
       _CallSignalingEventPeerConferenceMute() => __onCallSignalingEventPeerConferenceMute(event, emit),
       _CallSignalingEventPeerConferenceHostAway() => __onCallSignalingEventPeerConferenceHostAway(event, emit),
+      _CallSignalingEventConferenceWithoutVideo() => __onCallSignalingEventConferenceWithoutVideo(event, emit),
       _CallSignalingEventTransfer() => __onCallSignalingEventTransfer(event, emit),
       _CallSignalingEventTransferring() => __onCallSignalingEventTransferring(event, emit),
       _CallSignalingEventTransferAccepted() => __onCallSignalingEventTransferAccepted(event, emit),
@@ -1571,6 +1574,23 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     if (state.retrieveActiveCall(event.callId) == null) return;
     emit(
       state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(peerReportedConferenceHostAway: event.away)),
+    );
+  }
+
+  /// The far end put the call into a conference without video, or it left it: the call offers no
+  /// camera and no screen sharing meanwhile. A call that ends drops its mark with it
+  /// ([CallState.copyWithPopActiveCall]).
+  Future<void> __onCallSignalingEventConferenceWithoutVideo(
+    _CallSignalingEventConferenceWithoutVideo event,
+    Emitter<CallState> emit,
+  ) async {
+    final marks = state.conferenceWithoutVideo;
+    emit(
+      state.copyWith(
+        conferenceWithoutVideo: event.joined
+            ? marks.joined(event.callId, event.room)
+            : marks.left(event.callId, event.room),
+      ),
     );
   }
 
@@ -2221,6 +2241,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // (CallActionAvailability, from the same share), and this keeps any other path out.
     if (_screenShare.holdsCallSender(event.callId)) {
       _logger.info('cameraEnabled: ${event.callId} shares its screen, the camera is left as it is');
+      return;
+    }
+    // The far end put the call into a conference without video: its video would reach nobody, so the
+    // call is not offered with video. A camera already on can still be turned off.
+    if (event.enabled && state.conferenceWithoutVideo.contains(event.callId)) {
+      _logger.info('cameraEnabled: ${event.callId} is in a conference without video, the camera stays off');
       return;
     }
     add(_CallMutationEvent.controlSetCameraEnabled(event.callId, event.enabled));
@@ -5392,7 +5418,14 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   Future<void> _applyHandshake(StateHandshake stateHandshake) async {
     add(
-      _HandshakeSignalingEventState(registration: stateHandshake.registration, linesCount: stateHandshake.lines.length),
+      _HandshakeSignalingEventState(
+        registration: stateHandshake.registration,
+        linesCount: stateHandshake.lines.length,
+        conferenceWithoutVideo: ConferenceWithoutVideo({
+          if (stateHandshake.conferenceGuest case ConferenceGuestInfo(video: false, :final line, :final room))
+            if (stateHandshake.lines.elementAtOrNull(line) case final Line call) call.callId: room,
+        }),
+      ),
     );
 
     _assignInitialPresence(stateHandshake.presenceInfos);
