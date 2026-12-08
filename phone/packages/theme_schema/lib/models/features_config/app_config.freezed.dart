@@ -1764,20 +1764,20 @@ $AppConfigCallCopyWith<AppConfigCall> get copyWith => _$AppConfigCallCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as AppConfigCall;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfigCall&&(identical(other.videoEnabled, _this.videoEnabled) || other.videoEnabled == _this.videoEnabled)&&(identical(other.transfer, _this.transfer) || other.transfer == _this.transfer)&&(identical(other.encoding, _this.encoding) || other.encoding == _this.encoding)&&(identical(other.peerConnection, _this.peerConnection) || other.peerConnection == _this.peerConnection)&&(identical(other.ice, _this.ice) || other.ice == _this.ice)&&(identical(other.audio, _this.audio) || other.audio == _this.audio));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfigCall&&(identical(other.videoEnabled, _this.videoEnabled) || other.videoEnabled == _this.videoEnabled)&&(identical(other.transfer, _this.transfer) || other.transfer == _this.transfer)&&(identical(other.encoding, _this.encoding) || other.encoding == _this.encoding)&&(identical(other.peerConnection, _this.peerConnection) || other.peerConnection == _this.peerConnection)&&(identical(other.ice, _this.ice) || other.ice == _this.ice)&&(identical(other.audio, _this.audio) || other.audio == _this.audio)&&(identical(other.crmButton, _this.crmButton) || other.crmButton == _this.crmButton));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppConfigCall;
-  return Object.hash(runtimeType,_this.videoEnabled,_this.transfer,_this.encoding,_this.peerConnection,_this.ice,_this.audio);
+  return Object.hash(runtimeType,_this.videoEnabled,_this.transfer,_this.encoding,_this.peerConnection,_this.ice,_this.audio,_this.crmButton);
 }
 
 @override
 String toString() {
   final _this = this as AppConfigCall;
-  return 'AppConfigCall(videoEnabled: ${_this.videoEnabled}, transfer: ${_this.transfer}, encoding: ${_this.encoding}, peerConnection: ${_this.peerConnection}, ice: ${_this.ice}, audio: ${_this.audio})';
+  return 'AppConfigCall(videoEnabled: ${_this.videoEnabled}, transfer: ${_this.transfer}, encoding: ${_this.encoding}, peerConnection: ${_this.peerConnection}, ice: ${_this.ice}, audio: ${_this.audio}, crmButton: ${_this.crmButton})';
 }
 
 
@@ -1788,7 +1788,7 @@ abstract mixin class $AppConfigCallCopyWith<$Res>  {
   factory $AppConfigCallCopyWith(AppConfigCall value, $Res Function(AppConfigCall) _then) = _$AppConfigCallCopyWithImpl;
 @useResult
 $Res call({
- bool videoEnabled, AppConfigTransfer transfer, AppConfigEncoding encoding, AppConfigPeerConnection peerConnection, AppConfigIce ice, AppConfigCallAudio audio
+ bool videoEnabled, AppConfigTransfer transfer, AppConfigEncoding encoding, AppConfigPeerConnection peerConnection, AppConfigIce ice, AppConfigCallAudio audio, AppConfigCrmButton? crmButton
 });
 
 
@@ -1805,7 +1805,7 @@ class _$AppConfigCallCopyWithImpl<$Res>
 
 /// Create a copy of AppConfigCall
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? videoEnabled = null,Object? transfer = null,Object? encoding = null,Object? peerConnection = null,Object? ice = null,Object? audio = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? videoEnabled = null,Object? transfer = null,Object? encoding = null,Object? peerConnection = null,Object? ice = null,Object? audio = null,Object? crmButton = freezed,}) {
   return _then(AppConfigCall(
 videoEnabled: null == videoEnabled ? _self.videoEnabled : videoEnabled // ignore: cast_nullable_to_non_nullable
 as bool,transfer: null == transfer ? _self.transfer : transfer // ignore: cast_nullable_to_non_nullable
@@ -1813,7 +1813,8 @@ as AppConfigTransfer,encoding: null == encoding ? _self.encoding : encoding // i
 as AppConfigEncoding,peerConnection: null == peerConnection ? _self.peerConnection : peerConnection // ignore: cast_nullable_to_non_nullable
 as AppConfigPeerConnection,ice: null == ice ? _self.ice : ice // ignore: cast_nullable_to_non_nullable
 as AppConfigIce,audio: null == audio ? _self.audio : audio // ignore: cast_nullable_to_non_nullable
-as AppConfigCallAudio,
+as AppConfigCallAudio,crmButton: freezed == crmButton ? _self.crmButton : crmButton // ignore: cast_nullable_to_non_nullable
+as AppConfigCrmButton?,
   ));
 }
 
@@ -1822,6 +1823,201 @@ as AppConfigCallAudio,
 
 /// Adds pattern-matching-related methods to [AppConfigCall].
 extension AppConfigCallPatterns on AppConfigCall {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$AppConfigCrmButton {
+
+
+/// Create a copy of AppConfigCrmButton
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AppConfigCrmButtonCopyWith<AppConfigCrmButton> get copyWith => _$AppConfigCrmButtonCopyWithImpl<AppConfigCrmButton>(this as AppConfigCrmButton, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AppConfigCrmButton;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfigCrmButton&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.embeddedResourceId, _this.embeddedResourceId) || other.embeddedResourceId == _this.embeddedResourceId)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.titleL10n, _this.titleL10n) || other.titleL10n == _this.titleL10n)&&(identical(other.minNumberDigits, _this.minNumberDigits) || other.minNumberDigits == _this.minNumberDigits));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AppConfigCrmButton;
+  return Object.hash(runtimeType,_this.enabled,_this.embeddedResourceId,_this.icon,_this.titleL10n,_this.minNumberDigits);
+}
+
+@override
+String toString() {
+  final _this = this as AppConfigCrmButton;
+  return 'AppConfigCrmButton(enabled: ${_this.enabled}, embeddedResourceId: ${_this.embeddedResourceId}, icon: ${_this.icon}, titleL10n: ${_this.titleL10n}, minNumberDigits: ${_this.minNumberDigits})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AppConfigCrmButtonCopyWith<$Res>  {
+  factory $AppConfigCrmButtonCopyWith(AppConfigCrmButton value, $Res Function(AppConfigCrmButton) _then) = _$AppConfigCrmButtonCopyWithImpl;
+@useResult
+$Res call({
+ bool enabled, String? embeddedResourceId, String? icon, String? titleL10n, int minNumberDigits
+});
+
+
+
+
+}
+/// @nodoc
+class _$AppConfigCrmButtonCopyWithImpl<$Res>
+    implements $AppConfigCrmButtonCopyWith<$Res> {
+  _$AppConfigCrmButtonCopyWithImpl(this._self, this._then);
+
+  final AppConfigCrmButton _self;
+  final $Res Function(AppConfigCrmButton) _then;
+
+/// Create a copy of AppConfigCrmButton
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? embeddedResourceId = freezed,Object? icon = freezed,Object? titleL10n = freezed,Object? minNumberDigits = null,}) {
+  return _then(AppConfigCrmButton(
+enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
+as bool,embeddedResourceId: freezed == embeddedResourceId ? _self.embeddedResourceId : embeddedResourceId // ignore: cast_nullable_to_non_nullable
+as String?,icon: freezed == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
+as String?,titleL10n: freezed == titleL10n ? _self.titleL10n : titleL10n // ignore: cast_nullable_to_non_nullable
+as String?,minNumberDigits: null == minNumberDigits ? _self.minNumberDigits : minNumberDigits // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AppConfigCrmButton].
+extension AppConfigCrmButtonPatterns on AppConfigCrmButton {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

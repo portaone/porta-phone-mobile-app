@@ -206,6 +206,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get call_SemanticsLabel_showControls => 'แสดงตัวควบคุมการโทร';
 
   @override
+  String get call_SemanticsLabel_openCrm => 'เปิด CRM';
+
+  @override
   String get keypad_SemanticsLabel_number => 'หมายเลขโทรศัพท์';
 
   @override

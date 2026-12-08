@@ -12,6 +12,7 @@ import '../utils/utils.dart';
 import '../view/call_screen_styles.dart';
 import 'call_controls_landscape.dart';
 import 'call_controls_portrait.dart';
+import 'call_crm_button.dart';
 import 'call_toolbar_status.dart';
 import 'popup_menu.dart';
 import 'screen_share_mark.dart';
@@ -69,6 +70,8 @@ class CallScreenParams {
     this.addParticipantAvailability = AddParticipantAvailability.hidden,
     this.onAddParticipant,
     this.onAddParticipantCancelled,
+    this.crmButton,
+    this.onCrmOpened,
   });
 
   final List<ActiveCall> activeCalls;
@@ -206,6 +209,12 @@ class CallScreenParams {
   /// Gives up on the call placed to join while it rings.
   final VoidCallback? onAddParticipantCancelled;
 
+  /// The CRM button, while it is offered for the focused call; null hides it.
+  final CrmButtonConfig? crmButton;
+
+  /// Opens the CRM page for the focused call.
+  final VoidCallback? onCrmOpened;
+
   /// Who is being called in, while the call placed to join still rings: the
   /// name the call shows, or its number. Null once it is answered - the
   /// person is talking then, and ending the call is the hangup's to do, not
@@ -312,6 +321,8 @@ class CallControls extends StatelessWidget {
             style: style?.callInfo,
           ),
           actions: [
+            if (params.crmButton case final crm? when params.onCrmOpened != null)
+              CallCrmButton(config: crm, onPressed: params.onCrmOpened!),
             if (popupMenuItems.isNotEmpty)
               _optionsMarkedFor(
                 params.roomScreenShare,
