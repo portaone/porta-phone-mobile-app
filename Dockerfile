@@ -1,6 +1,11 @@
-# Unit test images for the Gerrit checks (WT-2002), one stage per check; see
-# .jenkins/README.md. Build context: the repository root, e.g.
-#   docker build --target phone-test -t mobile-app-phone-test . && docker run --rm mobile-app-phone-test
+# Unit test images for the Gerrit check, one stage per part; see .jenkins/README.md.
+# Build context: the repository root. An image holds the toolchain and the
+# dependencies only, so it stays cached until a manifest changes; the sources are
+# copied into the container before it starts, e.g.
+#   docker build --target callkeep-test -t mobile-app-callkeep-test .
+#   cid=$(docker create mobile-app-callkeep-test)
+#   git archive HEAD callkeep | docker cp - "$cid:/src/" && docker start -a "$cid"; docker rm "$cid"
+# Which directories each stage needs is said above it.
 
 FROM ubuntu:noble-20260917 AS flutter
 # Matches phone/.fvmrc. sha256: releases_linux.json on storage.googleapis.com/flutter_infra_release.
@@ -33,28 +38,30 @@ RUN find /src -type f ! -name pubspec.yaml ! -name pubspec.lock ! -path '*/andro
 
 # phone/ and every phone/packages/** package with a test/ directory. phone/ depends on
 # ../callkeep by path. integration_test/ and patrol_test/ need a device and are not run.
+# Sources: phone, callkeep. PHONE_PACKAGE_TESTS=false leaves out the packages, which
+# never import from phone/lib: a change outside them cannot break their tests.
 FROM flutter AS phone-test
 WORKDIR /src/phone
 COPY --from=manifests /src/phone /src/phone
 COPY --from=manifests /src/callkeep /src/callkeep
 RUN flutter pub get \
     && for p in packages/signaling_service/*/; do (cd "$p" && flutter pub get) || exit 1; done
-COPY phone /src/phone
-COPY callkeep /src/callkeep
+ENV PHONE_PACKAGE_TESTS=true
 # flutter test compiles every test file on its own, with the whole app behind it; for the
 # ~370 files of phone/test that compilation is most of the run (~16 min). test/all_test.dart,
 # generated here from whatever test files there are, imports them all as groups, so they
 # compile once (~3 min). They share one process, so a test that changes global state
 # (platform channel mocks, Logger.root.level, the app lifecycle state) has to restore it
 # in its own tearDown.
-RUN cd test && { \
+CMD cd test && { \
       echo "import 'package:flutter_test/flutter_test.dart';"; \
       find . -name '*_test.dart' ! -name all_test.dart | sort | awk '{printf "import \x27%s\x27 as t%d;\n", $0, NR}'; \
       echo 'void main() {'; \
       find . -name '*_test.dart' ! -name all_test.dart | sort | awk '{printf "  group(\x27%s\x27, t%d.main);\n", $0, NR}'; \
       echo '}'; \
-    } > all_test.dart
-CMD rc=0; echo "=== ."; flutter test --no-pub --reporter=failures-only test/all_test.dart || rc=1; \
+    } > all_test.dart && cd ..; \
+    rc=0; echo "=== ."; flutter test --no-pub --reporter=failures-only test/all_test.dart || rc=1; \
+    [ "$PHONE_PACKAGE_TESTS" = true ] || exit $rc; \
     for d in $(find packages -name pubspec.yaml -not -path '*/example/*' -printf '%h\n' | sort); do \
       [ -d "$d/test" ] || continue; echo "=== $d"; \
       (cd "$d" && flutter test --no-pub --concurrency=$(nproc) --reporter=failures-only) || rc=1; \
@@ -62,11 +69,11 @@ CMD rc=0; echo "=== ."; flutter test --no-pub --reporter=failures-only test/all_
 
 # Dart side of every callkeep/webtrit_callkeep* package with a test/ directory. Native
 # iOS/macOS/Windows tests need those hosts; the Android JVM tests are callkeep-android-test.
+# Sources: callkeep.
 FROM flutter AS callkeep-test
 WORKDIR /src/callkeep
 COPY --from=manifests /src/callkeep /src/callkeep
 RUN for p in webtrit_callkeep*/; do (cd "$p" && flutter pub get) || exit 1; done
-COPY callkeep /src/callkeep
 CMD rc=0; for d in webtrit_callkeep*; do \
       [ -d "$d/test" ] || continue; echo "=== $d"; \
       (cd "$d" && flutter test --no-pub --concurrency=$(nproc) --reporter=failures-only) || rc=1; \
@@ -74,7 +81,7 @@ CMD rc=0; for d in webtrit_callkeep*; do \
 
 # Robolectric JVM tests of callkeep/webtrit_callkeep_android. The module compiles against
 # the Flutter engine jar: Flutter's Android artifacts, JDK 17 (test toolchain), JDK 21
-# (Gradle daemon JVM) and the Android SDK.
+# (Gradle daemon JVM) and the Android SDK. Sources: callkeep.
 FROM flutter AS callkeep-android-test
 ARG ANDROID_CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
 ENV ANDROID_HOME=/opt/android-sdk \
@@ -96,19 +103,15 @@ COPY --from=manifests /src/callkeep/webtrit_callkeep_android/android .
 RUN echo "flutter.sdk=/opt/flutter" > local.properties \
     && ./gradlew dependencies --configuration debugUnitTestRuntimeClasspath > /dev/null \
     && ./gradlew :lint:dependencies > /dev/null
-COPY callkeep/webtrit_callkeep_android/android .
-RUN echo "flutter.sdk=/opt/flutter" > local.properties
 CMD ["./gradlew", "testDebugUnitTest"]
 
 # tools/, with `dart test` as tools/ CI and lefthook run it. tools/ depends on ../analysis
-# and ../phone/packages/theme_schema by path.
+# and ../phone/packages/theme_schema by path. Sources: tools, analysis,
+# phone/packages/theme_schema.
 FROM flutter AS tools-test
 WORKDIR /src/tools
 COPY --from=manifests /src/tools /src/tools
 COPY --from=manifests /src/analysis /src/analysis
 COPY --from=manifests /src/phone/packages/theme_schema /src/phone/packages/theme_schema
 RUN dart pub get
-COPY tools /src/tools
-COPY analysis /src/analysis
-COPY phone/packages/theme_schema /src/phone/packages/theme_schema
 CMD ["dart", "test", "--concurrency=4", "--reporter=failures-only"]
