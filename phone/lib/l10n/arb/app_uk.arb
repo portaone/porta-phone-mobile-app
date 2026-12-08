@@ -51,7 +51,7 @@
   "@alertDialogActions_ok": {},
   "alertDialogActions_yes": "Так",
   "@alertDialogActions_yes": {},
-  "autoprovision_errorSnackBar_invalidToken": "Автоматичні облікові дані для конфігурації були відхилені сервером. Будь ласка, подайте запит на нове посилання на конфігурацію.",
+  "autoprovision_errorSnackBar_invalidToken": "Облікові дані для автоконфігурації відхилено сервером. Запросіть нове посилання для конфігурації.",
   "@autoprovision_errorSnackBar_invalidToken": {
     "description": "Shown when a user opens an autoprovisioning link that contains an invalid or expired token. The server rejects the credentials and the user must request a new configuration link."
   },
@@ -59,7 +59,7 @@
   "@autoprovision_ReloginDialog_confirm": {},
   "autoprovision_ReloginDialog_decline": "Відмовитися",
   "@autoprovision_ReloginDialog_decline": {},
-  "autoprovision_ReloginDialog_text": "Ви хочете використати нові облікові дані для аутентифікації, надані у посиланні? Поточна сесія буде завершена.",
+  "autoprovision_ReloginDialog_text": "Використати нові облікові дані для автентифікації з посилання? Поточну сесію буде завершено.",
   "@autoprovision_ReloginDialog_text": {},
   "autoprovision_ReloginDialog_title": "Підтвердження повторного входу",
   "@autoprovision_ReloginDialog_title": {},
@@ -265,7 +265,7 @@
   "@call_CallActionsTooltip_cancelInviteHint_conference": {
     "description": "Second line of the Cancel invite entry of the call screen's transfer menu, when the invite is into a conference."
   },
-  "call_CallActionsTooltip_addOrTransfer": "Додати або перевести",
+  "call_CallActionsTooltip_addOrTransfer": "Додати або переадресувати",
   "@call_CallActionsTooltip_addOrTransfer": {
     "description": "Name of the call screen button that opens the menu for transferring the call or calling somebody into it, where the deployment offers conferences."
   },
@@ -291,7 +291,7 @@
   "@call_CallActionsTooltip_device_bluetooth": {},
   "call_CallActionsTooltip_device_earpiece": "Розмовний динамік",
   "@call_CallActionsTooltip_device_earpiece": {},
-  "call_CallActionsTooltip_device_speaker": "Гучновомець",
+  "call_CallActionsTooltip_device_speaker": "Гучномовець",
   "@call_CallActionsTooltip_device_speaker": {},
   "call_CallActionsTooltip_device_streaming": "Потокове відтворення",
   "@call_CallActionsTooltip_device_streaming": {},
@@ -301,19 +301,19 @@
   "@call_CallActionsTooltip_device_wiredHeadset": {},
   "call_CallActionsTooltip_disableCamera": "Вимкнути камеру",
   "@call_CallActionsTooltip_disableCamera": {},
-  "call_CallActionsTooltip_disableSpeaker": "Вимкнути динамік",
+  "call_CallActionsTooltip_disableSpeaker": "Вимкнути гучномовець",
   "@call_CallActionsTooltip_disableSpeaker": {},
   "call_CallActionsTooltip_enableCamera": "Увімкнути камеру",
   "@call_CallActionsTooltip_enableCamera": {},
   "call_CallActionsTooltip_cameraPermissionDenied": "Доступ до камери заборонено. Торкніться, щоб відкрити налаштування",
   "@call_CallActionsTooltip_cameraPermissionDenied": {},
-  "call_CallActionsTooltip_enableSpeaker": "Увімкнути динамік",
+  "call_CallActionsTooltip_enableSpeaker": "Увімкнути гучномовець",
   "@call_CallActionsTooltip_enableSpeaker": {},
   "call_CallActionsTooltip_hangup": "Завершити",
   "@call_CallActionsTooltip_hangup": {},
   "call_CallActionsTooltip_hideKeypad": "Приховати клавіатуру",
   "@call_CallActionsTooltip_hideKeypad": {},
-  "call_CallActionsTooltip_hold": "Утримати дзвінок",
+  "call_CallActionsTooltip_hold": "Поставити на утримання",
   "@call_CallActionsTooltip_hold": {},
   "call_CallActionsTooltip_mute": "Вимкнути мікрофон",
   "@call_CallActionsTooltip_mute": {},
@@ -325,7 +325,7 @@
   "@call_CallActionsTooltip_transfer_choose": {},
   "call_CallActionsTooltip_unattended_transfer": "Некерована переадресація",
   "@call_CallActionsTooltip_unattended_transfer": {},
-  "call_CallActionsTooltip_unhold": "Поновити дзвінок",
+  "call_CallActionsTooltip_unhold": "Зняти з утримання",
   "@call_CallActionsTooltip_unhold": {},
   "call_CallActionsTooltip_unmute": "Увімкнути мікрофон",
   "@call_CallActionsTooltip_unmute": {},
@@ -417,7 +417,7 @@
   "@call_ConferencePanel_end": {
     "description": "Label of the button that ends the conference and every call in it."
   },
-  "call_ConferenceFullScreen_switchCamera": "Змінити камеру",
+  "call_ConferenceFullScreen_switchCamera": "Перемкнути камеру",
   "@call_ConferenceFullScreen_switchCamera": {
     "description": "Entry of the More menu of the conference full screen that switches the front and the rear camera."
   },
@@ -623,7 +623,7 @@
   "@callProcessingStatus_invite": {},
   "callProcessingStatus_preparing": "Підготовка",
   "@callProcessingStatus_preparing": {},
-  "callProcessingStatus_ringing": "Виклик",
+  "callProcessingStatus_ringing": "Іде виклик…",
   "@callProcessingStatus_ringing": {},
   "callProcessingStatus_routing": "З'єднання з абонентом",
   "@callProcessingStatus_routing": {},
@@ -643,7 +643,7 @@
   "@callNetworkQuality_theirAudioWeak": {},
   "callNetworkQuality_theirVideoWeak": "Відео співрозмовника слабке",
   "@callNetworkQuality_theirVideoWeak": {},
-  "callPullBadge_dialogTitle": "Перехопляємі дзвінки",
+  "callPullBadge_dialogTitle": "Дзвінки для перехоплення",
   "@callPullBadge_dialogTitle": {},
   "callPullBadge_pickupButtonTitle": "Перехопити",
   "@callPullBadge_pickupButtonTitle": {},
@@ -665,7 +665,7 @@
   "@callStatus_connectivityNone": {
     "description": "Shown when the device has no internet connectivity. Suggest the user check Wi‑Fi or mobile data, try switching networks or toggling airplane mode, restart the app or device, and contact their administrator or support if the problem persists."
   },
-  "callStatus_inProgress": "Процес підключення",
+  "callStatus_inProgress": "Підключення…",
   "@callStatus_inProgress": {},
   "callStatus_ready": "Підключення встановлено",
   "@callStatus_ready": {},
@@ -743,7 +743,7 @@
   },
   "common_noInternetConnection_message": "Схоже, ви не підключені до Інтернету. Перевірте своє підключення і спробуйте ще раз.",
   "@common_noInternetConnection_message": {},
-  "common_noInternetConnection_retryButton": "Спробуйте ще раз",
+  "common_noInternetConnection_retryButton": "Спробувати ще раз",
   "@common_noInternetConnection_retryButton": {},
   "common_noInternetConnection_title": "Немає підключення до Інтернету",
   "@common_noInternetConnection_title": {},
@@ -785,7 +785,7 @@
       }
     }
   },
-  "contact_SemanticsLabel_transfer": "Перевести поточний дзвінок на {number}",
+  "contact_SemanticsLabel_transfer": "Переадресувати поточний дзвінок на {number}",
   "@contact_SemanticsLabel_transfer": {
     "description": "Accessibility name of the transfer shortcut on a number of the contact card; the number is what the call is transferred to.",
     "placeholders": {
@@ -814,7 +814,7 @@
       }
     }
   },
-  "contacts_ContactsScreen_emptyFavorites": "Серед ваших контактів ще немає улюблених.\nДодайте на картці контакта, натиснувши зірочку",
+  "contacts_ContactsScreen_emptyFavorites": "Серед ваших контактів ще немає обраних.\nДодайте контакт, натиснувши зірочку на його картці.",
   "@contacts_ContactsScreen_emptyFavorites": {},
   "contacts_ContactsScreen_searchSemanticsLabel": "Пошук контактів",
   "@contacts_ContactsScreen_searchSemanticsLabel": {},
@@ -840,7 +840,7 @@
   "@contacts_ExternalTabText_empty": {},
   "contacts_ExternalTabText_emptyOnSearching": "Контакти не знайдено",
   "@contacts_ExternalTabText_emptyOnSearching": {},
-  "contacts_ExternalTabText_failure": "Не вдалося отримати контакти з хмарного PBX",
+  "contacts_ExternalTabText_failure": "Не вдалося отримати контакти хмарної АТС",
   "@contacts_ExternalTabText_failure": {
     "description": "Shown when loading cloud PBX contacts fails (e.g. invalid/expired token, no network connection, or other API errors)."
   },
@@ -866,9 +866,9 @@
   "@contacts_LocalTabText_permissionFailure": {
     "description": "Shown when the app cannot access local phone contacts because the user has not granted the required permission (e.g. Contacts permission denied in system settings)."
   },
-  "contactsSourceFavorites": "Улюблені",
+  "contactsSourceFavorites": "Обрані",
   "@contactsSourceFavorites": {},
-  "contactsSourceExternal": "Хмарний PBX",
+  "contactsSourceExternal": "Хмарна АТС",
   "@contactsSourceExternal": {},
   "contactsSourceLocal": "Ваш телефон",
   "@contactsSourceLocal": {},
@@ -878,7 +878,7 @@
   "@contacts_LocalTabText_selectionOnlyEmpty": {},
   "contacts_DialogsInfoView_title": "Інформація про дзвінки (BLF):",
   "@contacts_DialogsInfoView_title": {},
-  "contacts_ContactTile_inCall": "На дроті з: {destination}",
+  "contacts_ContactTile_inCall": "Розмовляє з: {destination}",
   "@contacts_ContactTile_inCall": {
     "placeholders": {
       "destination": {}
@@ -886,7 +886,7 @@
   },
   "contacts_ContactScreen_options": "Параметри:",
   "@contacts_ContactScreen_options": {},
-  "contacts_ContactScreen_presenceViaSip": "Підписатись на статус юзера через SIP (Presence)",
+  "contacts_ContactScreen_presenceViaSip": "Підписатися на статус користувача через SIP (Presence)",
   "@contacts_ContactScreen_presenceViaSip": {},
   "contacts_ContactScreen_presenceViaSip_tooltip": "Окрім прямого обміну даними (додаток-до-додатку), підписка через функцію SIP-Presence дозволяє отримувати інформацію про статус від інших користувацьких агентів (настільні телефони, окремі софтфони тощо). Рекомендується вмикати лише якщо контакт використовує застарілі клієнти і ви хочете бачити його статус на всіх пристроях.",
   "@contacts_ContactScreen_presenceViaSip_tooltip": {},
@@ -1019,7 +1019,7 @@
   "@diagnostic_batteryMode_optimized_description": {},
   "diagnostic_batteryMode_optimized_title": "Оптимізовано",
   "@diagnostic_batteryMode_optimized_title": {},
-  "diagnostic_batteryMode_restricted_description": "Фонова активність застосунку обмежена для економії заряду батареї. Вхідні дзвінки можуть бути пропущені. ",
+  "diagnostic_batteryMode_restricted_description": "Фонова активність застосунку обмежена для економії заряду батареї. Вхідні дзвінки можуть бути пропущені.",
   "@diagnostic_batteryMode_restricted_description": {},
   "diagnostic_batteryMode_restricted_title": "Обмежено",
   "@diagnostic_batteryMode_restricted_title": {},
@@ -1043,7 +1043,7 @@
   "@diagnostic_callingMode_tile_title": {},
   "diagnostic_callingMode_standalone_title": "Обмежений режим дзвінків",
   "@diagnostic_callingMode_standalone_title": {},
-  "diagnostic_callingMode_standalone_caption": "Standalone — можливі обмеження сповіщення про дзвінок і вибору гарнітури",
+  "diagnostic_callingMode_standalone_caption": "Автономний режим — можливі обмеження сигналу дзвінка й вибору гарнітури",
   "@diagnostic_callingMode_standalone_caption": {},
   "diagnostic_callingMode_standalone_description": "Цей пристрій не підтримує системний механізм дзвінків (Telecom), тому вхідні дзвінки використовують обмежену фонову службу. Дзвінки можуть затримуватися або не надходити, коли система обмежує фонові застосунки. Вибір Bluetooth- чи дротової гарнітури в цьому режимі недоступний.",
   "@diagnostic_callingMode_standalone_description": {},
@@ -1055,7 +1055,7 @@
   "@diagnostic_fullScreenIntent_groupTitle": {},
   "diagnostic_fullScreenIntent_caption": "Дзвінки приходять сповіщенням, а не на весь екран",
   "@diagnostic_fullScreenIntent_caption": {},
-  "diagnostic_fullScreenIntent_description": "Дозволяє вхідному дзвінку відкриватися на весь екран поверх заблокованого екрана і відповідати просто там. Без цього дзвінок приходить сповіщенням, а відповідь із захищеного заблокованого екрана спершу просить розблокувати телефон.",
+  "diagnostic_fullScreenIntent_description": "Дозволяє показувати вхідний дзвінок на весь екран поверх заблокованого екрана, щоб відповісти одразу. Без цього дзвінок приходить сповіщенням, а для відповіді на телефоні з PIN-кодом, графічним ключем або відбитком спершу треба його розблокувати.",
   "@diagnostic_fullScreenIntent_description": {},
   "diagnostic_permission_camera_description": "Цей застосунок потребує дозволу на доступ до камери для здійснення відеодзвінків.",
   "@diagnostic_permission_camera_description": {},
@@ -1103,7 +1103,7 @@
   "@diagnostic_specialPermissionStatus_granted": {},
   "diagnostic_specialPermissionStatus_unknown": "Невідомо",
   "@diagnostic_specialPermissionStatus_unknown": {},
-  "diagnostic_xiaomi_backgroundActivityStart_description": "MIUI/HyperOS не дозволяє показувати екран вхідного дзвінка поверх заблокованого екрана, поки застосунок працює у фоновому режимі, якщо для нього не надано дозвіл «Показ спливаючих вікон під час роботи у фоновому режимі».",
+  "diagnostic_xiaomi_backgroundActivityStart_description": "MIUI/HyperOS не дозволяє показувати екран вхідного дзвінка, поки застосунок працює у фоновому режимі, якщо для нього не надано дозвіл «Показ спливаючих вікон під час роботи у фоновому режимі».",
   "@diagnostic_xiaomi_backgroundActivityStart_description": {},
   "diagnostic_xiaomi_backgroundActivityStart_tile_title": "Показ спливаючих вікон під час роботи у фоновому режимі",
   "@diagnostic_xiaomi_backgroundActivityStart_tile_title": {},
@@ -1257,7 +1257,7 @@
   "@favorites_Watch_remove": {},
   "favorites_Watch_removeQuestion": "Видалити з обраних?",
   "@favorites_Watch_removeQuestion": {},
-  "formatPhone": "{style, select, full{{main} (розш: {ext})} simple{{main}} only_ext{розш: {ext}} empty{Не вказано} other{{main}}}",
+  "formatPhone": "{style, select, full{{main} (внутр.: {ext})} simple{{main}} only_ext{внутр.: {ext}} empty{Немає номера телефону} other{{main}}}",
   "@formatPhone": {
     "description": "Formats phone number based on presence of main number and extension, covering four scenarios: both, main only, extension only, and neither.",
     "placeholders": {
@@ -1391,15 +1391,15 @@
   "@login_RequestFailurePendingLoginSessionNotFoundError": {
     "description": "Shown on the device limit screen when the device picked to be signed out is not signed in any more. Condition: the backend returns session_not_found in response to POST /session/complete."
   },
-  "login_RequestFailureEmptyEmailError": "Не вдалося відправити код підтвердження",
+  "login_RequestFailureEmptyEmailError": "Не вдалося надіслати код підтвердження",
   "@login_RequestFailureEmptyEmailError": {
     "description": "Shown during login or signup when the user tries to request a verification code but has not entered an email address. Condition: email field is empty."
   },
-  "login_RequestFailureIdentifierIsNotValid": "Ідентифікатор недійсний, або не існує",
+  "login_RequestFailureIdentifierIsNotValid": "Ідентифікатор недійсний або не існує",
   "@login_RequestFailureIdentifierIsNotValid": {
     "description": "Shown during login or signup when the user provides an identifier (such as email or phone number) that is invalid or does not exist in the system. Condition: identifier is not recognized or fails validation."
   },
-  "login_RequestFailureIncorrectOtpCodeError": "Невірний код підтвердження",
+  "login_RequestFailureIncorrectOtpCodeError": "Неправильний код підтвердження",
   "@login_RequestFailureIncorrectOtpCodeError": {
     "description": "Shown during login or signup when the user enters an incorrect one-time password (OTP) verification code. Condition: the provided OTP does not match the expected value."
   },
@@ -1431,7 +1431,7 @@
   "@login_RequestFailureAmbiguousUserRefError": {
     "description": "Shown on the sign-in screen after a verification code was requested by email. Condition: several accounts share the entered email, so no code was sent and the user has to sign in with the account ID (phone number)."
   },
-  "login_RequestFailureIncorrectCredentialsError": "Невірне ім'я користувача або пароль",
+  "login_RequestFailureIncorrectCredentialsError": "Неправильне ім'я користувача або пароль",
   "@login_RequestFailureIncorrectCredentialsError": {
     "description": "Shown during password login when the provided username or password is incorrect. Condition: the backend returns incorrect_credentials in response to POST /session."
   },
@@ -1439,7 +1439,7 @@
   "@login_RequestFailureUserNotFoundError": {
     "description": "Shown during password login when the provided user reference does not exist. Condition: the backend returns user_not_found in response to POST /session."
   },
-  "login_RequestFailureUnconfiguredBundleIdError": "Помилка конфігурації сервера застосунку - сповістіть свого постачальника послуг",
+  "login_RequestFailureUnconfiguredBundleIdError": "Ваш Cloud Backend не підтримує цей застосунок",
   "@login_RequestFailureUnconfiguredBundleIdError": {
     "description": "Shown during login or signup when the app's bundle identifier is not configured or supported by the Cloud Backend. Condition: the backend does not recognize the app, typically due to missing or incorrect bundle ID setup."
   },
@@ -1499,7 +1499,7 @@
       }
     }
   },
-  "login_Text_otpSigninVerifyPostDescriptionGeneral": "Якщо ви не бачите електронного листа з кодом підтвердження у своїй скринці вхідних, будь ласка, перевірте папку спаму.",
+  "login_Text_otpSigninVerifyPostDescriptionGeneral": "Якщо ви не бачите листа з кодом підтвердження у вхідних, перевірте папку «Спам».",
   "@login_Text_otpSigninVerifyPostDescriptionGeneral": {},
   "login_Text_otpSigninVerifyPreDescriptionSms": "Одноразовий код підтвердження надіслано SMS на мобільний номер, прив'язаний до вашого облікового запису.",
   "@login_Text_otpSigninVerifyPreDescriptionSms": {
@@ -1525,7 +1525,7 @@
   "@login_Text_signupRequestPreDescription": {},
   "login_Text_signupRequestPreDescriptionDemo": "",
   "@login_Text_signupRequestPreDescriptionDemo": {},
-  "login_Text_signupVerifyPostDescriptionFromEmail": "Якщо ви не бачите електронного листа з кодом підтвердження від {email} у своїй скриньці вхідних, будь ласка, перевірте папку \"Спам\".\n",
+  "login_Text_signupVerifyPostDescriptionFromEmail": "Якщо ви не бачите електронного листа з кодом підтвердження від {email} у своїй скриньці вхідних, будь ласка, перевірте папку \"Спам\".",
   "@login_Text_signupVerifyPostDescriptionFromEmail": {
     "placeholders": {
       "email": {
@@ -1533,7 +1533,7 @@
       }
     }
   },
-  "login_Text_signupVerifyPostDescriptionGeneral": "Якщо ви не бачите електронного листа з кодом підтвердження у своїй скринці вхідних, будь ласка, перевірте папку спаму.",
+  "login_Text_signupVerifyPostDescriptionGeneral": "Якщо ви не бачите листа з кодом підтвердження у вхідних, перевірте папку «Спам».",
   "@login_Text_signupVerifyPostDescriptionGeneral": {},
   "login_Text_signupVerifyPreDescriptionEmail": "На {email} надіслано одноразовий код підтвердження.",
   "@login_Text_signupVerifyPreDescriptionEmail": {
@@ -1624,7 +1624,7 @@
   "@main_BottomNavigationBarItemLabel_callCenter": {},
   "main_BottomNavigationBarItemLabel_chats": "Чати",
   "@main_BottomNavigationBarItemLabel_chats": {},
-  "main_Text_blindTransferInitiated": "Безумовне переведення дзвінка",
+  "main_Text_blindTransferInitiated": "Переадресація без попередження",
   "@main_Text_blindTransferInitiated": {},
   "main_Text_addParticipantInitiated": "Оберіть, кого додати до розмови",
   "@main_Text_addParticipantInitiated": {
@@ -1650,7 +1650,7 @@
   "@main_CompatibilityIssueDialogActions_logout": {},
   "main_CompatibilityIssueDialogActions_update": "Оновити",
   "@main_CompatibilityIssueDialogActions_update": {},
-  "main_CompatibilityIssueDialog_contentCoreVersionUnsupportedExceptionError": "Несумісна версія Cloud Backend, будь ласка, зв'яжіться з адміністратором вашої системи.\n\nВерсія екземпляру:\n{actual}\n\nПідтримувана версія:\n{supportedConstraint}\n",
+  "main_CompatibilityIssueDialog_contentCoreVersionUnsupportedExceptionError": "Несумісна версія Cloud Backend, зверніться до адміністратора системи.\n\nВерсія екземпляра:\n{actual}\n\nПідтримувана версія:\n{supportedConstraint}",
   "@main_CompatibilityIssueDialog_contentCoreVersionUnsupportedExceptionError": {
     "description": "Shown in the compatibility issue dialog when the app detects that the Cloud Backend version is incompatible. Condition: the actual backend version does not match the supported version range. Placeholders: {actual} for the current instance version, {supportedConstraint} for the supported version range.",
     "placeholders": {
@@ -1682,7 +1682,7 @@
   "@main_AppUpdateRequiredDialog_minimumVersionLabel": {
     "description": "Label above the minimum supported app version on the update-required prompt."
   },
-  "messaging_ActionBtn_retry": "Повторить спробу",
+  "messaging_ActionBtn_retry": "Повторити спробу",
   "@messaging_ActionBtn_retry": {},
   "messaging_ChooseContact_cancel": "Скасувати",
   "@messaging_ChooseContact_cancel": {},
@@ -1694,7 +1694,7 @@
   "@messaging_ConversationBuilders_back": {},
   "messaging_ConversationBuilders_cancel": "Скасувати",
   "@messaging_ConversationBuilders_cancel": {},
-  "messaging_ConversationBuilders_contactExtension": "Внутр: {extension}",
+  "messaging_ConversationBuilders_contactExtension": "Внутр.: {extension}",
   "@messaging_ConversationBuilders_contactExtension": {
     "description": "Label for a contact's extension number in the contact list.",
     "placeholders": {
@@ -1712,7 +1712,7 @@
   "@messaging_ConversationBuilders_create": {},
   "messaging_ConversationBuilders_createGroup": "Створити групу",
   "@messaging_ConversationBuilders_createGroup": {},
-  "messaging_ConversationBuilders_externalContacts_heading": "Контакти Хмарної АТС",
+  "messaging_ConversationBuilders_externalContacts_heading": "Контакти хмарної АТС",
   "@messaging_ConversationBuilders_externalContacts_heading": {},
   "messaging_ConversationBuilders_invalidNumber_message1": "Контакт має недійсний номер телефону. Він має бути у форматі ",
   "@messaging_ConversationBuilders_invalidNumber_message1": {},
@@ -1720,7 +1720,7 @@
   "@messaging_ConversationBuilders_invalidNumber_message2": {},
   "messaging_ConversationBuilders_invalidNumber_ok": "Закрити",
   "@messaging_ConversationBuilders_invalidNumber_ok": {},
-  "messaging_ConversationBuilders_invalidNumber_title": "Невірний номер телефону",
+  "messaging_ConversationBuilders_invalidNumber_title": "Неправильний номер телефону",
   "@messaging_ConversationBuilders_invalidNumber_title": {
     "description": "Shown as the title of a dialog or message when a contact has an invalid phone number. Condition: the phone number does not match the required format during contact selection or group creation."
   },
@@ -1730,7 +1730,7 @@
   },
   "messaging_ConversationBuilders_localContacts_heading": "Локальні контакти",
   "@messaging_ConversationBuilders_localContacts_heading": {},
-  "messaging_ConversationBuilders_membersHeadline": "Члени групи",
+  "messaging_ConversationBuilders_membersHeadline": "Учасники",
   "@messaging_ConversationBuilders_membersHeadline": {},
   "messaging_ConversationBuilders_nameFieldEmpty": "Будь ласка, введіть назву групи",
   "@messaging_ConversationBuilders_nameFieldEmpty": {
@@ -1810,9 +1810,9 @@
   "@messaging_GroupAuthorities_owner": {},
   "messaging_GroupInfo_addUserBtnText": "Додати користувача",
   "@messaging_GroupInfo_addUserBtnText": {},
-  "messaging_GroupInfo_deleteLeaveBtnText": "Видалити і залишити",
+  "messaging_GroupInfo_deleteLeaveBtnText": "Видалити й вийти",
   "@messaging_GroupInfo_deleteLeaveBtnText": {},
-  "messaging_GroupInfo_groupMembersHeadline": "Члени групи",
+  "messaging_GroupInfo_groupMembersHeadline": "Учасники групи",
   "@messaging_GroupInfo_groupMembersHeadline": {},
   "messaging_LeaveGroupDialog_content": "Ви більше не отримуватимете її повідомлень. Для інших розмова залишиться.",
   "@messaging_LeaveGroupDialog_content": {
@@ -1849,7 +1849,7 @@
       }
     }
   },
-  "messaging_GroupInfo_unmakeModeratorBtnText": "Прибрати модератора",
+  "messaging_GroupInfo_unmakeModeratorBtnText": "Забрати права модератора",
   "@messaging_GroupInfo_unmakeModeratorBtnText": {
     "description": "Button text shown when removing moderator status from a user in a group chat. Condition: user is currently a moderator and can be demoted to a regular member."
   },
@@ -1926,7 +1926,7 @@
   "@messaging_ParticipantName_you": {},
   "messaging_SmsSendingStatus_delivered": "доставлено",
   "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "не вдалося",
+  "messaging_SmsSendingStatus_failed": "помилка",
   "@messaging_SmsSendingStatus_failed": {
     "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
   },
@@ -2021,7 +2021,7 @@
       }
     }
   },
-  "notifications_errorSnackBar_activeLineBlindTransferWarning": "Ви вже на лінії з одержувачем, до якого намагаєтеся здійснити безумовний переказ",
+  "notifications_errorSnackBar_activeLineBlindTransferWarning": "Ви вже розмовляєте з абонентом, на якого намагаєтеся переадресувати дзвінок",
   "@notifications_errorSnackBar_activeLineBlindTransferWarning": {
     "description": "Shown in a notification or snackbar when a user tries to perform a blind transfer to a recipient they are already on the line with. Condition: the active call is with the same recipient as the blind transfer target."
   },
@@ -2037,11 +2037,11 @@
   "@notifications_errorSnackBar_attendedTransferUnanswered": {
     "description": "Shown when the person called as the second call of an attended transfer does not answer. The call being transferred is resumed."
   },
-  "notifications_errorSnackBar_appOffline": "Ваш застосунок зараз офлайн.",
+  "notifications_errorSnackBar_appOffline": "Ваш застосунок зараз офлайн",
   "@notifications_errorSnackBar_appOffline": {
     "description": "Shown in a notification or snackbar when the application is offline. Condition: the app loses connection to the server or network and cannot perform online actions."
   },
-  "notifications_errorSnackBar_appOnline": "Ваш застосунок онлайн.",
+  "notifications_errorSnackBar_appOnline": "Ваш застосунок онлайн",
   "@notifications_errorSnackBar_appOnline": {
     "description": "Shown in a notification or snackbar when the application successfully reconnects and is online. Condition: the app transitions from offline/disconnected to an online state."
   },
@@ -2131,7 +2131,7 @@
       }
     }
   },
-  "notifications_errorSnackBarAction_emergencyNumber": "Відкрити дайлер",
+  "notifications_errorSnackBarAction_emergencyNumber": "Відкрити телефон",
   "@notifications_errorSnackBarAction_emergencyNumber": {},
   "notifications_errorSnackBar_SignalingSessionMissed": "Помилка автентифікації, будь ласка увійдіть знову",
   "@notifications_errorSnackBar_SignalingSessionMissed": {
@@ -2153,23 +2153,23 @@
       }
     }
   },
-  "notifications_errorSnackBar_sipServiceUnavailable": "Помилка аутентифікації з віддаленою VoIP системою",
+  "notifications_errorSnackBar_sipServiceUnavailable": "Помилка автентифікації у віддаленій системі VoIP",
   "@notifications_errorSnackBar_sipServiceUnavailable": {
     "description": "Shown in a notification or snackbar when authentication with the remote VoIP/SIP system fails or the service is unavailable. Typical causes: authentication rejection (invalid/expired credentials), remote service maintenance or outage, or transient network/TLS issues. Advise the user to verify account credentials, retry later, and contact their administrator or support if the problem persists."
   },
-  "notifications_messageSnackBar_appOffline": "Ваш застосунок зараз офлайн.",
+  "notifications_messageSnackBar_appOffline": "Ваш застосунок зараз офлайн",
   "@notifications_messageSnackBar_appOffline": {
     "description": "Shown in a non-error informational snackbar when the app transitions to offline. Typical causes: loss of network connectivity (airplane mode, Wi‑Fi or cellular drop), captive portal, or temporary carrier/Wi‑Fi outage. Suggest the user check their connection and retry."
   },
-  "notifications_successSnackBar_appOnline": "Ваш застосунок онлайн.",
+  "notifications_successSnackBar_appOnline": "Ваш застосунок онлайн",
   "@notifications_successSnackBar_appOnline": {},
   "notifications_missedCall_title": "Пропущений дзвінок",
   "@notifications_missedCall_title": {},
   "notifications_missedCall_unknownCaller": "Невідомий",
   "@notifications_missedCall_unknownCaller": {},
-  "numberActions_audioCall": "Aудіо дзвінок",
+  "numberActions_audioCall": "Аудіодзвінок",
   "@numberActions_audioCall": {},
-  "numberActions_callFrom": "Дзвінок від {number}",
+  "numberActions_callFrom": "Зателефонувати з {number}",
   "@numberActions_callFrom": {
     "placeholders": {
       "number": {
@@ -2187,11 +2187,11 @@
   "@numberActions_copyNumber": {},
   "numberActions_delete": "Видалити",
   "@numberActions_delete": {},
-  "numberActions_sendSms": "Надіслати SMS повідомлення",
+  "numberActions_sendSms": "Надіслати SMS-повідомлення",
   "@numberActions_sendSms": {},
-  "numberActions_transfer": "Переадресувати поточній дзвінок",
+  "numberActions_transfer": "Переадресувати поточний дзвінок",
   "@numberActions_transfer": {},
-  "numberActions_videoCall": "Відео дзвінок",
+  "numberActions_videoCall": "Відеодзвінок",
   "@numberActions_videoCall": {},
   "numberActions_viewContact": "Переглянути контакт",
   "@numberActions_viewContact": {},
@@ -2205,7 +2205,7 @@
   "@permission_manageFullScreenNotificationInstructions_step1": {},
   "permission_manageFullScreenNotificationInstructions_step2": "Перейдіть у «Спеціальний доступ додатків» у розділі «Додатки та сповіщення».",
   "@permission_manageFullScreenNotificationInstructions_step2": {},
-  "permission_manageFullScreenNotificationInstructions_step3": "Знайдіть і натисніть «Керування повноекранними намірами».\n",
+  "permission_manageFullScreenNotificationInstructions_step3": "Знайдіть і натисніть «Керування повноекранними намірами».",
   "@permission_manageFullScreenNotificationInstructions_step3": {},
   "permission_manageFullScreenNotificationInstructions_step4": "Виберіть застосунок, для якого потрібно керувати повноекранними сповіщеннями.",
   "@permission_manageFullScreenNotificationInstructions_step4": {},
@@ -2215,7 +2215,7 @@
   "@permission_manageFullScreenNotificationPermissions": {},
   "permission_manufacturer_Button_gotIt": "Зрозуміло",
   "@permission_manufacturer_Button_gotIt": {},
-  "permission_manufacturer_Button_toSettings": "Відкрийте налаштування застосунку",
+  "permission_manufacturer_Button_toSettings": "Відкрити налаштування застосунку",
   "@permission_manufacturer_Button_toSettings": {},
   "permission_manufacturer_Text_heading": "Щоб забезпечити найкращу взаємодію з користувачем, застосунку потрібно вручну надати такі дозволи:",
   "@permission_manufacturer_Text_heading": {},
@@ -2227,7 +2227,7 @@
   "@permission_manufacturer_Text_xiaomi_tip2": {},
   "permission_manufacturer_Text_xiaomi_tip3": "Увімкніть «Показ на екрані блокування», щоб вхідні дзвінки з'являлися поверх екрана блокування.",
   "@permission_manufacturer_Text_xiaomi_tip3": {},
-  "permission_Text_description": "Для забезпечення найкращого досвіду користувача застосунок потребує наступні дозволи: мікрофон для аудіодзвінків, камера для відеодзвінків та доступ до контактів для спрощення їх використання в застосунку.\n\nДозволи можуть бути змінені у майбутньому.",
+  "permission_Text_description": "Для зручної роботи застосунку потрібні такі дозволи: мікрофон для аудіодзвінків, камера для відеодзвінків і контакти, щоб їм легше було телефонувати із застосунку.\n\nДозволи можна змінити будь-коли.",
   "@permission_Text_description": {},
   "permission_Text_title": "Дозволи",
   "@permission_Text_title": {},
@@ -2264,15 +2264,15 @@
   "@presence_activity_busy_name": {},
   "presence_activity_doNotDisturb_name": "Не турбувати",
   "@presence_activity_doNotDisturb_name": {},
-  "presence_activity_inTransit_name": "У транзиті",
+  "presence_activity_inTransit_name": "У дорозі",
   "@presence_activity_inTransit_name": {},
-  "presence_activity_meal_name": "На їжі",
+  "presence_activity_meal_name": "Обідає",
   "@presence_activity_meal_name": {},
-  "presence_activity_meeting_name": "На конференції",
+  "presence_activity_meeting_name": "На нараді",
   "@presence_activity_meeting_name": {},
   "presence_activity_none_name": "Не вказано",
   "@presence_activity_none_name": {},
-  "presence_activity_onThePhone_name": "На дроті",
+  "presence_activity_onThePhone_name": "Розмовляє телефоном",
   "@presence_activity_onThePhone_name": {},
   "presence_activity_permanentAbsence_name": "Відсутній",
   "@presence_activity_permanentAbsence_name": {},
@@ -2378,17 +2378,17 @@
   "@presence_preset_dnd_name": {},
   "presence_preset_dnd_note": "Не турбувати",
   "@presence_preset_dnd_note": {},
-  "presence_preset_inTransit_name": "Транзит",
+  "presence_preset_inTransit_name": "У дорозі",
   "@presence_preset_inTransit_name": {},
-  "presence_preset_inTransit_note": "У транзиті",
+  "presence_preset_inTransit_note": "У дорозі",
   "@presence_preset_inTransit_note": {},
-  "presence_preset_meal_name": "Їжа",
+  "presence_preset_meal_name": "Обід",
   "@presence_preset_meal_name": {},
-  "presence_preset_meal_note": "На їжі",
+  "presence_preset_meal_note": "Обідає",
   "@presence_preset_meal_note": {},
   "presence_preset_meeting_name": "Зустріч",
   "@presence_preset_meeting_name": {},
-  "presence_preset_meeting_note": "На зустрічі",
+  "presence_preset_meeting_note": "На нараді",
   "@presence_preset_meeting_note": {},
   "presence_preset_sleeping_name": "Спить",
   "@presence_preset_sleeping_name": {},
@@ -2412,7 +2412,7 @@
   "@presence_settings_availability_title": {},
   "presence_settings_availability_tooltip": "Відображає загальну доступність для спілкування в службі SIP. Використовує елемент SIP \"Status\" у вмісті pidf зі значеннями \"open/closed\" (див. RFC 3863)",
   "@presence_settings_availability_tooltip": {},
-  "presence_Watch_configOnPhone": "Доступність, примітка, активність і значок статусу: на телефоні",
+  "presence_Watch_configOnPhone": "Доступність, примітка, активність та іконка статусу: на телефоні",
   "@presence_Watch_configOnPhone": {},
   "presence_settings_config_title": "Конфігурація:",
   "@presence_settings_config_title": {},
@@ -2426,7 +2426,7 @@
   "@presence_settings_note_tooltip": {},
   "presence_settings_presets_label": "Виберіть пресет",
   "@presence_settings_presets_label": {},
-  "presence_settings_presets_label_custom": "Ручна конфігурація",
+  "presence_settings_presets_label_custom": "Власний",
   "@presence_settings_presets_label_custom": {},
   "presence_settings_presets_title": "Пресети:",
   "@presence_settings_presets_title": {},
@@ -2436,7 +2436,7 @@
   "@presence_settings_statusIcon_title": {},
   "recents_ActionsButton_label": "Інші дії",
   "@recents_ActionsButton_label": {},
-  "recents_BodyCenter_empty": "Зараз у вас немає жодних {filter} останніх дзвінків.",
+  "recents_BodyCenter_empty": "Зараз у вас немає {filter}останніх дзвінків.",
   "@recents_BodyCenter_empty": {},
   "recents_ClearHistoryAction_label": "Очистити історію дзвінків",
   "@recents_ClearHistoryAction_label": {},
@@ -2446,7 +2446,7 @@
   "@recents_ClearHistoryDialog_contentDevice": {},
   "recents_ClearHistoryDialog_title": "Очистити історію дзвінків?",
   "@recents_ClearHistoryDialog_title": {},
-  "recents_DeleteConfirmDialog_content": "Ви впевнені, що хочете видалити поточний журнал дзвінків?",
+  "recents_DeleteConfirmDialog_content": "Ви впевнені, що хочете видалити цей запис дзвінка?",
   "@recents_DeleteConfirmDialog_content": {},
   "recents_DeleteConfirmDialog_title": "Підтвердження видалення",
   "@recents_DeleteConfirmDialog_title": {},
@@ -2468,21 +2468,21 @@
   "@recents_snackBar_historyClearUnsupported": {},
   "recents_snackBar_historyCleared": "Історію дзвінків очищено",
   "@recents_snackBar_historyCleared": {},
-  "recentsVisibilityFilter_all": "Всі",
+  "recentsVisibilityFilter_all": "Усі",
   "@recentsVisibilityFilter_all": {},
   "recentsVisibilityFilter_all_preposit": "всі",
   "@recentsVisibilityFilter_all_preposit": {},
   "recentsVisibilityFilter_incoming": "Вхідні",
   "@recentsVisibilityFilter_incoming": {},
-  "recentsVisibilityFilter_incoming_preposit": "вхідні",
+  "recentsVisibilityFilter_incoming_preposit": "вхідних",
   "@recentsVisibilityFilter_incoming_preposit": {},
   "recentsVisibilityFilter_missed": "Пропущені",
   "@recentsVisibilityFilter_missed": {},
-  "recentsVisibilityFilter_missed_preposit": "пропущені",
+  "recentsVisibilityFilter_missed_preposit": "пропущених",
   "@recentsVisibilityFilter_missed_preposit": {},
   "recentsVisibilityFilter_outgoing": "Вихідні",
   "@recentsVisibilityFilter_outgoing": {},
-  "recentsVisibilityFilter_outgoing_preposit": "вихідні",
+  "recentsVisibilityFilter_outgoing_preposit": "вихідних",
   "@recentsVisibilityFilter_outgoing_preposit": {},
   "recentTimeAfterMidnight": "{time}",
   "@recentTimeAfterMidnight": {
@@ -2576,7 +2576,7 @@
   "@sessionStatus_AppBar_serviceUnavailable": {
     "description": "App bar line shown while the phone system is refusing to register the account. Keep it short: it shares the bar with a progress indicator and is truncated on narrow screens."
   },
-  "sessionStatus_pushNotificationServiceProblem": "Проблема з налаштуванням служби пуш-сповіщень",
+  "sessionStatus_pushNotificationServiceProblem": "Проблема з налаштуванням служби push-сповіщень",
   "@sessionStatus_pushNotificationServiceProblem": {},
   "sessionStatus_subtitle_connectivityNone": "Перевірте Wi-Fi або мобільні дані",
   "@sessionStatus_subtitle_connectivityNone": {},
@@ -2584,7 +2584,7 @@
   "@sessionStatus_subtitle_diagnostic": {},
   "sessionStatus_subtitle_inProgress": "З'єднуємося з сервером...",
   "@sessionStatus_subtitle_inProgress": {},
-  "sessionStatus_subtitle_ready": "Дзвінки надходять на цей акаунт",
+  "sessionStatus_subtitle_ready": "Дзвінки надходять на цей обліковий запис",
   "@sessionStatus_subtitle_ready": {},
   "sessionStatus_subtitle_registrationOff": "Реєстрацію вимкнено",
   "@sessionStatus_subtitle_registrationOff": {},
@@ -2664,7 +2664,7 @@
   "@sessions_AutoTerminateOther_save": {},
   "sessions_Button_retry": "Спробувати ще раз",
   "@sessions_Button_retry": {},
-  "sessions_Watch_revokeAllOthers": "Вийти на інших",
+  "sessions_Watch_revokeAllOthers": "Вийти на інших пристроях",
   "@sessions_Watch_revokeAllOthers": {},
   "sessions_Button_revokeAllOthers": "Вийти з інших сесій",
   "@sessions_Button_revokeAllOthers": {},
@@ -2672,11 +2672,11 @@
   "@sessions_Placeholder_empty": {},
   "sessions_Placeholder_failure": "Не вдалося завантажити активні сесії",
   "@sessions_Placeholder_failure": {},
-  "sessions_RevokeAllConfirmDialog_content": "Інші пристрої, у яких виконано вхід із цим акаунтом, буде відключено.",
+  "sessions_RevokeAllConfirmDialog_content": "Інші пристрої, у яких виконано вхід із цим обліковим записом, буде відключено.",
   "@sessions_RevokeAllConfirmDialog_content": {},
   "sessions_RevokeAllConfirmDialog_title": "Вийти з інших сесій?",
   "@sessions_RevokeAllConfirmDialog_title": {},
-  "sessions_RevokeConfirmDialog_content": "Цей пристрій буде відключено від акаунта.",
+  "sessions_RevokeConfirmDialog_content": "Цей пристрій буде відключено від облікового запису.",
   "@sessions_RevokeConfirmDialog_content": {},
   "sessions_RevokeConfirmDialog_title": "Вийти з цієї сесії?",
   "@sessions_RevokeConfirmDialog_title": {},
@@ -2696,7 +2696,7 @@
   },
   "sessions_SnackBar_revokeFailed": "Не вдалося завершити сесію",
   "@sessions_SnackBar_revokeFailed": {},
-  "sessions_Tile_activeNow": "Активний зараз",
+  "sessions_Tile_activeNow": "Активна зараз",
   "@sessions_Tile_activeNow": {},
   "sessions_Tile_appVersion": "Застосунок {version}",
   "@sessions_Tile_appVersion": {
@@ -2740,7 +2740,7 @@
   "@settings_AboutText_CoreVersion": {},
   "settings_AboutText_CoreVersionUndefined": "?.?.?",
   "@settings_AboutText_CoreVersionUndefined": {},
-  "settings_AboutText_FCMPushNotificationToken": "Токен для Push-повідомлень FCM",
+  "settings_AboutText_FCMPushNotificationToken": "Токен push-сповіщень FCM",
   "@settings_AboutText_FCMPushNotificationToken": {},
   "settings_AboutText_StoreVersion": "Версія збірки в магазині",
   "@settings_AboutText_StoreVersion": {},
@@ -2764,9 +2764,9 @@
   "@settings_audioProcessing_Section_EC_title": {},
   "settings_audioProcessing_Section_HPF_title": "Фільтр високих частот",
   "@settings_audioProcessing_Section_HPF_title": {},
-  "settings_audioProcessing_Section_NS_title": "Системне придушення шуму",
+  "settings_audioProcessing_Section_NS_title": "Системне шумозаглушення",
   "@settings_audioProcessing_Section_NS_title": {},
-  "settings_audioProcessing_Section_title": "Пре-обробка аудіо",
+  "settings_audioProcessing_Section_title": "Попередня обробка аудіо",
   "@settings_audioProcessing_Section_title": {},
   "settings_audioProcessing_Section_tooltip": "Можна використовувати для налаштування якості аудіо для певних потреб або умов. Як-от студійний запис або зовнішній мікрофон. \n\nОбійти обробку голосу — повідомляє системі не застосовувати апаратну обробку голосу (потрібно перезапустити застосунок).",
   "@settings_audioProcessing_Section_tooltip": {},
@@ -2830,17 +2830,17 @@
   "@settings_connectionSection_tooltip": {},
   "settings_encoding_AppBar_reset_tooltip": "Скинути до стандартних налаштувань",
   "@settings_encoding_AppBar_reset_tooltip": {},
-  "settings_encoding_Section_audio_ptime": "Цільовий розмір аудіо пакета: ",
+  "settings_encoding_Section_audio_ptime": "Цільовий ptime аудіо: ",
   "@settings_encoding_Section_audio_ptime": {},
-  "settings_encoding_Section_audio_ptime_limit": "Ліміт розміру аудіо пакета: ",
+  "settings_encoding_Section_audio_ptime_limit": "Ліміт ptime аудіо: ",
   "@settings_encoding_Section_audio_ptime_limit": {},
-  "settings_encoding_Section_bandwidth_prefix": "Частота дискретизації:",
+  "settings_encoding_Section_bandwidth_prefix": "Частота дискретизації: ",
   "@settings_encoding_Section_bandwidth_prefix": {},
   "settings_encoding_Section_bitrate_prefix": "Бітрейт: ",
   "@settings_encoding_Section_bitrate_prefix": {},
-  "settings_encoding_Section_bitrate_title": "Налаштування пропускної здатності",
+  "settings_encoding_Section_bitrate_title": "Налаштування бітрейту кодеків",
   "@settings_encoding_Section_bitrate_title": {},
-  "settings_encoding_Section_bitrate_tooltip": "Налаштування пропускної здатності для аудіо-відео потоку, нижчі значення зменшать використання трафіку, більші значення покращать якість потоку",
+  "settings_encoding_Section_bitrate_tooltip": "Налаштування бітрейту для аудіо- та відеокодеків. Нижчі значення зменшують використання трафіку, але погіршують якість; вищі покращують якість, але збільшують трафік.",
   "@settings_encoding_Section_bitrate_tooltip": {},
   "settings_encoding_Section_extra_sdp_mod_removeREMBFeedback": "Видалити REMB зворотний зв'язок",
   "@settings_encoding_Section_extra_sdp_mod_removeREMBFeedback": {},
@@ -2852,7 +2852,7 @@
   "@settings_encoding_Section_extra_sdp_mod_removeTWCCFeedback_tooltip": {},
   "settings_encoding_Section_rtp_extensions_title": "RTP-розширення",
   "@settings_encoding_Section_rtp_extensions_title": {},
-  "settings_encoding_Section_rtp_extensions_tooltip": "Вимкнути окремі RTP-розширення заголовків із SDP-переговорів.",
+  "settings_encoding_Section_rtp_extensions_tooltip": "Вимкнути окремі розширення заголовків RTP під час узгодження SDP.",
   "@settings_encoding_Section_rtp_extensions_tooltip": {},
   "settings_encoding_Section_extra_sdp_mod_removeExtmap_twcc": "TWCC",
   "@settings_encoding_Section_extra_sdp_mod_removeExtmap_twcc": {},
@@ -2914,7 +2914,7 @@
   "@settings_encoding_Section_packetization_warning_title": {},
   "settings_encoding_Section_packetization_warning_message": "Деякі кодеки можуть погано працювати з нестандартними значеннями ptime, що спричиняє чутні збої або тишу. Використовуйте лише якщо розумієте, що робите.",
   "@settings_encoding_Section_packetization_warning_message": {},
-  "settings_encoding_Section_preset": "Налаштування",
+  "settings_encoding_Section_preset": "Профіль",
   "@settings_encoding_Section_preset": {},
   "settings_encoding_Section_preset_balance": "Збалансований",
   "@settings_encoding_Section_preset_balance": {},
@@ -2924,13 +2924,13 @@
   "@settings_encoding_Section_preset_eco": {},
   "settings_encoding_Section_preset_eco_tooltip": "Використовує менше інтернет-даних і краще працює при повільному або нестабільному з'єднанні.",
   "@settings_encoding_Section_preset_eco_tooltip": {},
-  "settings_encoding_Section_preset_custom": "Ручна конфігурація",
+  "settings_encoding_Section_preset_custom": "Власний",
   "@settings_encoding_Section_preset_custom": {},
   "settings_encoding_Section_preset_custom_tooltip": "Вручну налаштовуйте параметри якості дзвінка.",
   "@settings_encoding_Section_preset_custom_tooltip": {},
   "settings_encoding_Section_preset_default": "Рекомендовано",
   "@settings_encoding_Section_preset_default": {},
-  "settings_encoding_Section_preset_default_tooltip": "Стандартні налаштування якості медіа, обрані для цієї програми. Підходить для більшості дзвінків.",
+  "settings_encoding_Section_preset_default_tooltip": "Стандартні налаштування якості медіа для цього застосунку. Підходять для більшості дзвінків.",
   "@settings_encoding_Section_preset_default_tooltip": {},
   "settings_encoding_Section_preset_bypass": "Режим сумісності",
   "@settings_encoding_Section_preset_bypass": {},
@@ -2944,9 +2944,9 @@
   "@settings_encoding_Section_preset_quality_tooltip": {},
   "settings_encoding_Section_preset_title": "Конфігурації кодування медіа",
   "@settings_encoding_Section_preset_title": {},
-  "settings_encoding_Section_preset_tooltip": "Попередні налаштування для аудіо- та відеокодеків, нижчі значення зменшать використання смуги пропускання, але вплинуть на якість, вищі значення підвищать якість, а також використання смуги пропускання. Стандартне налаштування — це рекомендовані налаштування, надані вашим постачальником відповідно до його вподобань середовища.",
+  "settings_encoding_Section_preset_tooltip": "Готові профілі для аудіо- та відеокодеків. Нижчі значення зменшують трафік, але погіршують якість; вищі покращують якість, але збільшують трафік. Рекомендований профіль задає ваш постачальник відповідно до свого середовища.",
   "@settings_encoding_Section_preset_tooltip": {},
-  "settings_encoding_Section_ptime_prefix": "Розмір: ",
+  "settings_encoding_Section_ptime_prefix": "Ptime: ",
   "@settings_encoding_Section_ptime_prefix": {},
   "settings_encoding_Section_rtp_override_audio": "Перевизначення аудіо профілів",
   "@settings_encoding_Section_rtp_override_audio": {},
@@ -2974,9 +2974,9 @@
   "@settings_encoding_Section_value_enable": {},
   "settings_encoding_Section_value_mono": "Моно",
   "@settings_encoding_Section_value_mono": {},
-  "settings_encoding_Section_value_off": "Вимкн",
+  "settings_encoding_Section_value_off": "Вимк.",
   "@settings_encoding_Section_value_off": {},
-  "settings_encoding_Section_value_on": "Увімк",
+  "settings_encoding_Section_value_on": "Увімк.",
   "@settings_encoding_Section_value_on": {},
   "settings_encoding_Section_value_stereo": "Стерео",
   "@settings_encoding_Section_value_stereo": {},
@@ -3002,7 +3002,7 @@
   "@settings_ListViewTileSubtitle_registeredNeedsConnection": {},
   "settings_ListViewTileSubtitle_registeredOff": "Вхідні дзвінки відхиляються",
   "@settings_ListViewTileSubtitle_registeredOff": {},
-  "settings_ListViewTileSubtitle_registeredOn": "Акаунт приймає дзвінки",
+  "settings_ListViewTileSubtitle_registeredOn": "Обліковий запис приймає дзвінки",
   "@settings_ListViewTileSubtitle_registeredOn": {},
   "settings_ListViewTileSubtitle_registeredUpdating": "Оновлюємо...",
   "@settings_ListViewTileSubtitle_registeredUpdating": {},
@@ -3016,7 +3016,7 @@
   "@settings_ListViewTileTitle_call_codecs": {},
   "settings_ListViewTileTitle_cacheManagement": "Сховище та кеш",
   "@settings_ListViewTileTitle_cacheManagement": {},
-  "settings_ListViewTileTitle_callerId": "Ідентифікатор абонента",
+  "settings_ListViewTileTitle_callerId": "Caller ID",
   "@settings_ListViewTileTitle_callerId": {},
   "settings_ListViewTileTitle_encoding": "Кодування медіа",
   "@settings_ListViewTileTitle_encoding": {},
@@ -3034,11 +3034,11 @@
   "@settings_ListViewTileTitle_mediaSettings": {},
   "settings_ListViewTileTitle_network": "Налаштування мережі",
   "@settings_ListViewTileTitle_network": {},
-  "settings_ListViewTileTitle_presence": "SIP Присутність",
+  "settings_ListViewTileTitle_presence": "SIP-присутність",
   "@settings_ListViewTileTitle_presence": {},
   "settings_ListViewTileTitle_registered": "Зареєстровано",
   "@settings_ListViewTileTitle_registered": {},
-  "settings_ListViewTileTitle_self_config": "Сторінка спец-налаштувань",
+  "settings_ListViewTileTitle_self_config": "Сторінка самоналаштування",
   "@settings_ListViewTileTitle_self_config": {},
   "settings_ListViewTileTitle_callCenter": "Кол-центр",
   "@settings_ListViewTileTitle_callCenter": {},
@@ -3104,15 +3104,15 @@
   "@settings_videoCapturing_Section_tooltip": {},
   "settings_videoOffer_option_ignore": "Відповідати без відео\nТрек не буде додано, якщо це не буде узгоджено пізніше.",
   "@settings_videoOffer_option_ignore": {},
-  "settings_videoOffer_option_includeInactive": "Увімкнути неактивний відеотрек\nЗабезпечує сумісність із відеопропозиціями для майбутньої активації.",
+  "settings_videoOffer_option_includeInactive": "Додавати неактивний відеотрек\nЗабезпечує сумісність із відеопропозиціями для майбутньої активації.",
   "@settings_videoOffer_option_includeInactive": {},
   "settings_videoOffer_title": "Визначте, як цей пристрій реагує на пропозицію, що містить відео.",
   "@settings_videoOffer_title": {},
-  "signalingResponseCode_ambiguousRequest": "Ваш запит не може бути виконаний. Будь ласка, спробуйте ще раз.",
+  "signalingResponseCode_ambiguousRequest": "Не вдалося зрозуміти ваш запит.",
   "@signalingResponseCode_ambiguousRequest": {
     "description": "Shown when the signaling/core server cannot understand the client's request (e.g. malformed or ambiguous signaling payload, missing required fields, or protocol mismatch). Suggest the user retry the action, ensure the app is up to date, check network connectivity, and contact their administrator or support with details if the problem persists."
   },
-  "signalingResponseCode_busyEverywhere": "Всі лінії зайняті. Будь ласка, спробуйте пізніше.",
+  "signalingResponseCode_busyEverywhere": "Абонент, якому ви дзвоните, зайнятий. Спробуйте пізніше.",
   "@signalingResponseCode_busyEverywhere": {
     "description": "Shown when the remote user is busy on all devices (busy everywhere). Suggest the user try again later, call from a different line or device, leave a voicemail if available, and contact their administrator or the recipient if the problem persists."
   },
@@ -3144,7 +3144,7 @@
   "@signalingResponseCode_handleNotFound": {
     "description": "Shown when the referenced Janus handle or session does not exist (e.g. invalid handle ID, already destroyed session)."
   },
-  "signalingResponseCode_incompatibleDestination": "Ваш запит не може бути виконаний.",
+  "signalingResponseCode_incompatibleDestination": "Напрямок, на який ви дзвоните, несумісний.",
   "@signalingResponseCode_incompatibleDestination": {
     "description": "Shown when the remote endpoint cannot accept the session due to incompatible codecs, media types, or unsupported feature. SIP equivalent: 488 Not Acceptable Here."
   },
@@ -3160,7 +3160,7 @@
   "@signalingResponseCode_invalidJsonObject": {
     "description": "Shown when a JSON object in the request is syntactically valid but contains invalid fields or values (e.g. wrong types or missing mandatory keys)."
   },
-  "signalingResponseCode_invalidNumberFormat": "Невірний формат номера",
+  "signalingResponseCode_invalidNumberFormat": "Неправильний формат номера",
   "@signalingResponseCode_invalidNumberFormat": {
     "description": "Shown when a dialed phone number is not in a valid format. Typical cause: non-numeric input, missing country code, or format not supported by SIP/PBX."
   },
@@ -3176,7 +3176,7 @@
   "@signalingResponseCode_invalidStream": {
     "description": "Shown when the specified media stream cannot be found or is not available (e.g. stream ID mismatch or closed track)."
   },
-  "signalingResponseCode_loopDetected": "Ми не можемо знайти маршрут для виконання вашого запиту. Будь ласка, спробуйте пізніше.",
+  "signalingResponseCode_loopDetected": "Виявлено петлю у маршрутизації дзвінка. Спробуйте ще раз.",
   "@signalingResponseCode_loopDetected": {
     "description": "Shown when the signaling server detects a routing loop (call requests bouncing back). SIP equivalent: 482 Loop Detected."
   },
@@ -3192,7 +3192,7 @@
   "@signalingResponseCode_normalUnspecified": {
     "description": "Generic error when no specific cause is indicated by signaling or hangup. FreeSWITCH cause: NORMAL_UNSPECIFIED."
   },
-  "signalingResponseCode_notAcceptable": "Ваш запит не може бути виконаний. Будь ласка, спробуйте ще раз.",
+  "signalingResponseCode_notAcceptable": "Дзвінок позначено як неприйнятний. Перевірте вихідні маршрути.",
   "@signalingResponseCode_notAcceptable": {
     "description": "Shown when the remote endpoint or server refuses the session due to unsupported media or policy. SIP 488 Not Acceptable Here."
   },
@@ -3212,7 +3212,7 @@
   "@signalingResponseCode_rejected": {
     "description": "Shown when the call request is rejected by an intermediary (e.g. proxy, SBC, or policy server) before reaching the recipient. SIP 603 Decline or similar."
   },
-  "signalingResponseCode_requestTerminated": "Ваш запит було відхилено. Будь ласка, спробуйте ще раз.",
+  "signalingResponseCode_requestTerminated": "Ваш запит було перервано. Спробуйте ще раз.",
   "@signalingResponseCode_requestTerminated": {
     "description": "Shown when a signaling request was terminated prematurely. SIP 487 Request Terminated, often due to caller cancelling before answer."
   },
@@ -3228,7 +3228,7 @@
   "@signalingResponseCode_tokenNotFound": {
     "description": "Shown when the request is missing a valid authentication token. Cause: expired or invalid token."
   },
-  "signalingResponseCode_transportSpecificError": "Виникла проблема із підключенням. Перевірте свою мережу та спробуйте ще раз. ",
+  "signalingResponseCode_transportSpecificError": "Виникла проблема із підключенням. Перевірте свою мережу та спробуйте ще раз.",
   "@signalingResponseCode_transportSpecificError": {
     "description": "Shown when a transport-level error occurs (e.g. WebSocket disconnect, DTLS failure, or ICE transport issue)."
   },
@@ -3252,7 +3252,7 @@
   "@signalingResponseCodeType_token": {
     "description": "Category for authentication token errors (missing, expired, or invalid)."
   },
-  "signalingResponseCodeType_transport": "Виникли труднощі з підключенням до сервера. Перевірте з’єднання та спробуйте ще раз. ",
+  "signalingResponseCodeType_transport": "Виникли труднощі з підключенням до сервера. Перевірте з’єднання та спробуйте ще раз.",
   "@signalingResponseCodeType_transport": {
     "description": "Category for transport-level errors (network, WebSocket, ICE, DTLS)."
   },
@@ -3268,7 +3268,7 @@
   "@signalingResponseCodeType_webrtc": {
     "description": "Category for WebRTC-specific errors (SDP, ICE, DTLS, media negotiation)."
   },
-  "signalingResponseCode_unauthorizedAccess": "У вас немає дозволу на доступ до цієї функції. Якщо це помилка, зверніться до служби підтримки. ",
+  "signalingResponseCode_unauthorizedAccess": "У вас немає дозволу на доступ до цієї функції. Якщо це помилка, зверніться до служби підтримки.",
   "@signalingResponseCode_unauthorizedAccess": {
     "description": "Shown when user lacks permission for a specific feature or action. Equivalent to SIP 403 Forbidden."
   },
@@ -3292,11 +3292,11 @@
   "@signalingResponseCode_unsupportedJsepType": {
     "description": "Shown when a JSEP (SDP offer/answer) type is not supported by the signaling/WebRTC stack. Cause: unsupported media action."
   },
-  "signalingResponseCode_unwanted": "Ваш запит не може бути виконаний. Будь ласка, спробуйте ще раз.",
+  "signalingResponseCode_unwanted": "Одержувач позначив дзвінок як небажаний.",
   "@signalingResponseCode_unwanted": {
     "description": "Shown when the call is flagged as unwanted by the recipient or network. SIP 607 Unwanted."
   },
-  "signalingResponseCode_userBusy": "Користувач зайнятий",
+  "signalingResponseCode_userBusy": "Абонент зайнятий",
   "@signalingResponseCode_userBusy": {
     "description": "Shown when the callee is busy (SIP 486 Busy Here)."
   },
@@ -3382,7 +3382,7 @@
   "@system_notifications_Watch_deleteContent": {},
   "system_notifications_screen_title": "Сповіщення",
   "@system_notifications_screen_title": {},
-  "system_notifications_Dialog_deleteAllContent": "Їх буде видалено з вашого акаунта, а не лише з цього пристрою. Цю дію не можна скасувати.",
+  "system_notifications_Dialog_deleteAllContent": "Їх буде видалено з вашого облікового запису, а не лише з цього пристрою. Цю дію не можна скасувати.",
   "@system_notifications_Dialog_deleteAllContent": {},
   "system_notifications_Dialog_deleteAllTitle": "{count, plural, one{Видалити {count} сповіщення?} few{Видалити {count} сповіщення?} many{Видалити {count} сповіщень?} other{Видалити {count} сповіщення?}}",
   "@system_notifications_Dialog_deleteAllTitle": {},
@@ -3422,7 +3422,7 @@
   "@user_agreement_terms_button_text": {},
   "user_agreement_toggle_text": "Я прочитав умови й приймаю їх",
   "@user_agreement_toggle_text": {},
-  "user_agreement_checkbox_text": "Я прочитав {url} і погоджуюся з умовами",
+  "user_agreement_checkbox_text": "Я прочитав(-ла) {url} і погоджуюся з ними.",
   "@user_agreement_checkbox_text": {},
   "user_agreement_description": "Ласкаво просимо до {appName}",
   "@user_agreement_description": {},
@@ -3477,7 +3477,7 @@
   "@voicemail_Filter_unheard": {
     "description": "Voicemail filter showing only the messages not yet heard."
   },
-  "voicemail_Dialog_emptyTrashContent": "{count, plural, one{{count} повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.} few{{count} повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.} many{{count} повідомлень з кошика буде вилучено, а місце, яке вони займають, звільнено.} other{{count} повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.}}",
+  "voicemail_Dialog_emptyTrashContent": "{count, plural, one{{count} повідомлення з кошика буде вилучено, а місце, яке воно займає, звільнено.} few{{count} повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.} many{{count} повідомлень з кошика буде вилучено, а місце, яке вони займають, звільнено.} other{{count} повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.}}",
   "@voicemail_Dialog_emptyTrashContent": {
     "description": "Warns how much emptying the trash removes and that it frees that space.",
     "placeholders": {
@@ -3488,7 +3488,7 @@
   },
   "voicemail_Dialog_emptyTrashTitle": "Очистити кошик?",
   "@voicemail_Dialog_emptyTrashTitle": {},
-  "voicemail_Label_call": "Дзвінок",
+  "voicemail_Label_call": "Подзвонити",
   "@voicemail_Label_call": {},
   "voicemail_Label_delete": "Видалити",
   "@voicemail_Label_delete": {},
@@ -3593,7 +3593,7 @@
       }
     }
   },
-  "voicemail_Label_unsave": "Не зберігати",
+  "voicemail_Label_unsave": "Прибрати зі збережених",
   "@voicemail_Label_unsave": {
     "description": "Menu action that stops keeping a voicemail."
   },
@@ -4061,7 +4061,7 @@
       }
     }
   },
-  "callPull_SemanticsLabel_pickup": "Прийняти дзвінок із {name}",
+  "callPull_SemanticsLabel_pickup": "Перехопити дзвінок із {name}",
   "@callPull_SemanticsLabel_pickup": {
     "description": "Accessibility name of the button that takes over one call from the list; the name keeps the rows apart.",
     "placeholders": {
@@ -4087,7 +4087,7 @@
       }
     }
   },
-  "presenceSettings_SemanticsLabel_preset": "Шаблон статусу",
+  "presenceSettings_SemanticsLabel_preset": "Пресет статусу",
   "@presenceSettings_SemanticsLabel_preset": {
     "description": "Accessibility name of the control that picks a ready-made presence status."
   },

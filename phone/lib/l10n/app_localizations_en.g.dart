@@ -1937,7 +1937,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messaging_ConversationsScreen_noNumberAlert_text =>
-      'You need to have a phone number linked to you account to send SMS messages';
+      'You need to have a phone number linked to your account to send SMS messages';
 
   @override
   String get messaging_ConversationsScreen_noNumberAlert_title => 'No phone number';
@@ -3477,7 +3477,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_encoding_Section_preset_tooltip =>
-      'Adjustment presets for audio and video codecs, lower values will reduce the bandwidth usage but affect the quality, higher values will increase the quality but also the bandwidth usage. Default preset is recommended settings provided by your vendor according to it evnironment preferences.';
+      'Adjustment presets for audio and video codecs: lower values reduce bandwidth usage but affect quality, higher values increase quality but also bandwidth usage. The default preset holds the settings your vendor recommends for its environment.';
 
   @override
   String get settings_encoding_Section_ptime_prefix => 'Ptime: ';
@@ -3739,7 +3739,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The user you\'re trying to reach is busy. Please try again later.';
 
   @override
-  String get signalingResponseCode_callNotExist => 'The request that does not match any dialog or transaction.\n';
+  String get signalingResponseCode_callNotExist => 'The call does not exist.';
 
   @override
   String get signalingResponseCode_declineCall => 'The call was declined.';
@@ -4041,7 +4041,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voicemail_Description_notSupported =>
-      'Voicemail feature are not supported in your core. Please contact your administrator for more information.';
+      'The voicemail feature is not supported by your core. Please contact your administrator for more information.';
 
   @override
   String get voicemail_Dialog_deletePermanentlyContent =>
@@ -4489,7 +4489,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cdr_disconnectReason_vpciVciAssignmentFailure => 'VPCI VCI assignment failure';
 
   @override
-  String get cdr_disconnectReason_degradedServiceCallRateIsnNotValid => 'Degraded service (call rate isn not valid)';
+  String get cdr_disconnectReason_degradedServiceCallRateIsnNotValid => 'Degraded service (call rate is not valid)';
 
   @override
   String get cdr_disconnectReason_networkWanOutOfOrder => 'Network (WAN) out of order';
@@ -4557,7 +4557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cdr_disconnectReason_bearerCapabilityNotPresentlyAvailable => 'Bearer capability not presently available';
 
   @override
-  String get cdr_disconnectReason_inconsistancyInTheInformationAndClass => 'Inconsistancy in the information and class';
+  String get cdr_disconnectReason_inconsistancyInTheInformationAndClass => 'Inconsistency in the information and class';
 
   @override
   String get cdr_disconnectReason_serviceOrOptionNotAvailableUnspecified =>
@@ -4646,7 +4646,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cdr_disconnectReason_informationElementNonexistantOrNotImplemented =>
-      'information element nonexistant or not implemented';
+      'Information element non-existent or not implemented';
 
   @override
   String get cdr_disconnectReason_invalidInformationElementContents => 'Invalid information element contents';
@@ -4662,7 +4662,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'parameter non-existent or not implemented - passed on';
 
   @override
-  String get cdr_disconnectReason_urecognizedParameterMessageDiscarded => 'Urecognized parameter message discarded';
+  String get cdr_disconnectReason_urecognizedParameterMessageDiscarded => 'Unrecognized parameter, message discarded';
 
   @override
   String get cdr_disconnectReason_protocolErrorUnspecified => 'Protocol error unspecified';
@@ -4675,7 +4675,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cdr_disconnectReason_holstTelephonyServiceProviderModuleHtspmIsOutOfService =>
-      'Holst Telephony Service Provider Module (HTSPM) is out of service';
+      'Host Telephony Service Provider Module (HTSPM) is out of service';
 
   @override
   String get cdr_disconnectReason_dtlTransitIsNotMyNodeId => 'DTL transit is not my node ID';

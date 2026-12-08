@@ -86,7 +86,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get autoprovision_errorSnackBar_invalidToken =>
-      'Автоматичні облікові дані для конфігурації були відхилені сервером. Будь ласка, подайте запит на нове посилання на конфігурацію.';
+      'Облікові дані для автоконфігурації відхилено сервером. Запросіть нове посилання для конфігурації.';
 
   @override
   String get autoprovision_ReloginDialog_confirm => 'Підтвердити';
@@ -96,7 +96,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get autoprovision_ReloginDialog_text =>
-      'Ви хочете використати нові облікові дані для аутентифікації, надані у посиланні? Поточна сесія буде завершена.';
+      'Використати нові облікові дані для автентифікації з посилання? Поточну сесію буде завершено.';
 
   @override
   String get autoprovision_ReloginDialog_title => 'Підтвердження повторного входу';
@@ -325,7 +325,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_CallActionsTooltip_cancelInviteHint_conference => 'Перестати дзвонити й повернутися до конференції';
 
   @override
-  String get call_CallActionsTooltip_addOrTransfer => 'Додати або перевести';
+  String get call_CallActionsTooltip_addOrTransfer => 'Додати або переадресувати';
 
   @override
   String get call_CallActionsTooltip_addParticipant => 'Додати учасника';
@@ -348,7 +348,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_CallActionsTooltip_device_earpiece => 'Розмовний динамік';
 
   @override
-  String get call_CallActionsTooltip_device_speaker => 'Гучновомець';
+  String get call_CallActionsTooltip_device_speaker => 'Гучномовець';
 
   @override
   String get call_CallActionsTooltip_device_streaming => 'Потокове відтворення';
@@ -363,7 +363,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_CallActionsTooltip_disableCamera => 'Вимкнути камеру';
 
   @override
-  String get call_CallActionsTooltip_disableSpeaker => 'Вимкнути динамік';
+  String get call_CallActionsTooltip_disableSpeaker => 'Вимкнути гучномовець';
 
   @override
   String get call_CallActionsTooltip_enableCamera => 'Увімкнути камеру';
@@ -373,7 +373,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Доступ до камери заборонено. Торкніться, щоб відкрити налаштування';
 
   @override
-  String get call_CallActionsTooltip_enableSpeaker => 'Увімкнути динамік';
+  String get call_CallActionsTooltip_enableSpeaker => 'Увімкнути гучномовець';
 
   @override
   String get call_CallActionsTooltip_hangup => 'Завершити';
@@ -382,7 +382,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_CallActionsTooltip_hideKeypad => 'Приховати клавіатуру';
 
   @override
-  String get call_CallActionsTooltip_hold => 'Утримати дзвінок';
+  String get call_CallActionsTooltip_hold => 'Поставити на утримання';
 
   @override
   String get call_CallActionsTooltip_mute => 'Вимкнути мікрофон';
@@ -400,7 +400,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_CallActionsTooltip_unattended_transfer => 'Некерована переадресація';
 
   @override
-  String get call_CallActionsTooltip_unhold => 'Поновити дзвінок';
+  String get call_CallActionsTooltip_unhold => 'Зняти з утримання';
 
   @override
   String get call_CallActionsTooltip_unmute => 'Увімкнути мікрофон';
@@ -484,7 +484,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_ConferencePanel_end => 'Завершити';
 
   @override
-  String get call_ConferenceFullScreen_switchCamera => 'Змінити камеру';
+  String get call_ConferenceFullScreen_switchCamera => 'Перемкнути камеру';
 
   @override
   String call_ConferenceFullScreen_participantLeft(String name) {
@@ -680,7 +680,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callProcessingStatus_preparing => 'Підготовка';
 
   @override
-  String get callProcessingStatus_ringing => 'Виклик';
+  String get callProcessingStatus_ringing => 'Іде виклик…';
 
   @override
   String get callProcessingStatus_routing => 'З\'єднання з абонентом';
@@ -710,7 +710,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callNetworkQuality_theirVideoWeak => 'Відео співрозмовника слабке';
 
   @override
-  String get callPullBadge_dialogTitle => 'Перехопляємі дзвінки';
+  String get callPullBadge_dialogTitle => 'Дзвінки для перехоплення';
 
   @override
   String get callPullBadge_pickupButtonTitle => 'Перехопити';
@@ -731,7 +731,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callStatus_connectivityNone => 'Немає інтернет-з\'єднання';
 
   @override
-  String get callStatus_inProgress => 'Процес підключення';
+  String get callStatus_inProgress => 'Підключення…';
 
   @override
   String get callStatus_ready => 'Підключення встановлено';
@@ -820,7 +820,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Схоже, ви не підключені до Інтернету. Перевірте своє підключення і спробуйте ще раз.';
 
   @override
-  String get common_noInternetConnection_retryButton => 'Спробуйте ще раз';
+  String get common_noInternetConnection_retryButton => 'Спробувати ще раз';
 
   @override
   String get common_noInternetConnection_title => 'Немає підключення до Інтернету';
@@ -850,7 +850,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String contact_SemanticsLabel_transfer(String number) {
-    return 'Перевести поточний дзвінок на $number';
+    return 'Переадресувати поточний дзвінок на $number';
   }
 
   @override
@@ -865,7 +865,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get contacts_ContactsScreen_emptyFavorites =>
-      'Серед ваших контактів ще немає улюблених.\nДодайте на картці контакта, натиснувши зірочку';
+      'Серед ваших контактів ще немає обраних.\nДодайте контакт, натиснувши зірочку на його картці.';
 
   @override
   String get contacts_ContactsScreen_searchSemanticsLabel => 'Пошук контактів';
@@ -906,7 +906,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get contacts_ExternalTabText_emptyOnSearching => 'Контакти не знайдено';
 
   @override
-  String get contacts_ExternalTabText_failure => 'Не вдалося отримати контакти з хмарного PBX';
+  String get contacts_ExternalTabText_failure => 'Не вдалося отримати контакти хмарної АТС';
 
   @override
   String get contacts_LocalTabButton_changeSelection => 'Змінити вибір';
@@ -937,10 +937,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get contacts_LocalTabText_permissionFailure => 'Відсутні дозволи для доступу до контактів вашого телефону';
 
   @override
-  String get contactsSourceFavorites => 'Улюблені';
+  String get contactsSourceFavorites => 'Обрані';
 
   @override
-  String get contactsSourceExternal => 'Хмарний PBX';
+  String get contactsSourceExternal => 'Хмарна АТС';
 
   @override
   String get contactsSourceLocal => 'Ваш телефон';
@@ -956,14 +956,14 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String contacts_ContactTile_inCall(Object destination) {
-    return 'На дроті з: $destination';
+    return 'Розмовляє з: $destination';
   }
 
   @override
   String get contacts_ContactScreen_options => 'Параметри:';
 
   @override
-  String get contacts_ContactScreen_presenceViaSip => 'Підписатись на статус юзера через SIP (Presence)';
+  String get contacts_ContactScreen_presenceViaSip => 'Підписатися на статус користувача через SIP (Presence)';
 
   @override
   String get contacts_ContactScreen_presenceViaSip_tooltip =>
@@ -1084,7 +1084,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get diagnostic_batteryMode_restricted_description =>
-      'Фонова активність застосунку обмежена для економії заряду батареї. Вхідні дзвінки можуть бути пропущені. ';
+      'Фонова активність застосунку обмежена для економії заряду батареї. Вхідні дзвінки можуть бути пропущені.';
 
   @override
   String get diagnostic_batteryMode_restricted_title => 'Обмежено';
@@ -1120,7 +1120,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get diagnostic_callingMode_standalone_caption =>
-      'Standalone — можливі обмеження сповіщення про дзвінок і вибору гарнітури';
+      'Автономний режим — можливі обмеження сигналу дзвінка й вибору гарнітури';
 
   @override
   String get diagnostic_callingMode_standalone_description =>
@@ -1140,7 +1140,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get diagnostic_fullScreenIntent_description =>
-      'Дозволяє вхідному дзвінку відкриватися на весь екран поверх заблокованого екрана і відповідати просто там. Без цього дзвінок приходить сповіщенням, а відповідь із захищеного заблокованого екрана спершу просить розблокувати телефон.';
+      'Дозволяє показувати вхідний дзвінок на весь екран поверх заблокованого екрана, щоб відповісти одразу. Без цього дзвінок приходить сповіщенням, а для відповіді на телефоні з PIN-кодом, графічним ключем або відбитком спершу треба його розблокувати.';
 
   @override
   String get diagnostic_permission_camera_description =>
@@ -1216,7 +1216,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get diagnostic_xiaomi_backgroundActivityStart_description =>
-      'MIUI/HyperOS не дозволяє показувати екран вхідного дзвінка поверх заблокованого екрана, поки застосунок працює у фоновому режимі, якщо для нього не надано дозвіл «Показ спливаючих вікон під час роботи у фоновому режимі».';
+      'MIUI/HyperOS не дозволяє показувати екран вхідного дзвінка, поки застосунок працює у фоновому режимі, якщо для нього не надано дозвіл «Показ спливаючих вікон під час роботи у фоновому режимі».';
 
   @override
   String get diagnostic_xiaomi_backgroundActivityStart_tile_title =>
@@ -1416,10 +1416,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String formatPhone(String style, String main, String ext) {
     String _temp0 = intl.Intl.selectLogic(style, {
-      'full': '$main (розш: $ext)',
+      'full': '$main (внутр.: $ext)',
       'simple': '$main',
-      'only_ext': 'розш: $ext',
-      'empty': 'Не вказано',
+      'only_ext': 'внутр.: $ext',
+      'empty': 'Немає номера телефону',
       'other': '$main',
     });
     return '$_temp0';
@@ -1536,13 +1536,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get login_RequestFailurePendingLoginSessionNotFoundError => 'З цього пристрою вже вийшли. Оберіть інший.';
 
   @override
-  String get login_RequestFailureEmptyEmailError => 'Не вдалося відправити код підтвердження';
+  String get login_RequestFailureEmptyEmailError => 'Не вдалося надіслати код підтвердження';
 
   @override
-  String get login_RequestFailureIdentifierIsNotValid => 'Ідентифікатор недійсний, або не існує';
+  String get login_RequestFailureIdentifierIsNotValid => 'Ідентифікатор недійсний або не існує';
 
   @override
-  String get login_RequestFailureIncorrectOtpCodeError => 'Невірний код підтвердження';
+  String get login_RequestFailureIncorrectOtpCodeError => 'Неправильний код підтвердження';
 
   @override
   String get login_RequestFailureOtpAlreadyVerifiedError => 'Перевірка вже пройдена';
@@ -1567,14 +1567,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Цю електронну адресу використовують кілька облікових записів. Увійдіть за ідентифікатором облікового запису (номером телефону).';
 
   @override
-  String get login_RequestFailureIncorrectCredentialsError => 'Невірне ім\'я користувача або пароль';
+  String get login_RequestFailureIncorrectCredentialsError => 'Неправильне ім\'я користувача або пароль';
 
   @override
   String get login_RequestFailureUserNotFoundError => 'Користувача не знайдено';
 
   @override
-  String get login_RequestFailureUnconfiguredBundleIdError =>
-      'Помилка конфігурації сервера застосунку - сповістіть свого постачальника послуг';
+  String get login_RequestFailureUnconfiguredBundleIdError => 'Ваш Cloud Backend не підтримує цей застосунок';
 
   @override
   String get login_SemanticsLabel_hidePassword => 'Сховати пароль';
@@ -1645,7 +1644,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get login_Text_otpSigninVerifyPostDescriptionGeneral =>
-      'Якщо ви не бачите електронного листа з кодом підтвердження у своїй скринці вхідних, будь ласка, перевірте папку спаму.';
+      'Якщо ви не бачите листа з кодом підтвердження у вхідних, перевірте папку «Спам».';
 
   @override
   String get login_Text_otpSigninVerifyPreDescriptionSms =>
@@ -1677,12 +1676,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String login_Text_signupVerifyPostDescriptionFromEmail(String email) {
-    return 'Якщо ви не бачите електронного листа з кодом підтвердження від $email у своїй скриньці вхідних, будь ласка, перевірте папку \"Спам\".\n';
+    return 'Якщо ви не бачите електронного листа з кодом підтвердження від $email у своїй скриньці вхідних, будь ласка, перевірте папку \"Спам\".';
   }
 
   @override
   String get login_Text_signupVerifyPostDescriptionGeneral =>
-      'Якщо ви не бачите електронного листа з кодом підтвердження у своїй скринці вхідних, будь ласка, перевірте папку спаму.';
+      'Якщо ви не бачите листа з кодом підтвердження у вхідних, перевірте папку «Спам».';
 
   @override
   String login_Text_signupVerifyPreDescriptionEmail(String email) {
@@ -1791,7 +1790,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get main_BottomNavigationBarItemLabel_chats => 'Чати';
 
   @override
-  String get main_Text_blindTransferInitiated => 'Безумовне переведення дзвінка';
+  String get main_Text_blindTransferInitiated => 'Переадресація без попередження';
 
   @override
   String get main_Text_addParticipantInitiated => 'Оберіть, кого додати до розмови';
@@ -1828,7 +1827,7 @@ class AppLocalizationsUk extends AppLocalizations {
     String actual,
     String supportedConstraint,
   ) {
-    return 'Несумісна версія Cloud Backend, будь ласка, зв\'яжіться з адміністратором вашої системи.\n\nВерсія екземпляру:\n$actual\n\nПідтримувана версія:\n$supportedConstraint\n';
+    return 'Несумісна версія Cloud Backend, зверніться до адміністратора системи.\n\nВерсія екземпляра:\n$actual\n\nПідтримувана версія:\n$supportedConstraint';
   }
 
   @override
@@ -1856,7 +1855,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get main_AppUpdateRequiredDialog_minimumVersionLabel => 'Мінімальна потрібна версія';
 
   @override
-  String get messaging_ActionBtn_retry => 'Повторить спробу';
+  String get messaging_ActionBtn_retry => 'Повторити спробу';
 
   @override
   String get messaging_ChooseContact_cancel => 'Скасувати';
@@ -1875,7 +1874,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String messaging_ConversationBuilders_contactExtension(String extension) {
-    return 'Внутр: $extension';
+    return 'Внутр.: $extension';
   }
 
   @override
@@ -1891,7 +1890,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ConversationBuilders_createGroup => 'Створити групу';
 
   @override
-  String get messaging_ConversationBuilders_externalContacts_heading => 'Контакти Хмарної АТС';
+  String get messaging_ConversationBuilders_externalContacts_heading => 'Контакти хмарної АТС';
 
   @override
   String get messaging_ConversationBuilders_invalidNumber_message1 =>
@@ -1905,7 +1904,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ConversationBuilders_invalidNumber_ok => 'Закрити';
 
   @override
-  String get messaging_ConversationBuilders_invalidNumber_title => 'Невірний номер телефону';
+  String get messaging_ConversationBuilders_invalidNumber_title => 'Неправильний номер телефону';
 
   @override
   String get messaging_ConversationBuilders_invite_heading => 'Запросити користувачів:';
@@ -1914,7 +1913,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ConversationBuilders_localContacts_heading => 'Локальні контакти';
 
   @override
-  String get messaging_ConversationBuilders_membersHeadline => 'Члени групи';
+  String get messaging_ConversationBuilders_membersHeadline => 'Учасники';
 
   @override
   String get messaging_ConversationBuilders_nameFieldEmpty => 'Будь ласка, введіть назву групи';
@@ -2021,10 +2020,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_GroupInfo_addUserBtnText => 'Додати користувача';
 
   @override
-  String get messaging_GroupInfo_deleteLeaveBtnText => 'Видалити і залишити';
+  String get messaging_GroupInfo_deleteLeaveBtnText => 'Видалити й вийти';
 
   @override
-  String get messaging_GroupInfo_groupMembersHeadline => 'Члени групи';
+  String get messaging_GroupInfo_groupMembersHeadline => 'Учасники групи';
 
   @override
   String get messaging_LeaveGroupDialog_content =>
@@ -2067,7 +2066,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get messaging_GroupInfo_unmakeModeratorBtnText => 'Прибрати модератора';
+  String get messaging_GroupInfo_unmakeModeratorBtnText => 'Забрати права модератора';
 
   @override
   String get messaging_MessageField_hint => 'Введіть повідомлення';
@@ -2162,7 +2161,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_SmsSendingStatus_delivered => 'доставлено';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'не вдалося';
+  String get messaging_SmsSendingStatus_failed => 'помилка';
 
   @override
   String get messaging_SmsSendingStatus_sent => 'надіслано';
@@ -2269,7 +2268,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get notifications_errorSnackBar_activeLineBlindTransferWarning =>
-      'Ви вже на лінії з одержувачем, до якого намагаєтеся здійснити безумовний переказ';
+      'Ви вже розмовляєте з абонентом, на якого намагаєтеся переадресувати дзвінок';
 
   @override
   String get notifications_errorSnackBar_blindTransferFailed =>
@@ -2282,10 +2281,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notifications_errorSnackBar_attendedTransferUnanswered => 'Не відповідає, повертаємось до розмови';
 
   @override
-  String get notifications_errorSnackBar_appOffline => 'Ваш застосунок зараз офлайн.';
+  String get notifications_errorSnackBar_appOffline => 'Ваш застосунок зараз офлайн';
 
   @override
-  String get notifications_errorSnackBar_appOnline => 'Ваш застосунок онлайн.';
+  String get notifications_errorSnackBar_appOnline => 'Ваш застосунок онлайн';
 
   @override
   String get notifications_errorSnackBar_appUnregistered =>
@@ -2357,7 +2356,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get notifications_errorSnackBarAction_emergencyNumber => 'Відкрити дайлер';
+  String get notifications_errorSnackBarAction_emergencyNumber => 'Відкрити телефон';
 
   @override
   String get notifications_errorSnackBar_SignalingSessionMissed => 'Помилка автентифікації, будь ласка увійдіть знову';
@@ -2376,13 +2375,13 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get notifications_errorSnackBar_sipServiceUnavailable => 'Помилка аутентифікації з віддаленою VoIP системою';
+  String get notifications_errorSnackBar_sipServiceUnavailable => 'Помилка автентифікації у віддаленій системі VoIP';
 
   @override
-  String get notifications_messageSnackBar_appOffline => 'Ваш застосунок зараз офлайн.';
+  String get notifications_messageSnackBar_appOffline => 'Ваш застосунок зараз офлайн';
 
   @override
-  String get notifications_successSnackBar_appOnline => 'Ваш застосунок онлайн.';
+  String get notifications_successSnackBar_appOnline => 'Ваш застосунок онлайн';
 
   @override
   String get notifications_missedCall_title => 'Пропущений дзвінок';
@@ -2391,11 +2390,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notifications_missedCall_unknownCaller => 'Невідомий';
 
   @override
-  String get numberActions_audioCall => 'Aудіо дзвінок';
+  String get numberActions_audioCall => 'Аудіодзвінок';
 
   @override
   String numberActions_callFrom(String number) {
-    return 'Дзвінок від $number';
+    return 'Зателефонувати з $number';
   }
 
   @override
@@ -2414,13 +2413,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get numberActions_delete => 'Видалити';
 
   @override
-  String get numberActions_sendSms => 'Надіслати SMS повідомлення';
+  String get numberActions_sendSms => 'Надіслати SMS-повідомлення';
 
   @override
-  String get numberActions_transfer => 'Переадресувати поточній дзвінок';
+  String get numberActions_transfer => 'Переадресувати поточний дзвінок';
 
   @override
-  String get numberActions_videoCall => 'Відео дзвінок';
+  String get numberActions_videoCall => 'Відеодзвінок';
 
   @override
   String get numberActions_viewContact => 'Переглянути контакт';
@@ -2444,7 +2443,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get permission_manageFullScreenNotificationInstructions_step3 =>
-      'Знайдіть і натисніть «Керування повноекранними намірами».\n';
+      'Знайдіть і натисніть «Керування повноекранними намірами».';
 
   @override
   String get permission_manageFullScreenNotificationInstructions_step4 =>
@@ -2461,7 +2460,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get permission_manufacturer_Button_gotIt => 'Зрозуміло';
 
   @override
-  String get permission_manufacturer_Button_toSettings => 'Відкрийте налаштування застосунку';
+  String get permission_manufacturer_Button_toSettings => 'Відкрити налаштування застосунку';
 
   @override
   String get permission_manufacturer_Text_heading =>
@@ -2484,7 +2483,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get permission_Text_description =>
-      'Для забезпечення найкращого досвіду користувача застосунок потребує наступні дозволи: мікрофон для аудіодзвінків, камера для відеодзвінків та доступ до контактів для спрощення їх використання в застосунку.\n\nДозволи можуть бути змінені у майбутньому.';
+      'Для зручної роботи застосунку потрібні такі дозволи: мікрофон для аудіодзвінків, камера для відеодзвінків і контакти, щоб їм легше було телефонувати із застосунку.\n\nДозволи можна змінити будь-коли.';
 
   @override
   String get permission_Text_title => 'Дозволи';
@@ -2519,19 +2518,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get presence_activity_doNotDisturb_name => 'Не турбувати';
 
   @override
-  String get presence_activity_inTransit_name => 'У транзиті';
+  String get presence_activity_inTransit_name => 'У дорозі';
 
   @override
-  String get presence_activity_meal_name => 'На їжі';
+  String get presence_activity_meal_name => 'Обідає';
 
   @override
-  String get presence_activity_meeting_name => 'На конференції';
+  String get presence_activity_meeting_name => 'На нараді';
 
   @override
   String get presence_activity_none_name => 'Не вказано';
 
   @override
-  String get presence_activity_onThePhone_name => 'На дроті';
+  String get presence_activity_onThePhone_name => 'Розмовляє телефоном';
 
   @override
   String get presence_activity_permanentAbsence_name => 'Відсутній';
@@ -2690,22 +2689,22 @@ class AppLocalizationsUk extends AppLocalizations {
   String get presence_preset_dnd_note => 'Не турбувати';
 
   @override
-  String get presence_preset_inTransit_name => 'Транзит';
+  String get presence_preset_inTransit_name => 'У дорозі';
 
   @override
-  String get presence_preset_inTransit_note => 'У транзиті';
+  String get presence_preset_inTransit_note => 'У дорозі';
 
   @override
-  String get presence_preset_meal_name => 'Їжа';
+  String get presence_preset_meal_name => 'Обід';
 
   @override
-  String get presence_preset_meal_note => 'На їжі';
+  String get presence_preset_meal_note => 'Обідає';
 
   @override
   String get presence_preset_meeting_name => 'Зустріч';
 
   @override
-  String get presence_preset_meeting_note => 'На зустрічі';
+  String get presence_preset_meeting_note => 'На нараді';
 
   @override
   String get presence_preset_sleeping_name => 'Спить';
@@ -2743,7 +2742,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Відображає загальну доступність для спілкування в службі SIP. Використовує елемент SIP \"Status\" у вмісті pidf зі значеннями \"open/closed\" (див. RFC 3863)';
 
   @override
-  String get presence_Watch_configOnPhone => 'Доступність, примітка, активність і значок статусу: на телефоні';
+  String get presence_Watch_configOnPhone => 'Доступність, примітка, активність та іконка статусу: на телефоні';
 
   @override
   String get presence_settings_config_title => 'Конфігурація:';
@@ -2766,7 +2765,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get presence_settings_presets_label => 'Виберіть пресет';
 
   @override
-  String get presence_settings_presets_label_custom => 'Ручна конфігурація';
+  String get presence_settings_presets_label_custom => 'Власний';
 
   @override
   String get presence_settings_presets_title => 'Пресети:';
@@ -2782,7 +2781,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String recents_BodyCenter_empty(Object filter) {
-    return 'Зараз у вас немає жодних $filter останніх дзвінків.';
+    return 'Зараз у вас немає $filterостанніх дзвінків.';
   }
 
   @override
@@ -2800,7 +2799,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recents_ClearHistoryDialog_title => 'Очистити історію дзвінків?';
 
   @override
-  String get recents_DeleteConfirmDialog_content => 'Ви впевнені, що хочете видалити поточний журнал дзвінків?';
+  String get recents_DeleteConfirmDialog_content => 'Ви впевнені, що хочете видалити цей запис дзвінка?';
 
   @override
   String get recents_DeleteConfirmDialog_title => 'Підтвердження видалення';
@@ -2827,7 +2826,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recents_snackBar_historyCleared => 'Історію дзвінків очищено';
 
   @override
-  String get recentsVisibilityFilter_all => 'Всі';
+  String get recentsVisibilityFilter_all => 'Усі';
 
   @override
   String get recentsVisibilityFilter_all_preposit => 'всі';
@@ -2836,19 +2835,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recentsVisibilityFilter_incoming => 'Вхідні';
 
   @override
-  String get recentsVisibilityFilter_incoming_preposit => 'вхідні';
+  String get recentsVisibilityFilter_incoming_preposit => 'вхідних';
 
   @override
   String get recentsVisibilityFilter_missed => 'Пропущені';
 
   @override
-  String get recentsVisibilityFilter_missed_preposit => 'пропущені';
+  String get recentsVisibilityFilter_missed_preposit => 'пропущених';
 
   @override
   String get recentsVisibilityFilter_outgoing => 'Вихідні';
 
   @override
-  String get recentsVisibilityFilter_outgoing_preposit => 'вихідні';
+  String get recentsVisibilityFilter_outgoing_preposit => 'вихідних';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {
@@ -2966,7 +2965,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sessionStatus_AppBar_serviceUnavailable => 'Сервіс тимчасово недоступний';
 
   @override
-  String get sessionStatus_pushNotificationServiceProblem => 'Проблема з налаштуванням служби пуш-сповіщень';
+  String get sessionStatus_pushNotificationServiceProblem => 'Проблема з налаштуванням служби push-сповіщень';
 
   @override
   String get sessionStatus_subtitle_connectivityNone => 'Перевірте Wi-Fi або мобільні дані';
@@ -2978,7 +2977,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sessionStatus_subtitle_inProgress => 'З\'єднуємося з сервером...';
 
   @override
-  String get sessionStatus_subtitle_ready => 'Дзвінки надходять на цей акаунт';
+  String get sessionStatus_subtitle_ready => 'Дзвінки надходять на цей обліковий запис';
 
   @override
   String get sessionStatus_subtitle_registrationOff => 'Реєстрацію вимкнено';
@@ -3112,7 +3111,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sessions_Button_retry => 'Спробувати ще раз';
 
   @override
-  String get sessions_Watch_revokeAllOthers => 'Вийти на інших';
+  String get sessions_Watch_revokeAllOthers => 'Вийти на інших пристроях';
 
   @override
   String get sessions_Button_revokeAllOthers => 'Вийти з інших сесій';
@@ -3125,13 +3124,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get sessions_RevokeAllConfirmDialog_content =>
-      'Інші пристрої, у яких виконано вхід із цим акаунтом, буде відключено.';
+      'Інші пристрої, у яких виконано вхід із цим обліковим записом, буде відключено.';
 
   @override
   String get sessions_RevokeAllConfirmDialog_title => 'Вийти з інших сесій?';
 
   @override
-  String get sessions_RevokeConfirmDialog_content => 'Цей пристрій буде відключено від акаунта.';
+  String get sessions_RevokeConfirmDialog_content => 'Цей пристрій буде відключено від облікового запису.';
 
   @override
   String get sessions_RevokeConfirmDialog_title => 'Вийти з цієї сесії?';
@@ -3154,7 +3153,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get sessions_SnackBar_revokeFailed => 'Не вдалося завершити сесію';
 
   @override
-  String get sessions_Tile_activeNow => 'Активний зараз';
+  String get sessions_Tile_activeNow => 'Активна зараз';
 
   @override
   String sessions_Tile_appVersion(String version) {
@@ -3203,7 +3202,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_AboutText_CoreVersionUndefined => '?.?.?';
 
   @override
-  String get settings_AboutText_FCMPushNotificationToken => 'Токен для Push-повідомлень FCM';
+  String get settings_AboutText_FCMPushNotificationToken => 'Токен push-сповіщень FCM';
 
   @override
   String get settings_AboutText_StoreVersion => 'Версія збірки в магазині';
@@ -3237,10 +3236,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_audioProcessing_Section_HPF_title => 'Фільтр високих частот';
 
   @override
-  String get settings_audioProcessing_Section_NS_title => 'Системне придушення шуму';
+  String get settings_audioProcessing_Section_NS_title => 'Системне шумозаглушення';
 
   @override
-  String get settings_audioProcessing_Section_title => 'Пре-обробка аудіо';
+  String get settings_audioProcessing_Section_title => 'Попередня обробка аудіо';
 
   @override
   String get settings_audioProcessing_Section_tooltip =>
@@ -3346,23 +3345,23 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_encoding_AppBar_reset_tooltip => 'Скинути до стандартних налаштувань';
 
   @override
-  String get settings_encoding_Section_audio_ptime => 'Цільовий розмір аудіо пакета: ';
+  String get settings_encoding_Section_audio_ptime => 'Цільовий ptime аудіо: ';
 
   @override
-  String get settings_encoding_Section_audio_ptime_limit => 'Ліміт розміру аудіо пакета: ';
+  String get settings_encoding_Section_audio_ptime_limit => 'Ліміт ptime аудіо: ';
 
   @override
-  String get settings_encoding_Section_bandwidth_prefix => 'Частота дискретизації:';
+  String get settings_encoding_Section_bandwidth_prefix => 'Частота дискретизації: ';
 
   @override
   String get settings_encoding_Section_bitrate_prefix => 'Бітрейт: ';
 
   @override
-  String get settings_encoding_Section_bitrate_title => 'Налаштування пропускної здатності';
+  String get settings_encoding_Section_bitrate_title => 'Налаштування бітрейту кодеків';
 
   @override
   String get settings_encoding_Section_bitrate_tooltip =>
-      'Налаштування пропускної здатності для аудіо-відео потоку, нижчі значення зменшать використання трафіку, більші значення покращать якість потоку';
+      'Налаштування бітрейту для аудіо- та відеокодеків. Нижчі значення зменшують використання трафіку, але погіршують якість; вищі покращують якість, але збільшують трафік.';
 
   @override
   String get settings_encoding_Section_extra_sdp_mod_removeREMBFeedback => 'Видалити REMB зворотний зв\'язок';
@@ -3383,7 +3382,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settings_encoding_Section_rtp_extensions_tooltip =>
-      'Вимкнути окремі RTP-розширення заголовків із SDP-переговорів.';
+      'Вимкнути окремі розширення заголовків RTP під час узгодження SDP.';
 
   @override
   String get settings_encoding_Section_extra_sdp_mod_removeExtmap_twcc => 'TWCC';
@@ -3481,7 +3480,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Деякі кодеки можуть погано працювати з нестандартними значеннями ptime, що спричиняє чутні збої або тишу. Використовуйте лише якщо розумієте, що робите.';
 
   @override
-  String get settings_encoding_Section_preset => 'Налаштування';
+  String get settings_encoding_Section_preset => 'Профіль';
 
   @override
   String get settings_encoding_Section_preset_balance => 'Збалансований';
@@ -3497,7 +3496,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Використовує менше інтернет-даних і краще працює при повільному або нестабільному з\'єднанні.';
 
   @override
-  String get settings_encoding_Section_preset_custom => 'Ручна конфігурація';
+  String get settings_encoding_Section_preset_custom => 'Власний';
 
   @override
   String get settings_encoding_Section_preset_custom_tooltip => 'Вручну налаштовуйте параметри якості дзвінка.';
@@ -3507,7 +3506,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settings_encoding_Section_preset_default_tooltip =>
-      'Стандартні налаштування якості медіа, обрані для цієї програми. Підходить для більшості дзвінків.';
+      'Стандартні налаштування якості медіа для цього застосунку. Підходять для більшості дзвінків.';
 
   @override
   String get settings_encoding_Section_preset_bypass => 'Режим сумісності';
@@ -3531,10 +3530,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settings_encoding_Section_preset_tooltip =>
-      'Попередні налаштування для аудіо- та відеокодеків, нижчі значення зменшать використання смуги пропускання, але вплинуть на якість, вищі значення підвищать якість, а також використання смуги пропускання. Стандартне налаштування — це рекомендовані налаштування, надані вашим постачальником відповідно до його вподобань середовища.';
+      'Готові профілі для аудіо- та відеокодеків. Нижчі значення зменшують трафік, але погіршують якість; вищі покращують якість, але збільшують трафік. Рекомендований профіль задає ваш постачальник відповідно до свого середовища.';
 
   @override
-  String get settings_encoding_Section_ptime_prefix => 'Розмір: ';
+  String get settings_encoding_Section_ptime_prefix => 'Ptime: ';
 
   @override
   String get settings_encoding_Section_rtp_override_audio => 'Перевизначення аудіо профілів';
@@ -3578,10 +3577,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_encoding_Section_value_mono => 'Моно';
 
   @override
-  String get settings_encoding_Section_value_off => 'Вимкн';
+  String get settings_encoding_Section_value_off => 'Вимк.';
 
   @override
-  String get settings_encoding_Section_value_on => 'Увімк';
+  String get settings_encoding_Section_value_on => 'Увімк.';
 
   @override
   String get settings_encoding_Section_value_stereo => 'Стерео';
@@ -3621,7 +3620,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_ListViewTileSubtitle_registeredOff => 'Вхідні дзвінки відхиляються';
 
   @override
-  String get settings_ListViewTileSubtitle_registeredOn => 'Акаунт приймає дзвінки';
+  String get settings_ListViewTileSubtitle_registeredOn => 'Обліковий запис приймає дзвінки';
 
   @override
   String get settings_ListViewTileSubtitle_registeredUpdating => 'Оновлюємо...';
@@ -3642,7 +3641,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_ListViewTileTitle_cacheManagement => 'Сховище та кеш';
 
   @override
-  String get settings_ListViewTileTitle_callerId => 'Ідентифікатор абонента';
+  String get settings_ListViewTileTitle_callerId => 'Caller ID';
 
   @override
   String get settings_ListViewTileTitle_encoding => 'Кодування медіа';
@@ -3669,13 +3668,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_ListViewTileTitle_network => 'Налаштування мережі';
 
   @override
-  String get settings_ListViewTileTitle_presence => 'SIP Присутність';
+  String get settings_ListViewTileTitle_presence => 'SIP-присутність';
 
   @override
   String get settings_ListViewTileTitle_registered => 'Зареєстровано';
 
   @override
-  String get settings_ListViewTileTitle_self_config => 'Сторінка спец-налаштувань';
+  String get settings_ListViewTileTitle_self_config => 'Сторінка самоналаштування';
 
   @override
   String get settings_ListViewTileTitle_callCenter => 'Кол-центр';
@@ -3781,17 +3780,16 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settings_videoOffer_option_includeInactive =>
-      'Увімкнути неактивний відеотрек\nЗабезпечує сумісність із відеопропозиціями для майбутньої активації.';
+      'Додавати неактивний відеотрек\nЗабезпечує сумісність із відеопропозиціями для майбутньої активації.';
 
   @override
   String get settings_videoOffer_title => 'Визначте, як цей пристрій реагує на пропозицію, що містить відео.';
 
   @override
-  String get signalingResponseCode_ambiguousRequest =>
-      'Ваш запит не може бути виконаний. Будь ласка, спробуйте ще раз.';
+  String get signalingResponseCode_ambiguousRequest => 'Не вдалося зрозуміти ваш запит.';
 
   @override
-  String get signalingResponseCode_busyEverywhere => 'Всі лінії зайняті. Будь ласка, спробуйте пізніше.';
+  String get signalingResponseCode_busyEverywhere => 'Абонент, якому ви дзвоните, зайнятий. Спробуйте пізніше.';
 
   @override
   String get signalingResponseCode_callNotExist => 'Дзвінок не існує.';
@@ -3820,7 +3818,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Не вдалося знайти необхідний елемент. Будь ласка, спробуйте ще раз.';
 
   @override
-  String get signalingResponseCode_incompatibleDestination => 'Ваш запит не може бути виконаний.';
+  String get signalingResponseCode_incompatibleDestination => 'Напрямок, на який ви дзвоните, несумісний.';
 
   @override
   String get signalingResponseCode_invalidElementType => 'Щось пішло не так. Будь ласка, спробуйте ще раз.';
@@ -3834,7 +3832,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Деякі надані дані є недійсними. Будь ласка, перевірте їх і спробуйте ще раз.';
 
   @override
-  String get signalingResponseCode_invalidNumberFormat => 'Невірний формат номера';
+  String get signalingResponseCode_invalidNumberFormat => 'Неправильний формат номера';
 
   @override
   String get signalingResponseCode_invalidPath => 'Запитувана дія недоступна. Будь ласка, спробуйте інший варіант.';
@@ -3846,8 +3844,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signalingResponseCode_invalidStream => 'Запитаний потік недоступний. Будь ласка, спробуйте ще раз.';
 
   @override
-  String get signalingResponseCode_loopDetected =>
-      'Ми не можемо знайти маршрут для виконання вашого запиту. Будь ласка, спробуйте пізніше.';
+  String get signalingResponseCode_loopDetected => 'Виявлено петлю у маршрутизації дзвінка. Спробуйте ще раз.';
 
   @override
   String get signalingResponseCode_missingMandatoryElement =>
@@ -3861,7 +3858,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signalingResponseCode_normalUnspecified => 'Щось пішло не так. Будь ласка, спробуйте ще раз.';
 
   @override
-  String get signalingResponseCode_notAcceptable => 'Ваш запит не може бути виконаний. Будь ласка, спробуйте ще раз.';
+  String get signalingResponseCode_notAcceptable => 'Дзвінок позначено як неприйнятний. Перевірте вихідні маршрути.';
 
   @override
   String get signalingResponseCode_notAcceptingNewSessions =>
@@ -3879,7 +3876,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signalingResponseCode_rejected => 'Виклик відхилено';
 
   @override
-  String get signalingResponseCode_requestTerminated => 'Ваш запит було відхилено. Будь ласка, спробуйте ще раз.';
+  String get signalingResponseCode_requestTerminated => 'Ваш запит було перервано. Спробуйте ще раз.';
 
   @override
   String get signalingResponseCode_sessionIdInUse => 'Ця сесія вже активна. Спробуйте використати іншу.';
@@ -3894,7 +3891,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signalingResponseCode_transportSpecificError =>
-      'Виникла проблема із підключенням. Перевірте свою мережу та спробуйте ще раз. ';
+      'Виникла проблема із підключенням. Перевірте свою мережу та спробуйте ще раз.';
 
   @override
   String get signalingResponseCodeType_callHangup => 'Ваш дзвінок було завершено.';
@@ -3914,7 +3911,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signalingResponseCodeType_transport =>
-      'Виникли труднощі з підключенням до сервера. Перевірте з’єднання та спробуйте ще раз. ';
+      'Виникли труднощі з підключенням до сервера. Перевірте з’єднання та спробуйте ще раз.';
 
   @override
   String get signalingResponseCodeType_unauthorized =>
@@ -3929,7 +3926,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signalingResponseCode_unauthorizedAccess =>
-      'У вас немає дозволу на доступ до цієї функції. Якщо це помилка, зверніться до служби підтримки. ';
+      'У вас немає дозволу на доступ до цієї функції. Якщо це помилка, зверніться до служби підтримки.';
 
   @override
   String get signalingResponseCode_unauthorizedRequest =>
@@ -3949,10 +3946,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signalingResponseCode_unsupportedJsepType => 'Ця дія не підтримується вашими поточними налаштуваннями.';
 
   @override
-  String get signalingResponseCode_unwanted => 'Ваш запит не може бути виконаний. Будь ласка, спробуйте ще раз.';
+  String get signalingResponseCode_unwanted => 'Одержувач позначив дзвінок як небажаний.';
 
   @override
-  String get signalingResponseCode_userBusy => 'Користувач зайнятий';
+  String get signalingResponseCode_userBusy => 'Абонент зайнятий';
 
   @override
   String get signalingResponseCode_userNotExist => 'Користувача не існує';
@@ -4027,7 +4024,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get system_notifications_Dialog_deleteAllContent =>
-      'Їх буде видалено з вашого акаунта, а не лише з цього пристрою. Цю дію не можна скасувати.';
+      'Їх буде видалено з вашого облікового запису, а не лише з цього пристрою. Цю дію не можна скасувати.';
 
   @override
   String system_notifications_Dialog_deleteAllTitle(int count) {
@@ -4084,7 +4081,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String user_agreement_checkbox_text(Object url) {
-    return 'Я прочитав $url і погоджуюся з умовами';
+    return 'Я прочитав(-ла) $url і погоджуюся з ними.';
   }
 
   @override
@@ -4164,7 +4161,7 @@ class AppLocalizationsUk extends AppLocalizations {
       other: '$count повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.',
       many: '$count повідомлень з кошика буде вилучено, а місце, яке вони займають, звільнено.',
       few: '$count повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.',
-      one: '$count повідомлення з кошика буде вилучено, а місце, яке вони займають, звільнено.',
+      one: '$count повідомлення з кошика буде вилучено, а місце, яке воно займає, звільнено.',
     );
     return '$_temp0';
   }
@@ -4173,7 +4170,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voicemail_Dialog_emptyTrashTitle => 'Очистити кошик?';
 
   @override
-  String get voicemail_Label_call => 'Дзвінок';
+  String get voicemail_Label_call => 'Подзвонити';
 
   @override
   String get voicemail_Label_delete => 'Видалити';
@@ -4275,7 +4272,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get voicemail_Label_unsave => 'Не зберігати';
+  String get voicemail_Label_unsave => 'Прибрати зі збережених';
 
   @override
   String voicemail_SemanticsLabel_filter(String filter) {
@@ -4897,7 +4894,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String callPull_SemanticsLabel_pickup(String name) {
-    return 'Прийняти дзвінок із $name';
+    return 'Перехопити дзвінок із $name';
   }
 
   @override
@@ -4912,7 +4909,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get presenceSettings_SemanticsLabel_preset => 'Шаблон статусу';
+  String get presenceSettings_SemanticsLabel_preset => 'Пресет статусу';
 
   @override
   String get presenceSettings_SemanticsLabel_pickStatusIcon => 'Вибрати іконку статусу';

@@ -3481,7 +3481,7 @@ abstract class AppLocalizations {
   /// No description provided for @messaging_ConversationsScreen_noNumberAlert_text.
   ///
   /// In en, this message translates to:
-  /// **'You need to have a phone number linked to you account to send SMS messages'**
+  /// **'You need to have a phone number linked to your account to send SMS messages'**
   String get messaging_ConversationsScreen_noNumberAlert_text;
 
   /// No description provided for @messaging_ConversationsScreen_noNumberAlert_title.
@@ -6313,7 +6313,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_encoding_Section_preset_tooltip.
   ///
   /// In en, this message translates to:
-  /// **'Adjustment presets for audio and video codecs, lower values will reduce the bandwidth usage but affect the quality, higher values will increase the quality but also the bandwidth usage. Default preset is recommended settings provided by your vendor according to it evnironment preferences.'**
+  /// **'Adjustment presets for audio and video codecs: lower values reduce bandwidth usage but affect quality, higher values increase quality but also bandwidth usage. The default preset holds the settings your vendor recommends for its environment.'**
   String get settings_encoding_Section_preset_tooltip;
 
   /// No description provided for @settings_encoding_Section_ptime_prefix.
@@ -6817,7 +6817,7 @@ abstract class AppLocalizations {
   /// Shown when the signaling/core server receives a request referring to a call or transaction that does not exist (e.g. stale dialog ID, already finished call, or invalid reference). Suggest the user refresh the call list, retry the action, and contact their administrator or the recipient with details if the problem persists.
   ///
   /// In en, this message translates to:
-  /// **'The request that does not match any dialog or transaction.\n'**
+  /// **'The call does not exist.'**
   String get signalingResponseCode_callNotExist;
 
   /// Shown when the remote party explicitly declined the call. Suggest the user try calling again later, use a different line or contact the recipient by other means; if the problem persists, contact the administrator.
@@ -7339,7 +7339,7 @@ abstract class AppLocalizations {
   /// No description provided for @voicemail_Description_notSupported.
   ///
   /// In en, this message translates to:
-  /// **'Voicemail feature are not supported in your core. Please contact your administrator for more information.'**
+  /// **'The voicemail feature is not supported by your core. Please contact your administrator for more information.'**
   String get voicemail_Description_notSupported;
 
   /// Warns that deleting a voicemail for good cannot be undone.
@@ -8053,7 +8053,7 @@ abstract class AppLocalizations {
   /// No description provided for @cdr_disconnectReason_degradedServiceCallRateIsnNotValid.
   ///
   /// In en, this message translates to:
-  /// **'Degraded service (call rate isn not valid)'**
+  /// **'Degraded service (call rate is not valid)'**
   String get cdr_disconnectReason_degradedServiceCallRateIsnNotValid;
 
   /// No description provided for @cdr_disconnectReason_networkWanOutOfOrder.
@@ -8185,7 +8185,7 @@ abstract class AppLocalizations {
   /// No description provided for @cdr_disconnectReason_inconsistancyInTheInformationAndClass.
   ///
   /// In en, this message translates to:
-  /// **'Inconsistancy in the information and class'**
+  /// **'Inconsistency in the information and class'**
   String get cdr_disconnectReason_inconsistancyInTheInformationAndClass;
 
   /// No description provided for @cdr_disconnectReason_serviceOrOptionNotAvailableUnspecified.
@@ -8341,7 +8341,7 @@ abstract class AppLocalizations {
   /// No description provided for @cdr_disconnectReason_informationElementNonexistantOrNotImplemented.
   ///
   /// In en, this message translates to:
-  /// **'information element nonexistant or not implemented'**
+  /// **'Information element non-existent or not implemented'**
   String get cdr_disconnectReason_informationElementNonexistantOrNotImplemented;
 
   /// No description provided for @cdr_disconnectReason_invalidInformationElementContents.
@@ -8371,7 +8371,7 @@ abstract class AppLocalizations {
   /// No description provided for @cdr_disconnectReason_urecognizedParameterMessageDiscarded.
   ///
   /// In en, this message translates to:
-  /// **'Urecognized parameter message discarded'**
+  /// **'Unrecognized parameter, message discarded'**
   String get cdr_disconnectReason_urecognizedParameterMessageDiscarded;
 
   /// No description provided for @cdr_disconnectReason_protocolErrorUnspecified.
@@ -8395,7 +8395,7 @@ abstract class AppLocalizations {
   /// No description provided for @cdr_disconnectReason_holstTelephonyServiceProviderModuleHtspmIsOutOfService.
   ///
   /// In en, this message translates to:
-  /// **'Holst Telephony Service Provider Module (HTSPM) is out of service'**
+  /// **'Host Telephony Service Provider Module (HTSPM) is out of service'**
   String get cdr_disconnectReason_holstTelephonyServiceProviderModuleHtspmIsOutOfService;
 
   /// No description provided for @cdr_disconnectReason_dtlTransitIsNotMyNodeId.
