@@ -155,6 +155,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   late final RenegotiationCoordinator _renegotiationCoordinator;
 
   final _offerHolds = OfferHolds();
+  final _pulledHolds = PulledHolds();
 
   /// Auto-hides the slowlink network-quality indicator once events stop, and
   /// drives the brief "recovered" confirmation. Keyed by callId; rescheduling
@@ -933,6 +934,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // would otherwise fire for a call that is gone.
     _renegotiationCoordinator.callRemoved(event.callId);
     _offerHolds.callRemoved(event.callId);
+    _pulledHolds.callRemoved(event.callId);
     _slowlinkDebounce.cancel(event.callId);
     _slowlinkHits.remove(event.callId);
     _remoteUpdates.forget(event.callId);
@@ -3290,6 +3292,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         }),
       );
       _announceHoldToPeer(event.callId);
+      // A call held for its pull: an offer of ours follows the unhold unless
+      // the gateway renegotiates this side itself.
+      if (!event.onHold && _pulledHolds.takeHeld(event.callId)) _renegotiationCoordinator.pullUnheld(event.callId);
       // The resume this call was held back for: the server took it, so the
       // leg is an ordinary call again and gets its audio with it.
       if (!event.onHold && state.retrieveActiveCall(event.callId)?.transition == CallTransition.releasedFromRoom) {
@@ -4410,8 +4415,33 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       // exchange is in flight: the `updating` flag the first stage set must
       // not hold back the offer the attempt's end may release.
       if (answer != CallUpdateAnswer.acknowledged) emit(_updateSettled(event.callId));
-      _endUpdateAttempt(event.attempt, answer, sendRecv: sendRecv);
+      _endUpdateAttempt(
+        event.attempt,
+        answer,
+        sendRecv: sendRecv,
+        recvOnly: PulledCallResumer.offersRecvOnly(event.jsep?.sdp),
+      );
     }
+  }
+
+  /// Holds a call that was pulled while the other device held it, once the
+  /// server's offers after the pull have settled on one that says so (see
+  /// `RenegotiationCoordinator.pullServerOfferAnswered`). The hold is an
+  /// ordinary one, asked of the platform as the Hold button asks for it: the
+  /// call screen, the platform's call and the gateway then agree, an offer of
+  /// this side made meanwhile does not take the far end off hold, and the
+  /// resume is an ordinary one too.
+  void _holdAfterPull(String callId, Object attempt) {
+    if (!_renegotiationCoordinator.isPullResumeCurrent(callId, attempt)) return;
+    // The hold closes the pull's resume, as any deliberate hold does.
+    _renegotiationCoordinator.cancelPullResume(callId);
+    final call = state.retrieveActiveCall(callId);
+    if (call == null || call.fromReplaces == null || call.held || call.wasHungUp) return;
+    if (call.processingStatus != CallProcessingStatus.connected) return;
+    if (state.isConferenced(callId) || _room.legNegotiation.moves(callId)) return;
+    _logger.info('_holdAfterPull: $callId was pulled held, holding it');
+    _pulledHolds.heldForPull(callId);
+    add(_CallMutationEvent.controlSetHeld(callId, true));
   }
 
   /// How an answer lost with its signaling session ended: [CallUpdateAnswer.lost]
@@ -4430,11 +4460,16 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// Ends an attempt to answer an update and does what follows from it: the
   /// update handed over again, or our own offer that waited behind it.
   /// [sendRecv] says whether the answered offer leaves the call sendrecv.
-  void _endUpdateAttempt(CallUpdateAttempt attempt, CallUpdateAnswer answer, {bool sendRecv = true}) {
+  void _endUpdateAttempt(
+    CallUpdateAttempt attempt,
+    CallUpdateAnswer answer, {
+    bool sendRecv = true,
+    bool recvOnly = false,
+  }) {
     final callId = attempt.callId;
     if (answer == CallUpdateAnswer.acknowledged) {
       _logger.info('_endUpdateAttempt: answer to $attempt taken');
-      _renegotiationCoordinator.pullServerOfferAnswered(callId, sendRecv: sendRecv);
+      _renegotiationCoordinator.pullServerOfferAnswered(callId, sendRecv: sendRecv, recvOnly: recvOnly);
     } else if (answer == CallUpdateAnswer.declined) {
       _logger.info('_endUpdateAttempt: refusal of $attempt taken, the call keeps its media');
       _renegotiationCoordinator.pullServerOfferLeft(callId);
@@ -6218,6 +6253,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         add(_CallMutationEvent.renegotiate(callId, lineId));
       case ResumePulledCall(:final callId, :final attempt):
         add(_CallMutationEvent.resumeAfterPull(callId, attempt));
+      case HoldPulledCall(:final callId, :final attempt):
+        _holdAfterPull(callId, attempt);
     }
   }
 
@@ -6258,6 +6295,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _renegotiationCoordinator.callRemoved(callId);
     _room.legNegotiation.callRemoved(callId);
     _offerHolds.callRemoved(callId);
+    _pulledHolds.callRemoved(callId);
     _remoteUpdates.forget(callId);
     emit(state.copyWithPopActiveCall(callId));
   }

@@ -33,6 +33,17 @@ class ResumePulledCall extends RenegotiationCommand {
   final Object attempt;
 }
 
+/// An ordinary hold for a pulled call whose negotiations have settled on an
+/// offer of the server that only receives audio: the server kept the hold of
+/// the device the call was pulled from and leaves the resume to this one.
+///
+/// [attempt] is as for [ResumePulledCall].
+class HoldPulledCall extends RenegotiationCommand {
+  const HoldPulledCall(super.callId, this.attempt);
+
+  final Object attempt;
+}
+
 typedef RenegotiationCommandHandler = void Function(RenegotiationCommand command);
 
 /// Owns the timing and session-bound triggers for per-call renegotiation.
@@ -294,17 +305,57 @@ class RenegotiationCoordinator {
   /// An offer that holds the call ([sendRecv] false), the far end's hold or a
   /// transfer, puts a pending resume off instead: a sendrecv offer of ours
   /// would only run into it. Its later sendrecv offer arms the resume again.
-  void pullServerOfferAnswered(String callId, {bool sendRecv = true}) {
+  ///
+  /// An offer that only receives audio ([recvOnly]) is how the server hands
+  /// over a call the other device held. While the pull is still settling -
+  /// inside its window, before any resume was sent - it arms a hold in place
+  /// of the resume, due after the same settling time: the gateway drops a
+  /// hold that reaches it between the server's offers. Later in the call such
+  /// an offer is the far end's own business.
+  ///
+  /// After the user has resumed a call held that way ([pullUnheld]) a
+  /// sendrecv offer means the gateway has renegotiated this side itself, and
+  /// the offer of ours that was to follow the unhold is not due.
+  void pullServerOfferAnswered(String callId, {bool sendRecv = true, bool recvOnly = false}) {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
+    if (resume.afterUnhold) {
+      if (sendRecv) {
+        _closePullResume(callId);
+      } else {
+        _armPullResume(callId, pullResumeSettle);
+      }
+      return;
+    }
     if (!sendRecv) {
       resume.settle?.cancel();
       resume.settle = null;
       resume.attempt = null;
+      resume.hold = recvOnly && resume.window != null && resume.sent == 0;
+      if (resume.hold) _armPullResume(callId, pullResumeSettle);
       return;
     }
+    resume.hold = false;
     if (resume.window == null || resume.sent >= maxPullResumes) return;
+    resume.deferrals = 0;
+    _armPullResume(callId, pullResumeSettle);
+  }
+
+  /// The user resumed a call that was held for its pull ([HoldPulledCall]).
+  ///
+  /// The resume is an ordinary unhold, which an older gateway answers by
+  /// offering the direction the call had under the hold: the far end stays
+  /// on hold and this side receives nothing. A fresh offer of ours repairs
+  /// both, so one is due a settling time after the unhold, however long after
+  /// the pull, unless the gateway offers this side sendrecv audio by then.
+  void pullUnheld(String callId) {
+    final resume = _pullResumes[callId];
+    if (resume == null || resume.ending.isCompleted) return;
+    resume.closed = false;
+    resume.afterUnhold = true;
+    resume.hold = false;
+    resume.sent = 0;
     resume.deferrals = 0;
     _armPullResume(callId, pullResumeSettle);
   }
@@ -314,6 +365,10 @@ class RenegotiationCoordinator {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
+    if (resume.afterUnhold || resume.hold) {
+      _armPullResume(callId, pullResumeSettle);
+      return;
+    }
     if (resume.window == null || resume.sent >= maxPullResumes) return;
     _armPullResume(callId, pullResumeSettle);
   }
@@ -343,6 +398,7 @@ class RenegotiationCoordinator {
     resume.attempt = null;
     resume.sent++;
     resume.deferrals = 0;
+    resume.afterUnhold = false;
   }
 
   /// Settles a resume offer the server turned down.
@@ -401,7 +457,8 @@ class RenegotiationCoordinator {
     final attempt = resume.attempt = Object();
     resume.settle = _createPullResumeTimer(delay, () {
       resume.settle = null;
-      if (identical(resume.attempt, attempt) && !resume.closed) _onCommand(ResumePulledCall(callId, attempt));
+      if (!identical(resume.attempt, attempt) || resume.closed) return;
+      _onCommand(resume.hold ? HoldPulledCall(callId, attempt) : ResumePulledCall(callId, attempt));
     });
   }
 
@@ -453,5 +510,12 @@ class _PullResume {
   /// Server offers that have arrived and are not answered yet.
   int serverOffers = 0;
   bool closed = false;
+
+  /// The server's last answered offer handed the call over held: a hold, not
+  /// a resume, is what the settling time ends in.
+  bool hold = false;
+
+  /// The user resumed a call held for its pull: an offer of ours follows.
+  bool afterUnhold = false;
   final Completer<void> ending = Completer<void>();
 }
