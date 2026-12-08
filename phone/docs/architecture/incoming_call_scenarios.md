@@ -345,7 +345,7 @@ sequenceDiagram
     Note over APP: onCreate: onFgsEngineReady = WebtritCallkeep.attachToEngine<br/>onFgsEngineDestroyed = WebtritCallkeep.detachFromEngine
     APP->>SFGS: start FGS (persistent / socket mode)
     Note over SFGS: creates its OWN FGS FlutterEngine<br/>automaticallyRegisterPlugins = false
-    SFGS->>CORE: wireUpPigeon -> onFgsEngineReady -> attachToEngine<br/>(init ContextHolder + AssetCacheManager, register callkeep channels)
+    SFGS->>CORE: wireUpPigeon -> onFgsEngineReady -> attachToEngine<br/>(init ContextHolder, register callkeep channels)
     SFGS->>WS: open persistent WebSocket + register
 
     WS-->>SFGS: incoming_call event
