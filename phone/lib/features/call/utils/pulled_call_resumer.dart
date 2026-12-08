@@ -184,8 +184,17 @@ class PulledCallResumer {
 
   /// Whether a far end's offer sends and receives audio: one that holds the
   /// call (sendonly or inactive) does not ask for a resume.
-  static bool offersSendRecv(String? sdp) {
-    if (sdp == null) return true;
+  static bool offersSendRecv(String? sdp) => _audioDirection(sdp) == 'a=sendrecv';
+
+  /// Whether a far end's offer only receives audio. After a pull that is how
+  /// the server hands a held call over: the device it was pulled from held
+  /// it, and this device is the holding side from now on.
+  static bool offersRecvOnly(String? sdp) => _audioDirection(sdp) == 'a=recvonly';
+
+  /// The direction of the offer's first audio section, the session's when
+  /// the section names none, sendrecv when neither does.
+  static String _audioDirection(String? sdp) {
+    if (sdp == null) return 'a=sendrecv';
     String? session;
     String? audio;
     var section = 'session';
@@ -201,7 +210,7 @@ class PulledCallResumer {
       if (section == 'session') session = line;
       if (section == 'audio') audio = line;
     }
-    return (audio ?? session ?? 'a=sendrecv') == 'a=sendrecv';
+    return audio ?? session ?? 'a=sendrecv';
   }
 
   /// Tries again after one settling time; a closed resume stays closed.

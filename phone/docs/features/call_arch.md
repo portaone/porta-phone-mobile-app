@@ -252,6 +252,28 @@ the pull resume can be removed.
 
 The settling time is a heuristic, not a SIP deadline.
 
+## A call pulled while it was held
+
+When the device a call is pulled from held it, PortaSIP keeps the call on hold
+and leaves the resume to the device that pulled it. Nothing says so but the
+direction of its offer after the pull: audio `recvonly`, where a hold by the
+far end is `sendonly` or `inactive`.
+
+- Once that offer is answered on a call carrying `fromReplaces`,
+  `_holdAfterPull` holds the call: it asks the platform for a hold as the Hold
+  button does, and the hold that follows is an ordinary one, sent to the server.
+  The call screen, the platform's call and the gateway then agree, so an offer
+  of this side made while the call is held - an ICE restart, a reconnect, a
+  conference leg - is narrowed by the gateway and does not take the far end off
+  hold, and a restart restores the call held.
+- The resume is an ordinary unhold. It needs a gateway that offers sendrecv on
+  the unhold of a call the far end had narrowed; an older one offers the
+  narrowed direction again and the call stays held.
+- A pending pull resume is cancelled, as by any deliberate hold: its fresh offer
+  would take the call off hold without the user asking.
+- `PulledHolds` lets this happen once for a call: the hold is the user's after
+  that, and a later offer of that kind does not hold a call they have resumed.
+
 ## Screen share
 
 An ordinary call can show the phone's screen to the far end in place of the camera (Android, and
