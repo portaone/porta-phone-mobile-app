@@ -133,6 +133,8 @@
   "@call_SemanticsLabel_hideControls": {},
   "call_SemanticsLabel_showControls": "Mostra i comandi della chiamata",
   "@call_SemanticsLabel_showControls": {},
+  "call_SemanticsLabel_openCrm": "Apri il CRM",
+  "@call_SemanticsLabel_openCrm": {},
   "keypad_SemanticsLabel_number": "Numero di telefono",
   "@keypad_SemanticsLabel_number": {},
   "keypad_SemanticsAction_paste": "Incolla un numero",

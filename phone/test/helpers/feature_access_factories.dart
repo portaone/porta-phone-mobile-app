@@ -103,6 +103,7 @@ AppConfig createMockAppConfig() {
   when(() => audio.speakerOnMinimize).thenReturn(true);
   when(() => audio.speakerOnMinimizeConfigurable).thenReturn(false);
   when(() => audio.voiceNoiseReduction).thenReturn(false);
+  when(() => call.crmButton).thenReturn(null);
 
   when(() => contacts.details).thenReturn(contactDetails);
   when(() => contactDetails.actions).thenReturn(contactActions);

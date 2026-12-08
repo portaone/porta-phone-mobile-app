@@ -133,6 +133,8 @@
   "@call_SemanticsLabel_hideControls": {},
   "call_SemanticsLabel_showControls": "แสดงตัวควบคุมการโทร",
   "@call_SemanticsLabel_showControls": {},
+  "call_SemanticsLabel_openCrm": "เปิด CRM",
+  "@call_SemanticsLabel_openCrm": {},
   "keypad_SemanticsLabel_number": "หมายเลขโทรศัพท์",
   "@keypad_SemanticsLabel_number": {},
   "keypad_SemanticsAction_paste": "วางหมายเลข",

@@ -373,6 +373,12 @@ abstract class AppLocalizations {
   /// **'Show call controls'**
   String get call_SemanticsLabel_showControls;
 
+  /// Accessibility name of the call screen toolbar button that opens the caller's record in the CRM page configured for the brand, when the brand gives the button no name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Open CRM'**
+  String get call_SemanticsLabel_openCrm;
+
   /// Accessibility name of the field on the keypad that holds the number being dialled; it looks like plain text on the screen and needs a name of its own.
   ///
   /// In en, this message translates to:

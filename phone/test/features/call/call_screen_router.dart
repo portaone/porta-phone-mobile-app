@@ -52,6 +52,22 @@ class _Routes extends RootStackRouter {
     builder: (_) => Builder(builder: (context) => context.dependOnInheritedWidgetOfExactType<_Hosted>()!.face),
   );
 
+  /// Stands in for the embedded page the call screen opens over itself (the CRM page): routes
+  /// are matched by name, and the real page needs the app's storage and network to build. It
+  /// shows the address it was opened with, so a test can read it off the screen.
+  static final _embedded = PageInfo(
+    EmbeddedScreenPageRoute.name,
+    builder: (data) => Scaffold(
+      body: Text(
+        data.argsAs<EmbeddedScreenPageRouteArgs>().data.uri.toString(),
+        key: const ValueKey('embeddedPageStub'),
+      ),
+    ),
+  );
+
   @override
-  List<AutoRoute> get routes => [AutoRoute(page: _screen, initial: true, children: callScreenRoutes)];
+  List<AutoRoute> get routes => [
+    AutoRoute(page: _screen, initial: true, children: callScreenRoutes),
+    AutoRoute(page: _embedded, path: '/embedded'),
+  ];
 }
