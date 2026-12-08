@@ -143,14 +143,21 @@ class _SignalingClientEventDisconnected extends _SignalingClientEvent {
 // handshake signaling events
 
 class _HandshakeSignalingEventState extends CallEvent {
-  const _HandshakeSignalingEventState({required this.registration, required this.linesCount});
+  const _HandshakeSignalingEventState({
+    required this.registration,
+    required this.linesCount,
+    this.conferenceWithoutVideo = const ConferenceWithoutVideo(),
+  });
 
   final Registration registration;
 
   final int linesCount;
 
+  /// The calls the handshake's lines say are in a conference without video: the whole set.
+  final ConferenceWithoutVideo conferenceWithoutVideo;
+
   @override
-  List<Object?> get props => [registration, linesCount];
+  List<Object?> get props => [registration, linesCount, conferenceWithoutVideo];
 }
 
 // call signaling events
@@ -230,6 +237,14 @@ sealed class _CallSignalingEvent extends CallEvent {
     required String callId,
     required bool away,
   }) = _CallSignalingEventPeerConferenceHostAway;
+
+  /// The far end put the call [callId] into the conference [room] that has no video
+  /// ([joined]), or it left it.
+  const factory _CallSignalingEvent.conferenceWithoutVideo({
+    required String callId,
+    required int room,
+    required bool joined,
+  }) = _CallSignalingEventConferenceWithoutVideo;
 
   const factory _CallSignalingEvent.updating({required int? line, required String callId}) =
       _CallSignalingEventUpdating;
@@ -473,6 +488,15 @@ class _CallSignalingEventPeerConferenceHostAway extends _CallSignalingEvent {
   final bool away;
   @override
   List<Object?> get props => [line, callId, away];
+}
+
+class _CallSignalingEventConferenceWithoutVideo extends _CallSignalingEvent {
+  const _CallSignalingEventConferenceWithoutVideo({required this.callId, required this.room, required this.joined});
+  final String callId;
+  final int room;
+  final bool joined;
+  @override
+  List<Object?> get props => [callId, room, joined];
 }
 
 class _CallSignalingEventCallUpdating extends _CallSignalingEvent {

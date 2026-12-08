@@ -19,6 +19,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
     this.voiceNoiseReductionFailed = false,
     this.conferenceVideo = false,
     this.invitedVideo,
+    this.conferenceWithoutVideo = const ConferenceWithoutVideo(),
     this.screenShareSupported = false,
     this.screenShare,
   });
@@ -72,6 +73,10 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// The video of somebody else's room this client was invited to; `null`
   /// while there is none.
   final InvitedConferenceVideo? invitedVideo;
+
+  /// The calls whose far end put them into a conference without video: they offer no camera and
+  /// no screen sharing.
+  final ConferenceWithoutVideo conferenceWithoutVideo;
 
   /// Whether the server's rooms carry video ([CallCapabilitiesConfig.isConferenceVideoEnabled]):
   /// a video call can then be merged like an audio one.

@@ -43,6 +43,8 @@ class CallActiveScaffold extends StatefulWidget {
     this.roomScreenShare,
     this.screenShareHoldsCamera = false,
     this.crmButton,
+    this.inConferenceWithoutVideo = false,
+    this.screenShareSupported = false,
   });
 
   final CallStatus callStatus;
@@ -101,6 +103,13 @@ class CallActiveScaffold extends StatefulWidget {
 
   /// Whether a share holds the focused call's own video sender ([CallScreenParams.screenShareHoldsCamera]).
   final bool screenShareHoldsCamera;
+
+  /// Whether the far end put the focused call into a conference without video
+  /// ([CallScreenParams.inConferenceWithoutVideo]).
+  final bool inConferenceWithoutVideo;
+
+  /// Whether this phone can show its screen in a call at all ([CallState.screenShareSupported]).
+  final bool screenShareSupported;
 
   /// Whether the room has stood aside for a call outside it
   /// ([CallState.conferenceMustPark]).
@@ -491,6 +500,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       // for the room's.
       roomScreenShare: _roomShare,
       screenShareHoldsCamera: widget.screenShareHoldsCamera,
+      inConferenceWithoutVideo: widget.inConferenceWithoutVideo,
       onConferenceScreenShare: widget.canShareScreen || _roomShare != null
           ? (share) => _callBloc.add(
               share
@@ -750,7 +760,8 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
 
   /// Starts showing the phone's screen in the focused call, or stops it while it is shown; `null`
   /// where there is nothing to offer: a phone that cannot share, or a call that cannot (held, not
-  /// answered) - both are [canShareScreen]. For a leg of the room the share is the room's.
+  /// answered) - both are [canShareScreen]. A call in a conference without video gets the entry
+  /// disabled, with the reason as its text. For a leg of the room the share is the room's.
   CallPopupMenuItem<void>? _screenShareMenuItem(Color iconColor) {
     final callId = widget.focusedCall.callId;
     if (widget.screenShare != null) {
@@ -762,6 +773,16 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
         text: context.l10n.call_screenShare_actionLabel_stop,
         icon: Icon(Icons.stop_screen_share_outlined, color: accent),
         accent: accent,
+      );
+    }
+    // Offered where a share could start but the call's video would reach nobody: in place, disabled,
+    // saying why.
+    if (widget.inConferenceWithoutVideo && widget.screenShareSupported) {
+      return CallPopupMenuItem(
+        identifier: callActionsScreenShareId,
+        enabled: false,
+        text: context.l10n.call_conferenceWithoutVideo_hint,
+        icon: Icon(Icons.screen_share_outlined, color: iconColor.withValues(alpha: 0.38)),
       );
     }
     if (!widget.canShareScreen) return null;

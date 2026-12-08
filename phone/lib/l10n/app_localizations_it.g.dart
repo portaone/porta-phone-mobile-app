@@ -494,6 +494,9 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get call_conferenceWithoutVideo_hint => 'Questa chiamata è in una conferenza senza video';
+
+  @override
   String get call_ConferenceFullScreen_holdUnavailable => 'L\'attesa non è disponibile in una conferenza';
 
   @override

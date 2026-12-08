@@ -64,6 +64,7 @@ class CallScreenParams {
     this.onConferenceScreenShare,
     this.roomScreenShare,
     this.screenShareHoldsCamera = false,
+    this.inConferenceWithoutVideo = false,
     this.audioDevice,
     this.contactResolver,
     this.keypadShown = false,
@@ -198,6 +199,10 @@ class CallScreenParams {
   /// Whether a screen share holds the focused call's own video sender: its camera control is then
   /// the screen's to hold.
   final bool screenShareHoldsCamera;
+
+  /// Whether the far end put the focused call into a conference without video: video sent on it
+  /// reaches nobody, so its camera cannot be turned on and its screen not shared.
+  final bool inConferenceWithoutVideo;
 
   /// Whether somebody can be called into the conversation on the screen;
   /// see [CallState.addParticipantAvailability].

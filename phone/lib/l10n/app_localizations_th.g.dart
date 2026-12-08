@@ -476,6 +476,9 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get call_conferenceWithoutVideo_hint => 'สายนี้อยู่ในการประชุมที่ไม่มีวิดีโอ';
+
+  @override
   String get call_ConferenceFullScreen_holdUnavailable => 'พักสายไม่ได้ในการประชุมสาย';
 
   @override
