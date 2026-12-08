@@ -566,6 +566,11 @@ abstract final class CallMapper {
     // instead of refusing, so the request goes only where the core names it.
     final isUpdateDeclineEnabled = systemInfo?.core.declineUpdate ?? false;
 
+    // Version-gated by the gateway's SIP plugin: an older one does not resume a
+    // call held for its pull, and the app resumes such a call itself instead of
+    // holding it (see SipVersion.resumesNarrowedCalls).
+    final isHoldAfterPullEnabled = systemInfo?.janus?.plugins?.sip?.resumesNarrowedCalls ?? false;
+
     return CallConfig(
       capabilities: CallCapabilitiesConfig(
         isVideoCallEnabled: isVideoEnabled,
@@ -577,6 +582,7 @@ abstract final class CallMapper {
         isConferenceRejoinEnabled: isConferenceRejoinEnabled,
         isConferenceVideoEnabled: isConferenceVideoEnabled,
         isUpdateDeclineEnabled: isUpdateDeclineEnabled,
+        isHoldAfterPullEnabled: isHoldAfterPullEnabled,
       ),
       encoding: EncodingConfig(
         bypassConfig: encodingConfig.bypassConfig,

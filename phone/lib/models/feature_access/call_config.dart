@@ -50,6 +50,7 @@ class CallCapabilitiesConfig extends Equatable {
     this.isConferenceRejoinEnabled = false,
     this.isConferenceVideoEnabled = false,
     this.isUpdateDeclineEnabled = false,
+    this.isHoldAfterPullEnabled = false,
   });
 
   /// Whether the UI should show video call functionality.
@@ -114,6 +115,13 @@ class CallCapabilitiesConfig extends Equatable {
   /// closes the signaling on it, and the call would be lost over the refusal.
   final bool isUpdateDeclineEnabled;
 
+  /// Whether a call pulled while the other device held it is held from this one (the SIP plugin
+  /// version of the gateway in the system info, `SipVersion.resumesNarrowedCalls`).
+  ///
+  /// Where it is `false` such a call is resumed by the offer of the pull instead: an older gateway
+  /// does not resume it on unhold, so holding it would leave the far end on hold for good.
+  final bool isHoldAfterPullEnabled;
+
   @override
   List<Object?> get props => [
     isVideoCallEnabled,
@@ -126,5 +134,6 @@ class CallCapabilitiesConfig extends Equatable {
     isConferenceRejoinEnabled,
     isConferenceVideoEnabled,
     isUpdateDeclineEnabled,
+    isHoldAfterPullEnabled,
   ];
 }

@@ -223,7 +223,8 @@ the pull resume can be removed.
 - The pull's first accept arms it, before its answer is applied, each answered
   sendrecv server offer re-arms it, and it fires once negotiations stay quiet
   for 1500 ms. A server offer that holds the call (sendonly or inactive audio)
-  puts a pending resume off until a sendrecv one arrives. From the moment a
+  puts a pending resume off until a sendrecv one arrives; a recvonly one is
+  the subject of the next section. From the moment a
   server offer arrives - in the signaling listener, before it waits its turn in
   the event queue - until it is answered or left unanswered, no resume is armed:
   one sent meanwhile would collide with it. Later accepts of the same
@@ -251,6 +252,47 @@ the pull resume can be removed.
   the answer.
 
 The settling time is a heuristic, not a SIP deadline.
+
+## A call pulled while it was held
+
+When the device a call is pulled from held it, PortaSIP keeps the call on hold
+and leaves the resume to the device that pulled it. Nothing says so but the
+direction of its offer after the pull: audio `recvonly`, where a hold by the
+far end is `sendonly` or `inactive`.
+
+- The call is kept held only where the gateway can resume it
+  (`CallCapabilitiesConfig.isHoldAfterPullEnabled`, from the version of its SIP
+  plugin in the system info, `SipVersion.resumesNarrowedCalls`). An older
+  gateway offers the narrowed direction again on unhold, which would leave the
+  far end on hold for good, whether the app or the user held the call. There
+  the recvonly offer arms the pull resume as a sendrecv one does, and the
+  resume offer, which the gateway only relays, takes the call off hold: the
+  call is live about two seconds after the pull, as a call pulled while it was
+  not held is. The rest of this section is about a gateway that can resume.
+- `RenegotiationCoordinator` decides it with the pull resume, by the last
+  offer the server sends while the pull settles: sendrecv ends in the resume
+  offer, recvonly in a `HoldPulledCall` command, after the same settling time.
+  The gateway drops a hold that reaches it between the server's offers, so the
+  hold waits for them to end as the resume does. Only inside the pull's window
+  and before any resume was sent: later in the call a recvonly offer is the far
+  end's own business.
+- On that command `_holdAfterPull` asks the platform for a hold as the Hold
+  button does (put off by a settling time while an update is in flight or the
+  signaling is down), and the hold that follows is an ordinary one, sent to the
+  server. `PulledHolds` tells it from a hold of the user, because it is
+  confirmed (`_holdForPull`): the gateway says `holding` only for a hold it
+  took and drops one that crosses a re-INVITE without a word, and nobody is
+  there to tap Hold again. Without that word the hold is sent again, three
+  times in all; one the gateway never takes is given back to the platform and
+  the call is shown live, as before.
+- A call held that way is held on the call screen, in the platform's call and
+  in the gateway, so an offer of this side made meanwhile - an ICE restart, a
+  reconnect, a conference leg - is narrowed by the gateway and does not take
+  the far end off hold, and a restart restores the call held. The resume is an
+  ordinary unhold, and a hold and a resume after it are ordinary ones.
+- Limit: if the server's recvonly offer comes later than the settling time
+  after its previous one, the pull's resume offer has gone out by then and the
+  call is live, as it was before this was added.
 
 ## Screen share
 

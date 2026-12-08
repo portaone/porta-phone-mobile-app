@@ -17,6 +17,7 @@ export 'call_update_history.dart';
 export 'remote_update_negotiation.dart';
 export 'peer_connection_policy_applier.dart';
 export 'pulled_call_resumer.dart';
+export 'pulled_holds.dart';
 export 'remote_frame_probe.dart';
 export 'renegotiation_coordinator.dart';
 export 'rtp_traffic_monitor.dart';

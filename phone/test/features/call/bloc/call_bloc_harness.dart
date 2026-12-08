@@ -77,6 +77,7 @@ class CallBlocHarness {
     FakeAppLifecycle? appLifecycle,
     SdpSanitizer? sdpSanitizer,
     Duration declineUpdateReplyWait = const Duration(milliseconds: 50),
+    Duration pullHoldConfirmWait = const Duration(milliseconds: 50),
   }) : peerFactory = peerConnectionFactory ?? FakePeerConnectionFactory(),
        appLifecycle = appLifecycle ?? FakeAppLifecycle() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -133,6 +134,7 @@ class CallBlocHarness {
       screenCapturer: screen,
       sdpSanitizer: sdpSanitizer,
       declineUpdateReplyWait: declineUpdateReplyWait,
+      pullHoldConfirmWait: pullHoldConfirmWait,
       onCallEnded: () {
         callsEnded++;
         sideEffectOrder.add('call ended');

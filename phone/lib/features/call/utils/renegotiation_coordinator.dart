@@ -33,6 +33,17 @@ class ResumePulledCall extends RenegotiationCommand {
   final Object attempt;
 }
 
+/// An ordinary hold for a pulled call whose negotiations have settled on an
+/// offer of the server that only receives audio: the server kept the hold of
+/// the device the call was pulled from and leaves the resume to this one.
+///
+/// [attempt] is as for [ResumePulledCall].
+class HoldPulledCall extends RenegotiationCommand {
+  const HoldPulledCall(super.callId, this.attempt);
+
+  final Object attempt;
+}
+
 typedef RenegotiationCommandHandler = void Function(RenegotiationCommand command);
 
 /// Owns the timing and session-bound triggers for per-call renegotiation.
@@ -294,16 +305,37 @@ class RenegotiationCoordinator {
   /// An offer that holds the call ([sendRecv] false), the far end's hold or a
   /// transfer, puts a pending resume off instead: a sendrecv offer of ours
   /// would only run into it. Its later sendrecv offer arms the resume again.
-  void pullServerOfferAnswered(String callId, {bool sendRecv = true}) {
+  ///
+  /// An offer that only receives audio ([recvOnly]) is how the server hands
+  /// over a call the other device held: the call stays on hold until this
+  /// device resumes it.
+  ///
+  /// Where the gateway can resume a held call ([keepHeld]) the call is kept
+  /// held: while the pull is still settling - inside its window, before any
+  /// resume was sent - such an offer arms a hold in place of the resume, due
+  /// after the same settling time, as the gateway drops a hold that reaches
+  /// it between the server's offers. Later in the call such an offer is the
+  /// far end's own business.
+  ///
+  /// Elsewhere a hold could not be undone: on unhold such a gateway offers
+  /// the narrowed direction again and the far end stays on hold for good. The
+  /// offer of the pull is the one request that resumes the call there, so
+  /// such an offer arms the resume as a sendrecv one does.
+  void pullServerOfferAnswered(String callId, {bool sendRecv = true, bool recvOnly = false, bool keepHeld = false}) {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
-    if (!sendRecv) {
+    final handedOverHeld = !sendRecv && recvOnly;
+    final resumes = sendRecv || (handedOverHeld && !keepHeld);
+    if (!resumes) {
       resume.settle?.cancel();
       resume.settle = null;
       resume.attempt = null;
+      resume.hold = handedOverHeld && resume.window != null && resume.sent == 0;
+      if (resume.hold) _armPullResume(callId, pullResumeSettle);
       return;
     }
+    resume.hold = false;
     if (resume.window == null || resume.sent >= maxPullResumes) return;
     resume.deferrals = 0;
     _armPullResume(callId, pullResumeSettle);
@@ -314,6 +346,10 @@ class RenegotiationCoordinator {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
+    if (resume.hold) {
+      _armPullResume(callId, pullResumeSettle);
+      return;
+    }
     if (resume.window == null || resume.sent >= maxPullResumes) return;
     _armPullResume(callId, pullResumeSettle);
   }
@@ -401,7 +437,8 @@ class RenegotiationCoordinator {
     final attempt = resume.attempt = Object();
     resume.settle = _createPullResumeTimer(delay, () {
       resume.settle = null;
-      if (identical(resume.attempt, attempt) && !resume.closed) _onCommand(ResumePulledCall(callId, attempt));
+      if (!identical(resume.attempt, attempt) || resume.closed) return;
+      _onCommand(resume.hold ? HoldPulledCall(callId, attempt) : ResumePulledCall(callId, attempt));
     });
   }
 
@@ -453,5 +490,9 @@ class _PullResume {
   /// Server offers that have arrived and are not answered yet.
   int serverOffers = 0;
   bool closed = false;
+
+  /// The server's last answered offer handed the call over held: a hold, not
+  /// a resume, is what the settling time ends in.
+  bool hold = false;
   final Completer<void> ending = Completer<void>();
 }
