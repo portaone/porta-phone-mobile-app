@@ -14,6 +14,7 @@ export 'call_transition.dart';
 export 'conference_membership_plan.dart';
 export 'conference_request_result.dart';
 export 'conference_state.dart';
+export 'conference_without_video.dart';
 export 'conversation_target.dart';
 export 'hand_over.dart';
 export 'ice_connection_issue.dart';

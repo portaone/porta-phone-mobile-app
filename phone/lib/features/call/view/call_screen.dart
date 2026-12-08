@@ -107,6 +107,8 @@ class _CallScreenState extends State<CallScreen> with AutoRouteAwareStateMixin {
               screenShare: state.screenShareOf(state.focusedCall!.callId),
               roomScreenShare: state.roomScreenShare,
               screenShareHoldsCamera: state.screenShare?.target == CallScreenShareTarget(state.focusedCall!.callId),
+              inConferenceWithoutVideo: state.conferenceWithoutVideo.contains(state.focusedCall!.callId),
+              screenShareSupported: state.screenShareSupported,
               voiceNoiseReductionFailed: state.voiceNoiseReductionFailed,
               localePlaceholderBuilder: widget.localePlaceholderBuilder,
               remotePlaceholderBuilder: widget.remotePlaceholderBuilder,

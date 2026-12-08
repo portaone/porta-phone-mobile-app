@@ -448,6 +448,8 @@
       }
     }
   },
+  "call_conferenceWithoutVideo_hint": "สายนี้อยู่ในการประชุมที่ไม่มีวิดีโอ",
+  "@call_conferenceWithoutVideo_hint": {},
   "call_ConferenceFullScreen_holdUnavailable": "พักสายไม่ได้ในการประชุมสาย",
   "@call_ConferenceFullScreen_holdUnavailable": {},
   "call_ConferenceFullScreen_showLarge": "แสดงขนาดใหญ่",

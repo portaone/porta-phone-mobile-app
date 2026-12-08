@@ -178,6 +178,8 @@ Widget buildCallScaffold(
   ScreenShareState? screenShare,
   InvitedConferenceVideo? invitedVideo,
   CrmButtonConfig? crmButton,
+  bool inConferenceWithoutVideo = false,
+  bool screenShareSupported = false,
 }) {
   // The share as the screen reads it: from the state, as CallScreen does.
   final shareState = CallState(activeCalls: activeCalls, conference: conference, screenShare: screenShare);
@@ -216,6 +218,8 @@ Widget buildCallScaffold(
       roomScreenShare: shareState.roomScreenShare,
       screenShareHoldsCamera: screenShare?.target == CallScreenShareTarget(focusedCall.callId),
       crmButton: crmButton,
+      inConferenceWithoutVideo: inConferenceWithoutVideo,
+      screenShareSupported: screenShareSupported,
     ),
   );
   // Only a transfer or a call to join that asks the lists for a choice needs
