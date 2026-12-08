@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cd845d38_55722717",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-08T15:07:24Z",
+      "side": 1,
+      "message": "-1\n\nChecked on a lab PortaSIP (b2bua build 20261207, with SIP-13842) with Core master b15f3ced, adapter main 254eab7 and Janus 376089 PS3, this change PS2 on both devices. A1 (Android, Samsung A52s, Android 14) holds a call with C; A2 (iPhone 12 mini, iOS 27) on the same account pulls it, taps Unhold once, then mutes and unmutes.\n\nWorks: after the pull the call comes to A2 held. CallKit and the Hold button show it held.\n\nFails: one Unhold does not resume the call. C keeps hearing music on hold until the call ends, also after A2 unmutes. Same result with a SIP softphone as the holder instead of A1.\n\nWhat the Core and Janus logs show:\n- After the pull PortaSIP sends three re-INVITEs within 0.8 s. For each one Janus reports \"updated\" to Core before the ACK arrives, so its call status is still incall_reinvited.\n- _holdAfterPull sends \"hold\" 15 ms after the last \"updated\". Janus drops it: \"Wrong state (not in a call? status\u003dincall_reinvited)\" (janus_sip.c, hold/unhold handler; the error reply there is commented out). Core gets only the ack, so the app shows the call held while no re-INVITE went to PortaSIP.\n- On Unhold Janus has on_hold \u003d\u003d false: it sends no re-INVITE and still answers \"resuming\". The sendrecv offer added in 376089 sits inside that re-INVITE path and is never reached. PortaSIP keeps the call held and C stays on music on hold.",
+      "revId": "bbfee30367a51d7478631a99ece9bcec3c671ff8",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
