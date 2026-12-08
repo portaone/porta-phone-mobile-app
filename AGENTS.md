@@ -67,9 +67,10 @@ The department rules are in [phone/CONTRIBUTING.md](phone/CONTRIBUTING.md).
 
 ## Checks
 
-Four Jenkins jobs in `.jenkins/` vote Verified on every patchset. They run unit tests only -
-no analyze, format or l10n check - and only when the patchset touches their paths:
-[.jenkins/README.md](.jenkins/README.md), and what fails them without a fault in the change,
+One Jenkins job, `.jenkins/gerrit_check.groovy`, votes Verified on every patchset. It runs
+unit tests only - no analyze, format or l10n check - and only of the parts whose paths the
+patchset touches:
+[.jenkins/README.md](.jenkins/README.md), and what fails it without a fault in the change,
 [docs/gerrit_checks.md](docs/gerrit_checks.md).
 
 ## Rules for every package

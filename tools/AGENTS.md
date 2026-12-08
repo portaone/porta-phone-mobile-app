@@ -125,9 +125,9 @@ Tests:
 
 - `dart format`, `dart analyze` and `dart test` are clean in `tools/`. The commit hook checks
   formatting; the pre-push gate runs `dart analyze` and `dart test` when the pushed files touch
-  `tools/`; the Jenkins job `gerrit_check_tools` runs `dart test` only, when the patchset
+  `tools/`; the `tools` stage of the Jenkins check runs `dart test` only, when the patchset
   touches `tools/`, `analysis/`, `phone/packages/theme_schema/`, the root `Dockerfile` or
-  `.dockerignore`, or its own Groovy file.
+  `.dockerignore`, or `.jenkins/gerrit_check.groovy`.
 - What the gate does not prove:
   - `test/ensure_build_test.dart` is skipped unless `--run-skipped` is given, so a stale
     `version.dart` passes - run it after changing the version in `pubspec.yaml`;
