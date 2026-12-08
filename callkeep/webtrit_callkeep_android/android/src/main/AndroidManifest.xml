@@ -48,6 +48,16 @@
 
     <application>
         <!--
+          Serves the ringtone and the ringback straight from the APK (FlutterAssetProvider), so
+          the sound that plays is the one the installed build carries. Not exported: only the
+          app's own processes play from it.
+        -->
+        <provider
+            android:name="com.webtrit.callkeep.common.FlutterAssetProvider"
+            android:authorities="${applicationId}.callkeep.assets"
+            android:exported="false" />
+
+        <!--
           Telecom-backed connection service. Runs in the dedicated :callkeep_core process and is
           bound by the Telecom system server (BIND_TELECOM_CONNECTION_SERVICE). Incoming/outgoing
           calls are reported via TelecomManager.addNewIncomingCall / placeCall, so Telecom itself
