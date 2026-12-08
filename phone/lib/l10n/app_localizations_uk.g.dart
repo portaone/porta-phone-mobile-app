@@ -1460,7 +1460,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String login_Button_otpSigninVerifyRepeatInterval(int seconds) {
-    return 'Повторно надіслати код ($seconds с)';
+    return 'Повторно надіслати код ($seconds с.)';
   }
 
   @override
@@ -1483,7 +1483,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String login_Button_signupVerifyRepeatInterval(int seconds) {
-    return 'Повторно надіслати код ($seconds с)';
+    return 'Повторно надіслати код ($seconds с.)';
   }
 
   @override

@@ -1297,7 +1297,7 @@
   "@login_Button_otpSigninVerifyProceed": {},
   "login_Button_otpSigninVerifyRepeat": "Повторно надіслати код",
   "@login_Button_otpSigninVerifyRepeat": {},
-  "login_Button_otpSigninVerifyRepeatInterval": "Повторно надіслати код ({seconds} с)",
+  "login_Button_otpSigninVerifyRepeatInterval": "Повторно надіслати код ({seconds} с.)",
   "@login_Button_otpSigninVerifyRepeatInterval": {
     "placeholders": {
       "seconds": {
@@ -1319,7 +1319,7 @@
   "@login_Button_signupVerifyProceed": {},
   "login_Button_signupVerifyRepeat": "Повторно надіслати код",
   "@login_Button_signupVerifyRepeat": {},
-  "login_Button_signupVerifyRepeatInterval": "Повторно надіслати код ({seconds} с)",
+  "login_Button_signupVerifyRepeatInterval": "Повторно надіслати код ({seconds} с.)",
   "@login_Button_signupVerifyRepeatInterval": {
     "placeholders": {
       "seconds": {
