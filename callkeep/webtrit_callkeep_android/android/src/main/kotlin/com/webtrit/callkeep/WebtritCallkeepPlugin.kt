@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
 import com.webtrit.callkeep.common.ActivityHolder
-import com.webtrit.callkeep.common.AssetCacheManager
 import com.webtrit.callkeep.common.ContextHolder
 import com.webtrit.callkeep.common.Log
 import com.webtrit.callkeep.services.core.CallkeepCore
@@ -71,7 +70,6 @@ class WebtritCallkeepPlugin :
         context = flutterPluginBinding.applicationContext
 
         ContextHolder.init(context)
-        AssetCacheManager.init(context)
 
         // Bootstrap isolate APIs
         BackgroundPushNotificationIsolateBootstrapApi(context).let {
