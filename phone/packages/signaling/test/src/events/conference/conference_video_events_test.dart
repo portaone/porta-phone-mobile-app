@@ -249,4 +249,20 @@ void main() {
       expect(Event.fromJson(decoded.toJson()), equals(decoded));
     });
   });
+
+  group('$ConferenceJoinedEvent and $ConferenceLeftEvent', () {
+    test('a conference without video names the room, the own line and the host', () {
+      final decoded = decode('{"event": "conference_joined", "room": 123, "line": 0, "host": "Alice", "video": false}');
+
+      expect(decoded, equals(const ConferenceJoinedEvent(room: 123, line: 0, host: 'Alice')));
+      expect(Event.fromJson(decoded.toJson()), equals(decoded));
+    });
+
+    test('the end names the room and the line', () {
+      final decoded = decode('{"event": "conference_left", "room": 123, "line": 0}');
+
+      expect(decoded, equals(const ConferenceLeftEvent(room: 123, line: 0)));
+      expect(Event.fromJson(decoded.toJson()), equals(decoded));
+    });
+  });
 }
