@@ -25,10 +25,11 @@ typedef PulledCallView = ({
 /// of the [RenegotiationCoordinator].
 ///
 /// PortaSIP can keep playing music to the far end after a pull although both
-/// sides negotiated sendrecv; only an offer of our own stops it. The
-/// coordinator decides when that offer is due and how often it may be tried;
-/// this sends one, steps back whenever the call stops being ready for it, and
-/// reports the outcome to the coordinator.
+/// sides negotiated sendrecv; only an offer of our own stops it. The same
+/// offer resumes a call the server handed over held, where the gateway could
+/// not undo a hold of it. The coordinator decides when that offer is due and
+/// how often it may be tried; this sends one, steps back whenever the call
+/// stops being ready for it, and reports the outcome to the coordinator.
 ///
 /// The resume is optional: whatever goes wrong rolls the offer back and
 /// leaves the call as it was, where an ordinary renegotiation would end it.
@@ -184,8 +185,17 @@ class PulledCallResumer {
 
   /// Whether a far end's offer sends and receives audio: one that holds the
   /// call (sendonly or inactive) does not ask for a resume.
-  static bool offersSendRecv(String? sdp) {
-    if (sdp == null) return true;
+  static bool offersSendRecv(String? sdp) => _audioDirection(sdp) == 'a=sendrecv';
+
+  /// Whether a far end's offer only receives audio. After a pull that is how
+  /// the server hands a held call over: the device it was pulled from held
+  /// it, and this device is the holding side from now on.
+  static bool offersRecvOnly(String? sdp) => _audioDirection(sdp) == 'a=recvonly';
+
+  /// The direction of the offer's first audio section, the session's when
+  /// the section names none, sendrecv when neither does.
+  static String _audioDirection(String? sdp) {
+    if (sdp == null) return 'a=sendrecv';
     String? session;
     String? audio;
     var section = 'session';
@@ -201,7 +211,7 @@ class PulledCallResumer {
       if (section == 'session') session = line;
       if (section == 'audio') audio = line;
     }
-    return (audio ?? session ?? 'a=sendrecv') == 'a=sendrecv';
+    return audio ?? session ?? 'a=sendrecv';
   }
 
   /// Tries again after one settling time; a closed resume stays closed.

@@ -33,6 +33,18 @@ class ResumePulledCall extends RenegotiationCommand {
   final Object attempt;
 }
 
+/// A pulled call whose negotiations have settled on an offer of the server
+/// that only receives audio: the server kept the hold of the device the call
+/// was pulled from and leaves the resume to this one, so the call is shown
+/// held and held by its own offer.
+///
+/// [attempt] is as for [ResumePulledCall].
+class HoldPulledCall extends RenegotiationCommand {
+  const HoldPulledCall(super.callId, this.attempt);
+
+  final Object attempt;
+}
+
 typedef RenegotiationCommandHandler = void Function(RenegotiationCommand command);
 
 /// Owns the timing and session-bound triggers for per-call renegotiation.
@@ -294,16 +306,31 @@ class RenegotiationCoordinator {
   /// An offer that holds the call ([sendRecv] false), the far end's hold or a
   /// transfer, puts a pending resume off instead: a sendrecv offer of ours
   /// would only run into it. Its later sendrecv offer arms the resume again.
-  void pullServerOfferAnswered(String callId, {bool sendRecv = true}) {
+  ///
+  /// An offer that only receives audio ([recvOnly]) inside the pull's window
+  /// is how the server hands over a call the other device held: the call
+  /// stays on hold until this device resumes it. It arms a [HoldPulledCall]
+  /// in place of the resume, due after the same settling time, also after a
+  /// resume offer of ours went out first: the server held the call after it.
+  /// Later in the call such an offer is the far end's own business.
+  void pullServerOfferAnswered(String callId, {bool sendRecv = true, bool recvOnly = false}) {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
+    if (!sendRecv && recvOnly && resume.window != null) {
+      resume.hold = true;
+      resume.deferrals = 0;
+      _armPullResume(callId, pullResumeSettle);
+      return;
+    }
     if (!sendRecv) {
       resume.settle?.cancel();
       resume.settle = null;
       resume.attempt = null;
+      resume.hold = false;
       return;
     }
+    resume.hold = false;
     if (resume.window == null || resume.sent >= maxPullResumes) return;
     resume.deferrals = 0;
     _armPullResume(callId, pullResumeSettle);
@@ -314,6 +341,10 @@ class RenegotiationCoordinator {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
+    if (resume.hold) {
+      _armPullResume(callId, pullResumeSettle);
+      return;
+    }
     if (resume.window == null || resume.sent >= maxPullResumes) return;
     _armPullResume(callId, pullResumeSettle);
   }
@@ -354,7 +385,7 @@ class RenegotiationCoordinator {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (code != 491 || resume.sent >= maxPullResumes) {
-      _closePullResume(callId);
+      _stopPullResumes(callId);
       return;
     }
     _armPullResume(callId, Duration(milliseconds: 2100 + _random.nextInt(1901)));
@@ -367,7 +398,7 @@ class RenegotiationCoordinator {
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.sent >= maxPullResumes) {
-      _closePullResume(callId);
+      _stopPullResumes(callId);
       return;
     }
     _armPullResume(callId, pullResumeSettle);
@@ -401,8 +432,26 @@ class RenegotiationCoordinator {
     final attempt = resume.attempt = Object();
     resume.settle = _createPullResumeTimer(delay, () {
       resume.settle = null;
-      if (identical(resume.attempt, attempt) && !resume.closed) _onCommand(ResumePulledCall(callId, attempt));
+      if (!identical(resume.attempt, attempt) || resume.closed) return;
+      _onCommand(resume.hold ? HoldPulledCall(callId, attempt) : ResumePulledCall(callId, attempt));
     });
+  }
+
+  /// No resume offer is sent any more, but the pull's window stays open: the
+  /// refused offer may have crossed the server's offer that holds the call,
+  /// which still arms a [HoldPulledCall] when it is answered.
+  void _stopPullResumes(String callId) {
+    final resume = _pullResumes[callId]!;
+    if (resume.window == null) {
+      _closePullResume(callId);
+      return;
+    }
+    resume.sent = maxPullResumes;
+    // A hold already armed by that offer stays due.
+    if (resume.hold) return;
+    resume.attempt = null;
+    resume.settle?.cancel();
+    resume.settle = null;
   }
 
   void _closePullResume(String callId) {
@@ -453,5 +502,10 @@ class _PullResume {
   /// Server offers that have arrived and are not answered yet.
   int serverOffers = 0;
   bool closed = false;
+
+  /// The server's last answered offer handed the call over held: a hold, not
+  /// a resume, is what the settling time ends in.
+  bool hold = false;
+
   final Completer<void> ending = Completer<void>();
 }

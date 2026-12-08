@@ -10,13 +10,20 @@ enum OfferHoldStep {
   /// Give the microphone back first; the unhold goes once that offer is
   /// answered ([OfferHolds.takeUnhold]).
   resumeFirst,
+
+  /// A hold asked for while the resume's offer still waits for its answer:
+  /// the gateway has not heard the unhold yet and is not to hear it, so the
+  /// call is held by its offer again rather than by a hold of the gateway,
+  /// which would cross the re-INVITE of that offer and could be dropped.
+  holdByOfferAgain,
 }
 
-/// Decides how a call restored held after a cold restart is held and resumed.
+/// Decides how a call held by its offer is held and resumed: a call restored
+/// held after a cold restart, or a call pulled while the other device held it.
 ///
-/// Such a call is held by its offer, and the gateway still counts it on hold:
-/// a hold has nothing to send, and the gateway would answer one without
-/// sending it. A resume renegotiates the microphone first and sends the
+/// A hold of such a call has nothing to send: the server holds it already,
+/// and for a restored call the gateway counts it on hold and would answer a
+/// hold without sending it. A resume renegotiates the microphone first and sends the
 /// unhold once that offer is answered: the gateway refuses an update during
 /// the re-INVITE of an unhold, which held the audio back for seconds.
 ///
@@ -27,6 +34,7 @@ class OfferHolds {
 
   /// The step for a hold ([onHold]) or resume of [callId].
   OfferHoldStep onSetHeld(String callId, {required bool onHold, required bool heldByOffer}) {
+    if (onHold && _unholdOnAnswer.remove(callId)) return OfferHoldStep.holdByOfferAgain;
     if (!heldByOffer) return OfferHoldStep.send;
     if (onHold) return OfferHoldStep.nothing;
     _unholdOnAnswer.add(callId);

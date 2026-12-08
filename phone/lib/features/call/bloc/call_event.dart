@@ -1684,6 +1684,8 @@ sealed class _CallMutationEvent extends CallEvent {
   const factory _CallMutationEvent.renegotiate(String callId, int? lineId) = _CallMutationEventRenegotiate;
 
   const factory _CallMutationEvent.resumeAfterPull(String callId, Object attempt) = _CallMutationEventResumeAfterPull;
+  const factory _CallMutationEvent.holdPulledByOffer(String callId) = _CallMutationEventHoldPulledByOffer;
+  const factory _CallMutationEvent.offerHoldRefused(String callId) = _CallMutationEventOfferHoldRefused;
   const factory _CallMutationEvent.trickleIce(String callId, RTCIceCandidate candidate) = _CallMutationEventTrickleIce;
   const factory _CallMutationEvent.iceGatheringComplete(String callId) = _CallMutationEventIceGatheringComplete;
   const factory _CallMutationEvent.iceConnectionFailed(String callId) = _CallMutationEventIceConnectionFailed;
@@ -2056,6 +2058,22 @@ class _CallMutationEventResumeAfterPull extends _CallMutationEvent {
   final Object attempt;
   @override
   List<Object?> get props => [callId, attempt];
+}
+
+/// Holds a call pulled while it was held by its own offer and asks the
+/// platform to show it held.
+class _CallMutationEventHoldPulledByOffer extends _CallMutationEvent {
+  const _CallMutationEventHoldPulledByOffer(this.callId);
+  final String callId;
+  @override
+  List<Object?> get props => [callId];
+}
+
+class _CallMutationEventOfferHoldRefused extends _CallMutationEvent {
+  const _CallMutationEventOfferHoldRefused(this.callId);
+  final String callId;
+  @override
+  List<Object?> get props => [callId];
 }
 
 class _CallMutationEventRenegotiate extends _CallMutationEvent {

@@ -26,6 +26,14 @@ void main() {
     expect(holds.takeUnhold('a'), isFalse);
   });
 
+  test('a hold while the resume waits for its answer holds by the offer again and drops the unhold', () {
+    holds.onSetHeld('a', onHold: false, heldByOffer: true);
+
+    expect(holds.onSetHeld('a', onHold: true, heldByOffer: false), OfferHoldStep.holdByOfferAgain);
+    expect(holds.takeUnhold('a'), isFalse);
+    expect(holds.onSetHeld('a', onHold: true, heldByOffer: false), OfferHoldStep.send);
+  });
+
   test('a removed call drops its waiting unhold', () {
     holds.onSetHeld('a', onHold: false, heldByOffer: true);
     holds.callRemoved('a');

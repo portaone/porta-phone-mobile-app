@@ -553,5 +553,212 @@ void main() {
         expect(commands, isEmpty);
       });
     });
+
+    group('of a call handed over held', () {
+      test('ends in a hold, a settling time after the offer that only receives audio', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferReceived('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1499));
+          expect(commands, isEmpty);
+
+          async.elapse(const Duration(milliseconds: 1));
+          expect(commands.single, isA<HoldPulledCall>().having((command) => command.callId, 'callId', 'a'));
+        });
+      });
+
+      test('goes by the last offer', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 170));
+          coordinator.pullServerOfferAnswered('a');
+          async.elapse(const Duration(milliseconds: 1500));
+          expect(commands.single, isA<ResumePulledCall>());
+
+          coordinator.pullAccepted('b');
+          coordinator.pullServerOfferAnswered('b');
+          async.elapse(const Duration(milliseconds: 170));
+          coordinator.pullServerOfferAnswered('b', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1500));
+          expect(commands.last, isA<HoldPulledCall>().having((command) => command.callId, 'callId', 'b'));
+          expect(commands, hasLength(2));
+        });
+      });
+
+      test('a far end hold, sendonly or inactive, arms nothing', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false);
+          async.elapse(const Duration(seconds: 10));
+
+          expect(commands, isEmpty);
+        });
+      });
+
+      test('is held after a resume of the pull went out first: the server held the call after it', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          async.elapse(const Duration(milliseconds: 1500));
+          final resume = commands.single as ResumePulledCall;
+          coordinator.pullResumeSent('a', resume.attempt);
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1500));
+
+          expect(commands.last, isA<HoldPulledCall>());
+          expect(commands, hasLength(2));
+        });
+      });
+
+      test('is held after a resume the server refused: the refusal crossed the offer that holds it', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          async.elapse(const Duration(milliseconds: 1500));
+          coordinator.pullResumeSent('a', (commands.single as ResumePulledCall).attempt);
+          coordinator.pullServerOfferReceived('a');
+          coordinator.pullResumeRejected('a', 488);
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1500));
+
+          expect(commands.last, isA<HoldPulledCall>());
+          expect(commands, hasLength(2));
+        });
+      });
+
+      test('is held after the bound of resumes went unanswered', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add, maxPullResumes: 1);
+
+          coordinator.pullAccepted('a');
+          async.elapse(const Duration(milliseconds: 1500));
+          coordinator.pullResumeSent('a', (commands.single as ResumePulledCall).attempt);
+          coordinator.pullResumeInterrupted('a');
+          async.elapse(const Duration(seconds: 5));
+          expect(commands, hasLength(1), reason: 'no resume beyond the bound');
+
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1500));
+          expect(commands.last, isA<HoldPulledCall>());
+        });
+      });
+
+      test('a hold already armed stays due when the earlier resume is refused after it', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          async.elapse(const Duration(milliseconds: 1500));
+          coordinator.pullResumeSent('a', (commands.single as ResumePulledCall).attempt);
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          coordinator.pullResumeRejected('a', 488);
+          async.elapse(const Duration(milliseconds: 1500));
+
+          expect(commands.last, isA<HoldPulledCall>());
+          expect(commands, hasLength(2));
+        });
+      });
+
+      test('a refused resume after the window of the pull ends the pull', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          async.elapse(const Duration(milliseconds: 1500));
+          coordinator.pullResumeSent('a', (commands.single as ResumePulledCall).attempt);
+          async.elapse(const Duration(seconds: 30));
+          coordinator.pullResumeRejected('a', 488);
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(seconds: 10));
+
+          expect(commands, hasLength(1));
+        });
+      });
+
+      test('is not held for an offer that comes after the window of the pull', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false);
+          async.elapse(const Duration(minutes: 10));
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(seconds: 10));
+
+          expect(commands, isEmpty);
+        });
+      });
+
+      test('a hold that had to wait is due again after one more settling time', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1500));
+          coordinator.pullResumeDeferred('a');
+          async.elapse(const Duration(milliseconds: 1500));
+
+          expect(commands, hasLength(2));
+          expect(commands.last, isA<HoldPulledCall>());
+        });
+      });
+
+      test('an offer of the server left unanswered keeps the hold due', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 500));
+          coordinator.pullServerOfferReceived('a');
+          async.elapse(const Duration(seconds: 5));
+          expect(commands, isEmpty, reason: 'held back while that offer waits for its answer');
+
+          coordinator.pullServerOfferLeft('a');
+          async.elapse(const Duration(milliseconds: 1500));
+
+          expect(commands.single, isA<HoldPulledCall>());
+        });
+      });
+
+      test('nothing more is armed once the hold has closed the pull', () {
+        fakeAsync((async) {
+          final commands = <RenegotiationCommand>[];
+          final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+          coordinator.pullAccepted('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(milliseconds: 1500));
+          coordinator.cancelPullResume('a');
+          coordinator.pullServerOfferAnswered('a');
+          coordinator.pullServerOfferAnswered('a', sendRecv: false, recvOnly: true);
+          async.elapse(const Duration(minutes: 5));
+
+          expect(commands, hasLength(1));
+        });
+      });
+    });
   });
 }

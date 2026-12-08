@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:signaling/signaling.dart';
 
+import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/models/models.dart';
 
@@ -225,6 +226,27 @@ void main() {
     expect(h.bloc.state.retrieveActiveCall('b')!.held, isFalse);
     expect(h.callkeep.held, isEmpty);
   });
+
+  test(
+    'a leg held by its own offer gets the microphone back once the room has it, so the far end hears the room',
+    () async {
+      final h = _harness();
+      addTearDown(h.close);
+      h.seedEstablishedCall('a', line: 0);
+      final b = h.seedEstablishedCall('b', line: 1, held: true);
+      await b.holdByOffer();
+      // Taken before the room quiets the leg: its sender then has no track,
+      // and the transceiver is found by what it is, not by what it sends.
+      final microphone = b.fakeTransceivers.firstWhere((t) => t.sender.track?.kind == 'audio');
+      expect(microphone.direction, TransceiverDirection.Inactive);
+      await _merge(h, ['a', 'b']);
+
+      await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
+
+      expect(microphone.direction, TransceiverDirection.SendRecv, reason: 'its next offer takes the far end off hold');
+      expect(h.bloc.state.retrieveActiveCall('b')!.held, isFalse);
+    },
+  );
 
   test('candidates flow both ways, a remote one ahead of the offer waiting for it', () async {
     final h = _harness();

@@ -3,7 +3,7 @@
 `CallBloc` (`lib/features/call/bloc/call_bloc.dart`) is the central component of the entire app.
 It implements both `Bloc<CallEvent, CallState>` and `CallkeepDelegate`, making it the single point
 that bridges signaling, native call UI, WebRTC media, and the Flutter UI layer.
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-10.
 
 The product/UX view lives in [`call_ux.md`](call_ux.md); incoming-call background scenarios with
 diagrams in [`../architecture/incoming_call_scenarios.md`](../architecture/incoming_call_scenarios.md); merging calls into a
@@ -223,7 +223,8 @@ the pull resume can be removed.
 - The pull's first accept arms it, before its answer is applied, each answered
   sendrecv server offer re-arms it, and it fires once negotiations stay quiet
   for 1500 ms. A server offer that holds the call (sendonly or inactive audio)
-  puts a pending resume off until a sendrecv one arrives. From the moment a
+  puts a pending resume off until a sendrecv one arrives; a recvonly one is
+  the subject of the next section. From the moment a
   server offer arrives - in the signaling listener, before it waits its turn in
   the event queue - until it is answered or left unanswered, no resume is armed:
   one sent meanwhile would collide with it. Later accepts of the same
@@ -251,6 +252,51 @@ the pull resume can be removed.
   the answer.
 
 The settling time is a heuristic, not a SIP deadline.
+
+## A call pulled while it was held
+
+When the device a call is pulled from held it, PortaSIP keeps the call on hold
+and leaves the resume to the device that pulled it. Nothing says so but the
+direction of its offer after the pull: audio `recvonly`, where a hold by the
+far end is `sendonly` or `inactive`.
+
+- `RenegotiationCoordinator` decides it with the pull resume, by the last
+  offer the server sends while the pull settles: sendrecv ends in the resume
+  offer, recvonly in a `HoldPulledCall` command, after the same settling time.
+  Only inside the pull's window: later in the call a recvonly offer is the far
+  end's own business. Also after a resume offer of the pull went out first,
+  when the server's recvonly offer came later than the settling time: the
+  server held the call after it. A resume offer the server refused, or the
+  bound of resumes running out, stops further resumes but not this decision:
+  the refusal may have crossed the offer that holds the call.
+- On that command the call is held by its own offer, as a call restored held
+  is (see "Call restoration"): `holdByOffer()` turns the microphone
+  transceiver inactive, the connection asks for the offer that says so, and
+  the platform is asked for a hold, which finds the call held by its offer,
+  sends nothing and shows the call held. The gateway is not asked to hold the
+  call: it drops a hold that crosses a re-INVITE without a word, and the
+  server holds the call already.
+- While the call is held that way every offer of this side - an ICE restart, a
+  reconnect, an answer to the server - has the microphone inactive, so none
+  takes the far end off hold, and a hold the user asks for sends nothing.
+- The resume is an ordinary Resume of a call held by its offer: the offer that
+  gives the microphone back, which the gateway relays as any offer and the
+  server takes as the resume, then an unhold once it is answered, which the
+  gateway answers at once. A hold asked for before that offer is answered
+  holds the call by its offer again and drops the unhold (`OfferHolds`): a
+  hold of the gateway would cross the offer's re-INVITE.
+- A platform that refuses to show the call held gets the microphone given
+  back, so the call is live on the screen and on the server alike. That is
+  decided behind the platform's events already queued, so a hold the user
+  asked for a moment earlier still shows the call held.
+- A leg held by its offer that joins a room gets the microphone back once the
+  room has it: the server's unhold of the leg does not reach the far end of a
+  pulled call, which the gateway does not hold.
+- Limits: the call is shown live while the server holds it if the server's
+  recvonly offer comes after the pull's window, or if the far end held the
+  call too, when the server offers `inactive`, which this side cannot tell
+  from a hold of the far end alone. Only audio is held by the offer: the
+  video of a video call is left as it was.
 
 ## Screen share
 

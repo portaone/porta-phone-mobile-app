@@ -152,6 +152,10 @@ extension RTCPeerConnectionOfferHold on RTCPeerConnection {
     return true;
   }
 
-  Future<RTCRtpTransceiver?> _microphoneTransceiver() async =>
-      (await getTransceivers()).firstWhereOrNull((transceiver) => transceiver.sender.track?.kind == 'audio');
+  /// The audio transceiver, also while its sender carries no track: a leg the
+  /// room has quieted holds its microphone off the sender, and a call held by
+  /// its offer that joins a room is resumed then.
+  Future<RTCRtpTransceiver?> _microphoneTransceiver() async => (await getTransceivers()).firstWhereOrNull(
+    (transceiver) => (transceiver.sender.track?.kind ?? transceiver.receiver.track?.kind) == 'audio',
+  );
 }
