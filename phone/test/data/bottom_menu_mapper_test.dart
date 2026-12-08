@@ -163,6 +163,31 @@ void main() {
   // Two entries of one identity render with one widget key and bring the bar
   // down with a duplicate-key crash, so a config that repeats a section must
   // keep only its first entry.
+  group('BottomMenuMapper app bar of an embedded tab', () {
+    EmbeddedBottomMenuTab mapEmbedded(BottomMenuTabScheme tab) => mapTabs([tab]).embeddedTabs.single;
+
+    test('a tab that says nothing keeps the app bar, as every tab had before the setting', () {
+      final tab = mapEmbedded(
+        const BottomMenuTabScheme.embedded(titleL10n: 'inbox', icon: '0xe2ce', embeddedResourceId: 'inbox'),
+      );
+
+      expect(tab.showAppBar, isTrue);
+    });
+
+    test('a tab of a page with a header of its own goes without it', () {
+      final tab = mapEmbedded(
+        const BottomMenuTabScheme.embedded(
+          titleL10n: 'inbox',
+          icon: '0xe2ce',
+          embeddedResourceId: 'inbox',
+          showAppBar: false,
+        ),
+      );
+
+      expect(tab.showAppBar, isFalse);
+    });
+  });
+
   group('BottomMenuMapper duplicate sections', () {
     BottomMenuTabScheme embedded(String id, {String? title}) {
       return BottomMenuTabScheme.embedded(titleL10n: title ?? id, icon: '0xe2ce', embeddedResourceId: id);

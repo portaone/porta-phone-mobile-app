@@ -417,6 +417,7 @@ abstract final class BottomMenuMapper {
         titleL10n: tab.titleL10n,
         icon: tab.icon.toIconData(),
         data: embeddedConfig.embeddedResources.firstWhereOrNull((resource) => resource.id == tab.embeddedResourceId),
+        showAppBar: tab.showAppBar,
       ),
     };
   }

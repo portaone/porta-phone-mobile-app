@@ -115,6 +115,19 @@ void _theEmbeddedIdIsAString() {
       expect(decoded.embeddedResourceId, 'privacy-policy');
     });
 
+    test('a tab written before showAppBar existed shows the app bar', () {
+      final decoded = BottomMenuTabScheme.fromJson(tab('inbox')) as EmbeddedTabScheme;
+
+      expect(decoded.showAppBar, isTrue);
+    });
+
+    test('showAppBar false is read and written back', () {
+      final decoded = BottomMenuTabScheme.fromJson({...tab('inbox'), 'showAppBar': false}) as EmbeddedTabScheme;
+
+      expect(decoded.showAppBar, isFalse);
+      expect(decoded.toJson()['showAppBar'], false);
+    });
+
     test('refuses a number rather than reading one', () {
       // The converter that accepted this is gone. A theme carrying a number is
       // served by the frozen track, and one that reaches here is a mistake

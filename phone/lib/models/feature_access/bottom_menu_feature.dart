@@ -195,9 +195,13 @@ final class EmbeddedBottomMenuTab extends BottomMenuTab {
     required super.titleL10n,
     required super.icon,
     super.data,
+    this.showAppBar = true,
   });
 
   final String id;
+
+  /// Whether the tab shows the app bar (title and account button) above its page.
+  final bool showAppBar;
 
   @override
   MainFlavor get flavor => MainFlavor.embedded;
@@ -206,5 +210,5 @@ final class EmbeddedBottomMenuTab extends BottomMenuTab {
   ({String flavor, String? embeddedId}) get pathParts => (flavor: MainFlavor.embedded.name, embeddedId: id);
 
   @override
-  List<Object?> get props => [...super.props, id];
+  List<Object?> get props => [...super.props, id, showAppBar];
 }
