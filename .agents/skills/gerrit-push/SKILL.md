@@ -84,5 +84,5 @@ patchset after an amend, a push to `release/X.Y.Z`, or a release tag.
 - What gets merged is the server's patchset, not an unpushed amend: [Gerrit](../../../docs/gerrit_push.md#gerrit).
 - "Conflicts With" is a forecast - test with `git merge-tree` before rebasing: [Gerrit](../../../docs/gerrit_push.md#gerrit).
 - `recheck` does nothing; a rerun needs a new patchset: [Scope](../../../docs/gerrit_checks.md#scope).
-- -1 from every job at once, or on an old release branch, is the CI: [Fails for reasons outside the change](../../../docs/gerrit_checks.md#fails-for-reasons-outside-the-change).
+- -1 on every fresh change at once, or on an old release branch, is the CI: [Fails for reasons outside the change](../../../docs/gerrit_checks.md#fails-for-reasons-outside-the-change).
 - A published tag cannot be moved or deleted - the fix is the next `+N`: [Rules](../../../phone/docs/guides/release.md#rules).

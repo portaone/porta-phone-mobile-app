@@ -14,7 +14,7 @@ This repository holds the app, the call plugin it runs on and the CLI that brand
 | Call plugin (CallKeep) | [callkeep/](callkeep/README.md) | The native call layer: CallKit and PushKit on iOS, Telecom `ConnectionService` on Android |
 | Branding CLI | [tools/](tools/README.md) | Prepares, configures and signs a branded build from the configurator |
 | Lint rules | [analysis/](analysis/README.md) | The shared Dart lint rules `tools/` includes |
-| CI checks | [.jenkins/](.jenkins/README.md) | The Jenkins jobs that vote Verified on every Gerrit patchset: unit tests only, run only when the patchset touches their paths; no analyze, format or l10n check - those run in the git hooks of `lefthook.yml` |
+| CI checks | [.jenkins/](.jenkins/README.md) | The Jenkins job that votes Verified on every Gerrit patchset: unit tests only, of the parts whose paths the patchset touches; no analyze, format or l10n check - those run in the git hooks of `lefthook.yml` |
 
 The rest of the root:
 

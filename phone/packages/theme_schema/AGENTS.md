@@ -222,6 +222,6 @@ fvm flutter test                                               # in this package
 
 - The pre-push gate does not run this package's tests: run them here by hand, and the app's
   `test/theme/` tests from `phone/`.
-- A change under this package also triggers the Jenkins tools check
-  (`gerrit_check_tools.groovy`), because `tools/` depends on it: run `fvm dart test` in
+- A change under this package also runs the `tools` stage of the Jenkins check
+  (`gerrit_check.groovy`), because `tools/` depends on it: run `fvm dart test` in
   `tools/` too.

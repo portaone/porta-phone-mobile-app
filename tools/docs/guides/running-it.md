@@ -11,10 +11,10 @@ What a build runs, and in what order, is [the commands](../reference/commands.md
 
 ## The checks a change runs
 
-Lefthook from the repository root, and in Gerrit the Jenkins job
-`gerrit_check_tools`, which votes on every patchset and runs `dart test` only
-when the patchset touches `tools/`, `analysis/`, `phone/packages/theme_schema/`,
-the root `Dockerfile` or `.dockerignore`, or the job's own Groovy file.
+Lefthook from the repository root, and in Gerrit the `tools` stage of the
+Jenkins check, which runs `dart test` only when the patchset touches `tools/`,
+`analysis/`, `phone/packages/theme_schema/`, the root `Dockerfile` or
+`.dockerignore`, or `.jenkins/gerrit_check.groovy`.
 
 ```sh
 dart format --output=none --set-exit-if-changed <staged files>   # lefthook, on commit
