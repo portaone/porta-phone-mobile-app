@@ -17,7 +17,6 @@ import com.webtrit.callkeep.PCallkeepConnectionState
 import com.webtrit.callkeep.PDelegateBackgroundRegisterFlutterApi
 import com.webtrit.callkeep.PDelegateBackgroundServiceFlutterApi
 import com.webtrit.callkeep.R
-import com.webtrit.callkeep.common.AssetCacheManager
 import com.webtrit.callkeep.common.CallDataConst
 import com.webtrit.callkeep.common.ContextHolder
 import com.webtrit.callkeep.common.Log
@@ -176,7 +175,6 @@ class IncomingCallService :
         super.onCreate()
         setRunning(true)
         ContextHolder.init(applicationContext)
-        AssetCacheManager.init(applicationContext)
         Log.initFromContext(applicationContext)
         // The incoming-call notification needs its channel before startForeground; after an
         // update a watch's channel exists only once something registers it, and a push can

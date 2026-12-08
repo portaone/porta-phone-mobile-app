@@ -15,7 +15,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
-import com.webtrit.callkeep.common.AssetCacheManager
+import com.webtrit.callkeep.common.FlutterAssetProvider
 import com.webtrit.callkeep.common.Log
 import com.webtrit.callkeep.common.setLoopingCompat
 
@@ -193,7 +193,7 @@ class AudioManager(
 
     private fun getRingtone(asset: String): Ringtone =
         try {
-            val path = AssetCacheManager.getAsset(asset)
+            val path = FlutterAssetProvider.uriFor(context, asset)
             Log.i("AudioService", "Used asset: $path")
             RingtoneManager.getRingtone(context, path)
         } catch (e: Exception) {
@@ -221,7 +221,7 @@ class AudioManager(
      * @param asset The flutters ringback sound asset.
      */
     private fun createRingback(asset: String): MediaPlayer {
-        val path = AssetCacheManager.getAsset(asset)
+        val path = FlutterAssetProvider.uriFor(context, asset)
         val attributes =
             AudioAttributes
                 .Builder()

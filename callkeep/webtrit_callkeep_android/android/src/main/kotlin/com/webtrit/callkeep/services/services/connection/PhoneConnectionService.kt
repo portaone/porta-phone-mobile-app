@@ -17,7 +17,6 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import com.webtrit.callkeep.PIncomingCallError
 import com.webtrit.callkeep.PIncomingCallErrorEnum
-import com.webtrit.callkeep.common.AssetCacheManager
 import com.webtrit.callkeep.common.CallDataConst
 import com.webtrit.callkeep.common.ContextHolder
 import com.webtrit.callkeep.common.Log
@@ -58,12 +57,6 @@ class PhoneConnectionService : ConnectionService() {
         // JVM, so ContextHolder.init() called in the main process has no effect here.
         ContextHolder.init(applicationContext)
         Log.initFromContext(applicationContext)
-        // Initialize AssetCacheManager for the :callkeep_core process so that
-        // PhoneConnection.onShowIncomingCallUi() can resolve the custom ringtone asset
-        // path via AssetCacheManager.getAsset(). Without this, AssetCacheManager.getAsset()
-        // may throw IllegalStateException, which is caught inside getRingtone() and causes
-        // a fallback to the system default ringtone.
-        AssetCacheManager.init(applicationContext)
 
         val proximitySensorManager =
             ProximitySensorManager(applicationContext, PhoneConnectionConsts())
