@@ -56,5 +56,8 @@ abstract class SessionEvent extends Event {
     ConferenceVideoIceTrickleEvent.typeValue: ConferenceVideoIceTrickleEvent.fromJson,
     ConferenceVideoInviteEvent.typeValue: ConferenceVideoInviteEvent.fromJson,
     ConferenceVideoTerminatedEvent.typeValue: ConferenceVideoTerminatedEvent.fromJson,
+    // The far end of a call put into a conference without video.
+    ConferenceJoinedEvent.typeValue: ConferenceJoinedEvent.fromJson,
+    ConferenceLeftEvent.typeValue: ConferenceLeftEvent.fromJson,
   };
 }
