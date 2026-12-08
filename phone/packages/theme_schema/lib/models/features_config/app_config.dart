@@ -297,6 +297,7 @@ class AppConfigCall with _$AppConfigCall {
     this.peerConnection = const AppConfigPeerConnection(),
     this.ice = const AppConfigIce(),
     this.audio = const AppConfigCallAudio(),
+    this.crmButton,
   });
 
   final bool videoEnabled;
@@ -311,9 +312,58 @@ class AppConfigCall with _$AppConfigCall {
 
   final AppConfigCallAudio audio;
 
+  /// A button on the call screen that opens the caller's record in a CRM.
+  ///
+  /// Unset means no button: a brand that does not configure it sees the call
+  /// screen as it was.
+  final AppConfigCrmButton? crmButton;
+
   factory AppConfigCall.fromJson(Map<String, Object?> json) => _$AppConfigCallFromJson(json);
 
   Map<String, Object?> toJson() => _$AppConfigCallToJson(this);
+}
+
+/// The CRM button of the call screen: which page it opens and for which calls.
+///
+/// The page is an embedded resource, so it gets the sign-in payload of any
+/// embedded page (`coreToken` and the rest of its `payload`). Its `uri` may
+/// carry `{number}` and `{direction}`, which are replaced, URL-encoded, by the
+/// remote number of the call and by `inbound` or `outbound` when the button is
+/// pressed.
+@freezed
+@JsonSerializable(explicitToJson: true)
+class AppConfigCrmButton with _$AppConfigCrmButton {
+  const AppConfigCrmButton({
+    this.enabled = true,
+    this.embeddedResourceId,
+    this.icon,
+    this.titleL10n,
+    this.minNumberDigits = 5,
+  });
+
+  /// Whether the button is offered at all.
+  final bool enabled;
+
+  /// Names the [EmbeddedResource] the button opens. Unset, or naming no
+  /// resource, means no button.
+  final String? embeddedResourceId;
+
+  /// The icon, a Material Icons code point in hex (`0xe18b`). Unset means the
+  /// app's own CRM icon.
+  final String? icon;
+
+  /// The name of the button and the title of the page it opens: a localization
+  /// key, or the text itself. Unset means the app's own wording.
+  final String? titleL10n;
+
+  /// How many digits the remote number must have for the button to show. Only
+  /// digits count, so `+`, spaces and dashes do not; the default of 5 leaves
+  /// out calls between extensions.
+  final int minNumberDigits;
+
+  factory AppConfigCrmButton.fromJson(Map<String, Object?> json) => _$AppConfigCrmButtonFromJson(json);
+
+  Map<String, Object?> toJson() => _$AppConfigCrmButtonToJson(this);
 }
 
 @freezed

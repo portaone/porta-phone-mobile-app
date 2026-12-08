@@ -206,6 +206,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get call_SemanticsLabel_showControls => 'Show call controls';
 
   @override
+  String get call_SemanticsLabel_openCrm => 'Open CRM';
+
+  @override
   String get keypad_SemanticsLabel_number => 'Phone number';
 
   @override

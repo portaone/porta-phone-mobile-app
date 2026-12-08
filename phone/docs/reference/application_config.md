@@ -16,6 +16,7 @@ navigation structure, and screen-specific behaviors.
 - [Call Configuration](#call-configuration)
   - [Transfer Configuration](#transfer-configuration)
   - [ICE Configuration](#ice-configuration)
+  - [CRM Button](#crm-button)
   - [Call Pull Video Strategy](#call-pull-video-strategy)
 - [Settings Configuration](#settings-configuration)
   - [Settings Sections](#settings-sections)
@@ -457,6 +458,57 @@ certificate for any name is accepted. It exists for a deployment whose TURN cert
 does not trust - self-signed, or from a private CA - and whose calls cannot wait for that to be
 fixed properly; call audio and video stay protected by DTLS-SRTP either way. How the library judges
 such a certificate is in [ice_servers.md](../architecture/ice_servers.md).
+
+### CRM Button
+
+`callConfig.crmButton` puts a button in the toolbar of the call screen that opens the caller's
+record in a CRM, as an embedded page over the call screen. Absent - the default - means no
+button.
+
+```json
+{
+  "callConfig": {
+    "crmButton": {
+      "enabled": true,
+      "embeddedResourceId": "crm",
+      "icon": "0xe18b",
+      "titleL10n": "CRM",
+      "minNumberDigits": 5
+    }
+  },
+  "embeddedResources": [
+    {
+      "id": "crm",
+      "uri": "https://crm.example.com/contact?phone={number}&direction={direction}",
+      "payload": ["coreToken"]
+    }
+  ]
+}
+```
+
+- `embeddedResourceId`: the resource from `embeddedResources` the button opens. Unset, or naming
+  no resource, means no button. The page gets the resource's `payload` like any embedded page
+  (`coreToken` signs the user in to the CRM), and its `reconnectStrategy` and `resultStrategy`.
+- The resource's `uri` may carry `{number}` and `{direction}` (also written `%7Bnumber%7D`). When
+  the button is pressed they are replaced by the remote number of the call and by `inbound` or
+  `outbound`, both URL-encoded: `+1 555 0100` arrives as `%2B1%20555%200100`.
+- `icon` (optional): a Material Icons code point in hex, as for the bottom menu. Unset, or not a
+  code point, gives the app's own icon (`contact_page_outlined`); `0xe18b` is `contact_page`.
+- `titleL10n` (optional): the name of the button, read by a screen reader, and the title of the
+  page; a localization key or the text itself. Unset, the button is called "Open CRM" and the page
+  takes the resource's `toolbar.titleL10n`.
+- `minNumberDigits` (optional, default `5`): how many digits the remote number must have. Only
+  digits count, so `+`, spaces and dashes do not; the default leaves out calls between extensions
+  of up to four digits.
+- `enabled` (optional, default `true`): switches the button off without removing the entry.
+
+When it is shown: on the call screen of a phone (not on a watch), for the call in focus, while
+it is not an incoming call still ringing - the screen is about answering it then - and not
+ended. An outgoing call has it from the start, while it rings.
+
+What the page does to the call: nothing. The call screen stays under the page and the call goes
+on; Back, or the page's back arrow, returns to it. A call that starts ringing meanwhile closes
+the page, so it can be answered, and the call ending closes it together with the call screen.
 
 ### Call Pull Video Strategy
 

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -42,6 +44,7 @@ class CallActiveScaffold extends StatefulWidget {
     this.screenShare,
     this.roomScreenShare,
     this.screenShareHoldsCamera = false,
+    this.crmButton,
   });
 
   final CallStatus callStatus;
@@ -125,6 +128,10 @@ class CallActiveScaffold extends StatefulWidget {
   /// video can use the contact photo; without it the avatar falls back to initials.
   final ContactResolver? contactResolver;
 
+  /// The CRM button the deployment configured; null where it has none. Whether
+  /// it is offered for the call on the screen is decided here.
+  final CrmButtonConfig? crmButton;
+
   @override
   CallActiveScaffoldState createState() => CallActiveScaffoldState();
 }
@@ -187,6 +194,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       if (state.activeCalls.any((call) => call.updating)) {
         dispatchInteractionDebounce();
       }
+      _closeCrmPageForNewRingingCall(state);
     });
   }
 
@@ -496,6 +504,8 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       addParticipantAvailability: widget.addParticipantAvailability,
       onAddParticipant: _addParticipant,
       onAddParticipantCancelled: _cancelAddParticipant,
+      crmButton: _offeredCrmButton,
+      onCrmOpened: _openCrmPage,
     );
 
     // The arrangements differ only in the controls; the picture, the gesture
@@ -677,6 +687,69 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     final linked = widget.linkedCall;
     if (linked == null || linked.purpose != LinkedCallPurpose.join) return;
     _callBloc.add(CallControlEvent.ended(linked.callId, endedBy: CallkeepEndedBy.user));
+  }
+
+  /// The CRM button for the focused call, or null where it is not offered.
+  ///
+  /// Not while an incoming call rings: the screen is then about answering it,
+  /// and a page over it would hide the accept and decline buttons. An outgoing
+  /// call has it from the start, so the record can be read while it rings.
+  /// And only for a number long enough to be a customer's ([CrmButtonConfig.appliesTo]).
+  CrmButtonConfig? get _offeredCrmButton {
+    final crm = widget.crmButton;
+    final call = widget.focusedCall;
+    if (crm == null || call.isIncomingRinging || call.wasHungUp) return null;
+    return crm.appliesTo(call.handle.value) ? crm : null;
+  }
+
+  /// The CRM page this screen opened and the incoming calls that were ringing
+  /// then, while it is open.
+  ({StackRouter router, EmbeddedData page, Set<String> ringing})? _crmPage;
+
+  /// Opens the CRM page for the focused call over the whole app, the call
+  /// screen staying under it: back or the close button return to the call,
+  /// which goes on meanwhile. The number and the direction are read at the
+  /// moment of the press, as the focus may have moved since the frame was
+  /// built.
+  ///
+  /// It is pushed on the app shell's stack, over the main shell that holds
+  /// the call screen: the call ending navigates that stack back to the main
+  /// shell (CallShell.backToMainScreen), which takes the page away with the
+  /// call screen. The display state stays on the screen meanwhile, so the
+  /// call is neither minimized nor moved to the loudspeaker.
+  Future<void> _openCrmPage() async {
+    final crm = _offeredCrmButton;
+    if (crm == null) return;
+    final call = widget.focusedCall;
+    final page = crm.pageFor(
+      number: call.handle.value,
+      direction: call.isIncoming ? CrmCallDirection.inbound : CrmCallDirection.outbound,
+    );
+    final root = context.router.root;
+    final router = root.innerRouterOf<StackRouter>(AppShellRoute.name) ?? root;
+    final ringing = {
+      for (final call in widget.activeCalls)
+        if (call.isIncomingRinging) call.callId,
+    };
+    final opened = (router: router, page: page, ringing: ringing);
+    _crmPage = opened;
+    await router.push(EmbeddedScreenPageRoute(data: page));
+    if (identical(_crmPage, opened)) _crmPage = null;
+  }
+
+  /// Closes the CRM page when another call starts ringing: the screen under it
+  /// is where that call is answered, and the person would otherwise hear it
+  /// ring without seeing it.
+  void _closeCrmPageForNewRingingCall(CallState state) {
+    final open = _crmPage;
+    if (open == null) return;
+    final newRinging = state.activeCalls.any((call) => call.isIncomingRinging && !open.ringing.contains(call.callId));
+    if (!newRinging) return;
+    _crmPage = null;
+    open.router.removeWhere(
+      (route) =>
+          route.name == EmbeddedScreenPageRoute.name && route.argsAs<EmbeddedScreenPageRouteArgs>().data == open.page,
+    );
   }
 
   /// Generates the list of menu items for the call options popup; the toolbar
