@@ -6,6 +6,7 @@ import '../requests/requests.dart';
 import '../responses/responses.dart';
 import 'conference_info.dart';
 import 'handshake.dart';
+import 'conference_guest_info.dart';
 
 enum RegistrationStatus {
   registering,
@@ -97,6 +98,7 @@ class StateHandshake extends Handshake {
     required this.dialogInfos,
     required this.guestLine,
     this.conference,
+    this.conferenceGuest,
   }) : super();
 
   final Duration keepaliveInterval;
@@ -111,6 +113,10 @@ class StateHandshake extends Handshake {
   /// Core predates conferencing.
   final ConferenceInfo? conference;
 
+  /// The conference this client's call is in as the far end of somebody else's, `null` when it is
+  /// in none or the Core predates the key.
+  final ConferenceGuestInfo? conferenceGuest;
+
   @override
   List<Object?> get props => [
     keepaliveInterval,
@@ -121,6 +127,7 @@ class StateHandshake extends Handshake {
     dialogInfos,
     guestLine,
     conference,
+    conferenceGuest,
   ];
 
   static const typeValue = 'state';
@@ -238,6 +245,9 @@ class StateHandshake extends Handshake {
     final conferenceJson = json['conference'] as Map<String, dynamic>?;
     final conference = conferenceJson == null ? null : ConferenceInfo.fromJson(conferenceJson);
 
+    final conferenceGuestJson = json['conference_guest'] as Map<String, dynamic>?;
+    final conferenceGuest = conferenceGuestJson == null ? null : ConferenceGuestInfo.fromJson(conferenceGuestJson);
+
     return StateHandshake(
       keepaliveInterval: keepaliveInterval,
       timestamp: timestamp,
@@ -247,6 +257,7 @@ class StateHandshake extends Handshake {
       dialogInfos: dialogInfos,
       guestLine: guestLine,
       conference: conference,
+      conferenceGuest: conferenceGuest,
     );
   }
 

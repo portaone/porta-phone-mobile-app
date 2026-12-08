@@ -150,6 +150,8 @@ Core for the app to act on it.
 | `conference_video_failed` | `ConferenceVideoFailedEvent({pc, request, reason, code})` | `events/conference/conference_video_failed_event.dart` |
 | `conference_video_ice_trickle` (evt) | `ConferenceVideoIceTrickleEvent({pc, candidate})` | `events/conference/conference_video_ice_trickle_event.dart` |
 | `conference_video_invite` / `_terminated` | `ConferenceVideoInviteEvent({room, line, host})`, `ConferenceVideoTerminatedEvent({room})` | `events/conference/conference_video_invite_event.dart`, `..._terminated_event.dart` |
+| `conference_joined` / `conference_left` | `ConferenceJoinedEvent({room, line, host, video})`, `ConferenceLeftEvent({room, line})` | `events/conference/conference_joined_event.dart` |
+| handshake `conference_guest` | `ConferenceGuestInfo({room, line, host, video})` on `StateHandshake.conferenceGuest` | `handshakes/conference_guest_info.dart` |
 | `core.conference_video` | `CoreInfo.conferenceVideo` in the app (`lib/models/system_info/components/core_info.dart`), not in this package | |
 | `peer_message` (req) | `PeerMessageRequest` - sealed, one class per inner `type` | `requests/call/peer_message_request.dart` |
 | `peer_message` (evt) | `PeerMessageEvent` - sealed, plus `sender` | `events/call/peer_message_event.dart` |
@@ -1079,3 +1081,15 @@ SIP Call-ID, or by its number) and invites it on its ordinary signalling socket:
   an app restart until the next conference. Of several devices of the same user only
   the first to answer is invited. A user that hosts a video conference of its own is
   not invited.
+
+Where the conference has no video room (the media server has no VideoRoom, or the room could
+not be made), the far end is told only that its call is in a conference:
+`{"event": "conference_joined", "room": 123, "line": 0, "host": "Alice", "video": false}`, and
+`{"event": "conference_left", "room": 123, "line": 0}` when the conference ends, the call is
+taken out of it or the call ends. Video sent on that call reaches nobody, and its
+`conference_video_*` requests are refused with `video_disabled`. Every handshake gives the
+same as `conference_guest` = `{"room", "line", "host", "video"}`, absent when the client's call is
+in no one else's conference: a client that reconnects takes the handshake as the state, so a
+`conference_left` sent while it had no socket is not lost to it. It carries a video room's
+invitation too (`video: true`). Against a Core without the key a reconnect
+drops the mark: such a Core repeats neither event to an app.

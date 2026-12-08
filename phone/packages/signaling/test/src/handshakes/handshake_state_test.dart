@@ -209,6 +209,24 @@ void main() {
     );
   });
 
+  test('$StateHandshake fromJson takes the conference the client is in as a far end', () {
+    final decoded = json.decode(stateHandshakeJson) as Map<String, dynamic>;
+    decoded['conference_guest'] = {'room': 123, 'line': 0, 'host': 'Alice', 'video': false};
+
+    expect(
+      StateHandshake.fromJson(decoded).conferenceGuest,
+      equals(const ConferenceGuestInfo(room: 123, line: 0, host: 'Alice', video: false)),
+    );
+  });
+
+  test('$StateHandshake fromJson without conference_guest, or with null, is in none', () {
+    final decoded = json.decode(stateHandshakeJson) as Map<String, dynamic>;
+    expect(StateHandshake.fromJson(decoded).conferenceGuest, isNull);
+
+    decoded['conference_guest'] = null;
+    expect(StateHandshake.fromJson(decoded).conferenceGuest, isNull);
+  });
+
   group('$StateHandshake call_logs', () {
     Map<String, dynamic> handshakeWith(List<dynamic> callLogs) =>
         json.decode(
