@@ -10,8 +10,11 @@ import 'package:webtrit_phone/theme/styles/styles.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 void main() {
-  // The "ago" text is counted from the real clock, so the times are too.
-  final now = DateTime.now();
+  // The "ago" text is counted from the real clock, so the times are too. Read
+  // per test: main() of a file can run minutes before its tests when all
+  // files share one process, and "12 minutes ago" then reads "17 minutes ago".
+  late DateTime now;
+  setUp(() => now = DateTime.now());
 
   Widget wrap(Widget child) {
     return MaterialApp(
