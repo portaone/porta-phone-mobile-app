@@ -24,6 +24,7 @@ services, broadcast-based IPC, and a Pigeon bridge to the Flutter layer.
 | [pigeon-apis.md](pigeon-apis.md)                           | All Pigeon host and Flutter API definitions                                 |
 | [models.md](models.md)                                     | `CallMetadata`, `CallHandle`, `AudioDevice`, and other data models          |
 | [notifications.md](notifications.md)                       | Notification builders and channel management                                |
+| [sounds.md](sounds.md)                                     | Ringtone and ringback: `FlutterAssetProvider` serves them from the APK      |
 | [call-flows.md](call-flows.md)                             | End-to-end flows: incoming call, outgoing call, teardown                    |
 
 ## Shared backend models

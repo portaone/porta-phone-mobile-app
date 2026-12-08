@@ -17,8 +17,6 @@ all Android-side components.
 Called once when the Flutter engine attaches:
 
 - Stores `applicationContext` in `ContextHolder`.
-- Initializes `AssetCacheManager` (copies ringtones from the Flutter asset bundle to device
-  storage so services can access them without a Flutter engine).
 - Registers bootstrap APIs for background isolates:
   - `BackgroundPushNotificationIsolateBootstrapApi` (push-triggered incoming call service)
 - Registers `PHostDiagnosticsApi`, `PHostPermissionsApi`, `PHostActivityControlApi`,
