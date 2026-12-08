@@ -17,6 +17,7 @@ class CallScreenPage extends StatelessWidget {
 
     final widget = CallScreen(
       callConfig: featureAccess.callConfig.capabilities,
+      crmButton: featureAccess.callConfig.crmButton,
       contactResolver: context.read<ContactResolver>(),
     );
     return widget;

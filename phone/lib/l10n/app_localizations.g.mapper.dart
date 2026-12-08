@@ -62,6 +62,7 @@ extension AppLocalizationsExtension on AppLocalizations {
       'callTileActions_more' => callTileActions_more,
       'call_SemanticsLabel_hideControls' => call_SemanticsLabel_hideControls,
       'call_SemanticsLabel_showControls' => call_SemanticsLabel_showControls,
+      'call_SemanticsLabel_openCrm' => call_SemanticsLabel_openCrm,
       'keypad_SemanticsLabel_number' => keypad_SemanticsLabel_number,
       'keypad_SemanticsAction_paste' => keypad_SemanticsAction_paste,
       'callCameraPreview_SemanticsLabel_switchCamera' =>

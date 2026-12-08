@@ -149,6 +149,10 @@ const String callControlsToggleId = 'callControlsToggle';
 /// The toolbar menu's entry that starts or stops showing the phone's screen in the call.
 const String callActionsScreenShareId = 'callActionsScreenShare';
 
+/// The toolbar button that opens the caller's record in the CRM page the brand configured.
+const String callActionsCrmId = 'callActionsCrm';
+const callActionsCrmKey = Key(callActionsCrmId);
+
 /// The tile that stands in for the camera preview while the screen is shown, and its Stop.
 const String callScreenShareTileId = 'callScreenShareTile';
 const String callScreenShareStopId = 'callScreenShareStop';

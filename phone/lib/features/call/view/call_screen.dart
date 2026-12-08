@@ -21,9 +21,13 @@ class CallScreen extends StatefulWidget {
     this.localePlaceholderBuilder,
     this.remotePlaceholderBuilder,
     this.callConfig = const CallCapabilitiesConfig(),
+    this.crmButton,
   });
 
   final CallCapabilitiesConfig callConfig;
+
+  /// The CRM button the deployment configured; null where it has none.
+  final CrmButtonConfig? crmButton;
 
   /// Resolves the remote party to a contact for its name and avatar.
   final ContactResolver contactResolver;
@@ -112,6 +116,7 @@ class _CallScreenState extends State<CallScreen> with AutoRouteAwareStateMixin {
               // swipe at a time.
               keepControlsVisible: screenReaderOn,
               contactResolver: widget.contactResolver,
+              crmButton: widget.crmButton,
             ),
           );
         } else {

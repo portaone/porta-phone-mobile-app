@@ -194,6 +194,10 @@
   "@call_SemanticsLabel_showControls": {
     "description": "Accessibility name of the whole-screen tap during a video call while the controls are hidden; pressing it brings them back."
   },
+  "call_SemanticsLabel_openCrm": "Open CRM",
+  "@call_SemanticsLabel_openCrm": {
+    "description": "Accessibility name of the call screen toolbar button that opens the caller's record in the CRM page configured for the brand, when the brand gives the button no name of its own."
+  },
   "keypad_SemanticsLabel_number": "Phone number",
   "@keypad_SemanticsLabel_number": {
     "description": "Accessibility name of the field on the keypad that holds the number being dialled; it looks like plain text on the screen and needs a name of its own."

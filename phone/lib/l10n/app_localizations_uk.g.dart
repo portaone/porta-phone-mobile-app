@@ -223,6 +223,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_SemanticsLabel_showControls => 'Показати керування дзвінком';
 
   @override
+  String get call_SemanticsLabel_openCrm => 'Відкрити CRM';
+
+  @override
   String get keypad_SemanticsLabel_number => 'Номер телефону';
 
   @override
