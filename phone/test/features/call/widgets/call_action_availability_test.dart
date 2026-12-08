@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-import '../bloc/call_bloc_harness.dart' show FakeMediaStream;
+import '../bloc/call_bloc_harness.dart' show FakeMediaStream, FakeMediaStreamTrack;
 import '../view/call_active_scaffold_harness.dart';
 
 void main() {
@@ -23,6 +23,7 @@ void main() {
     ConferenceState conference = const ConferenceState(),
     InvitedConferenceVideo? invitedVideo,
     bool conferenceParked = false,
+    bool inConferenceWithoutVideo = false,
     ValueChanged<bool>? onMutedChanged,
     ValueChanged<bool>? onConferenceSelfMuted,
     ValueChanged<bool>? onCameraChanged,
@@ -59,6 +60,7 @@ void main() {
         conference: conference,
         invitedVideo: invitedVideo,
         conferenceParked: conferenceParked,
+        inConferenceWithoutVideo: inConferenceWithoutVideo,
         onConferenceSelfMuted: onConferenceSelfMuted,
         canStartAttendedTransfer: canStartAttendedTransfer,
         handOver: handOver,
@@ -66,6 +68,31 @@ void main() {
       ),
     );
   }
+
+  group('a call the far end put into a conference without video', () {
+    test('its camera, while off, is disabled and says why', () {
+      final actions = availability(calls: [active], inConferenceWithoutVideo: true);
+
+      expect(actions.cameraOffInConferenceWithoutVideo, isTrue);
+      expect(actions.onCameraChanged, isNull);
+    });
+
+    test('its camera, while on, can be turned off', () {
+      final camera = FakeMediaStreamTrack(kind: 'video', id: 'camera')..enabled = true;
+      final withCamera = active.copyWith(video: true, localStream: FakeMediaStream('local', tracks: [camera]));
+      final actions = availability(calls: [withCamera], inConferenceWithoutVideo: true);
+
+      expect(actions.cameraOffInConferenceWithoutVideo, isFalse);
+      expect(actions.onCameraChanged, isNotNull);
+    });
+
+    test('an ordinary call keeps its camera control', () {
+      final actions = availability(calls: [active]);
+
+      expect(actions.cameraOffInConferenceWithoutVideo, isFalse);
+      expect(actions.onCameraChanged, isNotNull);
+    });
+  });
 
   test('a blind transfer needs an answered call', () {
     expect(availability(calls: [active]).onBlindTransfer, isNotNull);

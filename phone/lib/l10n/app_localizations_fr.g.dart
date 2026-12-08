@@ -501,6 +501,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get call_conferenceWithoutVideo_hint => 'Cet appel est dans une conférence sans vidéo';
+
+  @override
   String get call_ConferenceFullScreen_holdUnavailable =>
       'La mise en attente n\'est pas disponible dans une conférence';
 

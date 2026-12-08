@@ -816,6 +816,18 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   calls of its own leaves the invitation first (`conference_video_leave`) - on the way
   to the server, so not for a merge that goes nowhere; the same for a join through a
   call placed to bring somebody in - and its own room gets its own video.
+- A call the far end put into a conference without video (`conference_joined` with `video`
+  false; protocol section 19) is in `CallState.conferenceWithoutVideo`
+  (`ConferenceWithoutVideo`, call id -> room) until `conference_left` of the same room or the
+  call's end (`CallState.copyWithPopActiveCall`); every
+  handshake sets the whole set anew from its `conference_guest`, so nothing of the events is kept
+  across a reconnect (against a Core without that key a reconnect drops the mark). Such a call
+  offers no camera and no screen: the camera control stays in place, disabled, with "This call is
+  in a conference without video" as its long-press hint and
+  spoken label (`CallActionAvailability.cameraOffInConferenceWithoutVideo`; a camera already on
+  can be turned off), the menu's screen share entry stays, disabled, with the same text, the bloc
+  does not turn the camera on (`_onCallControlEventCameraEnabled`), and
+  `ScreenShareCoordinator` neither starts nor keeps a share of it.
 - A room the server refuses the video of (`video_disabled`) is audio only to its end:
   `ConferenceState.videoDisabled` is set, nothing more is asked of its video, and a
   video call is not offered to it (`CallState.roomTakesVideo`) - the server would end

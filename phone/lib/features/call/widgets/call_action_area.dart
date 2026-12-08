@@ -58,6 +58,7 @@ class CallActionArea extends StatelessWidget {
         // False during: interaction debounce, signaling not ready, SDP renegotiation.
         enableInteractions: interactionsEnabled,
         cameraValue: actions.cameraValue,
+        cameraOffInConferenceWithoutVideo: actions.cameraOffInConferenceWithoutVideo,
         cameraPermissionDenied: actions.cameraPermissionDenied,
         onCameraPermissionDeniedPressed: params.onCameraPermissionDeniedPressed,
         onCameraChanged: actions.onCameraChanged,

@@ -121,4 +121,36 @@ void main() {
     await tearDownOn(tester);
     semantics.dispose();
   });
+
+  testWidgets('a call in a conference without video keeps both controls in place, disabled, saying why', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpCallScaffold(
+      tester,
+      buildCallScaffold(
+        callBloc,
+        activeCalls: [audio],
+        focusedCall: audio,
+        inConferenceWithoutVideo: true,
+        screenShareSupported: true,
+      ),
+    );
+
+    const hint = 'This call is in a conference without video';
+    final camera = tester.getSemantics(find.bySemanticsIdentifier(callActionsVideoCallId));
+    expect(camera.getSemanticsData().label, hint);
+    expect(camera.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+
+    await openMenu(tester);
+    expect(find.bySemanticsIdentifier(callActionsScreenShareId), findsOneWidget);
+    expect(find.text(hint), findsOneWidget);
+    await tester.tap(find.text(hint), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    verifyNever(() => callBloc.add(const CallControlEvent.screenShareStarted('active')));
+    verifyNever(() => callBloc.add(const CallControlEvent.cameraEnabled('active', true)));
+
+    await tearDownOn(tester);
+    semantics.dispose();
+  });
 }
