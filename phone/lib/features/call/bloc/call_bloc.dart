@@ -155,6 +155,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   late final RenegotiationCoordinator _renegotiationCoordinator;
 
   final _offerHolds = OfferHolds();
+  final _pulledHolds = PulledHolds();
 
   /// Auto-hides the slowlink network-quality indicator once events stop, and
   /// drives the brief "recovered" confirmation. Keyed by callId; rescheduling
@@ -933,6 +934,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // would otherwise fire for a call that is gone.
     _renegotiationCoordinator.callRemoved(event.callId);
     _offerHolds.callRemoved(event.callId);
+    _pulledHolds.callRemoved(event.callId);
     _slowlinkDebounce.cancel(event.callId);
     _slowlinkHits.remove(event.callId);
     _remoteUpdates.forget(event.callId);
@@ -3243,6 +3245,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     try {
       final activeCall = state.retrieveActiveCall(event.callId);
       if (activeCall == null) return;
+      if (event.onHold && _pulledHolds.takeMark(event.callId)) {
+        _logger.info('__onMutationPerformSetHeld: ${event.callId} was pulled held, nothing to send');
+        emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(held: true)));
+        return;
+      }
       final peerConnection = await _callPeerConnectionManager.retrieve(event.callId, allowWaiting: false);
       final heldByOffer = await peerConnection?.heldByOffer() ?? false;
       switch (_offerHolds.onSetHeld(event.callId, onHold: event.onHold, heldByOffer: heldByOffer)) {
@@ -3567,6 +3574,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final error = await callkeep.setHeld(e.callId, onHold: e.onHold);
     if (error == null) return;
     _logger.warning('__onMutationControlSetHeld error: $error');
+    if (e.onHold) _pulledHolds.holdRefused(e.callId);
     // No perform event will follow a request the platform refused, so nothing
     // else would clear a call the room released: left marked, it would keep the
     // room from ever standing aside for it.
@@ -4412,6 +4420,23 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       if (answer != CallUpdateAnswer.acknowledged) emit(_updateSettled(event.callId));
       _endUpdateAttempt(event.attempt, answer, sendRecv: sendRecv);
     }
+    _markHeldAfterPull(event, answer);
+  }
+
+  /// Shows a call that was pulled while held as held. The server keeps such a
+  /// call on hold and says so only with the direction of its offer after the
+  /// pull, which receives audio and sends none. The hold goes through the
+  /// platform, as one the user asked for, so the platform's call and the call
+  /// screen agree; `PulledHolds` keeps it from being sent to the server.
+  void _markHeldAfterPull(_CallMutationEventSignalingCallUpdating event, CallUpdateAnswer answer) {
+    if (answer != CallUpdateAnswer.acknowledged) return;
+    if (!PulledCallResumer.offersRecvOnly(event.jsep?.sdp)) return;
+    final call = state.retrieveActiveCall(event.callId);
+    if (call == null || call.fromReplaces == null || call.held || state.isConferenced(event.callId)) return;
+    _logger.info('_markHeldAfterPull: ${event.callId} was pulled held, showing it held');
+    _renegotiationCoordinator.cancelPullResume(event.callId);
+    _pulledHolds.heldAfterPull(event.callId);
+    add(_CallMutationEvent.controlSetHeld(event.callId, true));
   }
 
   /// How an answer lost with its signaling session ended: [CallUpdateAnswer.lost]
@@ -6258,6 +6283,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _renegotiationCoordinator.callRemoved(callId);
     _room.legNegotiation.callRemoved(callId);
     _offerHolds.callRemoved(callId);
+    _pulledHolds.callRemoved(callId);
     _remoteUpdates.forget(callId);
     emit(state.copyWithPopActiveCall(callId));
   }

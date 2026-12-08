@@ -772,10 +772,15 @@ class FakeCallkeep extends Fake implements Callkeep {
   /// platform tells the bloc - turns it on.
   bool relayHeldToDelegate = false;
 
+  /// What the platform answers a hold request with; null is "done". A refused
+  /// request is not relayed to the delegate.
+  CallkeepCallRequestError? holdAnswer;
+
   @override
   Future<CallkeepCallRequestError?> setHeld(String callId, {required bool onHold}) async {
     held.add((callId: callId, onHold: onHold));
     await holdGate?.future;
+    if (holdAnswer != null) return holdAnswer;
     if (relayHeldToDelegate) {
       await _delegate?.performSetHeld(callId, onHold);
     }
