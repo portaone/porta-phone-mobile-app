@@ -35,6 +35,11 @@ class CrmButtonConfig extends Equatable {
   /// Replaced by the remote number of the call.
   static const String numberPlaceholder = '{number}';
 
+  /// Replaced by the digits of the remote number alone, for a CRM that looks
+  /// numbers up without the `+`, spaces or dashes: `+1 555-0100` gives
+  /// `15550100`.
+  static const String numberDigitsPlaceholder = '{number_digits}';
+
   /// Replaced by `inbound` or `outbound`.
   static const String directionPlaceholder = '{direction}';
 
@@ -61,18 +66,24 @@ class CrmButtonConfig extends Equatable {
 
   static final _digit = RegExp('[0-9]');
 
+  /// [number] with everything but its digits removed.
+  static String digitsOf(String number) => number.replaceAll(_nonDigit, '');
+
+  static final _nonDigit = RegExp('[^0-9]');
+
   /// Whether the button is offered for a call with [number] on the other end.
   bool appliesTo(String number) => digitCount(number) >= minNumberDigits;
 
-  /// The page address for a call with [number] going [direction]; both values
+  /// The page address for a call with [number] going [direction]; the values
   /// are URL-encoded, so a `+` or a space in the number cannot change the
-  /// meaning of the address.
+  /// meaning of the address. `{number}` and `{number_digits}` cannot match
+  /// each other, as each ends with its closing brace, so the order of the
+  /// replacements does not matter.
   Uri uriFor({required String number, required CrmCallDirection direction}) {
-    final filled = _replace(
-      _replace(uriTemplate, numberPlaceholder, Uri.encodeComponent(number)),
-      directionPlaceholder,
-      Uri.encodeComponent(direction.name),
-    );
+    var filled = uriTemplate;
+    filled = _replace(filled, numberPlaceholder, Uri.encodeComponent(number));
+    filled = _replace(filled, numberDigitsPlaceholder, digitsOf(number));
+    filled = _replace(filled, directionPlaceholder, Uri.encodeComponent(direction.name));
     return Uri.parse(filled);
   }
 
