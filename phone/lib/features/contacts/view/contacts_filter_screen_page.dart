@@ -49,8 +49,6 @@ class ContactsFilterScreenPage extends StatelessWidget {
       ],
       child: ContactsFilterScreen(
         title: Text(EnvironmentConfig.APP_NAME),
-        // On a watch the list is headed by the section's own name, as the hub
-        // shows it.
         watchTitle: context.watchSectionTitle<ContactsBottomMenuTab>(
           fallback: context.l10n.main_BottomNavigationBarItemLabel_contacts,
         ),

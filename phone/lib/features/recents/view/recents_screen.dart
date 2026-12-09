@@ -42,10 +42,12 @@ class RecentsScreen extends StatefulWidget {
   final bool chatsEnabled;
   final bool smssEnabled;
 
+  /// The title of the bar outside a watch: the name of the app, the same in
+  /// every section of the bottom menu.
   final Widget? title;
 
-  /// The section's name on a watch, where the list is headed by it instead of
-  /// the app bar's [title].
+  /// The heading of the screen on a watch, which has no bar: the section's own
+  /// name, as the hub shows it.
   final String watchTitle;
 
   final RecentsScreenStyle? style;

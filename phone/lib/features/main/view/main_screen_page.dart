@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/features/voicemail/widgets/voicemail_flavor_overlay.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -245,6 +246,7 @@ class MainHubScreenPage extends StatelessWidget {
     final purpose = context.select<DestinationPickingCubit, DestinationPickPurpose?>((cubit) => cubit.state.purpose);
 
     return MainHub(
+      title: EnvironmentConfig.APP_NAME,
       tabs: tabs,
       decorateTabIcon: mainTabIconDecorator,
       pick: MainScreenPick.of(context, purpose, context.read<DestinationPickingCubit>().cancel),
