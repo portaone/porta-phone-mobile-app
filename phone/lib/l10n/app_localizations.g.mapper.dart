@@ -959,8 +959,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         notifications_messageSnackBar_conferenceVideoUnavailable,
       'notifications_messageSnackBar_conferenceEnded' =>
         notifications_messageSnackBar_conferenceEnded,
-      'notifications_messageSnackBar_conferenceRoomFull' =>
-        notifications_messageSnackBar_conferenceRoomFull,
+      'notifications_messageSnackBar_conferenceCameraLimit' =>
+        notifications_messageSnackBar_conferenceCameraLimit,
       'notifications_errorSnackBar_activeLineBlindTransferWarning' =>
         notifications_errorSnackBar_activeLineBlindTransferWarning,
       'notifications_errorSnackBar_blindTransferFailed' =>
@@ -2564,13 +2564,14 @@ extension AppLocalizationsExtension on AppLocalizations {
           'messaging_Watch_nextMembers requires 1 arguments',
         ),
       },
-      'notifications_messageSnackBar_conferenceRoomFullLimit' => switch (args) {
-        [final int limit] =>
-          notifications_messageSnackBar_conferenceRoomFullLimit(limit),
-        _ => throw ArgumentError(
-          'notifications_messageSnackBar_conferenceRoomFullLimit requires 1 arguments',
-        ),
-      },
+      'notifications_messageSnackBar_conferenceCameraLimitCount' =>
+        switch (args) {
+          [final int limit] =>
+            notifications_messageSnackBar_conferenceCameraLimitCount(limit),
+          _ => throw ArgumentError(
+            'notifications_messageSnackBar_conferenceCameraLimitCount requires 1 arguments',
+          ),
+        },
       'notifications_errorSnackBar_signalingDisconnectWithCodeName' =>
         switch (args) {
           [final String codeName] =>
