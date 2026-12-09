@@ -10,6 +10,8 @@ to are in
 [`packages/signaling/docs/conference_protocol.md`](../../packages/signaling/docs/conference_protocol.md).
 This page is the app side: what holds the room's state, what happens to a call
 that joins it, and how it is taken down.
+The words it is written in - room, leg, participant, feed, publication - are
+defined in [`call_glossary.md`](../architecture/call_glossary.md).
 
 ## Where it lives
 
