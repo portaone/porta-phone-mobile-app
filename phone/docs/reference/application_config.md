@@ -489,9 +489,11 @@ button.
 - `embeddedResourceId`: the resource from `embeddedResources` the button opens. Unset, or naming
   no resource, means no button. The page gets the resource's `payload` like any embedded page
   (`coreToken` signs the user in to the CRM), and its `reconnectStrategy` and `resultStrategy`.
-- The resource's `uri` may carry `{number}` and `{direction}` (also written `%7Bnumber%7D`). When
-  the button is pressed they are replaced by the remote number of the call and by `inbound` or
-  `outbound`, both URL-encoded: `+1 555 0100` arrives as `%2B1%20555%200100`.
+- The resource's `uri` may carry `{number}`, `{number_digits}` and `{direction}` (also written
+  `%7Bnumber%7D`). When the button is pressed they are replaced by the remote number of the call,
+  by its digits alone and by `inbound` or `outbound`, URL-encoded: `+1 555 0100` arrives as
+  `%2B1%20555%200100` in `{number}` and as `15550100` in `{number_digits}`, for a CRM that looks
+  numbers up without the plus.
 - `icon` (optional): a Material Icons code point in hex, as for the bottom menu. Unset, or not a
   code point, gives the app's own icon (`contact_page_outlined`); `0xe18b` is `contact_page`.
 - `titleL10n` (optional): the name of the button, read by a screen reader, and the title of the
