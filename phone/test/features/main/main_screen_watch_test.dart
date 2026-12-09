@@ -95,6 +95,7 @@ void main() {
                 body:
                     body ??
                     MainHub(
+                      title: 'Brand Phone',
                       tabs: tabs,
                       decorateTabIcon: decorate,
                       pick: MainScreenPick.of(context, pickPurpose, onCancelPick),
@@ -194,6 +195,13 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('the hub is headed by the name it is given', (tester) async {
+    watchPresets.first.apply(tester);
+    await pumpCollectingOverflows(tester, shell());
+
+    expect(find.text('Brand Phone').hitTestable(), findsOneWidget);
+  });
 
   testWidgets('a phone keeps its tab bar', (tester) async {
     handsetPresets.first.apply(tester);

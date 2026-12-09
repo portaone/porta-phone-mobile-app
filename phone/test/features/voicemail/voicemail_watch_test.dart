@@ -225,7 +225,7 @@ void main() {
     watchPresets.first.apply(tester);
     mailbox([jane]);
     screen();
-    await tester.pumpWidget(app(const VoicemailTabScreen(watchTitle: 'Mailbox')));
+    await tester.pumpWidget(app(const VoicemailTabScreen(title: Text('PortaPhone'), watchTitle: 'Mailbox')));
 
     expect(find.text('Mailbox'), findsOneWidget);
     expect(find.byType(VoicemailWatchTile), findsOneWidget);
