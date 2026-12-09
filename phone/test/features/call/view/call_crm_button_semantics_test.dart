@@ -136,17 +136,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(crmPage, findsOneWidget);
 
-    callStates.add(
-      CallState(
+    // The focus stays on the answered call, as on a call the person picked.
+    await tester.pumpWidget(
+      buildCallScaffold(
+        callBloc,
         activeCalls: [
           answered,
           callTo('5550199', callId: 'call-2', answered: false),
         ],
+        focusedCall: answered,
+        crmButton: crm(),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(crmPage, findsNothing);
+
+    await teardownCallScaffold(tester);
+    semantics.dispose();
+  });
+
+  testWidgets('the page goes when its call ends and the screen stays for another', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final first = callTo('5550100');
+    final second = callTo('5550199', callId: 'call-2');
+    await pumpCallScaffold(
+      tester,
+      buildCallScaffold(callBloc, activeCalls: [first, second], focusedCall: first, crmButton: crm()),
+    );
+
+    await tapViaSemantics(tester, crmButton);
+    await tester.pumpAndSettle();
+    expect(crmPage, findsOneWidget);
+
+    await pumpCallScaffold(
+      tester,
+      buildCallScaffold(callBloc, activeCalls: [second], focusedCall: second, crmButton: crm()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(crmPage, findsNothing);
+    expect(crmButton, findsOneWidget, reason: 'the call screen is on the call that goes on');
 
     await teardownCallScaffold(tester);
     semantics.dispose();
