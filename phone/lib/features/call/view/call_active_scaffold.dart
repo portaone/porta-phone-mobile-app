@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
-import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -194,7 +192,6 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       if (state.activeCalls.any((call) => call.updating)) {
         dispatchInteractionDebounce();
       }
-      _closeCrmPageForNewRingingCall(state);
     });
   }
 
@@ -266,7 +263,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
   /// hiding them would leave the screen empty, with no hint of how to get
   /// them back.
   bool get _autoHide =>
-      !_watchPageOpen &&
+      !_pageOpen &&
       _remotePictureShown &&
       widget.activeCalls.shouldAutoHideControls(keepControlsVisible: widget.keepControlsVisible);
 
@@ -279,15 +276,16 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     _compactController.setCompact(false, reason: 'conference full screen');
   }
 
-  /// Whether a watch has a page or the keypad over the call: it is being read,
-  /// so the controls neither hide on their own nor on a tap.
-  bool _watchPageOpen = false;
+  /// Whether a page is over the call - a watch's page or keypad, the CRM page
+  /// on a phone: it is being read, so the controls neither hide on their own
+  /// nor on a tap.
+  bool _pageOpen = false;
 
-  void _onWatchPageOpenChanged(bool open) {
-    if (!mounted || open == _watchPageOpen) return;
-    _watchPageOpen = open;
-    _syncAutoHide(reason: open ? 'a watch page is open' : 'the watch page closed');
-    if (open) _compactController.setCompact(false, reason: 'a watch page is open');
+  void _onPageOpenChanged(bool open) {
+    if (!mounted || open == _pageOpen) return;
+    _pageOpen = open;
+    _syncAutoHide(reason: open ? 'a page is open over the call' : 'the page over the call closed');
+    if (open) _compactController.setCompact(false, reason: 'a page is open over the call');
   }
 
   /// Turns the auto-hide of the call controls on or off.
@@ -304,7 +302,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
   /// off, the controller refuses to hide and the tap changes nothing: no
   /// video check is needed here, and none belongs here.
   void _toggleControls() {
-    if (widget.keepControlsVisible || _watchPageOpen) {
+    if (widget.keepControlsVisible || _pageOpen) {
       _compactController.setCompact(false, reason: 'the controls are required to stay');
     } else {
       _compactController.toggle();
@@ -520,13 +518,14 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
           callStatus: widget.callStatus,
           popupMenuItems: _buildPopupMenuItems,
           params: controlsParams,
+          onPageOpenChanged: _onPageOpenChanged,
         ),
       ),
       watch: (_) => _frame(
         activeCall: activeCall,
         style: style,
         controls: CallScreenWatch(
-          onPageOpenChanged: _onWatchPageOpenChanged,
+          onPageOpenChanged: _onPageOpenChanged,
           callStatus: widget.callStatus,
           params: controlsParams,
           video: _watchVideoOptions,
@@ -702,22 +701,13 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     return crm.appliesTo(call.handle.value) ? crm : null;
   }
 
-  /// The CRM page this screen opened and the incoming calls that were ringing
-  /// then, while it is open.
-  ({StackRouter router, EmbeddedData page, Set<String> ringing})? _crmPage;
-
-  /// Opens the CRM page for the focused call over the whole app, the call
-  /// screen staying under it: back or the close button return to the call,
-  /// which goes on meanwhile. The number and the direction are read at the
-  /// moment of the press, as the focus may have moved since the frame was
-  /// built.
-  ///
-  /// It is pushed on the app shell's stack, over the main shell that holds
-  /// the call screen: the call ending navigates that stack back to the main
-  /// shell (CallShell.backToMainScreen), which takes the page away with the
-  /// call screen. The display state stays on the screen meanwhile, so the
-  /// call is neither minimized nor moved to the loudspeaker.
-  Future<void> _openCrmPage() async {
+  /// Opens the CRM page for the focused call on top of the call screen's own
+  /// pages (CallScreenHandset.openCrmPage): back or the close button return
+  /// to the call, which goes on meanwhile, and the page goes when the focus
+  /// leaves the call, a call rings or the call screen closes. The number and
+  /// the direction are read at the moment of the press, as the focus may have
+  /// moved since the frame was built.
+  void _openCrmPage() {
     final crm = _offeredCrmButton;
     if (crm == null) return;
     final call = widget.focusedCall;
@@ -725,31 +715,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       number: call.handle.value,
       direction: call.isIncoming ? CrmCallDirection.inbound : CrmCallDirection.outbound,
     );
-    final root = context.router.root;
-    final router = root.innerRouterOf<StackRouter>(AppShellRoute.name) ?? root;
-    final ringing = {
-      for (final call in widget.activeCalls)
-        if (call.isIncomingRinging) call.callId,
-    };
-    final opened = (router: router, page: page, ringing: ringing);
-    _crmPage = opened;
-    await router.push(EmbeddedScreenPageRoute(data: page));
-    if (identical(_crmPage, opened)) _crmPage = null;
-  }
-
-  /// Closes the CRM page when another call starts ringing: the screen under it
-  /// is where that call is answered, and the person would otherwise hear it
-  /// ring without seeing it.
-  void _closeCrmPageForNewRingingCall(CallState state) {
-    final open = _crmPage;
-    if (open == null) return;
-    final newRinging = state.activeCalls.any((call) => call.isIncomingRinging && !open.ringing.contains(call.callId));
-    if (!newRinging) return;
-    _crmPage = null;
-    open.router.removeWhere(
-      (route) =>
-          route.name == EmbeddedScreenPageRoute.name && route.argsAs<EmbeddedScreenPageRouteArgs>().data == open.page,
-    );
+    _handset.currentState?.openCrmPage(call.callId, page);
   }
 
   /// Generates the list of menu items for the call options popup; the toolbar
