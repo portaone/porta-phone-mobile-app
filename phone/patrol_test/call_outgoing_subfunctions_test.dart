@@ -77,7 +77,7 @@ void main() {
     expect(find.textContaining('00:'), findsOneWidget, reason: 'Call should be active again');
 
     // Check switch to video function
-    await $(callActionsVideoCallKey).tap();
+    await $(callActionsCameraKey).tap();
     await pumpFor(const Duration(seconds: 2), $);
     expect($(callFrontCameraPreviewKey), findsOneWidget, reason: 'Front camera frame should appear');
     final rtcRenderersWithData = $(RTCVideoView)

@@ -5,7 +5,6 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'package:webtrit_phone/utils/utils.dart';
 
-import '../services/call_signaling.dart';
 import 'pull_settle_lock.dart';
 
 sealed class RenegotiationCommand {
@@ -222,9 +221,6 @@ class RenegotiationCoordinator {
   /// Records that renegotiation of the call is no longer held back by its
   /// `updating` flag, so a later update starts its own count of deferrals.
   void updatingSettled(String callId) => _updatingDeferrals.remove(callId);
-
-  /// See [isSignalingLoss].
-  bool isTransientSignalingFailure(Object error) => isSignalingLoss(error);
 
   /// Whether an offer of this call was acknowledged and waits for its answer.
   bool awaitsAnswer(String callId) => _awaitingAnswer.contains(callId);

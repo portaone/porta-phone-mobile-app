@@ -4,7 +4,7 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 
 import '../models/models.dart';
 
-extension ProcessingStatusL10n on CallProcessingStatus {
+extension CallProcessingStatusL10n on CallProcessingStatus {
   String l10n(BuildContext context) {
     switch (this) {
       case CallProcessingStatus.incomingFromOffer || CallProcessingStatus.incomingFromPush:

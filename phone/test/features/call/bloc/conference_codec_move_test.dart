@@ -264,7 +264,7 @@ void main() {
       ),
     );
 
-    h.bloc.add(const CallControlEvent.conferenceAdded('c'));
+    h.bloc.add(const CallControlEvent.callAddedToRoom('c'));
     final update = await updateOf('c');
     expect(h.signaling.requests.whereType<ConferenceAddRequest>(), isEmpty);
 

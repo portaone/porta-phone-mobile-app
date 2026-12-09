@@ -145,7 +145,7 @@ void main() {
 
       final outcome = await signaling.send(request);
 
-      expect(outcome, isA<SignalingRefused>().having((o) => o.error, 'error', same(refusal)));
+      expect(outcome, isA<SignalingFailed>().having((o) => o.error, 'error', same(refusal)));
     });
   });
 
@@ -193,7 +193,7 @@ void main() {
       for (final (next, kind) in [
         (null, isA<SignalingNotSent>()),
         (const SignalingDisconnectedException(1), isA<SignalingLost>()),
-        (StateError('refused'), isA<SignalingRefused>()),
+        (StateError('refused'), isA<SignalingFailed>()),
       ]) {
         module.next = next;
         final watch = Stopwatch()..start();

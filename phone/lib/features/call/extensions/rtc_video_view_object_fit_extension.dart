@@ -5,7 +5,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 /// Extensions for [RTCVideoViewObjectFit] to simplify UI logic and state toggling.
-extension RTCVideoViewObjectFitExtensions on RTCVideoViewObjectFit {
+extension RTCVideoViewObjectFitExtension on RTCVideoViewObjectFit {
   /// Returns `true` if the fit mode is currently set to [RTCVideoViewObjectFit.RTCVideoViewObjectFitCover].
   bool get isCover => this == RTCVideoViewObjectFit.RTCVideoViewObjectFitCover;
 

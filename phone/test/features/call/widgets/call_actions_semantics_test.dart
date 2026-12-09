@@ -419,12 +419,12 @@ void main() {
 
       // Two calls to hand over to: the first keeps the plain id and the second
       // is numbered from two, the way the call list numbers its rows.
-      final second = numberedId(callActionsTransferMenuNumberId, 1);
+      final second = numberedId(callActionsTransferMenuHandOverId, 1);
       expectTapTargetSemantics(
         tester,
-        find.bySemanticsIdentifier(callActionsTransferMenuNumberId),
+        find.bySemanticsIdentifier(callActionsTransferMenuHandOverId),
         label: '${_transferableCall.handle.value}\nConnect them with this call',
-        identifier: callActionsTransferMenuNumberId,
+        identifier: callActionsTransferMenuHandOverId,
       );
       expectTapTargetSemantics(
         tester,
@@ -456,9 +456,9 @@ void main() {
       expect(find.text('Operator 1'), findsOneWidget);
       expectTapTargetSemantics(
         tester,
-        find.bySemanticsIdentifier(callActionsTransferMenuNumberId),
+        find.bySemanticsIdentifier(callActionsTransferMenuHandOverId),
         label: 'Operator 1, ${named.handle.value}\nConnect them with this call',
-        identifier: callActionsTransferMenuNumberId,
+        identifier: callActionsTransferMenuHandOverId,
       );
 
       handle.dispose();

@@ -25,7 +25,7 @@ void main() {
     connected: true,
     hungUp: false,
     held: held,
-    conferenced: false,
+    inRoom: false,
     updating: updating,
     line: 0,
     video: false,

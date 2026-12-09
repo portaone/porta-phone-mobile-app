@@ -20,7 +20,7 @@ import '../view/call_screen_style.dart';
 class CallInfo extends StatefulWidget {
   const CallInfo({
     super.key,
-    required this.transfering,
+    required this.transferring,
     required this.requestToAttendedTransfer,
     required this.inviteToAttendedTransfer,
     required this.isIncoming,
@@ -28,14 +28,14 @@ class CallInfo extends StatefulWidget {
     this.peerReportedConferenceMute,
     this.peerReportedConferenceHostAway,
     required this.number,
-    this.username,
+    this.displayName,
     this.acceptedTime,
     this.processingStatus,
     required this.style,
     this.textAlign = TextAlign.center,
   });
 
-  final bool transfering;
+  final bool transferring;
   final bool requestToAttendedTransfer;
   final bool inviteToAttendedTransfer;
   final bool isIncoming;
@@ -49,7 +49,7 @@ class CallInfo extends StatefulWidget {
   /// host; see [ActiveCall.peerReportedConferenceHostAway].
   final bool? peerReportedConferenceHostAway;
   final String number;
-  final String? username;
+  final String? displayName;
   final DateTime? acceptedTime;
   final CallProcessingStatus? processingStatus;
   final CallInfoStyle? style;
@@ -137,9 +137,9 @@ class _CallInfoState extends State<CallInfo> {
     final statusTextAlign = centered ? null : widget.textAlign;
 
     final showsUsername =
-        widget.username != null &&
-        widget.username != widget.number &&
-        (widget.number.contains(widget.username ?? '') == false);
+        widget.displayName != null &&
+        widget.displayName != widget.number &&
+        (widget.number.contains(widget.displayName ?? '') == false);
 
     return Column(
       spacing: 8,
@@ -151,7 +151,7 @@ class _CallInfoState extends State<CallInfo> {
       children: [
         if (showsUsername)
           Text(
-            widget.username!,
+            widget.displayName!,
             style: userInfoTextStyle,
             textAlign: textAlign,
             maxLines: 2,
@@ -177,7 +177,7 @@ class _CallInfoState extends State<CallInfo> {
   String _buildStatusMessage(BuildContext context) => callDescription(
     context,
     duration: duration,
-    transfering: widget.transfering,
+    transferring: widget.transferring,
     requestToAttendedTransfer: widget.requestToAttendedTransfer,
     inviteToAttendedTransfer: widget.inviteToAttendedTransfer,
     isIncoming: widget.isIncoming,
@@ -205,7 +205,7 @@ class _CallInfoState extends State<CallInfo> {
 String callDescription(
   BuildContext context, {
   required Duration? duration,
-  required bool transfering,
+  required bool transferring,
   required bool requestToAttendedTransfer,
   required bool inviteToAttendedTransfer,
   required bool isIncoming,
@@ -218,7 +218,7 @@ String callDescription(
     if (requestToAttendedTransfer) return context.l10n.call_description_requestToAttendedTransfer;
     return isIncoming ? context.l10n.call_description_incoming : context.l10n.call_description_outgoing;
   }
-  if (transfering) return context.l10n.call_description_transferProcessing;
+  if (transferring) return context.l10n.call_description_transferProcessing;
   if (held) return context.l10n.call_description_held;
   // Above the duration, because a person who cannot be heard needs to know
   // that before they need to know how long they have been talking.

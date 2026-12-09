@@ -87,8 +87,8 @@ void main() {
 
     test('a call whose far end invited it to a room is told apart by its line', () {
       final state = stateOf(const ConferenceState(), invited: const InvitedConferenceVideo(line: 1));
-      expect(state.isInvitedToRoom('b'), isTrue);
-      expect(state.isInvitedToRoom('a'), isFalse);
+      expect(state.isInvitationCall('b'), isTrue);
+      expect(state.isInvitationCall('a'), isFalse);
     });
 
     test('the main screen is the presenter\'s, else any received', () {
@@ -329,28 +329,28 @@ void main() {
       expect(call.transfer, isA<BlindTransferInitiated>());
     });
 
-    test('BlindTransferTransferSubmitted holds the target number', () {
-      final call = _makeCall(transfer: const Transfer.blindTransferTransferSubmitted(toNumber: '+1234567890'));
-      final transfer = call.transfer as BlindTransferTransferSubmitted;
+    test('BlindTransferSubmitted holds the target number', () {
+      final call = _makeCall(transfer: const Transfer.blindTransferSubmitted(toNumber: '+1234567890'));
+      final transfer = call.transfer as BlindTransferSubmitted;
       expect(transfer.toNumber, '+1234567890');
     });
 
-    test('AttendedTransferTransferSubmitted holds the replace call id', () {
-      final call = _makeCall(transfer: const Transfer.attendedTransferTransferSubmitted(replaceCallId: 'replace-1'));
-      final transfer = call.transfer as AttendedTransferTransferSubmitted;
+    test('AttendedTransferSubmitted holds the replace call id', () {
+      final call = _makeCall(transfer: const Transfer.attendedTransferSubmitted(replaceCallId: 'replace-1'));
+      final transfer = call.transfer as AttendedTransferSubmitted;
       expect(transfer.replaceCallId, 'replace-1');
     });
 
-    test('Transfering distinguishes blind vs attended origin', () {
+    test('Transferring distinguishes blind vs attended origin', () {
       final blind = _makeCall(
-        transfer: const Transfer.transfering(fromAttendedTransfer: false, fromBlindTransfer: true),
+        transfer: const Transfer.transferring(fromAttendedTransfer: false, fromBlindTransfer: true),
       );
       final attended = _makeCall(
-        transfer: const Transfer.transfering(fromAttendedTransfer: true, fromBlindTransfer: false),
+        transfer: const Transfer.transferring(fromAttendedTransfer: true, fromBlindTransfer: false),
       );
 
-      expect((blind.transfer as Transfering).fromBlindTransfer, isTrue);
-      expect((attended.transfer as Transfering).fromAttendedTransfer, isTrue);
+      expect((blind.transfer as Transferring).fromBlindTransfer, isTrue);
+      expect((attended.transfer as Transferring).fromAttendedTransfer, isTrue);
     });
 
     test('AttendedTransferConfirmationRequested carries refer metadata', () {
@@ -428,20 +428,20 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // ActiveCallIterableExtension — blindTransferInitiated
+  // ActiveCallIterableExtension — blindTransferPickingCall
   // ---------------------------------------------------------------------------
 
-  group('ActiveCallIterableExtension.blindTransferInitiated', () {
+  group('ActiveCallIterableExtension.blindTransferPickingCall', () {
     test('returns null when no call has BlindTransferInitiated', () {
       final calls = [_makeCall(callId: 'c1'), _makeCall(callId: 'c2')];
-      expect(calls.blindTransferInitiated, isNull);
+      expect(calls.blindTransferPickingCall, isNull);
     });
 
     test('returns the call with BlindTransferInitiated transfer', () {
       final regular = _makeCall(callId: 'c1');
       final withTransfer = _makeCall(callId: 'c2', transfer: const Transfer.blindTransferInitiated());
       final calls = [regular, withTransfer];
-      expect(calls.blindTransferInitiated, same(withTransfer));
+      expect(calls.blindTransferPickingCall, same(withTransfer));
     });
   });
 
@@ -788,9 +788,9 @@ void main() {
     final state = CallState(activeCalls: [legA, legB, outside], conference: room);
 
     test('membership is derived from the room, not the call', () {
-      expect(state.isConferenced('leg-a'), isTrue);
-      expect(state.isConferenced('outside'), isFalse);
-      expect(state.conferencedCallIds, ['leg-a', 'leg-b']);
+      expect(state.isLeg('leg-a'), isTrue);
+      expect(state.isLeg('outside'), isFalse);
+      expect(state.legCallIds, ['leg-a', 'leg-b']);
     });
 
     test('membershipFrom counts the server list against what the client holds', () {
@@ -933,12 +933,12 @@ void main() {
       expect(assembling.concerns(6), isTrue, reason: 'no id here yet, so nothing to tell apart');
     });
 
-    test('mergeableLegs names each asked-for call by its line, and skips the rest', () {
+    test('mergeableLines names each asked-for call by its line, and skips the rest', () {
       final ringing = _makeCall(callId: 'ringing', line: 4, processingStatus: CallProcessingStatus.incomingFromOffer);
       final another = _makeCall(callId: 'another', line: 6, acceptedTime: DateTime(2024));
       final s = state.copyWith(activeCalls: [legA, legB, outside, ringing, another]);
 
-      expect(s.mergeableLegs(['outside', 'another', 'ringing', 'leg-a', 'gone']), {'outside': 2, 'another': 6});
+      expect(s.mergeableLines(['outside', 'another', 'ringing', 'leg-a', 'gone']), {'outside': 2, 'another': 6});
     });
 
     test('canMerge needs the capability, no room yet, and two mergeable calls', () {
@@ -1083,25 +1083,25 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // CallState — isVoiceChat
+  // CallState — isAudioCall
   // ---------------------------------------------------------------------------
 
-  group('CallState.isVoiceChat', () {
+  group('CallState.isAudioCall', () {
     test('true when current call is audio-only', () {
       final state = CallState(activeCalls: [_makeCall(video: false)]);
-      expect(state.isVoiceChat, isTrue);
+      expect(state.isAudioCall, isTrue);
     });
 
     test('false when current call is a video call', () {
       final state = CallState(activeCalls: [_makeCall(video: true)]);
-      expect(state.isVoiceChat, isFalse);
+      expect(state.isAudioCall, isFalse);
     });
 
     test('true when active call is held (voice) and the non-held current is voice', () {
       final held = _makeCall(callId: 'c1', video: false, held: true);
       final active = _makeCall(callId: 'c2', video: false, held: false);
       final state = CallState(activeCalls: [held, active]);
-      expect(state.isVoiceChat, isTrue);
+      expect(state.isAudioCall, isTrue);
     });
   });
 
@@ -1132,55 +1132,55 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // CallState — isBlingTransferInitiated
+  // CallState — isBlindTransferInitiated
   // ---------------------------------------------------------------------------
 
-  group('CallState.isBlingTransferInitiated', () {
+  group('CallState.isBlindTransferInitiated', () {
     test('false when no call has a blind transfer initiated', () {
       final state = CallState(activeCalls: [_makeCall()]);
-      expect(state.isBlingTransferInitiated, isFalse);
+      expect(state.isBlindTransferInitiated, isFalse);
     });
 
     test('true when at least one call has BlindTransferInitiated', () {
       final call = _makeCall(transfer: const Transfer.blindTransferInitiated());
       final state = CallState(activeCalls: [call]);
-      expect(state.isBlingTransferInitiated, isTrue);
+      expect(state.isBlindTransferInitiated, isTrue);
     });
   });
 
   // ---------------------------------------------------------------------------
-  // CallState — retrieveIdleLine
+  // CallState — takeIdleLine
   // ---------------------------------------------------------------------------
 
-  group('CallState.retrieveIdleLine', () {
+  group('CallState.takeIdleLine', () {
     test('returns null when linesCount is 0', () {
       const state = CallState(linesCount: 0);
-      expect(state.retrieveIdleLine(), isNull);
+      expect(state.takeIdleLine(), isNull);
     });
 
     test('returns line 0 when two lines configured and none busy', () {
       const state = CallState(linesCount: 2);
-      expect(state.retrieveIdleLine(), 0);
+      expect(state.takeIdleLine(), 0);
     });
 
     test('returns line 1 when line 0 is occupied', () {
       final call = _makeCall(line: 0);
       final state = CallState(linesCount: 2, activeCalls: [call]);
-      expect(state.retrieveIdleLine(), 1);
+      expect(state.takeIdleLine(), 1);
     });
 
     test('returns null when all lines are occupied', () {
       final call0 = _makeCall(callId: 'c0', line: 0);
       final call1 = _makeCall(callId: 'c1', line: 1);
       final state = CallState(linesCount: 2, activeCalls: [call0, call1]);
-      expect(state.retrieveIdleLine(), isNull);
+      expect(state.takeIdleLine(), isNull);
     });
 
     test('ignores null-line calls (guest calls) when computing idle lines', () {
       // Guest calls use null line — they should not block numbered lines.
       final guest = _makeCall(callId: 'guest', line: null);
       final state = CallState(linesCount: 1, activeCalls: [guest]);
-      expect(state.retrieveIdleLine(), 0);
+      expect(state.takeIdleLine(), 0);
     });
   });
 
@@ -1520,28 +1520,28 @@ void main() {
     test('step 1 — BlindTransferInitiated marks intent', () {
       final call = _makeCall(callId: 'c1', transfer: const Transfer.blindTransferInitiated());
       final state = CallState(activeCalls: [call]);
-      expect(state.isBlingTransferInitiated, isTrue);
-      expect(state.activeCalls.blindTransferInitiated?.callId, 'c1');
+      expect(state.isBlindTransferInitiated, isTrue);
+      expect(state.activeCalls.blindTransferPickingCall?.callId, 'c1');
     });
 
-    test('step 2 — BlindTransferTransferSubmitted records target number', () {
+    test('step 2 — BlindTransferSubmitted records target number', () {
       final call = _makeCall(
         callId: 'c1',
-        transfer: const Transfer.blindTransferTransferSubmitted(toNumber: '+1234567890'),
+        transfer: const Transfer.blindTransferSubmitted(toNumber: '+1234567890'),
       );
       final state = CallState(activeCalls: [call]);
-      expect(state.isBlingTransferInitiated, isFalse);
-      final t = state.activeCalls.first.transfer as BlindTransferTransferSubmitted;
+      expect(state.isBlindTransferInitiated, isFalse);
+      final t = state.activeCalls.first.transfer as BlindTransferSubmitted;
       expect(t.toNumber, '+1234567890');
     });
 
-    test('step 3 — Transfering (blind) shows transfer in progress', () {
+    test('step 3 — Transferring (blind) shows transfer in progress', () {
       final call = _makeCall(
         callId: 'c1',
-        transfer: const Transfer.transfering(fromAttendedTransfer: false, fromBlindTransfer: true),
+        transfer: const Transfer.transferring(fromAttendedTransfer: false, fromBlindTransfer: true),
       );
       final state = CallState(activeCalls: [call]);
-      final t = state.activeCalls.first.transfer as Transfering;
+      final t = state.activeCalls.first.transfer as Transferring;
       expect(t.fromBlindTransfer, isTrue);
       expect(t.fromAttendedTransfer, isFalse);
     });
@@ -1552,12 +1552,12 @@ void main() {
   // ---------------------------------------------------------------------------
 
   group('Scenario: attended transfer flow', () {
-    test('AttendedTransferTransferSubmitted contains replaceCallId', () {
+    test('AttendedTransferSubmitted contains replaceCallId', () {
       final call = _makeCall(
         callId: 'c1',
-        transfer: const Transfer.attendedTransferTransferSubmitted(replaceCallId: 'replace-1'),
+        transfer: const Transfer.attendedTransferSubmitted(replaceCallId: 'replace-1'),
       );
-      final t = call.transfer as AttendedTransferTransferSubmitted;
+      final t = call.transfer as AttendedTransferSubmitted;
       expect(t.replaceCallId, 'replace-1');
     });
 
@@ -1708,44 +1708,44 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // Transfer — blind transfer Transfering state detection
+  // Transfer — blind transfer Transferring state detection
   //
   // Mirrors the pattern-match logic in CallBloc.__onCallPerformEventEnded that
   // decides whether to skip the hangup request when a blind transfer is in the
-  // Transfering state (server started to process it).
+  // Transferring state (server started to process it).
   // ---------------------------------------------------------------------------
 
-  group('Transfer — isBlindTransferInTransferingState detection', () {
+  group('Transfer — isBlindTransferInTransferringState detection', () {
     // Replicates the exact switch used in __onCallPerformEventEnded.
-    bool isBlindTransferInTransferingState(Transfer? transfer) {
+    bool isBlindTransferInTransferringState(Transfer? transfer) {
       return switch (transfer) {
-        Transfering(:final fromBlindTransfer) => fromBlindTransfer,
+        Transferring(:final fromBlindTransfer) => fromBlindTransfer,
         _ => false,
       };
     }
 
-    test('Transfering(fromBlindTransfer: true) is detected as blind transfer in Transfering state', () {
-      const transfer = Transfer.transfering(fromBlindTransfer: true, fromAttendedTransfer: false);
-      expect(isBlindTransferInTransferingState(transfer), isTrue);
+    test('Transferring(fromBlindTransfer: true) is detected as blind transfer in Transferring state', () {
+      const transfer = Transfer.transferring(fromBlindTransfer: true, fromAttendedTransfer: false);
+      expect(isBlindTransferInTransferringState(transfer), isTrue);
     });
 
-    test('Transfering(fromBlindTransfer: false) is not detected as blind transfer in Transfering state', () {
-      const transfer = Transfer.transfering(fromBlindTransfer: false, fromAttendedTransfer: true);
-      expect(isBlindTransferInTransferingState(transfer), isFalse);
+    test('Transferring(fromBlindTransfer: false) is not detected as blind transfer in Transferring state', () {
+      const transfer = Transfer.transferring(fromBlindTransfer: false, fromAttendedTransfer: true);
+      expect(isBlindTransferInTransferringState(transfer), isFalse);
     });
 
-    test('BlindTransferTransferSubmitted is not yet in Transfering state', () {
-      const transfer = Transfer.blindTransferTransferSubmitted(toNumber: '+1234567890');
-      expect(isBlindTransferInTransferingState(transfer), isFalse);
+    test('BlindTransferSubmitted is not yet in Transferring state', () {
+      const transfer = Transfer.blindTransferSubmitted(toNumber: '+1234567890');
+      expect(isBlindTransferInTransferringState(transfer), isFalse);
     });
 
-    test('BlindTransferInitiated is not in Transfering state', () {
+    test('BlindTransferInitiated is not in Transferring state', () {
       const transfer = Transfer.blindTransferInitiated();
-      expect(isBlindTransferInTransferingState(transfer), isFalse);
+      expect(isBlindTransferInTransferringState(transfer), isFalse);
     });
 
-    test('null (no transfer in progress) is not in Transfering state', () {
-      expect(isBlindTransferInTransferingState(null), isFalse);
+    test('null (no transfer in progress) is not in Transferring state', () {
+      expect(isBlindTransferInTransferringState(null), isFalse);
     });
   });
 
@@ -2296,11 +2296,11 @@ void main() {
     final held = _makeCall(callId: 'b', line: 0, held: true, acceptedTime: DateTime(2024));
     final live = _makeCall(callId: 'c', line: 1, acceptedTime: DateTime(2024));
 
-    // Each entry as `listed: referor -> replace`, the calls by id.
+    // Each entry as `listed: referrer -> replace`, the calls by id.
     List<String>? entries(CallState state, String focused) => state
         .handOverFor(focused)
         ?.entries
-        .map((e) => '${e.listedCall.callId}: ${e.referorCall.callId} -> ${e.replaceCall.callId}')
+        .map((e) => '${e.listedCall.callId}: ${e.referrerCall.callId} -> ${e.replacedCall.callId}')
         .toList();
 
     test('two calls placed separately: the held one goes to the live one on screen', () {

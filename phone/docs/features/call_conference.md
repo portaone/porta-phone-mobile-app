@@ -30,7 +30,7 @@ lib/features/call/
   bloc/call_bloc.dart                 composes the room: hands it the room's events and the user's requests
   bloc/call_client_offer.dart         the offers of the client, the move's among them
   bloc/call_conference_event_mapping.dart  which step of the room takes each conference event of the queue
-  bloc/call_state.dart                the derivations: mergeableCallIds, mergeableLegs, canMerge, canAdd, joinsRoom
+  bloc/call_state.dart                the derivations: mergeableCallIds, mergeableLines, canMerge, canAdd, joinsRoom
   widgets/conference_panel.dart       the room on screen: its participants
   widgets/conference_full_screen.dart the room in full screen: big tiles, thumbnails, the room's control bar
   view/call_screen_handset.dart       the phone's call screen: its routes, the full screen among them
@@ -196,7 +196,7 @@ the legs silent for good.
 
 A call outside the room joins with `conference_add`. **No new offer follows**:
 the mix the host receives does not change shape when a participant is added, so
-the connection to the mixer is untouched. The server announces the new member
+the connection to the mixer is untouched. The server announces the new participant
 with `conference_updated`, and that list is the membership.
 
 The server's list is authoritative on every update:
@@ -373,12 +373,12 @@ to be pressed in between.
 It is a linked call with the purpose `join` (`CallState.linkedCall`,
 `LinkedCall`): placing it, holding the call it is for and giving that call
 back when the new one does not come up are the linked call's, shared with the
-attended transfer and described in [`call_arch.md`](call_arch.md) under
-"Attended transfer". What joining adds:
+attended transfer and described with `LinkedCall` (`models/linked_call.dart`).
+What joining adds:
 
 - **Who can be called into what** - `CallState.addParticipantAvailability`:
   the deployment builds rooms; no other linked call is under way; a free main
-  line, counted without taking it (`retrieveIdleLine` would move the line
+  line, counted without taking it (`takeIdleLine` would move the line
   rotation); and for a call, an answered audio call on a numbered line, not in
   a transfer and not next to a room - a second room is refused, and the room
   is joined through its legs; for a leg, a room that is up, since an
@@ -1045,7 +1045,7 @@ Whoever the room shows as speaking has a border in the theme's accent (the colou
 ring on More) round what already shows him, and nothing moves for it: 3 dp round his big tile,
 thumbnail or shared screen (`conferenceTileSpeaking<N>`, numbered as his tile), 2 dp round his
 row of the panel (`conferenceParticipantSpeaking<N>`, numbered as his row), and 3 dp round the
-host's own camera window while the room shows the host (`callFrontCameraPreviewSpeakingId`;
+host's own camera window while the room shows the host (`callCameraPreviewSpeakingId`;
 the camera off, there is no window and no border). The border takes no taps: the tile, the row
 and the window under it work as they did (`widgets/speaking_frame.dart`). Who speaks is the
 room's `speaker` of `conference_video_updated` - whoever started talking last, the host being

@@ -459,7 +459,7 @@ void main() {
 
       await tester.tap(find.bySemanticsIdentifier(callAddToConferenceButtonId));
       // The legs never qualify, so the set is exactly what stands outside.
-      verify(() => callBloc.add(const CallControlEvent.conferenceAdded('outside'))).called(1);
+      verify(() => callBloc.add(const CallControlEvent.callAddedToRoom('outside'))).called(1);
       await teardownCallScaffold(tester);
     });
 
@@ -597,12 +597,12 @@ void main() {
         );
 
         await openTransferMenu(tester);
-        await tester.tap(find.byKey(callActionsTransferMenuNumberKey));
+        await tester.tap(find.byKey(callActionsTransferMenuHandOverKey));
         await tester.pumpAndSettle();
 
         verify(
           () => callBloc.add(
-            CallControlEvent.attendedTransferSubmitted(referorCall: original, replaceCall: consultation),
+            CallControlEvent.attendedTransferSubmitted(referrerCall: original, replacedCall: consultation),
           ),
         ).called(1);
         await teardownCallScaffold(tester);
@@ -646,7 +646,7 @@ void main() {
 
       await openTransferMenu(tester);
 
-      expect(find.byKey(callActionsTransferMenuNumberKey), findsNothing);
+      expect(find.byKey(callActionsTransferMenuHandOverKey), findsNothing);
       await teardownCallScaffold(tester);
     });
   });
@@ -678,7 +678,7 @@ void main() {
       await tester.tap(inMenu('Clara Diaz'));
       await tester.pumpAndSettle();
 
-      verify(() => callBloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: held, replaceCall: live)))
+      verify(() => callBloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: held, replacedCall: live)))
           .called(1);
       await teardownCallScaffold(tester);
     });
@@ -694,7 +694,7 @@ void main() {
       await tester.tap(inMenu('Dana Weber'));
       await tester.pumpAndSettle();
 
-      verify(() => callBloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: other, replaceCall: live)))
+      verify(() => callBloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: other, replacedCall: live)))
           .called(1);
       await teardownCallScaffold(tester);
     });
@@ -710,7 +710,7 @@ void main() {
       await tester.tap(inMenu('Boris Klein'));
       await tester.pumpAndSettle();
 
-      verify(() => callBloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: held, replaceCall: live)))
+      verify(() => callBloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: held, replacedCall: live)))
           .called(1);
       await teardownCallScaffold(tester);
     });
@@ -726,7 +726,7 @@ void main() {
 
       await openTransferMenu(tester);
 
-      expect(find.byKey(callActionsTransferMenuNumberKey), findsNothing);
+      expect(find.byKey(callActionsTransferMenuHandOverKey), findsNothing);
       await teardownCallScaffold(tester);
     });
 
@@ -741,7 +741,7 @@ void main() {
 
       await openTransferMenu(tester);
 
-      expect(find.byKey(callActionsTransferMenuNumberKey), findsNothing);
+      expect(find.byKey(callActionsTransferMenuHandOverKey), findsNothing);
       await teardownCallScaffold(tester);
     });
   });

@@ -25,12 +25,12 @@ class HandOver {
 }
 
 /// One entry of the transfer menu: the call it names, and the transfer a pick
-/// of it sends - [referorCall] handed over to [replaceCall]. The named call is
+/// of it sends - [referrerCall] handed over to [replacedCall]. The named call is
 /// the other one of the pair, never the call on screen.
 class HandOverEntry {
-  const HandOverEntry({required this.listedCall, required this.referorCall, required this.replaceCall});
+  const HandOverEntry({required this.listedCall, required this.referrerCall, required this.replacedCall});
 
   final ActiveCall listedCall;
-  final ActiveCall referorCall;
-  final ActiveCall replaceCall;
+  final ActiveCall referrerCall;
+  final ActiveCall replacedCall;
 }

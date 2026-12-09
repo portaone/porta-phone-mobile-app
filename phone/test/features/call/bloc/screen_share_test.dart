@@ -156,7 +156,7 @@ void main() {
     h.bloc.emit(
       h.bloc.state.copyWithMappedActiveCall(
         'a',
-        (call) => call.copyWith(transfer: const Transfer.blindTransferTransferSubmitted(toNumber: '200')),
+        (call) => call.copyWith(transfer: const Transfer.blindTransferSubmitted(toNumber: '200')),
       ),
     );
 

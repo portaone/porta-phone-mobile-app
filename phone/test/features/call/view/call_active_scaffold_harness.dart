@@ -195,7 +195,7 @@ Widget buildCallScaffold(
       conference: conference,
       conferenceParked: conferenceParked,
       invitedVideo: invitedVideo,
-      localePlaceholderBuilder: null,
+      localPlaceholderBuilder: null,
       remotePlaceholderBuilder: null,
       keepControlsVisible: keepControlsVisible,
       linkedCall: linkedCall,

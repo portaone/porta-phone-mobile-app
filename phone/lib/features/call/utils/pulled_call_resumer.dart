@@ -15,7 +15,7 @@ typedef PulledCallView = ({
   bool connected,
   bool hungUp,
   bool held,
-  bool conferenced,
+  bool inRoom,
   bool updating,
   int? line,
   bool video,
@@ -148,7 +148,7 @@ class PulledCallResumer {
       // and ends the call on a failure, where the resume must leave it as it
       // was. A transport loss or a missing reply is tried again within the
       // coordinator's bound; anything else ends the resume.
-      final transient = _coordinator.isTransientSignalingFailure(e);
+      final transient = isSignalingLoss(e);
       _logger.warning('resume of $callId ${transient ? 'interrupted' : 'failed'}', e, s);
       if (installed || await pc.getSignalingState() == RTCSignalingState.RTCSignalingStateHaveLocalOffer) {
         await _rollBack(pc);
@@ -172,7 +172,7 @@ class PulledCallResumer {
         !call.connected ||
         call.hungUp ||
         call.held ||
-        call.conferenced) {
+        call.inRoom) {
       return null;
     }
     return call;
