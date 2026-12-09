@@ -51,8 +51,8 @@ class ConferenceVideoFeed {
 /// they send video or not. An invited client knows the others by nothing else:
 /// it has no call with anybody but the host.
 @immutable
-class ConferenceRoomMember {
-  const ConferenceRoomMember({required this.feed, this.name, this.number, this.host = false, this.muted = false});
+class RoomVideoParticipant {
+  const RoomVideoParticipant({required this.feed, this.name, this.number, this.host = false, this.muted = false});
 
   /// The participant's feed: the host is 1, the far end of the host's line N
   /// is N + 2.
@@ -73,7 +73,7 @@ class ConferenceRoomMember {
 
   @override
   bool operator ==(Object other) =>
-      other is ConferenceRoomMember &&
+      other is RoomVideoParticipant &&
       other.feed == feed &&
       other.name == name &&
       other.number == number &&
@@ -84,34 +84,35 @@ class ConferenceRoomMember {
   int get hashCode => Object.hash(feed, name, number, host, muted);
 
   @override
-  String toString() => 'ConferenceRoomMember($feed, $name${host ? ', host' : ''}${muted ? ', muted' : ''})';
+  String toString() => 'RoomVideoParticipant($feed, $name${host ? ', host' : ''}${muted ? ', muted' : ''})';
 }
 
 /// What became of one publication of the camera or of the shared screen.
-sealed class CameraPublication {
-  const CameraPublication();
+sealed class PublicationOutcome {
+  const PublicationOutcome();
 
   /// Whether Core took it.
   bool get published => false;
 }
 
 /// Core took the publication.
-final class CameraPublished extends CameraPublication {
-  const CameraPublished();
+final class PublicationMade extends PublicationOutcome {
+  const PublicationMade();
 
   @override
   bool get published => true;
 }
 
-/// The camera or the connection for it could not be opened: no permission,
-/// or another app holds the camera. The publication is given up.
-final class CameraUnavailable extends CameraPublication {
-  const CameraUnavailable();
+/// What was to be published, or the connection for it, could not be opened:
+/// no permission, another app holds the camera, the screen did not go on the
+/// line, or the connection failed. The publication is given up.
+final class PublicationNotOpened extends PublicationOutcome {
+  const PublicationNotOpened();
 }
 
 /// The room refused the publication for [reason] (protocol section 10).
-final class CameraRefused extends CameraPublication {
-  const CameraRefused(this.reason);
+final class PublicationRefused extends PublicationOutcome {
+  const PublicationRefused(this.reason);
 
   /// The room's reason, as it sent it.
   final String? reason;
@@ -119,8 +120,8 @@ final class CameraRefused extends CameraPublication {
 
 /// The publication was not made for any other reason: not wanted any more,
 /// unanswered, or not sent while the session was down.
-final class CameraNotPublished extends CameraPublication {
-  const CameraNotPublished();
+final class PublicationNotMade extends PublicationOutcome {
+  const PublicationNotMade();
 }
 
 /// One participant's video in a conference: the two video-only peer
@@ -165,7 +166,7 @@ class ConferenceVideoSession {
     // Told the feed to show as speaking whenever it changes: the room's
     // `speaker`, held against flicker by [SpeakerHold].
     void Function(int? speaker)? onSpeakerChanged,
-    this.onRoomFull,
+    this.onPublisherLimit,
     this.retryDelay = const Duration(seconds: 2),
   }) : _factory = factory,
        _userMediaBuilder = userMediaBuilder,
@@ -196,8 +197,8 @@ class ConferenceVideoSession {
   /// The room has no place for one more publication (`code` 432): it takes
   /// as many publishers as it was made for and no more. [limit] is that
   /// number when the room's reason names it. Said before the publication is
-  /// given up, so that the owner can take the camera for unwanted first.
-  final void Function(int? limit)? onRoomFull;
+  /// given up, so that the owner can turn the camera off first.
+  final void Function(int? limit)? onPublisherLimit;
 
   /// How long a request the room could not take yet (`attach_failed`) waits
   /// before it is asked again.
@@ -263,8 +264,8 @@ class ConferenceVideoSession {
 
   /// Everyone else in the room as it last listed them, in its order (the host
   /// first); empty before its first list and once the video is left.
-  List<ConferenceRoomMember> get members => _members;
-  List<ConferenceRoomMember> _members = const [];
+  List<RoomVideoParticipant> get participants => _participants;
+  List<RoomVideoParticipant> _participants = const [];
 
   /// Whoever the room says started talking last, held against flicker
   /// ([SpeakerHold]): its owner hears the feed to show as speaking, `null`
@@ -453,18 +454,18 @@ class ConferenceVideoSession {
   /// meanwhile; the answer comes later as [handlePublisherAnswer]. Asked
   /// while already publishing, it renegotiates the same publication
   /// (protocol section 18.3).
-  Future<CameraPublication> publish({bool? frontCamera}) {
+  Future<PublicationOutcome> publish({bool? frontCamera}) {
     _publishing = true;
     _publisherFailures = 0;
     if (frontCamera != null) _frontCamera = frontCamera;
     return _operations.run(_publish);
   }
 
-  Future<CameraPublication> _publish() async {
-    if (!_publishing) return const CameraNotPublished();
+  Future<PublicationOutcome> _publish() async {
+    if (!_publishing) return const PublicationNotMade();
     // The screen holds the line: the camera is wanted, and comes back with
     // [stopScreen].
-    if (_screen != null) return const CameraNotPublished();
+    if (_screen != null) return const PublicationNotMade();
     final existing = _publisher.peerConnection;
     if (existing != null && existing.isUsable) return _offer(existing, iceRestart: false, firstOffer: false);
     if (existing != null) {
@@ -479,22 +480,22 @@ class ConferenceVideoSession {
     } catch (e) {
       _logger.warning('publish: the camera or the connection could not be opened', e);
       _publishing = false;
-      return const CameraUnavailable();
+      return const PublicationNotOpened();
     }
     return _offer(peerConnection, iceRestart: false, firstOffer: true);
   }
 
   /// Restarts ICE on the publisher connection: a new offer through a new
   /// `conference_video_publish`, the same publication.
-  Future<CameraPublication> restartPublisher() => _operations.run(_restartPublisher);
+  Future<PublicationOutcome> restartPublisher() => _operations.run(_restartPublisher);
 
-  Future<CameraPublication> _restartPublisher() async {
+  Future<PublicationOutcome> _restartPublisher() async {
     final peerConnection = _publisher.peerConnection;
-    if (!_wantsPublisher || peerConnection == null) return const CameraNotPublished();
+    if (!_wantsPublisher || peerConnection == null) return const PublicationNotMade();
     return _offer(peerConnection, iceRestart: true, firstOffer: false);
   }
 
-  Future<CameraPublication> _offer(
+  Future<PublicationOutcome> _offer(
     RTCPeerConnection peerConnection, {
     required bool iceRestart,
     required bool firstOffer,
@@ -522,7 +523,7 @@ class ConferenceVideoSession {
         _giveUpPublication();
         await _closeSide(_publisher);
       }
-      return const CameraNotPublished();
+      return const PublicationNotMade();
     }
     ConferenceVideoPublishRequest request() =>
         ConferenceVideoPublishRequest(transaction: _transaction(), jsep: offer.toMap(), descriptions: descriptions);
@@ -535,7 +536,7 @@ class ConferenceVideoSession {
     switch (result.outcome) {
       case ConferenceRequestOutcome.taken:
         _acknowledge(_publisher);
-        return const CameraPublished();
+        return const PublicationMade();
       case ConferenceRequestOutcome.unanswered:
         _logger.warning('publish: unanswered twice');
         if (firstOffer) {
@@ -545,19 +546,19 @@ class ConferenceVideoSession {
           _giveUpPublication();
           await _closeSide(_publisher);
         }
-        return const CameraNotPublished();
+        return const PublicationNotMade();
       case ConferenceRequestOutcome.notSent:
         // The session went: still wanted, made again on reconnect.
         _logger.warning('publish: not sent, kept for the reconnect');
         if (firstOffer) await _closeSide(_publisher);
-        return const CameraNotPublished();
+        return const PublicationNotMade();
       case ConferenceRequestOutcome.refused:
         // The reason decides, for a first publication and for one being
         // renegotiated alike: the room has no place for the connection.
         _logger.warning('publish: refused (${result.reason})');
         await _closeSide(_publisher);
         _onPublisherRefused(result.reason);
-        return CameraRefused(result.reason);
+        return PublicationRefused(result.reason);
     }
   }
 
@@ -575,7 +576,7 @@ class ConferenceVideoSession {
 
   /// Publishes what is wanted now, from a new connection or on the one there
   /// is: the screen while it is shared, else the camera.
-  Future<CameraPublication> _publishWanted() => _screen != null ? _shareScreen() : _publish();
+  Future<PublicationOutcome> _publishWanted() => _screen != null ? _shareScreen() : _publish();
 
   /// The room will not take the publication. A shared screen that is given
   /// up is said to the owner, whose share it was, and the camera stays wanted
@@ -633,20 +634,20 @@ class ConferenceVideoSession {
   /// line, renegotiated, when one is published - the camera let go - or from
   /// a new publication. Says what became of it; a share the room will not
   /// take is also told to [onScreenLost].
-  Future<CameraPublication> shareScreen(MediaStream screen) {
+  Future<PublicationOutcome> shareScreen(MediaStream screen) {
     _screen = screen;
     _publisherFailures = 0;
     return _operations.run(_shareScreen);
   }
 
-  Future<CameraPublication> _shareScreen() async {
+  Future<PublicationOutcome> _shareScreen() async {
     final screen = _screen;
-    if (screen == null) return const CameraNotPublished();
+    if (screen == null) return const PublicationNotMade();
     final track = screen.getVideoTracks().firstOrNull;
     if (track == null) {
       _logger.warning('shareScreen: the screen has no video track');
       _giveUpPublication();
-      return const CameraUnavailable();
+      return const PublicationNotOpened();
     }
     final existing = _publisher.peerConnection;
     final sender = _sender;
@@ -657,7 +658,7 @@ class ConferenceVideoSession {
         // The camera is still on the line, published as it was.
         _logger.warning('shareScreen: the screen did not go on the line', e);
         _giveUpPublication();
-        return const CameraUnavailable();
+        return const PublicationNotOpened();
       }
       return _offer(existing, iceRestart: false, firstOffer: false);
     }
@@ -672,7 +673,7 @@ class ConferenceVideoSession {
       _publisher.peerConnection = peerConnection;
       await _closeSide(_publisher);
       _giveUpPublication();
-      return const CameraUnavailable();
+      return const PublicationNotOpened();
     }
     return _offer(peerConnection, iceRestart: false, firstOffer: true);
   }
@@ -680,8 +681,8 @@ class ConferenceVideoSession {
   /// Takes the shared screen off: the camera comes back on the same line when
   /// it is still wanted, else the publication ends. Says what became of the
   /// camera.
-  Future<CameraPublication> stopScreen() {
-    if (_screen == null) return Future.value(const CameraNotPublished());
+  Future<PublicationOutcome> stopScreen() {
+    if (_screen == null) return Future.value(const PublicationNotMade());
     _screen = null;
     _publisherFailures = 0;
     return _operations.run(() async {
@@ -689,7 +690,7 @@ class ConferenceVideoSession {
       if (peerConnection == null) return _publish();
       // The screen never reached the line - a stop asked for before the share
       // ran - and the camera is still on it, published as it was.
-      if (_camera != null) return const CameraPublished();
+      if (_camera != null) return const PublicationMade();
       final sender = _sender;
       if (!_publishing || !peerConnection.isUsable || sender == null) {
         await _send(ConferenceVideoUnpublishRequest(transaction: _transaction()));
@@ -707,7 +708,7 @@ class ConferenceVideoSession {
         _publishing = false;
         await _send(ConferenceVideoUnpublishRequest(transaction: _transaction()));
         await _closeSide(_publisher);
-        return const CameraUnavailable();
+        return const PublicationNotOpened();
       }
       _reportFeeds();
       return _offer(peerConnection, iceRestart: false, firstOffer: false);
@@ -738,9 +739,9 @@ class ConferenceVideoSession {
   /// The room dropped the connection [pc] names (`conference_video_failed`).
   /// Core has let go of that handle, so the connection is closed and made
   /// again once in a row - a room that fails it again leaves that connection
-  /// gone. A publisher refused for a full room (`code` 432) is not made
+  /// gone. A publisher refused at the publisher limit (`code` 432) is not made
   /// again: the room would refuse it the same way until someone leaves, so
-  /// the owner is told ([onRoomFull]) and the publication is given up.
+  /// the owner is told ([onPublisherLimit]) and the publication is given up.
   Future<void> handleFailed(ConferenceVideoPc pc, {int? code, String? reason}) {
     return _operations.run(() async {
       switch (pc) {
@@ -758,9 +759,9 @@ class ConferenceVideoSession {
         case ConferenceVideoPc.publisher:
           await _closeSide(_publisher);
           if (!_wantsPublisher) return;
-          if (code == roomFullCode) {
-            _logger.warning('handleFailed: the room is full ($reason), left unpublished');
-            onRoomFull?.call(publisherLimit(reason));
+          if (code == publisherLimitCode) {
+            _logger.warning('handleFailed: the publisher limit is reached ($reason), left unpublished');
+            onPublisherLimit?.call(publisherLimit(reason));
             _giveUpPublication();
             return;
           }
@@ -830,7 +831,7 @@ class ConferenceVideoSession {
       'presenter ${event.presenter}, speaker ${event.speaker}',
     );
     _roomStreams = event.streams;
-    _members = _membersOf(event);
+    _participants = _participantsOf(event);
     _presenter = event.presenter;
     _reportFeeds();
     _speaker.heard(event.speaker);
@@ -838,19 +839,19 @@ class ConferenceVideoSession {
 
   /// Everyone in the room but this client. A room that lists no participants
   /// (an older server) is known by whoever publishes.
-  static List<ConferenceRoomMember> _membersOf(ConferenceVideoUpdatedEvent event) {
+  static List<RoomVideoParticipant> _participantsOf(ConferenceVideoUpdatedEvent event) {
     String? named(String? text) => text == null || text.isEmpty ? null : text;
     if (event.participants.isEmpty) {
       return List.unmodifiable([
         for (final publisher in event.publishers)
           if (publisher.feed != event.self)
-            ConferenceRoomMember(feed: publisher.feed, name: named(publisher.display), host: publisher.feed == 1),
+            RoomVideoParticipant(feed: publisher.feed, name: named(publisher.display), host: publisher.feed == 1),
       ]);
     }
     return List.unmodifiable([
       for (final participant in event.participants)
         if (participant.feed != event.self)
-          ConferenceRoomMember(
+          RoomVideoParticipant(
             feed: participant.feed,
             name: named(participant.display),
             number: named(participant.number),
@@ -905,7 +906,7 @@ class ConferenceVideoSession {
     await _closeSide(_subscriber);
     await _closeSide(_publisher);
     _roomStreams = const [];
-    _members = const [];
+    _participants = const [];
     _presenter = null;
     _speaker.clear();
     _publisherFailures = 0;
@@ -935,9 +936,9 @@ class ConferenceVideoSession {
 
   /// The `code` of a publication the room has no place for: VideoRoom's
   /// "maximum number of publishers reached".
-  static const roomFullCode = 432;
+  static const publisherLimitCode = 432;
 
-  /// The number of publishers a full room takes, as its [reason] names it -
+  /// The publisher limit of the room, as its [reason] names it -
   /// VideoRoom says "Maximum number of active publishers (100) already
   /// reached"; `null` when the reason names none.
   static int? publisherLimit(String? reason) {

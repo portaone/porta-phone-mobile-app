@@ -103,24 +103,24 @@ sealed class ConferenceCommand {
 }
 
 /// Renegotiate [callId]: onto the conference codecs, or back off them.
-final class RenegotiateLegCommand extends ConferenceCommand {
-  const RenegotiateLegCommand(this.callId);
+final class RenegotiateCallCommand extends ConferenceCommand {
+  const RenegotiateCallCommand(this.callId);
 
   /// The call to renegotiate.
   final String callId;
 }
 
 /// Put [callId] on hold again after its renegotiation.
-final class RestoreLegHoldCommand extends ConferenceCommand {
-  const RestoreLegHoldCommand(this.callId);
+final class RestoreCallHoldCommand extends ConferenceCommand {
+  const RestoreCallHoldCommand(this.callId);
 
   /// The call to hold again.
   final String callId;
 }
 
 /// Hold [callId] or resume it, as the user's own control would.
-final class SetLegHeldCommand extends ConferenceCommand {
-  const SetLegHeldCommand(this.callId, this.held);
+final class SetCallHeldCommand extends ConferenceCommand {
+  const SetCallHeldCommand(this.callId, this.held);
 
   /// The call to hold or resume.
   final String callId;
@@ -142,8 +142,8 @@ final class EndLegCommand extends ConferenceCommand {
 
 /// Turn the camera of [callId] on or off: the room's camera is shared with
 /// the calls that send video.
-final class SetLegCameraCommand extends ConferenceCommand {
-  const SetLegCameraCommand(this.callId, this.enabled);
+final class SetCallCameraCommand extends ConferenceCommand {
+  const SetCallCameraCommand(this.callId, this.enabled);
 
   /// The call whose camera changes.
   final String callId;
@@ -210,8 +210,8 @@ final class ScreenShareLostNotice extends ConferenceNotice {
 /// The room's video has no place for this client's camera or screen: it
 /// takes as many publishers as it was made for. The person stays in the room
 /// by voice.
-final class RoomFullNotice extends ConferenceNotice {
-  const RoomFullNotice(this.limit);
+final class CameraLimitNotice extends ConferenceNotice {
+  const CameraLimitNotice(this.limit);
 
   /// How many the room takes, when the room said; `null` when it did not.
   final int? limit;

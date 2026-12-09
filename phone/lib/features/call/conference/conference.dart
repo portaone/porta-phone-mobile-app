@@ -5,6 +5,6 @@ export 'conference_room_ports.dart';
 export 'room_offer_wait.dart';
 export 'room_codecs.dart';
 export 'conference_video_session.dart';
-export 'conference_camera_plan.dart';
+export 'room_video_plan.dart';
 export 'room_video.dart';
 export 'speaker_hold.dart';

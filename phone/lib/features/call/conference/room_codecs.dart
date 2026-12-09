@@ -13,28 +13,28 @@ sealed class RoomCodecsCommand {
 }
 
 /// Renegotiate [callId]: its offer is to carry the conference codecs alone.
-final class RenegotiateForRoom extends RoomCodecsCommand {
-  const RenegotiateForRoom(this.callId);
+final class RenegotiateForRoomCommand extends RoomCodecsCommand {
+  const RenegotiateForRoomCommand(this.callId);
   final String callId;
 }
 
 /// Ask for the hold of [callId] again, if it is still held: the move took it
 /// off hold on the far end, and no room took it.
-final class HoldAgain extends RoomCodecsCommand {
-  const HoldAgain(this.callId);
+final class HoldAgainCommand extends RoomCodecsCommand {
+  const HoldAgainCommand(this.callId);
   final String callId;
 }
 
 /// Take the move's offer of [callId] back: the server acknowledged it, and
 /// its answer did not come in time. See [RoomCodecs.takesBack].
-final class TakeBackForRoom extends RoomCodecsCommand {
-  const TakeBackForRoom(this.callId);
+final class TakeBackForRoomCommand extends RoomCodecsCommand {
+  const TakeBackForRoomCommand(this.callId);
   final String callId;
 }
 
 /// Ask [request] again: the move it waited for is over.
-final class AskAgain extends RoomCodecsCommand {
-  const AskAgain(this.request);
+final class AskAgainCommand extends RoomCodecsCommand {
+  const AskAgainCommand(this.request);
   final void Function() request;
 }
 
@@ -90,7 +90,7 @@ enum RoomOfferError {
 /// locked - with nothing that would end the wait. Such an offer is taken back
 /// when [timeout] runs out, even when a
 /// refusal of another call gave the move up first, or at once when its
-/// acknowledgement arrives after the move was given up ([TakeBackForRoom]).
+/// acknowledgement arrives after the move was given up ([TakeBackForRoomCommand]).
 /// The owner then brings both ends back to one description with a fresh
 /// offer, since the server may have applied the answer that was lost; a held
 /// call is held again once that offer is answered ([holdAfterResync]).
@@ -318,7 +318,7 @@ class RoomCodecs implements LegNegotiation {
       unanswered.forEach(_takeBack);
     });
     for (final callId in off.keys) {
-      _onCommand(RenegotiateForRoom(callId));
+      _onCommand(RenegotiateForRoomCommand(callId));
     }
     return RoomCodecsCheck.moving;
   }
@@ -376,7 +376,7 @@ class RoomCodecs implements LegNegotiation {
   void answerApplied(String callId) {
     _acknowledged.remove(callId);
     if (_takenBack.remove(callId)) _takeBackSkipped.add(callId);
-    if (_holdAfterResync.remove(callId)) _onCommand(HoldAgain(callId));
+    if (_holdAfterResync.remove(callId)) _onCommand(HoldAgainCommand(callId));
     if (!_offered.remove(callId)) return;
     final held = _awaited.remove(callId);
     if (held == null) return;
@@ -444,7 +444,7 @@ class RoomCodecs implements LegNegotiation {
   void settled(Iterable<String> callIds, {required bool roomTook}) {
     if (!roomTook) {
       for (final callId in callIds.where(_offHoldOnFarEnd.contains)) {
-        _onCommand(HoldAgain(callId));
+        _onCommand(HoldAgainCommand(callId));
       }
     }
     _tried.removeAll(callIds);
@@ -461,7 +461,7 @@ class RoomCodecs implements LegNegotiation {
     _acknowledged.remove(callId);
     _takenBack.add(callId);
     _unanswered.add(callId);
-    _onCommand(TakeBackForRoom(callId));
+    _onCommand(TakeBackForRoomCommand(callId));
   }
 
   void _giveUp() {
@@ -480,7 +480,7 @@ class RoomCodecs implements LegNegotiation {
     final waiting = List.of(_waiting);
     _waiting.clear();
     for (final request in waiting) {
-      _onCommand(AskAgain(request));
+      _onCommand(AskAgainCommand(request));
     }
   }
 }
