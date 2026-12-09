@@ -4,7 +4,7 @@ The product-level view of the calling experience: what the user can do, the
 screen states and the widgets that back them. The
 implementation deep-dive lives in [`call_arch.md`](call_arch.md).
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-08
 
 ## What the user can do
 
@@ -13,6 +13,10 @@ Last reviewed: 2026-11-25
 - During an active call: mute, toggle camera, switch audio device (earpiece /
   speaker / Bluetooth), open the keypad (DTMF), hold/resume, transfer (blind or
   attended), share the phone's screen (Android, and iOS in a build with the screen share extension), and hang up.
+- Open the caller's record in the brand's CRM from the toolbar, where the brand configured a CRM
+  button (`callConfig.crmButton`, [application_config.md](../reference/application_config.md#crm-button)):
+  for a number of five digits and more by default, not while an incoming call rings. The page
+  opens over the call screen with the user signed in; Back returns to the call, which goes on.
 - Handle a second call: a new incoming call while one is active, or two calls at
   once - answer one and put the other on hold, or decline.
 
@@ -215,6 +219,7 @@ what it does.
 | `IncomingCallActions`    | `widgets/incoming_call_actions.dart`   | Decline / Answer for the focused ringing call                               |
 | `ActiveCallActions`      | `widgets/active_call_actions.dart`     | In-call control grid + keypad (the hangup row rides along in portrait only) |
 | `ScreenShareTile`        | `widgets/screen_share_tile.dart`       | Stands in for the camera preview while the screen is shared                 |
+| `CallCrmButton`          | `widgets/call_crm_button.dart`         | Toolbar button opening the CRM page; `CallActiveScaffold` decides when it shows and opens the page on the app shell's stack |
 
 ### Landscape
 

@@ -6,7 +6,8 @@ This document describes how to integrate embedded web pages into the **PortaPhon
 pages, rendered in a
 `WebView`, can extend the application with client-specific features and are configured in
 `app.embedded.config.json`.
-They can be launched as a bottom menu tab, a settings item, or as part of a custom login flow.
+They can be launched as a bottom menu tab, a settings item, the CRM button of the call screen,
+or as part of a custom login flow.
 
 ## Table of Contents
 
@@ -42,7 +43,7 @@ payloads, connectivity, and native UI elements like the toolbar.
 | Key                       | Type            | Description                                                                                            |
 |---------------------------|-----------------|--------------------------------------------------------------------------------------------------------|
 | `id`                      | `string`        | A unique identifier for the resource.                                                                  |
-| `uri`                     | `string`        | The URL of the web page to load.                                                                       |
+| `uri`                     | `string`        | The URL of the web page to load. A resource opened by the call screen's CRM button may carry `{number}` and `{direction}` (see [application_config.md](application_config.md#crm-button)). |
 | `type`                    | `string?`       | Optional type specifier (e.g., `terms`).                                                               |
 | `payload`                 | `List<string>?` | A list of data keys to be injected into the page (see [Payload Injection](#payload-injection)).        |
 | `toolbar`                 | `object?`       | Configuration for the native toolbar displayed above the `WebView`. Whether a bottom menu tab shows its app bar is the tab's own `showAppBar` (see [application_config.md](application_config.md)), not this object. |

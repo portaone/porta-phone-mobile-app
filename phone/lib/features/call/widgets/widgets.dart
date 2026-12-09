@@ -6,6 +6,7 @@ export 'call_action_button.dart';
 export 'call_attention_dot.dart';
 export 'call_active_thumbnail.dart';
 export 'call_controls.dart';
+export 'call_crm_button.dart';
 export 'call_controls_landscape.dart';
 export 'call_controls_portrait.dart';
 export 'call_info.dart';

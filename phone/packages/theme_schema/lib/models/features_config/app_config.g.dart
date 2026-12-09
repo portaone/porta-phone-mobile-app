@@ -294,6 +294,37 @@ const _$AppConfigJsonSchema = {
         },
       },
     },
+    'AppConfigCrmButton': {
+      'type': 'object',
+      'properties': {
+        'enabled': {
+          'type': 'boolean',
+          'description': 'Whether the button is offered at all.',
+          'default': true,
+        },
+        'embeddedResourceId': {
+          'type': 'string',
+          'description':
+              'Names the [EmbeddedResource] the button opens. Unset, or naming no\nresource, means no button.',
+        },
+        'icon': {
+          'type': 'string',
+          'description':
+              "The icon, a Material Icons code point in hex (`0xe18b`). Unset means the\napp's own CRM icon.",
+        },
+        'titleL10n': {
+          'type': 'string',
+          'description':
+              "The name of the button and the title of the page it opens: a localization\nkey, or the text itself. Unset means the app's own wording.",
+        },
+        'minNumberDigits': {
+          'type': 'integer',
+          'description':
+              'How many digits the remote number must have for the button to show. Only\ndigits count, so `+`, spaces and dashes do not; the default of 5 leaves\nout calls between extensions.',
+          'default': 5,
+        },
+      },
+    },
     'AppConfigCall': {
       'type': 'object',
       'properties': {
@@ -303,6 +334,11 @@ const _$AppConfigJsonSchema = {
         'peerConnection': {r'$ref': r'#/$defs/AppConfigPeerConnection'},
         'ice': {r'$ref': r'#/$defs/AppConfigIce'},
         'audio': {r'$ref': r'#/$defs/AppConfigCallAudio'},
+        'crmButton': {
+          r'$ref': r'#/$defs/AppConfigCrmButton',
+          'description':
+              "A button on the call screen that opens the caller's record in a CRM.\n\nUnset means no button: a brand that does not configure it sees the call\nscreen as it was.",
+        },
       },
     },
     'AppConfigContactDetailsActions': {
@@ -565,6 +601,9 @@ AppConfigCall _$AppConfigCallFromJson(
   audio: json['audio'] == null
       ? const AppConfigCallAudio()
       : AppConfigCallAudio.fromJson(json['audio'] as Map<String, dynamic>),
+  crmButton: json['crmButton'] == null
+      ? null
+      : AppConfigCrmButton.fromJson(json['crmButton'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AppConfigCallToJson(AppConfigCall instance) =>
@@ -575,6 +614,25 @@ Map<String, dynamic> _$AppConfigCallToJson(AppConfigCall instance) =>
       'peerConnection': instance.peerConnection.toJson(),
       'ice': instance.ice.toJson(),
       'audio': instance.audio.toJson(),
+      'crmButton': instance.crmButton?.toJson(),
+    };
+
+AppConfigCrmButton _$AppConfigCrmButtonFromJson(Map<String, dynamic> json) =>
+    AppConfigCrmButton(
+      enabled: json['enabled'] as bool? ?? true,
+      embeddedResourceId: json['embeddedResourceId'] as String?,
+      icon: json['icon'] as String?,
+      titleL10n: json['titleL10n'] as String?,
+      minNumberDigits: (json['minNumberDigits'] as num?)?.toInt() ?? 5,
+    );
+
+Map<String, dynamic> _$AppConfigCrmButtonToJson(AppConfigCrmButton instance) =>
+    <String, dynamic>{
+      'enabled': instance.enabled,
+      'embeddedResourceId': instance.embeddedResourceId,
+      'icon': instance.icon,
+      'titleL10n': instance.titleL10n,
+      'minNumberDigits': instance.minNumberDigits,
     };
 
 AppConfigTransfer _$AppConfigTransferFromJson(Map<String, dynamic> json) =>

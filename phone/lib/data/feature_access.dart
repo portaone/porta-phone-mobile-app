@@ -182,7 +182,7 @@ class FeatureAccess extends Equatable {
         callCenterAgent: callCenterAgent,
       );
       final settingsConfig = SettingsMapper.map(appConfig, embeddedResources, coreSupport, termsConfig, systemInfo);
-      final callConfig = CallMapper.map(appConfig, featureOverrides, systemInfo);
+      final callConfig = CallMapper.map(appConfig, featureOverrides, systemInfo, embeddedResources: embeddedResources);
       final messagingConfig = MessagingMapper.map(appConfig, coreSupport);
       final contactsConfig = ContactsMapper.map(appConfig);
       final systemNotificationsConfig = SystemNotificationsMapper.map(coreSupport, appConfig, featureOverrides);
@@ -521,7 +521,15 @@ abstract final class SettingsMapper {
 /// and environment settings.
 abstract final class CallMapper {
   /// Maps [AppConfig] to [CallCapabilitiesConfig].
-  static CallConfig map(AppConfig appConfig, FeatureOverrides featureOverrides, WebtritSystemInfo? systemInfo) {
+  ///
+  /// [embeddedResources] are where the CRM button finds its page; without
+  /// them there is no button.
+  static CallConfig map(
+    AppConfig appConfig,
+    FeatureOverrides featureOverrides,
+    WebtritSystemInfo? systemInfo, {
+    List<EmbeddedResource> embeddedResources = const [],
+  }) {
     final rawCallConfig = appConfig.callConfig;
     final transferConfig = rawCallConfig.transfer;
     final encodingConfig = rawCallConfig.encoding;
@@ -617,6 +625,7 @@ abstract final class CallMapper {
           includeInactiveVideoInOfferAnswer: peerConnectionConfig.negotiation.includeInactiveVideoInOfferAnswer,
         ),
       ),
+      crmButton: CrmButtonMapper.map(rawCallConfig.crmButton, embeddedResources),
     );
   }
 
@@ -639,6 +648,42 @@ abstract final class CallMapper {
       for (final name in names ?? const <String>[]) ...voice.where((c) => c.sdpKey.toLowerCase() == name.toLowerCase()),
     };
     return codecs.isEmpty ? EncodingConfig.defaultConferenceAudioCodecs : codecs;
+  }
+}
+
+/// Mapper responsible for constructing [CrmButtonConfig] from `callConfig.crmButton` and the
+/// embedded resource it names.
+abstract final class CrmButtonMapper {
+  /// No button - null - where the entry is absent or switched off, or names no resource with an
+  /// address: a configuration that is half written must not put a button on every call that
+  /// opens nothing. A broken icon falls back to the app's own rather than stopping the app.
+  static CrmButtonConfig? map(AppConfigCrmButton? config, List<EmbeddedResource> embeddedResources) {
+    if (config == null || !config.enabled) return null;
+
+    final resourceId = config.embeddedResourceId;
+    final resource = embeddedResources.firstWhereOrNull((it) => it.id == resourceId);
+    if (resource == null || resource.uri.trim().isEmpty) {
+      _logger.warning('CRM button names embedded resource "$resourceId", which is not configured; no button');
+      return null;
+    }
+
+    IconData? icon;
+    final iconCode = config.icon;
+    if (iconCode != null) {
+      try {
+        icon = iconCode.toIconData();
+      } on FormatException catch (e) {
+        _logger.warning('CRM button icon is not a code point; the default icon is used', e);
+      }
+    }
+
+    return CrmButtonConfig(
+      page: EmbeddedMapper.map([resource]).embeddedResources.single,
+      uriTemplate: resource.uri,
+      icon: icon,
+      titleL10n: config.titleL10n,
+      minNumberDigits: config.minNumberDigits,
+    );
   }
 }
 
