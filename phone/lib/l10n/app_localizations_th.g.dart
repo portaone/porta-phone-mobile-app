@@ -2211,12 +2211,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceEnded => 'การประชุมสายสิ้นสุดแล้ว สายยังคงดำเนินต่อ';
 
   @override
-  String get notifications_messageSnackBar_conferenceRoomFull =>
-      'ไม่สามารถใช้วิดีโอได้: การประชุมสายมีผู้เข้าร่วมครบจำนวนสูงสุดแล้ว';
+  String get notifications_messageSnackBar_conferenceCameraLimit =>
+      'ไม่สามารถใช้วิดีโอได้: การประชุมสายมีกล้องครบจำนวนสูงสุดแล้ว';
 
   @override
-  String notifications_messageSnackBar_conferenceRoomFullLimit(int limit) {
-    return 'ไม่สามารถใช้วิดีโอได้: การประชุมสายมีผู้เข้าร่วมครบจำนวนสูงสุดแล้ว ($limit)';
+  String notifications_messageSnackBar_conferenceCameraLimitCount(int limit) {
+    return 'ไม่สามารถใช้วิดีโอได้: การประชุมสายมีกล้องครบจำนวนสูงสุดแล้ว ($limit)';
   }
 
   @override

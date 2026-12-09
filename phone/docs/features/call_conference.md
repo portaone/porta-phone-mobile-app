@@ -795,8 +795,8 @@ its control shows off, and a screen given up does not bring it back into the
 full room. The bloc words it as `ConferenceCameraLimitNotification`, a snack bar with
 its own id (`notificationConferenceCameraLimitId`, whose value
 `notificationConferenceRoomFull` the flows have found it by from the start): "Video
-unavailable: the conference has reached its participant limit (N)", without the number
-when the room gave none. The person stays in the room by voice; the camera button tries
+unavailable: the conference has reached its camera limit (N)", without the number when
+the room gave none. The person stays in the room by voice; the camera button tries
 again when pressed, as someone may have left.
 The audio mixer has no limit of its own, so nothing is said before a participant is
 added.

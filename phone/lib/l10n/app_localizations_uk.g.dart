@@ -2261,12 +2261,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceEnded => 'Конференцію завершено, дзвінки тривають';
 
   @override
-  String get notifications_messageSnackBar_conferenceRoomFull =>
-      'Відео недоступне: конференція досягла ліміту учасників';
+  String get notifications_messageSnackBar_conferenceCameraLimit =>
+      'Відео недоступне: конференція досягла ліміту камер';
 
   @override
-  String notifications_messageSnackBar_conferenceRoomFullLimit(int limit) {
-    return 'Відео недоступне: конференція досягла ліміту учасників ($limit)';
+  String notifications_messageSnackBar_conferenceCameraLimitCount(int limit) {
+    return 'Відео недоступне: конференція досягла ліміту камер ($limit)';
   }
 
   @override

@@ -92,7 +92,7 @@ void main() {
     final withLimit = const ConferenceCameraLimitNotification(limit: 2).l10n(context);
     final withoutLimit = const ConferenceCameraLimitNotification().l10n(context);
 
-    expect(withLimit, 'Video unavailable: the conference has reached its participant limit (2)');
-    expect(withoutLimit, 'Video unavailable: the conference has reached its participant limit');
+    expect(withLimit, 'Video unavailable: the conference has reached its camera limit (2)');
+    expect(withoutLimit, 'Video unavailable: the conference has reached its camera limit');
   });
 }
