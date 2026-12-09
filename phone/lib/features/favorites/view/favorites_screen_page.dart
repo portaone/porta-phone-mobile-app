@@ -24,8 +24,6 @@ class FavoritesScreenPage extends StatelessWidget {
 
     final widget = FavoritesScreen(
       title: Text(EnvironmentConfig.APP_NAME),
-      // On a watch the list is headed by the section's own name, as the hub
-      // shows it.
       watchTitle: context.watchSectionTitle<FavoritesBottomMenuTab>(
         fallback: context.l10n.main_BottomNavigationBarItemLabel_favorites,
       ),

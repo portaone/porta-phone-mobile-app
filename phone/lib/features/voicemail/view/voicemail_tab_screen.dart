@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:webtrit_phone/app/router/app_router.dart';
-import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../widgets/widgets.dart';
@@ -17,9 +16,14 @@ import 'voicemail_tab_screen_watch.dart';
 /// managed. What is left is the delete control for messages picked by hand,
 /// which shows itself only once something is picked.
 class VoicemailTabScreen extends StatelessWidget {
-  const VoicemailTabScreen({super.key, required this.watchTitle});
+  const VoicemailTabScreen({super.key, required this.title, required this.watchTitle});
 
-  /// The section's name, heading the list on a watch.
+  /// The title of the bar outside a watch: the name of the app, the same in
+  /// every section of the bottom menu.
+  final Widget title;
+
+  /// The heading of the screen on a watch, which has no bar: the section's own
+  /// name, as the hub shows it.
   final String watchTitle;
 
   @override
@@ -34,7 +38,7 @@ class VoicemailTabScreen extends StatelessWidget {
       // as part of the background comes from this section's page style.
       extendBodyBehindAppBar: true,
       appBar: MainAppBar(
-        title: Text(EnvironmentConfig.APP_NAME),
+        title: title,
         context: context,
         flexibleSpace: BlurredSurface.fromStyle(
           Theme.of(context).extension<VoicemailScreenStyles>()?.primary?.appBarBlurredSurface,

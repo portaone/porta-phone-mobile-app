@@ -29,8 +29,6 @@ class ContactsScreenPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final widget = ContactsScreen(
       title: Text(EnvironmentConfig.APP_NAME),
-      // On a watch the list is headed by the section's own name, as the hub
-      // shows it.
       watchTitle: context.watchSectionTitle<ContactsBottomMenuTab>(
         fallback: context.l10n.main_BottomNavigationBarItemLabel_contacts,
       ),

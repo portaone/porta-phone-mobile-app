@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('the bottom-menu section is headed by its own name', (tester) async {
     watchPresets.first.apply(tester);
-    await pumpScreen(tester, queues, const CallCenterTabScreen(watchTitle: 'Agents'));
+    await pumpScreen(tester, queues, const CallCenterTabScreen(title: Text('PortaPhone'), watchTitle: 'Agents'));
 
     expect(find.byType(AppBar), findsNothing);
     expect(find.text('Agents'), findsOneWidget);
