@@ -20,7 +20,7 @@ lib/features/call/
     conference_room_ports.dart        what the room and its owner say to each other: calls, updates, commands, steps, notices
     conference_peer_connection.dart   the client's own connection to the mixer
     room_video.dart                   the room's video as a part of the room: when to join, the camera, an invitation
-    conference_camera_plan.dart       what the user asked of the camera in the room's video, and an invitation
+    room_video_plan.dart              what the user asked of the camera in the room's video, and an invitation
     conference_video_session.dart     the room's video: subscriber and publisher connections
     leg_mute_sync.dart                keeps the platform's mute for each leg in step with the room's
   models/conference_state.dart        ConferenceState, ConferencePhase
@@ -699,7 +699,7 @@ the bloc has no part of the video of its own (see "In the room" below).
   no camera out a publication is made of the screen alone. `stopScreen` puts the camera
   back on the line, opened again, while it is still wanted, and ends the publication
   otherwise. While the screen is out the camera stays wanted but waits (`publish` says
-  `CameraNotPublished`), and taking the camera off - the user, the background - drops the
+  `PublicationNotMade`), and taking the camera off - the user, the background - drops the
   wish without touching the screen. A failed publisher is made again with what is
   wanted, the screen first; a screen the room refuses or fails for good is given up and
   told to the owner (`onScreenLost`) - the camera stays wanted then, and the room's video
@@ -740,9 +740,10 @@ the bloc has no part of the video of its own (see "In the room" below).
 - `conference_video_failed` closes that connection; it is made again once in a row and
   then left gone. A publisher refused for a full room (`code` 432: VideoRoom takes as
   many publishers as Core made the room for, 100) is not made again - the room would
-  refuse it the same way until someone leaves: the session says so (`onRoomFull`, with
-  the number when the room's reason names it, "Maximum number of active publishers (N)
-  already reached") and gives the publication up, the camera and a shared screen alike.
+  refuse it the same way until someone leaves: the session says so
+  (`onPublisherLimit`, with the number when the room's reason names it, "Maximum
+  number of active publishers (N) already reached") and gives the publication up,
+  the camera and a shared screen alike.
   Core sends the failure only to the client whose publication it was; nobody else hears
   of it.
 - A refusal says what to do (protocol section 10): `not_subscribed` subscribes again,
@@ -774,24 +775,26 @@ the bloc has no part of the video of its own (see "In the room" below).
 ### In the room
 
 The video is the room's, as its audio is, and a part of it of its own: `RoomVideo`
-(`conference/room_video.dart`) holds the session and `ConferenceCameraPlan`, and
+(`conference/room_video.dart`) holds the session and `RoomVideoPlan`, and
 decides when to join, when to make the video again, what the camera does in the
 background and what a publication that was given up says (`publish` says what
-became of each publication: `CameraPublished`, `CameraUnavailable`,
-`CameraRefused` with the room's reason, and `CameraNotPublished` for the rest - not
+became of each publication: `PublicationMade`, `PublicationNotOpened`,
+`PublicationRefused` with the room's reason, and `PublicationNotMade` for the rest - not
 wanted any more, unanswered, not sent). It reads the room and the calls through
 functions it is given and raises the room's own steps, commands and notices, with no
 vocabulary of its own: the cameras received and the refusal of the room's video as
 steps (`VideoFeedsChangedStep`, `VideoDisabledStep`, `CameraSwitchedStep`), which the
-room writes as a `ConferenceUpdate`, the camera of a leg as `SetLegCameraCommand`, a
+room writes as a `ConferenceUpdate`, the camera of a call as `SetCallCameraCommand`, a
 camera that could not be opened as `CameraUnavailableNotice`, a shared screen the room
 would not take as `ScreenShareLostNotice`, a room with no place for one more camera or
-screen as `RoomFullNotice` - the camera taken for unwanted first, so that a screen
+screen as `CameraLimitNotice` - the camera taken for unwanted first, so that a screen
 given up does not bring it back into the full room. The bloc words it as
-`ConferenceRoomFullNotification`, a snack bar with its own id
-(`notificationConferenceRoomFullId`): "Video unavailable: the conference has reached its
-participant limit (N)", without the number when the room gave none. The person stays in
-the room by voice; the camera button tries again when pressed, as someone may have left.
+`ConferenceCameraLimitNotification`, a snack bar with its own id
+(`notificationConferenceCameraLimitId`, whose value `notificationConferenceRoomFull`
+the flows have found it by from the start): "Video unavailable: the conference has
+reached its participant limit (N)", without the number when the room gave none. The
+person stays in the room by voice; the camera button tries again when pressed, as
+someone may have left.
 The audio mixer has no limit of its own, so nothing is said before a participant is
 added.
 
@@ -820,7 +823,7 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   `ConferenceState.videoDisabled` is set, nothing more is asked of its video, and a
   video call is not offered to it (`CallState.roomTakesVideo`) - the server would end
   the whole conference over one (section 17).
-- What the user asked of the camera is `ConferenceCameraPlan`: it outlives the app
+- What the user asked of the camera is `RoomVideoPlan`: it outlives the app
   going to the background, where the camera is unpublished (the others see the
   avatar) and from where it is published again. A room that starts while the app is
   in the background publishes the camera when the app returns; the bloc tells the
@@ -842,7 +845,7 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   behind its placeholder for good.
 - An invited far end sees the room as its host does. The session keeps everyone the room lists
   (`participants` of `conference_video_updated`, whether they send video or not, this client left
-  out; `ConferenceVideoSession.members`), and the invitation carries them with what the room
+  out; `ConferenceVideoSession.participants`), and the invitation carries them with what the room
   sends of each (`InvitedConferenceVideo`: `participants`, `feeds`, `screens`, `presenter`,
   `speaker`). While the focused call is the one the invitation came through
   (`CallScreenParams.invitedRoom`), the default screen shows `InvitedConferencePanel` in the

@@ -2816,7 +2816,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           RoomFailedNotice(:final reason) => ConferenceFailedNotification(reason: reason),
           RoomEndedNotice() => const ConferenceEndedNotification(),
           CameraUnavailableNotice() => const CallUserMediaErrorNotification(),
-          RoomFullNotice(:final limit) => ConferenceRoomFullNotification(limit: limit),
+          CameraLimitNotice(:final limit) => ConferenceCameraLimitNotification(limit: limit),
           // Said by the stop, which this asks for.
           ScreenShareLostNotice() => null,
         }
@@ -2850,11 +2850,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   void _onConferenceCommand(ConferenceCommand command) {
     if (isClosed) return;
     switch (command) {
-      case RenegotiateLegCommand(:final callId):
+      case RenegotiateCallCommand(:final callId):
         add(_CallMutationEvent.renegotiate(callId, state.retrieveActiveCall(callId)?.line));
-      case RestoreLegHoldCommand(:final callId):
+      case RestoreCallHoldCommand(:final callId):
         add(_CallMutationEvent.performSetHeld(callId, true));
-      case SetLegHeldCommand(:final callId, :final held):
+      case SetCallHeldCommand(:final callId, :final held):
         add(CallControlEvent.setHeld(callId, held));
       case EndLegCommand(:final callId, :final endedBy):
         add(CallControlEvent.ended(callId, endedBy: endedBy));
@@ -2862,7 +2862,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         add(_CallMutationEvent.controlMerge(callIds));
       case RetryAddCommand(:final callId):
         add(_CallMutationEvent.controlConferenceAdd(callId));
-      case SetLegCameraCommand(:final callId, :final enabled):
+      case SetCallCameraCommand(:final callId, :final enabled):
         add(_CallMutationEvent.controlSetCameraEnabled(callId, enabled));
     }
   }
