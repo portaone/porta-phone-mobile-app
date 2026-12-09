@@ -208,17 +208,10 @@ class RoomVideo implements RoomVideoControls {
   @override
   Future<void> setCamera(bool enabled) async {
     if (!_conferenceVideo || !_inVideo || _conference().videoDisabled) return;
-    final inVideo = _roomCalls.toList();
-    if (!enabled || !_session.isSharingScreen) _setRoomCallsCamera(enabled);
     if (!enabled) {
-      // The track the room calls just turned off is the one camera every call
-      // shares: a video call outside the room that has its camera on keeps
-      // it, turned on again after them.
-      final ids = inVideo.map((call) => call.callId).toSet();
-      for (final call in _calls()) {
-        if (ids.contains(call.callId) || !call.video || !call.hasLocalVideoTrack) continue;
-        _onCommand(SetCallCameraCommand(call.callId, true));
-      }
+      _takeCameraFromRoomCalls();
+    } else if (!_session.isSharingScreen) {
+      _setRoomCallsCamera(true);
     }
     if (_plan.wantCamera(enabled, inBackground: _inBackground)) {
       _publish();
@@ -255,13 +248,26 @@ class RoomVideo implements RoomVideoControls {
   }
 
   /// The room has no place for this client's camera or screen: the person
-  /// is told, and the camera is taken for unwanted so that its control shows
-  /// what is and a screen given up does not bring it back past the limit.
-  /// The audio is the mixer's and stays.
+  /// is told, and the camera is turned off ([_giveUpCamera]), so that a
+  /// screen given up does not bring it back past the limit either. A screen
+  /// refused leaves the calls to the end of the share. The audio is the
+  /// mixer's and stays.
   void _onPublisherLimit(int? limit) {
     if (_disposed) return;
-    _plan.wantCamera(false, inBackground: _inBackground);
+    if (_session.isSharingScreen) {
+      _plan.wantCamera(false, inBackground: _inBackground);
+    } else {
+      _giveUpCamera();
+    }
     _onNotice(CameraLimitNotice(limit));
+  }
+
+  /// The room did not take the camera: it is turned off as its button does.
+  /// The calls in the room's video stop sending it too, or the call with the
+  /// host would go on carrying the camera the control shows off.
+  void _giveUpCamera() {
+    _takeCameraFromRoomCalls();
+    _plan.wantCamera(false, inBackground: _inBackground);
   }
 
   @override
@@ -274,6 +280,18 @@ class RoomVideo implements RoomVideoControls {
     }
     // A camera turned on while the screen was out reaches the legs now.
     if (_plan.cameraWanted && !_plan.cameraPaused) _setRoomCallsCamera(true);
+  }
+
+  /// Turns the camera of the calls in the room's video off. The track is the
+  /// one camera every call shares: a video call outside the room that has its
+  /// camera on keeps it, turned on again after them.
+  void _takeCameraFromRoomCalls() {
+    final roomCallIds = _roomCalls.map((call) => call.callId).toSet();
+    _setRoomCallsCamera(false);
+    for (final call in _calls()) {
+      if (roomCallIds.contains(call.callId) || !call.video || !call.hasLocalVideoTrack) continue;
+      _onCommand(SetCallCameraCommand(call.callId, true));
+    }
   }
 
   /// Turns the camera of the calls in the room's video on or off with the room's.
@@ -444,13 +462,15 @@ class RoomVideo implements RoomVideoControls {
   void _publish() => unawaited(_session.publish().then(_onPublication, onError: _failed('publish')));
 
   /// A publication that was given up - the camera could not be opened, or the
-  /// room refused it - is said to the user, and the camera is taken for
-  /// unwanted so that the control shows what is.
+  /// room refused it - is said to the user, and the camera is turned off
+  /// ([_giveUpCamera]) so that the control shows what is.
   void _onPublication(PublicationOutcome publication) {
     if (publication.published || _disposed || _session.isPublishing) return;
     // Taken off by the user or by the background meanwhile: not a failure.
+    // A room with no video at all took the camera off already
+    // (VideoDisabledStep), and its calls keep their video.
     if (!_plan.cameraWanted || _plan.cameraPaused) return;
-    _plan.wantCamera(false, inBackground: _inBackground);
+    _giveUpCamera();
     switch (publication) {
       case PublicationNotOpened():
         _onNotice(const CameraUnavailableNotice());

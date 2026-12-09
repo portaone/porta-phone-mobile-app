@@ -32,10 +32,15 @@ CallBlocHarness _harness({UserMediaBuilder? media, FakeAppLifecycle? appLifecycl
       ),
     );
 
-/// Room 7 of legs a and b, the mixer's offer answered: the host is in.
-Future<void> _roomUp(CallBlocHarness h, {bool videoLeg = false}) async {
+/// Room 7 of legs a and b, the mixer's offer answered: the host is in. With [camera] the video leg
+/// carries it before the merge.
+Future<void> _roomUp(CallBlocHarness h, {bool videoLeg = false, MediaStream? camera}) async {
   h.seedEstablishedCall('a', line: 0, video: videoLeg);
   h.seedEstablishedCall('b', line: 1);
+  if (camera != null) {
+    // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
+    h.bloc.emit(h.bloc.state.copyWithMappedActiveCall('a', (call) => call.copyWith(localStream: camera)));
+  }
   h.bloc.add(const CallControlEvent.merged(['a', 'b']));
   await pumpEventQueue();
   h.signaling.emit(
@@ -89,6 +94,16 @@ class _NoCamera extends FakeUserMediaBuilder {
     if (video) throw StateError('camera permission denied');
     return super.build(video: video, frontCamera: frontCamera, allowAudioFallback: allowAudioFallback);
   }
+}
+
+/// The one camera track every call shares, put on [callIds]; returns it.
+MediaStreamTrack _putSharedCamera(CallBlocHarness h, List<String> callIds) {
+  final shared = h.media.buildSync(video: true);
+  for (final callId in callIds) {
+    // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
+    h.bloc.emit(h.bloc.state.copyWithMappedActiveCall(callId, (call) => call.copyWith(localStream: shared)));
+  }
+  return shared.getVideoTracks().single;
 }
 
 void main() {
@@ -171,6 +186,20 @@ void main() {
       );
     });
 
+    test('a room with no video leaves the camera of its calls on', () async {
+      h.signaling.failureFor = (request) =>
+          request is ConferenceVideoSubscribeRequest || request is ConferenceVideoPublishRequest
+          ? SignalingErrorException(1, 0, 'video_disabled')
+          : null;
+      final shared = h.media.buildSync(video: true);
+      await _roomUp(h, videoLeg: true, camera: shared);
+      await pumpEventQueue();
+
+      expect(h.bloc.state.conference.videoDisabled, isTrue);
+      expect(h.bloc.state.retrieveActiveCall('a')!.video, isTrue, reason: 'the call\'s video is all there is');
+      expect(shared.getVideoTracks().single.enabled, isTrue);
+    });
+
     test('a video call added before the room\'s video is refused ends the room with that reason', () async {
       // Until the answer to the subscribe arrives the room counts as one that
       // takes video, so a separate video call is offered and added. Core then
@@ -240,9 +269,12 @@ void main() {
   group('the camera of the room', () {
     test('a camera the room refuses is said to the user and not asked for again', () async {
       h.signaling.failureFor = _refuse<ConferenceVideoPublishRequest>('invalid_descriptions');
-      await _roomUp(h, videoLeg: true);
+      final shared = h.media.buildSync(video: true);
+      await _roomUp(h, videoLeg: true, camera: shared);
 
       expect(h.notifications.whereType<ConferenceRefusedNotification>(), hasLength(1));
+      expect(h.bloc.state.retrieveActiveCall('a')!.video, isFalse, reason: 'the leg does not go on sending it');
+      expect(shared.getVideoTracks().single.enabled, isFalse);
       final asked = sent<ConferenceVideoPublishRequest>().length;
       h.appLifecycle.current = AppLifecycleState.paused;
       h.appLifecycle.current = AppLifecycleState.resumed;
@@ -253,6 +285,7 @@ void main() {
     test('a camera the full room refuses is said to the host with the room\'s limit, and not retried', () async {
       await _roomUp(h, videoLeg: true);
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
+      final camera = _putSharedCamera(h, ['a']);
 
       h.signaling.emit(
         const ConferenceVideoFailedEvent(
@@ -266,6 +299,8 @@ void main() {
       expect(h.notifications.whereType<ConferenceCameraLimitNotification>().map((n) => n.limit), [2]);
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'a full room is not asked again');
       expect(h.bloc.state.conference.selfVideo, isNull, reason: 'the camera control shows it off');
+      expect(h.bloc.state.retrieveActiveCall('a')!.video, isFalse, reason: 'the leg does not go on sending it');
+      expect(camera.enabled, isFalse);
       h.appLifecycle.current = AppLifecycleState.paused;
       h.appLifecycle.current = AppLifecycleState.resumed;
       await pumpEventQueue();
@@ -661,23 +696,33 @@ void main() {
       expect(h.bloc.state.invitedVideo?.line, 0, reason: 'the camera control of that call is the room\'s from here');
     });
 
-    test('a camera the host\'s full room refuses is said to the participant too', () async {
-      await invited();
-      expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
+    test(
+      'a camera the host\'s full room refuses is said to the participant, and turned off in its call with the host',
+      () async {
+        await invited();
+        expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
+        final camera = _putSharedCamera(h, ['a']);
 
-      h.signaling.emit(
-        const ConferenceVideoFailedEvent(
-          pc: ConferenceVideoPc.publisher,
-          reason: 'Maximum number of active publishers (2) already reached',
-          code: 432,
-        ),
-      );
-      await pumpEventQueue();
+        h.signaling.emit(
+          const ConferenceVideoFailedEvent(
+            pc: ConferenceVideoPc.publisher,
+            reason: 'Maximum number of active publishers (2) already reached',
+            code: 432,
+          ),
+        );
+        await pumpEventQueue();
 
-      expect(h.notifications.whereType<ConferenceCameraLimitNotification>().map((n) => n.limit), [2]);
-      expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
-      expect(h.bloc.state.invitedVideo?.line, 0, reason: 'the participant stays in the room by voice');
-    });
+        expect(h.notifications.whereType<ConferenceCameraLimitNotification>().map((n) => n.limit), [2]);
+        expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
+        expect(h.bloc.state.invitedVideo?.line, 0, reason: 'the participant stays in the room by voice');
+        expect(
+          h.bloc.state.retrieveActiveCall('a')!.video,
+          isFalse,
+          reason: 'its call does not go on sending it to the host',
+        );
+        expect(camera.enabled, isFalse);
+      },
+    );
 
     test('a camera turned off stays off after the background', () async {
       await invited();
