@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
-import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/features/main/widgets/widgets.dart';
@@ -49,7 +48,17 @@ class MainScreenWatch extends StatelessWidget {
 ///
 /// It stays even with a single section: it is where Settings lives.
 class MainHub extends StatelessWidget {
-  const MainHub({super.key, required this.tabs, this.decorateTabIcon, this.pick, required this.onChosen});
+  const MainHub({
+    super.key,
+    required this.title,
+    required this.tabs,
+    this.decorateTabIcon,
+    this.pick,
+    required this.onChosen,
+  });
+
+  /// The name of the app, heading the hub when nothing takes its place.
+  final String title;
 
   final List<BottomMenuTab> tabs;
   final TabIconDecorator? decorateTabIcon;
@@ -77,7 +86,7 @@ class MainHub extends StatelessWidget {
         ? _CallInProgress(call: call)
         : null;
     return WatchIconGrid(
-      title: header == null ? EnvironmentConfig.APP_NAME : null,
+      title: header == null ? title : null,
       header: header,
       items: [
         for (final (index, tab) in tabs.indexed)

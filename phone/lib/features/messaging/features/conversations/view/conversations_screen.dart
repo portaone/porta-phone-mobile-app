@@ -58,9 +58,12 @@ class ConversationsScreen extends StatefulWidget {
     this.style,
   });
 
+  /// The title of the bar outside a watch: the name of the app, the same in
+  /// every section of the bottom menu.
   final Widget title;
 
-  /// The section's name, heading the list on a watch.
+  /// The heading of the screen on a watch, which has no bar: the section's own
+  /// name, as the hub shows it.
   final String watchTitle;
 
   final TabsState initialTabsState;

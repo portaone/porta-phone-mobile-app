@@ -22,8 +22,6 @@ class RecentsScreenPage extends StatelessWidget {
 
     final widget = RecentsScreen(
       title: Text(EnvironmentConfig.APP_NAME),
-      // On a watch the list is headed by the section's own name, as the hub
-      // shows it.
       watchTitle: context.watchSectionTitle<RecentsBottomMenuTab>(
         fallback: context.l10n.main_BottomNavigationBarItemLabel_recents,
       ),
