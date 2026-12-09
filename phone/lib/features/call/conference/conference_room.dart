@@ -100,7 +100,7 @@ class ConferenceRoom {
       createTimer: codecMoveTimer,
     );
     _video = RoomVideo(
-      enabled: capabilities.isConferenceVideoEnabled,
+      conferenceVideo: capabilities.isConferenceVideoEnabled,
       factory: factory,
       userMediaBuilder: userMediaBuilder,
       conference: () => _calls.conference,
@@ -274,16 +274,16 @@ class ConferenceRoom {
 
   void _executeRoomCodecsCommand(RoomCodecsCommand command) {
     switch (command) {
-      case RenegotiateForRoom(:final callId):
-        _onCommand(RenegotiateLegCommand(callId));
-      case TakeBackForRoom(:final callId):
-        _onCommand(RenegotiateLegCommand(callId));
-      case HoldAgain(:final callId):
+      case RenegotiateForRoomCommand(:final callId):
+        _onCommand(RenegotiateCallCommand(callId));
+      case TakeBackForRoomCommand(:final callId):
+        _onCommand(RenegotiateCallCommand(callId));
+      case HoldAgainCommand(:final callId):
         // A call the person resumed meanwhile is left alone.
         if (_calls.call(callId)?.held ?? false) {
-          _onCommand(RestoreLegHoldCommand(callId));
+          _onCommand(RestoreCallHoldCommand(callId));
         }
-      case AskAgain(:final request):
+      case AskAgainCommand(:final request):
         request();
     }
   }
@@ -914,9 +914,9 @@ class ConferenceRoom {
         // Held all the same, and heard again only at an acknowledged resume.
         final call = _calls.call(callId);
         if (call == null || call.wasHungUp || call.processingStatus == CallProcessingStatus.disconnecting) continue;
-        _onCommand(SetLegHeldCommand(callId, true));
+        _onCommand(SetCallHeldCommand(callId, true));
       } else if (await _calls.restoreAudio(callId)) {
-        _onCommand(SetLegHeldCommand(callId, true));
+        _onCommand(SetCallHeldCommand(callId, true));
       }
     }
   }
@@ -1052,7 +1052,7 @@ class ConferenceRoom {
     // silence. A leg merged while it was held is resumed the same way.
     final live = keepLegsParked ? null : (restored.contains(focused) ? focused! : restored.first);
     for (final callId in restored) {
-      _onCommand(SetLegHeldCommand(callId, callId != live));
+      _onCommand(SetCallHeldCommand(callId, callId != live));
     }
     return restored;
   }
@@ -1097,7 +1097,7 @@ class ConferenceRoom {
     if (invitedLine == null) {
       _contacts.clear();
     } else {
-      _contacts.look(_video.members.map((member) => member.number));
+      _contacts.look(_video.participants.map((participant) => participant.number));
     }
     _invited = invitedLine == null
         ? null
@@ -1124,14 +1124,14 @@ class ConferenceRoom {
   /// the room's name alone would show a person differently from an ordinary
   /// call with them, which names them by the contact.
   List<InvitedParticipant> _invitedParticipants() => [
-    for (final member in _video.members)
+    for (final participant in _video.participants)
       InvitedParticipant(
-        feed: member.feed,
-        name: member.name,
-        number: member.number,
-        contact: _contacts.of(member.number),
-        host: member.host,
-        muted: member.muted,
+        feed: participant.feed,
+        name: participant.name,
+        number: participant.number,
+        contact: _contacts.of(participant.number),
+        host: participant.host,
+        muted: participant.muted,
       ),
   ];
 
@@ -1165,7 +1165,7 @@ class ConferenceRoom {
   /// whole conference over one (protocol section 17).
   Future<void> _videoDisabled(ConferenceWrite write) async {
     _logger.info('_videoDisabled');
-    _video.dropCamera();
+    _video.onVideoDisabled();
     if (_calls.conference.isPresent && !_calls.conference.videoDisabled) {
       write(ConferenceUpdate(conference: _calls.conference.copyWith(videoDisabled: true)));
     }

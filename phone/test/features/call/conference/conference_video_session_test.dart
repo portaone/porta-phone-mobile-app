@@ -42,7 +42,7 @@ void main() {
   late List<List<ConferenceVideoFeed>> reported;
   late List<int?> presenters;
   late int screensLost;
-  late List<int?> roomFull;
+  late List<int?> publisherLimits;
   late ConferenceVideoSession session;
 
   setUp(() {
@@ -52,7 +52,7 @@ void main() {
     reported = [];
     presenters = [];
     screensLost = 0;
-    roomFull = [];
+    publisherLimits = [];
     session = ConferenceVideoSession(
       factory: factory,
       userMediaBuilder: media,
@@ -62,7 +62,7 @@ void main() {
         presenters.add(presenter);
       },
       onScreenLost: () => screensLost++,
-      onRoomFull: roomFull.add,
+      onPublisherLimit: publisherLimits.add,
       retryDelay: Duration.zero,
     );
   });
@@ -203,7 +203,7 @@ void main() {
     test('everyone else the room lists is kept, whether they send video or not', () async {
       await session.subscribe();
       await session.handleOffer(_offer);
-      expect(session.members, isEmpty, reason: 'nothing before the room\'s first list');
+      expect(session.participants, isEmpty, reason: 'nothing before the room\'s first list');
 
       await session.handleUpdated(
         const ConferenceVideoUpdatedEvent(
@@ -218,9 +218,9 @@ void main() {
         ),
       );
 
-      expect(session.members, const [
-        ConferenceRoomMember(feed: 1, name: 'Alice', host: true),
-        ConferenceRoomMember(feed: 3, muted: true),
+      expect(session.participants, const [
+        RoomVideoParticipant(feed: 1, name: 'Alice', host: true),
+        RoomVideoParticipant(feed: 3, muted: true),
       ], reason: 'this client itself is not somebody else, and an empty name names nobody');
 
       // A server that lists no participants: whoever publishes is all that is known of the room.
@@ -235,10 +235,10 @@ void main() {
           ],
         ),
       );
-      expect(session.members, const [ConferenceRoomMember(feed: 1, name: 'Alice', host: true)]);
+      expect(session.participants, const [RoomVideoParticipant(feed: 1, name: 'Alice', host: true)]);
 
       await session.leave();
-      expect(session.members, isEmpty, reason: 'the list goes with the video');
+      expect(session.participants, isEmpty, reason: 'the list goes with the video');
     });
 
     test('a screen is reported as one, with the room\'s presenter', () async {
@@ -357,7 +357,7 @@ void main() {
     test('a refused publication gives the camera back', () async {
       signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('video_disabled');
 
-      expect(await session.publish(), isA<CameraRefused>().having((it) => it.reason, 'reason', 'video_disabled'));
+      expect(await session.publish(), isA<PublicationRefused>().having((it) => it.reason, 'reason', 'video_disabled'));
 
       expect(session.isPublishing, isFalse);
       expect(factory.created.single.closes, 1);
@@ -391,7 +391,7 @@ void main() {
       await session.publish();
       expect(factory.created.single.iceRestarts, 0, reason: 'a first publication restarts nothing');
 
-      expect(await session.restartPublisher(), isA<CameraPublished>());
+      expect(await session.restartPublisher(), isA<PublicationMade>());
 
       expect(factory.created, hasLength(1));
       // Asked of the connection: an `iceRestart` offer constraint is ignored on Android.
@@ -412,7 +412,7 @@ void main() {
       expect(factory.created, hasLength(2), reason: 'the room refused again');
       expect(session.isPublishing, isFalse);
       expect(media.released, hasLength(2), reason: 'every camera taken is given back');
-      expect(roomFull, isEmpty, reason: 'a failure that is not a full room says nothing of one');
+      expect(publisherLimits, isEmpty, reason: 'a failure that is not a full room says nothing of one');
     });
 
     test('a publisher refused by a full room is given up at once, and the room\'s limit said', () async {
@@ -429,7 +429,7 @@ void main() {
       expect(session.isPublishing, isFalse);
       expect(session.camera, isNull, reason: 'the own tile shows no camera that is not in the room');
       expect(media.released, hasLength(1));
-      expect(roomFull, [2]);
+      expect(publisherLimits, [2]);
     });
 
     test('a full room whose reason names no number is said without one', () async {
@@ -437,7 +437,7 @@ void main() {
 
       await session.handleFailed(ConferenceVideoPc.publisher, code: 432, reason: 'full');
 
-      expect(roomFull, [null]);
+      expect(publisherLimits, [null]);
       expect(session.isPublishing, isFalse);
     });
 
@@ -447,7 +447,7 @@ void main() {
 
       await session.handleFailed(ConferenceVideoPc.publisher, code: 432);
 
-      expect(roomFull, isEmpty);
+      expect(publisherLimits, isEmpty);
     });
 
     test('an answer resets the retries', () async {
@@ -552,7 +552,7 @@ void main() {
     test('a screen the room refuses is lost, and said once', () async {
       signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('invalid_descriptions');
 
-      expect(await session.shareScreen(screenStream()), isA<CameraRefused>());
+      expect(await session.shareScreen(screenStream()), isA<PublicationRefused>());
 
       expect(screensLost, 1);
       expect(session.isSharingScreen, isFalse);
@@ -577,7 +577,7 @@ void main() {
         send: signaling.send,
         onFeedsChanged: (_, _) {},
         onScreenLost: () => order.add('lost'),
-        onRoomFull: (limit) => order.add('full $limit'),
+        onPublisherLimit: (limit) => order.add('full $limit'),
         retryDelay: Duration.zero,
       );
       await session.shareScreen(screenStream());
@@ -632,7 +632,7 @@ void main() {
       final camera = sender.track;
       sender.replaceError = StateError('track refused');
 
-      expect(await session.shareScreen(screenStream()), isA<CameraUnavailable>());
+      expect(await session.shareScreen(screenStream()), isA<PublicationNotOpened>());
 
       expect(screensLost, 1);
       expect(session.isPublishing, isTrue);
@@ -848,7 +848,7 @@ void main() {
     test('a first publication that went unanswered twice is undone, not left with Core', () async {
       signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.unanswered();
 
-      expect(await session.publish(), isA<CameraNotPublished>());
+      expect(await session.publish(), isA<PublicationNotMade>());
 
       expect(signaling.of<ConferenceVideoPublishRequest>(), hasLength(2));
       expect(signaling.sent.last, isA<ConferenceVideoUnpublishRequest>());
@@ -859,7 +859,7 @@ void main() {
 
     test('a publication the session could not send waits for the reconnect', () async {
       signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.notSent();
-      expect(await session.publish(), isA<CameraNotPublished>());
+      expect(await session.publish(), isA<PublicationNotMade>());
       expect(session.isPublishing, isTrue);
       expect(factory.created.single.closes, 1);
 
@@ -1073,7 +1073,7 @@ void main() {
 
       expect(
         await session.restartPublisher(),
-        isA<CameraRefused>().having((it) => it.reason, 'reason', 'not_in_conference'),
+        isA<PublicationRefused>().having((it) => it.reason, 'reason', 'not_in_conference'),
       );
 
       expect(session.isPublishing, isFalse);
@@ -1117,7 +1117,7 @@ void main() {
     test('a camera that cannot be opened says so, and nothing is published', () async {
       media.buildError = StateError('camera in use');
 
-      expect(await session.publish(), isA<CameraUnavailable>());
+      expect(await session.publish(), isA<PublicationNotOpened>());
 
       expect(session.isPublishing, isFalse);
       expect(signaling.sent, isEmpty);
@@ -1126,7 +1126,7 @@ void main() {
     test('an offer the platform cannot make gives the camera back', () async {
       factory.offerError = StateError('no codecs');
 
-      expect(await session.publish(), isA<CameraNotPublished>());
+      expect(await session.publish(), isA<PublicationNotMade>());
 
       expect(session.isPublishing, isFalse);
       expect(factory.created.single.closes, 1);

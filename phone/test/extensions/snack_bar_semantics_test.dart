@@ -61,14 +61,14 @@ void main() {
 
   testWidgets('the full room bar carries its own id, so a flow finds it whatever its wording', (tester) async {
     final handle = tester.ensureSemantics();
-    const notification = ConferenceRoomFullNotification(limit: 2);
+    const notification = ConferenceCameraLimitNotification(limit: 2);
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Builder(
             builder: (context) => ElevatedButton(
-              onPressed: () => context.showSnackBar('Room full', identifier: notification.identifier!),
+              onPressed: () => context.showSnackBar('Camera limit', identifier: notification.identifier!),
               child: const Text('show'),
             ),
           ),
@@ -79,10 +79,10 @@ void main() {
     await tester.tap(find.text('show'));
     await tester.pump();
 
-    expect(notification.identifier, notificationConferenceRoomFullId);
+    expect(notification.identifier, notificationConferenceCameraLimitId);
     expect(
-      tester.getSemantics(find.bySemanticsIdentifier(notificationConferenceRoomFullId)),
-      isSemantics(identifier: notificationConferenceRoomFullId, label: 'Room full'),
+      tester.getSemantics(find.bySemanticsIdentifier(notificationConferenceCameraLimitId)),
+      isSemantics(identifier: notificationConferenceCameraLimitId, label: 'Camera limit'),
     );
     expect(find.bySemanticsIdentifier(appSnackBarId), findsNothing);
 

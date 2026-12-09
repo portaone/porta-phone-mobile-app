@@ -26,16 +26,16 @@ void main() {
   /// Carries the commands out the way the owner does: a request asked again.
   void onCommand(RoomCodecsCommand command) {
     commands.add(command);
-    if (command is AskAgain) command.request();
+    if (command is AskAgainCommand) command.request();
   }
 
   List<String> renegotiated() => [
     for (final c in commands)
-      if (c is RenegotiateForRoom) c.callId,
+      if (c is RenegotiateForRoomCommand) c.callId,
   ];
   List<String> heldAgain() => [
     for (final c in commands)
-      if (c is HoldAgain) c.callId,
+      if (c is HoldAgainCommand) c.callId,
   ];
 
   /// Starts moving [calls] - all on G.722 - for the request 'merge', with
@@ -280,7 +280,7 @@ void main() {
   group('an acknowledged offer whose answer does not come', () {
     List<String> takenBack() => [
       for (final c in commands)
-        if (c is TakeBackForRoom) c.callId,
+        if (c is TakeBackForRoomCommand) c.callId,
     ];
 
     test('is taken back when the move is given up, once', () {

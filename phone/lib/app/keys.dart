@@ -348,10 +348,11 @@ const String appSnackBarId = 'appSnackBar';
 /// so a flow can tell it from any other message.
 const String notificationLinkedCallDeclinedId = 'notificationLinkedCallDeclined';
 
-/// The snack bar saying that the conference's video room is full and this
-/// client's camera or screen did not get in; it carries this id instead of
-/// [appSnackBarId], so a flow can tell it from any other message.
-const String notificationConferenceRoomFullId = 'notificationConferenceRoomFull';
+/// The snack bar saying that the conference's video room has reached its camera
+/// limit and this client's camera or screen did not get in; it carries this id
+/// instead of [appSnackBarId], so a flow can tell it from any other message.
+/// The value is the one the flows have looked for since the notice was added.
+const String notificationConferenceCameraLimitId = 'notificationConferenceRoomFull';
 
 /// The snack bar saying that an outgoing call could not be completed, the
 /// neutral message of a call the server refused; it carries this id instead

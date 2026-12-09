@@ -251,7 +251,7 @@ void main() {
     await room.onTerminated(room: 7, write: write);
 
     expect(calls.conference.isPresent, isFalse);
-    final holds = {for (final command in commands.whereType<SetLegHeldCommand>()) command.callId: command.held};
+    final holds = {for (final command in commands.whereType<SetCallHeldCommand>()) command.callId: command.held};
     expect(holds, {'a': true, 'b': false});
     expect(notifications.whereType<RoomEndedNotice>(), hasLength(1));
   });
@@ -290,7 +290,7 @@ void main() {
       expect(updates.first.settleFocus, isTrue);
       expect(calls.conference.legs, {'a': 0});
       expect(calls.restored, ['b']);
-      expect(commands.whereType<SetLegHeldCommand>().map((command) => (command.callId, command.held)), [('b', true)]);
+      expect(commands.whereType<SetCallHeldCommand>().map((command) => (command.callId, command.held)), [('b', true)]);
     });
 
     test('with the host on a call outside the room: it is released silent, and held all the same', () async {
@@ -302,7 +302,7 @@ void main() {
 
       expect(updates.first.transitions, {'b': CallTransition.releasedFromRoom});
       expect(calls.restored, isEmpty);
-      expect(commands.whereType<SetLegHeldCommand>().map((command) => (command.callId, command.held)), [('b', true)]);
+      expect(commands.whereType<SetCallHeldCommand>().map((command) => (command.callId, command.held)), [('b', true)]);
     });
   });
 
@@ -314,7 +314,7 @@ void main() {
 
     await room.onTerminated(room: 7, write: write);
 
-    final holds = {for (final command in commands.whereType<SetLegHeldCommand>()) command.callId: command.held};
+    final holds = {for (final command in commands.whereType<SetCallHeldCommand>()) command.callId: command.held};
     expect(holds, {'a': true, 'b': true});
   });
 
@@ -335,7 +335,7 @@ void main() {
     expect(await room.merge(['a', 'b'], write, source: 'test'), isFalse);
 
     expect(signaling.requests.whereType<MergeRequest>(), isEmpty);
-    expect(commands.whereType<RenegotiateLegCommand>().map((command) => command.callId), ['a', 'b']);
+    expect(commands.whereType<RenegotiateCallCommand>().map((command) => command.callId), ['a', 'b']);
     expect(room.legNegotiation.moves('a'), isTrue);
 
     calls.codec = 'opus';
@@ -486,7 +486,7 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(notifications.whereType<RoomFullNotice>().map((notice) => notice.limit), [
+      expect(notifications.whereType<CameraLimitNotice>().map((notice) => notice.limit), [
         2,
       ], reason: 'the host learns why his camera is not in the room');
       expect(signaling.requests.whereType<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'no retry');

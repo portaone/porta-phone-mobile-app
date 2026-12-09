@@ -441,10 +441,10 @@ final class ConferenceFailedNotification extends MessageNotification {
 }
 
 /// The room's video has no place for this client's camera or screen: it
-/// takes as many participants with video as it was made for, [limit] when
-/// the room said how many. The person stays in the conference by voice.
-final class ConferenceRoomFullNotification extends MessageNotification {
-  const ConferenceRoomFullNotification({this.limit});
+/// takes as many cameras as it was made for, [limit] when the room said how
+/// many. The person stays in the conference by voice.
+final class ConferenceCameraLimitNotification extends MessageNotification {
+  const ConferenceCameraLimitNotification({this.limit});
 
   final int? limit;
 
@@ -456,7 +456,7 @@ final class ConferenceRoomFullNotification extends MessageNotification {
   }
 
   @override
-  String? get identifier => notificationConferenceRoomFullId;
+  String? get identifier => notificationConferenceCameraLimitId;
 }
 
 /// The room ended on the server's side while calls were still up; they go
