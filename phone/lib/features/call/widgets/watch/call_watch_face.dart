@@ -78,7 +78,7 @@ class CallWatchFace extends StatelessWidget {
     final params = scope.params;
     if (params.focusedCall.isIncomingRinging) return _Incoming(params: params);
     if (!params.focusedCall.wasAccepted) return _Outgoing(params: params);
-    return _Active(params: params, callStatus: scope.callStatus, onOpen: (route) => context.router.push(route));
+    return _Answered(params: params, callStatus: scope.callStatus, onOpen: (route) => context.router.push(route));
   }
 }
 
@@ -214,8 +214,8 @@ class _Outgoing extends StatelessWidget {
 
 /// The answered call: the connection, who it is and for how long, then
 /// Mute, the audio route and More, and the end button along the bottom.
-class _Active extends StatelessWidget {
-  const _Active({required this.params, required this.callStatus, required this.onOpen});
+class _Answered extends StatelessWidget {
+  const _Answered({required this.params, required this.callStatus, required this.onOpen});
 
   final CallScreenParams params;
   final CallStatus callStatus;

@@ -215,10 +215,6 @@ final class CallPeerConnectionManager {
   }
 
   /// Alias for [completeError].
-  void conditionalCompleteError(CallId callId, Object error, [StackTrace? st]) {
-    completeError(callId, error, st);
-  }
-
   /// Retrieves the PeerConnection. Waits if it is being created.
   Future<RTCPeerConnection?> retrieve(CallId callId, {bool allowWaiting = true}) async {
     final state = _states[callId];

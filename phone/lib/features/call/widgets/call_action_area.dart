@@ -42,7 +42,7 @@ class CallActionArea extends StatelessWidget {
     final actions = CallActionAvailability(params);
 
     final nonIncomingRingingCalls = actions.othersOnAnswer;
-    final nonIncomingRingingCanBeHolded = actions.heldOnAnswer;
+    final nonIncomingRingingCanBeHeld = actions.heldOnAnswer;
 
     final focusedIsRinging = focusedCall.isIncomingRinging;
 
@@ -107,13 +107,13 @@ class CallActionArea extends StatelessWidget {
         if (activeCalls.length > 1)
           FocusedActionHint(
             focusedName: focusedCall.nameOrNumber,
-            willBeHeldNames: nonIncomingRingingCanBeHolded.isEmpty
+            willBeHeldNames: nonIncomingRingingCanBeHeld.isEmpty
                 ? const []
                 : [
-                    for (final call in nonIncomingRingingCanBeHolded)
+                    for (final call in nonIncomingRingingCanBeHeld)
                       if (!call.held) call.nameOrNumber,
                   ],
-            willBeEndedNames: nonIncomingRingingCanBeHolded.isNotEmpty
+            willBeEndedNames: nonIncomingRingingCanBeHeld.isNotEmpty
                 ? const []
                 : [for (final call in nonIncomingRingingCalls) call.nameOrNumber],
             style: style?.callInfo,

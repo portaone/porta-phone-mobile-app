@@ -4,7 +4,7 @@
 // Used by ConferenceRoom, which hands it the video events and the user's
 // camera controls and turns what it asks back into the room's own steps.
 //
-// It holds the video session and the camera plan, and decides what the
+// It holds the video session and the room video plan, and decides what the
 // video does: when to join (the host once in the room, an invited far end on
 // conference_video_invite), when to make it again (a session that came back,
 // a rejoin), what the camera does in the background, and what a publication
@@ -353,7 +353,7 @@ class RoomVideo implements RoomVideoControls {
     if (_plan.start(cameraOn: cameraOn, inBackground: _inBackground)) _publish();
   }
 
-  /// The room's video is over with the room: closed, the camera plan ended.
+  /// The room's video is over with the room: closed, the room video plan ended.
   Future<void> close() {
     _plan.end();
     return _session.teardown();

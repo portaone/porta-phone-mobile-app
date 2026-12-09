@@ -50,7 +50,7 @@ class CallWatchHeader extends StatelessWidget {
             final description = callDescription(
               context,
               duration: elapsed,
-              transfering: transfer is Transfering,
+              transferring: transfer is Transferring,
               requestToAttendedTransfer: false,
               inviteToAttendedTransfer: inviteToAttendedTransfer,
               isIncoming: call.isIncoming,

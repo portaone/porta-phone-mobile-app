@@ -160,7 +160,7 @@ class _CallToolbarStatusState extends State<CallToolbarStatus> {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                quality.severeLabel(context),
+                quality.l10n(context),
                 style: baseStyle?.copyWith(color: labelColor, fontWeight: FontWeight.w600),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

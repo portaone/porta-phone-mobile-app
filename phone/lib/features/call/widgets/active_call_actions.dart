@@ -381,8 +381,8 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
           ),
         ),
         CallActionButton(
-          key: callActionsVideoCallKey,
-          identifier: callActionsVideoCallId,
+          key: callActionsCameraKey,
+          identifier: callActionsCameraId,
           label: widget.cameraPermissionDenied
               ? context.l10n.call_CallActionsTooltip_cameraPermissionDenied
               : widget.cameraValue
@@ -590,8 +590,8 @@ class _ActiveCallActionsState extends State<ActiveCallActions> {
       for (final (index, call) in widget.transferableCalls.indexed)
         if (onAttendedTransferSubmitted != null)
           CallPopupMenuItem(
-            key: callActionsTransferMenuNumberKey,
-            identifier: numberedId(callActionsTransferMenuNumberId, index),
+            key: callActionsTransferMenuHandOverKey,
+            identifier: numberedId(callActionsTransferMenuHandOverId, index),
             // Transfer is signaling-dependent, disable during renegotiation.
             enabled: widget.enableInteractions,
             onTap: () => onAttendedTransferSubmitted.call(call),

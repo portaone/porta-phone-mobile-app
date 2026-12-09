@@ -122,7 +122,7 @@ class CallInfoBlock extends StatelessWidget {
             conference: conference,
             calls: activeCalls,
             roomParked: conferenceParked,
-            onSwitchToConference: onConversationSwitched,
+            onConversationSwitched: onConversationSwitched,
             onParticipantMutedChanged: onParticipantMutedChanged ?? (_, _) {},
             onParticipantHangup: onParticipantHangup ?? (_) {},
             onFullScreen: onFullScreen,
@@ -210,7 +210,7 @@ class CallInfoBlock extends StatelessWidget {
     // central info block is single-call only.
     final focusedTransfer = focusedCall.transfer;
     return CallInfo(
-      transfering: focusedTransfer is Transfering,
+      transferring: focusedTransfer is Transferring,
       requestToAttendedTransfer: false,
       inviteToAttendedTransfer: focusedTransfer is InviteToAttendedTransfer,
       isIncoming: focusedCall.isIncoming,
@@ -218,7 +218,7 @@ class CallInfoBlock extends StatelessWidget {
       peerReportedConferenceMute: focusedCall.peerReportedConferenceMute,
       peerReportedConferenceHostAway: focusedCall.peerReportedConferenceHostAway,
       number: focusedCall.handle.value,
-      username: focusedCall.displayName,
+      displayName: focusedCall.displayName,
       acceptedTime: focusedCall.acceptedTime,
       style: style?.callInfo,
       processingStatus: focusedCall.processingStatus,

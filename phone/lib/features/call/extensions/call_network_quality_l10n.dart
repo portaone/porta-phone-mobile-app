@@ -9,7 +9,7 @@ extension CallNetworkQualityL10n on CallNetworkQuality {
   /// vs the remote (downlink) stream and audio vs video. Always used as the
   /// meter's accessibility (Semantics) label; rendered as visible text only at
   /// [CallNetworkQualitySeverity.severe].
-  String severeLabel(BuildContext context) {
+  String l10n(BuildContext context) {
     switch ((uplink, media)) {
       case (true, CallMediaKind.audio):
         return context.l10n.callNetworkQuality_yourAudioWeak;

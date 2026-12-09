@@ -292,7 +292,7 @@ extension _ClientOffers on CallBloc {
     try {
       await acknowledgement;
     } catch (e) {
-      if (!_renegotiationCoordinator.isTransientSignalingFailure(e) || !sessionLost()) rethrow;
+      if (!isSignalingLoss(e) || !sessionLost()) rethrow;
       _logger.warning('$tag: the offer was lost with the signaling ($e)');
       keepLost();
       return CallUpdateOutcome(answer: _answerLost(), offerHolds: offerHolds);

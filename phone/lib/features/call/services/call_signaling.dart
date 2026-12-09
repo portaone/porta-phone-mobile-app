@@ -30,8 +30,8 @@ final class SignalingLost extends SignalingOutcome {
 
 /// Any other failure of the request: the server refused it, or something
 /// other than the connection went wrong.
-final class SignalingRefused extends SignalingOutcome {
-  const SignalingRefused(this.error, this.stackTrace);
+final class SignalingFailed extends SignalingOutcome {
+  const SignalingFailed(this.error, this.stackTrace);
 
   final Object error;
   final StackTrace stackTrace;
@@ -135,7 +135,7 @@ class ModuleCallSignaling implements CallSignaling {
       await sent;
       return const SignalingSent();
     } catch (error, stackTrace) {
-      return isSignalingLoss(error) ? SignalingLost(error, stackTrace) : SignalingRefused(error, stackTrace);
+      return isSignalingLoss(error) ? SignalingLost(error, stackTrace) : SignalingFailed(error, stackTrace);
     }
   }
 

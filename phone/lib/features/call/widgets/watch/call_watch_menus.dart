@@ -76,8 +76,8 @@ class CallWatchMore extends StatelessWidget {
                   : actions.cameraValue
                   ? l10n.call_CallActionsTooltip_disableCamera
                   : l10n.call_CallActionsTooltip_enableCamera,
-              identifier: callActionsVideoCallId,
-              buttonKey: callActionsVideoCallKey,
+              identifier: callActionsCameraId,
+              buttonKey: callActionsCameraKey,
               emphasis: actions.cameraValue ? WatchRoundEmphasis.filled : WatchRoundEmphasis.tonal,
               onPressed: actions.cameraPermissionDenied
                   ? gated(params.onCameraPermissionDeniedPressed)
@@ -199,7 +199,7 @@ class CallWatchTransfer extends StatelessWidget {
               title: call.nameOrNumber,
               subtitle: l10n.call_CallActionsTooltip_transferToCallHint,
               leading: const Icon(Icons.phone_paused_outlined),
-              identifier: numberedId(callActionsTransferMenuNumberId, index),
+              identifier: numberedId(callActionsTransferMenuHandOverId, index),
               onTap: run(() => handOver(call)),
             ),
         // With calls to connect, the blind transfer is "another number".

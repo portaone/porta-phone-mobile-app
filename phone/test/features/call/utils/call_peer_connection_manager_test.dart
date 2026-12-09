@@ -116,33 +116,33 @@ void main() {
   });
 
   group('Bloc Specific Scenarios', () {
-    test('conditionalCompleteError() completes pending call with error (Handshake cleanup)', () async {
+    test('completeError() completes pending call with error (Handshake cleanup)', () async {
       // Scenario: _onSignalingStateHandshake detects a "ghost" call that is not in lines.
-      // It calls conditionalCompleteError to kill the pending wait.
+      // It calls completeError to kill the pending wait.
       manager.add(kTestUuid);
 
       final exception = Exception('Request Terminated');
-      manager.conditionalCompleteError(kTestUuid, exception);
+      manager.completeError(kTestUuid, exception);
 
       expect(manager.retrieve(kTestUuid), throwsA(equals(exception)));
     });
 
-    test('conditionalCompleteError() does NOT affect already active calls (Handshake safety)', () async {
+    test('completeError() does NOT affect already active calls (Handshake safety)', () async {
       // Scenario: _onSignalingStateHandshake runs while a valid active call exists.
       // The active connection must be preserved.
       manager.add(kTestUuid);
       manager.complete(kTestUuid, mockPC); // Call is active
 
       final exception = Exception('Should be ignored');
-      manager.conditionalCompleteError(kTestUuid, exception);
+      manager.completeError(kTestUuid, exception);
 
       // Should still return the valid PC, not the error
       expect(await manager.retrieve(kTestUuid), equals(mockPC));
     });
 
-    test('conditionalCompleteError() is safe when callId does not exist', () async {
+    test('completeError() is safe when callId does not exist', () async {
       // Scenario: Cleanup logic runs for a UUID that was already removed.
-      expect(() => manager.conditionalCompleteError('unknown-uuid', Exception('e')), returnsNormally);
+      expect(() => manager.completeError('unknown-uuid', Exception('e')), returnsNormally);
     });
 
     test('Race Condition: complete() called after disposePeerConnection()', () async {

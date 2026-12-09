@@ -181,7 +181,7 @@ void main() {
       expect(h.bloc.state.conference.videoDisabled, isFalse);
       expect(h.bloc.state.mergeableCallIds, ['c']);
 
-      h.bloc.add(const CallControlEvent.conferenceAdded('c'));
+      h.bloc.add(const CallControlEvent.callAddedToRoom('c'));
       await pumpEventQueue();
       expect(h.signaling.requests.last, isA<ConferenceAddRequest>().having((r) => r.line, 'line', 2));
 
