@@ -13,7 +13,7 @@ import 'package:webtrit_phone/features/call/models/conference_membership_plan.da
 import 'package:webtrit_phone/features/call/models/conference_state.dart';
 import 'package:webtrit_phone/features/call/models/invited_conference_video.dart';
 import 'package:webtrit_phone/features/call/models/jsep_value.dart';
-import 'package:webtrit_phone/features/call/models/processing_status.dart';
+import 'package:webtrit_phone/features/call/models/call_processing_status.dart';
 import 'package:webtrit_phone/features/call/services/call_signaling.dart';
 import 'package:webtrit_phone/models/call_direction.dart';
 import 'package:webtrit_phone/models/feature_access/call_config.dart';
@@ -66,7 +66,7 @@ class _Calls implements ConferenceCalls {
   bool get canMerge => byId.length >= 2;
 
   @override
-  Map<String, int> mergeableLegs(Iterable<String> callIds) => {
+  Map<String, int> mergeableLines(Iterable<String> callIds) => {
     for (final callId in callIds)
       if (byId[callId]?.line case final line? when !conference.isLeg(callId)) callId: line,
   };

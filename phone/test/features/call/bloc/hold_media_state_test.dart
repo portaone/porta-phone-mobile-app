@@ -92,11 +92,11 @@ void main() {
   });
 
   group('a hand-over', () {
-    Future<void> handOver(String referor, String replace) async {
-      final b = call(referor);
+    Future<void> handOver(String referrer, String replace) async {
+      final b = call(referrer);
       final c = call(replace);
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: c));
-      await h.settle(() => call(referor).transfer != null);
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
+      await h.settle(() => call(referrer).transfer != null);
     }
 
     test('withdraws the word a held call gave: its far end goes on with somebody else', () async {

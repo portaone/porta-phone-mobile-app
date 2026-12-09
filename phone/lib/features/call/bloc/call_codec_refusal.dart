@@ -133,7 +133,7 @@ extension _CodecRefusals on CallBloc {
       case SignalingLost():
         _logger.warning('__onMutationSignalingCallUpdating: the refusal was lost with the signaling');
         return _answerLost();
-      case SignalingRefused(:final error):
+      case SignalingFailed(:final error):
         _logger.warning(
           '__onMutationSignalingCallUpdating: the server refused the refusal ($error) - answering the update',
         );

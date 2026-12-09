@@ -7,6 +7,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:signaling/signaling.dart';
 import 'package:signaling_service_platform_interface/signaling_service_platform_interface.dart';
 
+import 'package:webtrit_phone/features/call/services/call_signaling.dart';
 import 'package:webtrit_phone/features/call/utils/utils.dart';
 
 void main() {
@@ -99,19 +100,12 @@ void main() {
   });
 
   test('classifies only signaling transport and response-wait failures as transient', () {
-    final coordinator = RenegotiationCoordinator(onCommand: (_) {});
-
-    expect(coordinator.isTransientSignalingFailure(NotConnectedException('offline')), isTrue);
-    expect(coordinator.isTransientSignalingFailure(const SignalingDisconnectedException(1)), isTrue);
-    expect(coordinator.isTransientSignalingFailure(const SignalingTransactionTimeoutException(1, 'tx')), isTrue);
-    expect(
-      coordinator.isTransientSignalingFailure(
-        const SignalingTransactionTerminateByDisconnectException(1, 'tx', 4502, 'timeout'),
-      ),
-      isTrue,
-    );
-    expect(coordinator.isTransientSignalingFailure(TimeoutException('response')), isTrue);
-    expect(coordinator.isTransientSignalingFailure(StateError('bad SDP')), isFalse);
+    expect(isSignalingLoss(NotConnectedException('offline')), isTrue);
+    expect(isSignalingLoss(const SignalingDisconnectedException(1)), isTrue);
+    expect(isSignalingLoss(const SignalingTransactionTimeoutException(1, 'tx')), isTrue);
+    expect(isSignalingLoss(const SignalingTransactionTerminateByDisconnectException(1, 'tx', 4502, 'timeout')), isTrue);
+    expect(isSignalingLoss(TimeoutException('response')), isTrue);
+    expect(isSignalingLoss(StateError('bad SDP')), isFalse);
   });
 
   test('backs off the replays after the quick ones while signaling remains connected', () {

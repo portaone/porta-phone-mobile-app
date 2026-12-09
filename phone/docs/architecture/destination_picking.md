@@ -256,8 +256,8 @@ name rather than by the number it shows.
 - **Consulting before a hand-over** -
   `lib/features/call/models/attended_transfer_purpose.dart`, submitting through
   `CallController.placeAttendedTransferCall`, which places the second call as a
-  linked call of the first (see "Attended transfer" in
-  [`features/call_arch.md`](../features/call_arch.md)).
+  linked call of the first (`LinkedCall`, `lib/features/call/models/linked_call.dart`;
+  the words in [`call_glossary.md`](call_glossary.md)).
 - **Calling somebody in** -
   `lib/features/call/models/add_participant_purpose.dart`, for a call or a leg
   of the room, submitting through `CallController.placeParticipantCall`, which

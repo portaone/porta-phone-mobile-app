@@ -353,13 +353,13 @@ class _CallShellState extends State<CallShell> {
           final activeCall = state.activeCalls.current;
           final orientation = MediaQuery.of(context).orientation;
           final stream = CallShell.cameraOf(state, activeCall);
-          final hostedRoom = state.conference.isLeg(activeCall.callId);
+          final isLeg = state.conference.isLeg(activeCall.callId);
           // The camera of a room - the host's own, or the one this call was invited to: switched there.
           final inRoom = stream != activeCall.localStream;
 
           final preview = LocalCameraPreviewThumbnail(
             orientation: orientation,
-            frontCamera: hostedRoom
+            frontCamera: isLeg
                 ? CallShell.roomFrontCamera(state)
                 : inRoom
                 ? activeCall.frontCamera ?? true
@@ -378,7 +378,7 @@ class _CallShellState extends State<CallShell> {
               preview,
               if (CallShell.hostSpeaking(state))
                 const Positioned.fill(
-                  child: SpeakingFrame(identifier: callFrontCameraPreviewSpeakingId, radius: ThumbnailFrame.radius),
+                  child: SpeakingFrame(identifier: callCameraPreviewSpeakingId, radius: ThumbnailFrame.radius),
                 ),
             ],
           );

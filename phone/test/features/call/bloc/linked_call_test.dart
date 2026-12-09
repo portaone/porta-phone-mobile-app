@@ -203,7 +203,7 @@ void main() {
     final b = h.bloc.state.retrieveActiveCall('b')!;
     final cCall = h.bloc.state.retrieveActiveCall(c)!;
 
-    h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: cCall));
+    h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: cCall));
     await h.settle(() => h.bloc.state.linkedCall == null);
     expect(h.bloc.state.linkedCall, isNull);
 

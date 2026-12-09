@@ -112,8 +112,8 @@ const callActionsMuteKey = Key(callActionsMuteId);
 /// An empty node beside the Mute button while the microphone is muted; absent
 /// otherwise. The button keeps [callActionsMuteId] in both states.
 const String callActionsMuteOnId = 'callActionsMuteOn';
-const String callActionsVideoCallId = 'callActionsVideoCall';
-const callActionsVideoCallKey = Key(callActionsVideoCallId);
+const String callActionsCameraId = 'callActionsVideoCall';
+const callActionsCameraKey = Key(callActionsCameraId);
 const String callActionsSpeakerId = 'callActionsSpeaker';
 const callActionsSpeakerKey = Key(callActionsSpeakerId);
 const String callActionsHoldId = 'callActionsHold';
@@ -134,15 +134,15 @@ const String callActionsTransferMenuBlindInitId = 'callActionsTransferMenuBlindI
 const callActionsTransferMenuBlindInitKey = Key(callActionsTransferMenuBlindInitId);
 const String callActionsTransferMenuAttendedInitId = 'callActionsTransferMenuAttendedInit';
 const callActionsTransferMenuAttendedInitKey = Key(callActionsTransferMenuAttendedInitId);
-const String callActionsTransferMenuNumberId = 'callActionsTransferAttendedNumber';
-const callActionsTransferMenuNumberKey = Key(callActionsTransferMenuNumberId);
+const String callActionsTransferMenuHandOverId = 'callActionsTransferAttendedNumber';
+const callActionsTransferMenuHandOverKey = Key(callActionsTransferMenuHandOverId);
 const String callActionsTransferMenuAddParticipantId = 'callActionsTransferMenuAddParticipant';
 const String callActionsTransferMenuCancelInviteId = 'callActionsTransferMenuCancelInvite';
 const String callFrontCameraPreviewId = 'callFrontCameraPreview';
 const callFrontCameraPreviewKey = Key(callFrontCameraPreviewId);
 
 /// The frame round the host's camera preview while his room shows him as speaking.
-const String callFrontCameraPreviewSpeakingId = 'callFrontCameraPreviewSpeaking';
+const String callCameraPreviewSpeakingId = 'callFrontCameraPreviewSpeaking';
 const String callActiveThumbnailId = 'callActiveThumbnail';
 const String callControlsToggleId = 'callControlsToggle';
 

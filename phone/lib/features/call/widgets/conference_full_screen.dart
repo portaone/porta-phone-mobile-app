@@ -1,15 +1,15 @@
 // The conference in full screen: the participants take the screen and the
 // controls that act on the room sit under them. Whoever sends video is a big
-// tile; whoever does not is a thumbnail - the avatar on a tile with the name
+// tile; whoever does not is a small tile - the avatar on a tile with the name
 // under it - in a row under the big tiles, or across the screen when nobody
 // sends video. The big tiles take as many columns as shows the most of their
 // pictures (conference_tile_grid.dart). While someone shares a screen, it takes
 // the main place with a line saying who shares, and every participant is a
-// thumbnail in a row under it. The host is no tile: what goes out from him -
+// small tile in a row under it. The host is no tile: what goes out from him -
 // the room's camera, or the tile of his share with its Stop - is the call
 // screen's one floating window (CallShell), over this page as over the
 // default screen, where he left it. Whoever the room shows as speaking has a
-// border in the theme's accent round his tile, thumbnail or shared screen
+// border in the theme's accent round his tile, small tile or shared screen
 // (speaking_frame.dart); the layout does not follow it.
 //
 // The same screen for a room somebody else holds (CallScreenParams.invitedRoom):
@@ -111,12 +111,12 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
 
   /// The proportions the grid takes for [participant]'s picture: his camera's once known; `null`
   /// - an upright phone camera's - before its first frame and for whoever sends no video.
-  double? _aspectOf(_OpenParticipant participant) => participant.sendsVideo ? _aspects[participant.callId] : null;
+  double? _aspectOf(_RoomPageParticipant participant) => participant.sendsVideo ? _aspects[participant.callId] : null;
 
   /// The participant this page was last built for, kept for the moment the
   /// page leaves after him: it shows him to the end of its transition rather
   /// than the tiles.
-  _OpenParticipant? _lastOpen;
+  _RoomPageParticipant? _lastOpen;
 
   @override
   void didUpdateWidget(covariant ConferenceFullScreen oldWidget) {
@@ -178,7 +178,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
     final legs = conference.legs.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
     final covered = widget.covered;
 
-    _OpenParticipant participantOf(int index, MapEntry<String, int> leg) => _OpenParticipant(
+    _RoomPageParticipant participantOf(int index, MapEntry<String, int> leg) => _RoomPageParticipant(
       index: index,
       callId: leg.key,
       call: params.activeCalls.firstWhereOrNull((call) => call.callId == leg.key),
@@ -190,8 +190,8 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
     );
 
     // Somebody else's room: whoever it lists, with what it sends of each.
-    _OpenParticipant invitedOf(int index, InvitedParticipant participant, InvitedConferenceVideo room) =>
-        _OpenParticipant(
+    _RoomPageParticipant invitedOf(int index, InvitedParticipant participant, InvitedConferenceVideo room) =>
+        _RoomPageParticipant(
           index: index,
           callId: InvitedConferenceVideo.idOf(participant.feed),
           call: participant.host ? params.focusedCall : null,
@@ -208,15 +208,15 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
         ? [for (final (index, participant) in invited.participants.indexed) invitedOf(index, participant, invited)]
         : [for (final (index, leg) in legs.indexed) participantOf(index, leg)];
 
-    Widget tileOf(_OpenParticipant participant, {required _TileShape shape}) => _ParticipantMenu(
+    Widget tileOf(_RoomPageParticipant participant, {required _TileShape shape}) => _ParticipantTile(
       key: _tileKey(participant.callId),
       participant: participant,
       params: params,
-      onOpened: shape == _TileShape.page ? null : () => widget.onParticipantOpened(participant.callId),
+      onShowLarge: shape == _TileShape.page ? null : () => widget.onParticipantOpened(participant.callId),
       look: look,
-      radius: shape == _TileShape.thumbnail ? _Thumbnail.radius : _tileRadius,
-      child: shape == _TileShape.thumbnail
-          ? _Thumbnail(participant: participant, params: params, look: look)
+      radius: shape == _TileShape.small ? _SmallTile.radius : _tileRadius,
+      child: shape == _TileShape.small
+          ? _SmallTile(participant: participant, params: params, look: look)
           : _BigTile(
               participant: participant,
               params: params,
@@ -253,7 +253,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
         final presenterId = invited != null
             ? InvitedConferenceVideo.idOf(screenFeed)
             : legs.firstWhereOrNull((leg) => leg.value + 2 == screenFeed)?.key;
-        // The share takes the presenter's one video line: as a thumbnail he would only be an avatar
+        // The share takes the presenter's one video line: as a small tile he would only be an avatar
         // repeating the screen and its label. His menu is on the screen instead.
         final presenting = presenterId == null
             ? null
@@ -268,19 +268,19 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
           look: look,
           presenterMenu: presenting == null
               ? null
-              : (child) => _ParticipantMenu(
+              : (child) => _ParticipantTile(
                   key: _tileKey(presenting.callId),
                   participant: presenting,
                   params: params,
                   look: look,
                   // The screen is the large picture already.
-                  onOpened: null,
+                  onShowLarge: null,
                   radius: _tileRadius,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
                       child,
-                      // His name on the screen, as a big tile has it: no thumbnail says it any more.
+                      // His name on the screen, as a big tile has it: no small tile says it any more.
                       Positioned(
                         left: 0,
                         right: 0,
@@ -296,7 +296,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
                     ],
                   ),
                 ),
-          thumbnails: [for (final participant in others) tileOf(participant, shape: _TileShape.thumbnail)],
+          smallTiles: [for (final participant in others) tileOf(participant, shape: _TileShape.small)],
         );
       } else {
         // By who sends video, not by the picture held: covered tiles hold none and keep their places.
@@ -306,7 +306,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
           body = ConferenceTileGrid(
             gap: _gap,
             minRowHeight: _minRowHeight,
-            tiles: [for (final participant in withoutVideo) tileOf(participant, shape: _TileShape.thumbnail)],
+            tiles: [for (final participant in withoutVideo) tileOf(participant, shape: _TileShape.small)],
             aspects: List.filled(withoutVideo.length, null),
           );
         } else {
@@ -323,12 +323,10 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
               if (withoutVideo.isNotEmpty) ...[
                 const SizedBox(height: _gap),
                 SizedBox(
-                  height: _Thumbnail.rowHeight,
-                  child: _ThumbnailRow(
+                  height: _SmallTile.rowHeight,
+                  child: _SmallTileRow(
                     stretch: true,
-                    thumbnails: [
-                      for (final participant in withoutVideo) tileOf(participant, shape: _TileShape.thumbnail),
-                    ],
+                    smallTiles: [for (final participant in withoutVideo) tileOf(participant, shape: _TileShape.small)],
                   ),
                 ),
               ],
@@ -432,18 +430,18 @@ enum _TileShape {
   big,
 
   /// A participant without video, or anyone in the row under a shared screen.
-  thumbnail,
+  small,
 
   /// The participant's own page.
   page,
 }
 
 /// Thumbnails in one row: sharing the width when [stretch] and they fit, else
-/// of [_Thumbnail.width] each, scrolling sideways past what fits.
-class _ThumbnailRow extends StatelessWidget {
-  const _ThumbnailRow({required this.thumbnails, this.stretch = false});
+/// of [_SmallTile.width] each, scrolling sideways past what fits.
+class _SmallTileRow extends StatelessWidget {
+  const _SmallTileRow({required this.smallTiles, this.stretch = false});
 
-  final List<Widget> thumbnails;
+  final List<Widget> smallTiles;
   final bool stretch;
 
   @override
@@ -451,22 +449,22 @@ class _ThumbnailRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth - _gap * 2;
-        final fits = thumbnails.length * _Thumbnail.width + _gap * (thumbnails.length - 1) <= width;
+        final fits = smallTiles.length * _SmallTile.width + _gap * (smallTiles.length - 1) <= width;
         if (stretch && fits) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: _gap),
             child: Row(
               spacing: _gap,
-              children: [for (final thumbnail in thumbnails) Expanded(child: thumbnail)],
+              children: [for (final tile in smallTiles) Expanded(child: tile)],
             ),
           );
         }
         return ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: _gap),
-          itemCount: thumbnails.length,
+          itemCount: smallTiles.length,
           separatorBuilder: (_, _) => const SizedBox(width: _gap),
-          itemBuilder: (context, index) => SizedBox(width: _Thumbnail.width, child: thumbnails[index]),
+          itemBuilder: (context, index) => SizedBox(width: _SmallTile.width, child: smallTiles[index]),
         );
       },
     );
@@ -474,7 +472,7 @@ class _ThumbnailRow extends StatelessWidget {
 }
 
 /// A shared screen in the main place, whole (contained, never cut), with who
-/// shares it above, and every participant as a thumbnail in one row under it.
+/// shares it above, and every participant as a small tile in one row under it.
 ///
 /// A phone sends its screen only when the screen changes: one that shows something still sends
 /// nothing to a picture opened after its last change, and the place says who shares and that the
@@ -485,7 +483,7 @@ class _PresenterLayout extends StatelessWidget {
     required this.name,
     required this.look,
     required this.presenterMenu,
-    required this.thumbnails,
+    required this.smallTiles,
   });
 
   final ParticipantCamera screen;
@@ -497,7 +495,7 @@ class _PresenterLayout extends StatelessWidget {
   /// Who shares, when the room knows them as a call here.
   final String? name;
   final _Look look;
-  final List<Widget> thumbnails;
+  final List<Widget> smallTiles;
 
   @override
   Widget build(BuildContext context) {
@@ -548,11 +546,11 @@ class _PresenterLayout extends StatelessWidget {
             ),
           ),
         ),
-        if (thumbnails.isNotEmpty) ...[
+        if (smallTiles.isNotEmpty) ...[
           const SizedBox(height: _gap),
           SizedBox(
-            height: _Thumbnail.rowHeight,
-            child: _ThumbnailRow(thumbnails: thumbnails),
+            height: _SmallTile.rowHeight,
+            child: _SmallTileRow(smallTiles: smallTiles),
           ),
         ],
       ],
@@ -601,8 +599,8 @@ class _ScreenWaiting extends StatelessWidget {
 /// One participant as a page of the room shows him: his leg, his call and his
 /// camera, what the room says of his microphone.
 @immutable
-class _OpenParticipant {
-  const _OpenParticipant({
+class _RoomPageParticipant {
+  const _RoomPageParticipant({
     required this.index,
     required this.callId,
     required this.call,
@@ -657,7 +655,7 @@ class _OpenParticipant {
 
   /// The same participant once he has left: nothing of him can be acted on,
   /// and his camera is gone with him.
-  _OpenParticipant gone() => _OpenParticipant(
+  _RoomPageParticipant gone() => _RoomPageParticipant(
     index: index,
     callId: callId,
     call: call,
@@ -677,18 +675,18 @@ class _OpenParticipant {
 /// dots at its top right corner, which say the menu is there; the entries carry
 /// the ids the corner controls of the tile had. While the room shows him as speaking, a border in the
 /// theme's accent lies round the tile (SpeakingFrame), and nothing else moves.
-class _ParticipantMenu extends StatefulWidget {
-  const _ParticipantMenu({
+class _ParticipantTile extends StatefulWidget {
+  const _ParticipantTile({
     super.key,
     required this.participant,
     required this.params,
     required this.look,
-    required this.onOpened,
+    required this.onShowLarge,
     required this.radius,
     required this.child,
   });
 
-  final _OpenParticipant participant;
+  final _RoomPageParticipant participant;
   final CallScreenParams params;
   final _Look look;
 
@@ -696,14 +694,14 @@ class _ParticipantMenu extends StatefulWidget {
   final double radius;
 
   /// Shows the participant large; `null` on his own page.
-  final VoidCallback? onOpened;
+  final VoidCallback? onShowLarge;
   final Widget child;
 
   @override
-  State<_ParticipantMenu> createState() => _ParticipantMenuState();
+  State<_ParticipantTile> createState() => _ParticipantTileState();
 }
 
-class _ParticipantMenuState extends State<_ParticipantMenu> {
+class _ParticipantTileState extends State<_ParticipantTile> {
   final _menuKey = GlobalKey<PopupMenuButtonState<void>>();
 
   /// Whether the call screen's floating window lies over the dots' place at the top right: they
@@ -747,13 +745,13 @@ class _ParticipantMenuState extends State<_ParticipantMenu> {
     final endColor =
         Theme.of(context).extension<CallScreenStyles>()?.primary?.actions?.hangup?.backgroundColor?.resolve(const {}) ??
         colors.error;
-    final onOpened = widget.onOpened;
+    final onShowLarge = widget.onShowLarge;
     if (participant.invited) {
       // Somebody else's room: nobody is muted or dropped from here, so the tile has no menu - a
       // tap shows him large, and on his own page it is only his picture.
-      final picture = onOpened == null
+      final picture = onShowLarge == null
           ? widget.child
-          : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onOpened, child: widget.child);
+          : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onShowLarge, child: widget.child);
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -764,10 +762,10 @@ class _ParticipantMenuState extends State<_ParticipantMenu> {
             identifier: numberedId(conferenceTileId, index),
             child: Semantics(
               container: true,
-              button: onOpened != null,
+              button: onShowLarge != null,
               label: name,
-              hint: onOpened == null ? null : context.l10n.call_ConferenceFullScreen_showLarge,
-              onTap: onOpened,
+              hint: onShowLarge == null ? null : context.l10n.call_ConferenceFullScreen_showLarge,
+              onTap: onShowLarge,
               child: ExcludeSemantics(child: picture),
             ),
           ),
@@ -786,11 +784,11 @@ class _ParticipantMenuState extends State<_ParticipantMenu> {
         menuKey: _menuKey,
         position: PopupMenuPosition.over,
         items: [
-          if (onOpened != null)
+          if (onShowLarge != null)
             CallPopupMenuItem<void>(
               identifier: numberedId(conferenceTileOpenId, index),
               // After the menu has gone: the page opens over the tiles, not over a closing menu.
-              onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) => onOpened()),
+              onTap: () => WidgetsBinding.instance.addPostFrameCallback((_) => onShowLarge()),
               text: context.l10n.call_ConferenceFullScreen_showLarge,
               icon: Icon(Icons.open_in_full, size: 20, color: iconColor),
             ),
@@ -889,7 +887,7 @@ class _NameStrip extends StatelessWidget {
   final String name;
   final _Look look;
 
-  /// A thumbnail's: smaller type and margins.
+  /// A small tile's: smaller type and margins.
   final bool compact;
 
   @override
@@ -956,7 +954,7 @@ class _BigTile extends StatelessWidget {
     this.page = false,
   });
 
-  final _OpenParticipant participant;
+  final _RoomPageParticipant participant;
   final CallScreenParams params;
   final _Look look;
   final bool page;
@@ -1005,15 +1003,15 @@ class _BigTile extends StatelessWidget {
   }
 }
 
-/// A participant as a thumbnail: the picture, or a 44 dp avatar a little above
+/// A participant as a small tile: the picture, or a 44 dp avatar a little above
 /// the middle of the tile's ground, the name on the card at its bottom over the
 /// big tiles' dark strip (one line, an ellipsis for a long one), and the muted
 /// sign at the top left while muted. The same element under a shared screen and for whoever
 /// sends no video.
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.participant, required this.params, required this.look});
+class _SmallTile extends StatelessWidget {
+  const _SmallTile({required this.participant, required this.params, required this.look});
 
-  final _OpenParticipant participant;
+  final _RoomPageParticipant participant;
   final CallScreenParams params;
   final _Look look;
 

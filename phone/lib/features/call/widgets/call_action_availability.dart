@@ -112,7 +112,7 @@ class CallActionAvailability {
 
   void _submitHandOver(ActiveCall listedCall) {
     final entry = params.handOver?.entryOf(listedCall);
-    if (entry != null) params.onAttendedTransferSubmitted(entry.referorCall, entry.replaceCall);
+    if (entry != null) params.onAttendedTransferSubmitted(entry.referrerCall, entry.replacedCall);
   }
 
   /// Who is being called in while that call still rings.

@@ -317,8 +317,8 @@ void main() {
       manager.complete(activeCallId, pc);
 
       // Kill both via Handshake logic
-      manager.conditionalCompleteError(pendingCallId, error);
-      manager.conditionalCompleteError(activeCallId, error);
+      manager.completeError(pendingCallId, error);
+      manager.completeError(activeCallId, error);
 
       // Pending call should throw
       await expectLater(manager.retrieve(pendingCallId), throwsA(equals(error)));

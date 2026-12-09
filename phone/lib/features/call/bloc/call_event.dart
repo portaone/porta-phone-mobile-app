@@ -43,8 +43,8 @@ class _ScreenShareChanged extends CallEvent {
   const _ScreenShareChanged();
 }
 
-class _NavigatorMediaDevicesChange extends CallEvent {
-  const _NavigatorMediaDevicesChange();
+class _NavigatorMediaDevicesChanged extends CallEvent {
+  const _NavigatorMediaDevicesChanged();
 }
 
 class _IceRestartTriggered extends CallEvent {
@@ -58,8 +58,8 @@ class _IceRestartTriggered extends CallEvent {
 
 // registration event change
 
-class _RegistrationChange extends CallEvent {
-  const _RegistrationChange({required this.registration});
+class _RegistrationChanged extends CallEvent {
+  const _RegistrationChanged({required this.registration});
 
   final Registration registration;
 
@@ -846,7 +846,7 @@ sealed class CallControlEvent extends CallEvent {
   const factory CallControlEvent.audioDeviceSet(String callId, CallAudioDevice device) =
       _CallControlEventAudioDeviceSet;
 
-  const factory CallControlEvent.failureApproved(String callId) = _CallControlEventFailureApproved;
+  const factory CallControlEvent.failureShown(String callId) = _CallControlEventFailureShown;
 
   const factory CallControlEvent.blindTransferInitiated(String callId) = _CallControlEventBlindTransferInitiated;
 
@@ -854,8 +854,8 @@ sealed class CallControlEvent extends CallEvent {
       _CallControlEventBlindTransferSubmitted;
 
   const factory CallControlEvent.attendedTransferSubmitted({
-    required ActiveCall referorCall,
-    required ActiveCall replaceCall,
+    required ActiveCall referrerCall,
+    required ActiveCall replacedCall,
   }) = _CallControlEventAttendedTransferSubmitted;
 
   const factory CallControlEvent.attendedRequestDeclined({required String callId, required String referId}) =
@@ -870,7 +870,7 @@ sealed class CallControlEvent extends CallEvent {
   const factory CallControlEvent.merged(List<String> callIds) = _CallControlEventMerged;
 
   /// Adds one more answered call to the room that already exists.
-  const factory CallControlEvent.conferenceAdded(String callId) = _CallControlEventConferenceAdded;
+  const factory CallControlEvent.callAddedToRoom(String callId) = _CallControlEventCallAddedToRoom;
 
   /// Mutes or unmutes a participant for everyone in the room.
   const factory CallControlEvent.conferenceParticipantMuted(String callId, bool muted) =
@@ -1093,8 +1093,8 @@ class _CallControlEventAudioDeviceSet extends CallControlEvent {
   List<Object?> get props => [callId, device];
 }
 
-class _CallControlEventFailureApproved extends CallControlEvent {
-  const _CallControlEventFailureApproved(this.callId);
+class _CallControlEventFailureShown extends CallControlEvent {
+  const _CallControlEventFailureShown(this.callId);
 
   final String callId;
 
@@ -1121,14 +1121,14 @@ class _CallControlEventBlindTransferSubmitted extends CallControlEvent {
 }
 
 class _CallControlEventAttendedTransferSubmitted extends CallControlEvent {
-  const _CallControlEventAttendedTransferSubmitted({required this.referorCall, required this.replaceCall});
+  const _CallControlEventAttendedTransferSubmitted({required this.referrerCall, required this.replacedCall});
 
-  final ActiveCall referorCall;
+  final ActiveCall referrerCall;
 
-  final ActiveCall replaceCall;
+  final ActiveCall replacedCall;
 
   @override
-  List<Object?> get props => [referorCall, replaceCall];
+  List<Object?> get props => [referrerCall, replacedCall];
 }
 
 class _CallControlEventAttendedRequestDeclined extends CallControlEvent {
@@ -1151,8 +1151,8 @@ class _CallControlEventMerged extends CallControlEvent {
   List<Object?> get props => [callIds];
 }
 
-class _CallControlEventConferenceAdded extends CallControlEvent {
-  const _CallControlEventConferenceAdded(this.callId);
+class _CallControlEventCallAddedToRoom extends CallControlEvent {
+  const _CallControlEventCallAddedToRoom(this.callId);
 
   final String callId;
 
@@ -1638,8 +1638,8 @@ sealed class _CallMutationEvent extends CallEvent {
   const factory _CallMutationEvent.controlBlindTransfer(String callId, {required int? line, required String number}) =
       _CallMutationEventControlBlindTransfer;
   const factory _CallMutationEvent.controlAttendedTransfer({
-    required ActiveCall referorCall,
-    required ActiveCall replaceCall,
+    required ActiveCall referrerCall,
+    required ActiveCall replacedCall,
   }) = _CallMutationEventControlAttendedTransfer;
   const factory _CallMutationEvent.controlAttendedApprove({required String referId, required String referTo}) =
       _CallMutationEventControlAttendedApprove;
@@ -1713,8 +1713,8 @@ sealed class _CallMutationEvent extends CallEvent {
   // conference: the host's intents, then what the server says of the room
   const factory _CallMutationEvent.controlMerge(List<String> callIds) = _CallMutationEventControlMerge;
   const factory _CallMutationEvent.controlConferenceAdd(String callId) = _CallMutationEventControlConferenceAdd;
-  const factory _CallMutationEvent.controlConferenceMute(String callId, bool muted) =
-      _CallMutationEventControlConferenceMute;
+  const factory _CallMutationEvent.controlMuteParticipant(String callId, bool muted) =
+      _CallMutationEventControlMuteParticipant;
   const factory _CallMutationEvent.controlConferenceSelfMute(bool muted) = _CallMutationEventControlConferenceSelfMute;
   const factory _CallMutationEvent.controlConferenceEnd(CallkeepEndedBy endedBy) =
       _CallMutationEventControlConferenceEnd;
@@ -1728,7 +1728,7 @@ sealed class _CallMutationEvent extends CallEvent {
     required LinkedCallPurpose purpose,
   }) = _CallMutationEventControlLink;
   const factory _CallMutationEvent.linkedCallJoin(String callId) = _CallMutationEventLinkedCallJoin;
-  const factory _CallMutationEvent.linkedCallFinish(String callId) = _CallMutationEventLinkedCallFinish;
+  const factory _CallMutationEvent.linkedCallEnded(String callId) = _CallMutationEventLinkedCallEnded;
   const factory _CallMutationEvent.linkedCallDetach(String callId) = _CallMutationEventLinkedCallDetach;
   const factory _CallMutationEvent.conferenceOffer({
     required int room,
@@ -1920,11 +1920,11 @@ class _CallMutationEventControlBlindTransfer extends _CallMutationEvent {
 }
 
 class _CallMutationEventControlAttendedTransfer extends _CallMutationEvent {
-  const _CallMutationEventControlAttendedTransfer({required this.referorCall, required this.replaceCall});
-  final ActiveCall referorCall;
-  final ActiveCall replaceCall;
+  const _CallMutationEventControlAttendedTransfer({required this.referrerCall, required this.replacedCall});
+  final ActiveCall referrerCall;
+  final ActiveCall replacedCall;
   @override
-  List<Object?> get props => [referorCall, replaceCall];
+  List<Object?> get props => [referrerCall, replacedCall];
 }
 
 class _CallMutationEventControlAttendedApprove extends _CallMutationEvent {
@@ -2168,8 +2168,8 @@ class _CallMutationEventControlConferenceAdd extends _ConferenceMutationEvent {
   List<Object?> get props => [callId];
 }
 
-class _CallMutationEventControlConferenceMute extends _ConferenceMutationEvent {
-  const _CallMutationEventControlConferenceMute(this.callId, this.muted);
+class _CallMutationEventControlMuteParticipant extends _ConferenceMutationEvent {
+  const _CallMutationEventControlMuteParticipant(this.callId, this.muted);
   final String callId;
   final bool muted;
   @override
@@ -2276,8 +2276,8 @@ class _CallMutationEventLinkedCallJoin extends _CallMutationEvent {
   List<Object?> get props => [callId];
 }
 
-class _CallMutationEventLinkedCallFinish extends _CallMutationEvent {
-  const _CallMutationEventLinkedCallFinish(this.callId);
+class _CallMutationEventLinkedCallEnded extends _CallMutationEvent {
+  const _CallMutationEventLinkedCallEnded(this.callId);
   final String callId;
   @override
   List<Object?> get props => [callId];

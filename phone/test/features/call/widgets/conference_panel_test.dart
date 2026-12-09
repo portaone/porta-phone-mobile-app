@@ -70,7 +70,7 @@ void main() {
           conference: conference ?? _room(),
           calls: calls ?? [_call('a', displayName: 'Anna Marchenko'), _call('b', line: 1, displayName: 'Boris Klein')],
           roomParked: roomParked,
-          onSwitchToConference: switched.add,
+          onConversationSwitched: switched.add,
           onParticipantMutedChanged: (callId, muted) => participantMutes.add((callId: callId, muted: muted)),
           onParticipantHangup: hangups.add,
           onFullScreen: fullScreen ? () => fullScreens++ : null,
