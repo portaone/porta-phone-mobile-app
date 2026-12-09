@@ -118,16 +118,16 @@ void main() {
       });
     });
 
-    test('holdPending drops the wait without touching the tone', () {
+    test('dropPendingStart drops the wait without touching the tone', () {
       fakeAsync((async) {
         final sound = _Sound();
         final controller = _controller(sound, _Wanted(['call-1']));
         controller.ringing('call-1');
 
-        controller.holdPending('call-1');
+        controller.dropPendingStart('call-1');
         async.elapse(_kDelay * 2);
         expect(sound.played, 0);
-        expect(sound.stopped, 0, reason: 'holdPending must not silence anything');
+        expect(sound.stopped, 0, reason: 'dropPendingStart must not silence anything');
 
         // Wiring the network audio failed - the wait is armed again.
         controller.ringing('call-1');

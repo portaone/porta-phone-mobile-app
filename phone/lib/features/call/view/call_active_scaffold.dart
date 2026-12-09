@@ -30,7 +30,7 @@ class CallActiveScaffold extends StatefulWidget {
     required this.conference,
     this.invitedVideo,
     required this.conferenceParked,
-    required this.localePlaceholderBuilder,
+    required this.localPlaceholderBuilder,
     required this.remotePlaceholderBuilder,
     required this.keepControlsVisible,
     this.contactResolver,
@@ -113,7 +113,7 @@ class CallActiveScaffold extends StatefulWidget {
   /// was: the camera control of the call it came through is the room's.
   final InvitedConferenceVideo? invitedVideo;
 
-  final WidgetBuilder? localePlaceholderBuilder;
+  final WidgetBuilder? localPlaceholderBuilder;
   final WidgetBuilder? remotePlaceholderBuilder;
 
   /// Whether the call controls have to stay on screen: it stops both the idle
@@ -328,7 +328,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
 
   /// Holds the focused call, or resumes it (holding the other live calls
   /// first) when it is already held.
-  void _toggleFocusedHeld(bool value) {
+  void _setFocusedHeld(bool value) {
     _callBloc.add(
       value
           ? CallControlEvent.setHeld(widget.focusedCall.callId, true)
@@ -337,13 +337,13 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     dispatchInteractionDebounce();
   }
 
-  /// Hands [referorCall] over to [replaceCall]. Both come from the transfer
+  /// Hands [referrerCall] over to [replacedCall]. Both come from the transfer
   /// menu, which picks the second call by one rule rather than guessing it
   /// from which call is live: a third call answered meanwhile would be the
-  /// live one, and handing the referor to it would connect two people who
+  /// live one, and handing the referrer to it would connect two people who
   /// never meant to talk.
-  void _submitAttendedTransfer(ActiveCall referorCall, ActiveCall replaceCall) {
-    _callBloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: referorCall, replaceCall: replaceCall));
+  void _submitAttendedTransfer(ActiveCall referrerCall, ActiveCall replacedCall) {
+    _callBloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: referrerCall, replacedCall: replacedCall));
   }
 
   /// Sends the person to the lists to choose whom to consult before handing
@@ -362,7 +362,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     if (asked) _callBloc.add(const CallControlEvent.linkedCallPickingStarted());
   }
 
-  void _toggleFocusedCamera(bool value) {
+  void _setFocusedCamera(bool value) {
     _callBloc.add(CallControlEvent.cameraEnabled(widget.focusedCall.callId, value));
     dispatchInteractionDebounce();
   }
@@ -376,14 +376,14 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     final granted = await appPermissions.isPermissionGranted(Permission.camera);
     if (!mounted) return;
     if (granted) {
-      _toggleFocusedCamera(true);
+      _setFocusedCamera(true);
     } else {
       await appPermissions.toAppSettings();
     }
   }
 
   /// Opens or closes the in-call keypad; closing drops the collected digits.
-  void _toggleKeypad(bool shown) {
+  void _setKeypadShown(bool shown) {
     setState(() => _inCallKeypadShown = shown);
     if (!shown) _dtmfInput.value = '';
   }
@@ -452,8 +452,8 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
           widget.activeCalls.any((call) => call.updating) == false,
       remotePictureShown: _remotePictureShown,
       onCallSelected: (callId) => _callBloc.add(CallControlEvent.callSelected(callId)),
-      onKeypadToggle: _toggleKeypad,
-      onCameraChanged: _toggleFocusedCamera,
+      onKeypadToggle: _setKeypadShown,
+      onCameraChanged: _setFocusedCamera,
       onCameraPermissionDeniedPressed: _onCameraPermissionDeniedPressed,
       onMutedChanged: (value) => _callBloc.add(CallControlEvent.setMuted(widget.focusedCall.callId, value)),
       onAudioDeviceChanged: (device) =>
@@ -464,7 +464,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       linkedCall: widget.linkedCall,
       handOver: widget.handOver,
       canStartAttendedTransfer: widget.canStartAttendedTransfer,
-      onHeldChanged: _toggleFocusedHeld,
+      onHeldChanged: _setFocusedHeld,
       onKeyPressed: _sendDtmfKey,
       onHangup: _hangupFocused,
       onAccept: _answerFocused,
@@ -508,7 +508,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
           key: _handset,
           compact: _compactController,
           callStatus: widget.callStatus,
-          popupMenuItems: _buildPopupMenuItems,
+          popupMenuItems: _popupMenuItems,
           params: controlsParams,
         ),
       ),
@@ -624,7 +624,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       fit: _videoFit,
       onFitToggled: _onVideoFitTogglePressed,
       backgroundMode: _backgroundMode,
-      onBackgroundToggled: _onBlurTogglePressed,
+      onBackgroundToggled: _onBackgroundModeToggled,
       // The phone switches the camera on its preview, which a face has no
       // room for.
       onCameraSwitched: activeCall.isCameraActive && activeCall.frontCamera != null ? _switchCamera : null,
@@ -644,7 +644,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
   /// outside it that can join.
   void _addToConference() {
     for (final callId in _callBloc.state.mergeableCallIds) {
-      _callBloc.add(CallControlEvent.conferenceAdded(callId));
+      _callBloc.add(CallControlEvent.callAddedToRoom(callId));
     }
   }
 
@@ -665,7 +665,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
         pickLabel: l10n.contact_SemanticsLabel_addParticipant,
         controller: CallControllerScope.of(context),
         anchorCallId: anchorCallId,
-        intoRoom: _callBloc.state.isConferenced(anchorCallId),
+        intoRoom: _callBloc.state.isLeg(anchorCallId),
       ),
     );
     if (asked) _callBloc.add(const CallControlEvent.linkedCallPickingStarted());
@@ -687,7 +687,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
   /// are there while the far end's video is ([ActiveCallListAutoCompact.shouldAutoCompact]).
   /// The screen share item follows them where the call can share
   /// ([canShareScreen]), in audio calls too: there it is the menu's one item.
-  List<PopupMenuEntry<void>> get _buildPopupMenuItems {
+  List<PopupMenuEntry<void>> get _popupMenuItems {
     final iconColor = Theme.of(context).colorScheme.onSurface;
     final screenShare = _screenShareMenuItem(iconColor);
 
@@ -700,7 +700,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
         ),
         if (_videoFit.isContain)
           CallPopupMenuItem(
-            onTap: _onBlurTogglePressed,
+            onTap: _onBackgroundModeToggled,
             text: _backgroundMode.actionLabelL10n(context),
             icon: Icon(_backgroundMode.actionIcon, color: iconColor),
           ),
@@ -738,7 +738,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     setState(() => _videoFit = _videoFit.toggled);
   }
 
-  void _onBlurTogglePressed() {
+  void _onBackgroundModeToggled() {
     setState(() => _backgroundMode = _backgroundMode.toggled);
   }
 

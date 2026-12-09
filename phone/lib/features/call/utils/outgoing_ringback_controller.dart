@@ -70,7 +70,7 @@ class OutgoingRingbackController {
   /// Drops a pending start without touching the tone - used while the outcome
   /// is still unknown (early media is being wired up). Re-arm with [ringing]
   /// if it turns out no network audio is coming after all.
-  void holdPending(String callId) => _pendingStart.remove(callId)?.cancel();
+  void dropPendingStart(String callId) => _pendingStart.remove(callId)?.cancel();
 
   void _startTone(String callId) {
     if (!_isWanted(callId)) {

@@ -259,7 +259,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.phone_forwarded));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(callActionsTransferMenuNumberKey), findsOneWidget);
+      expect(find.byKey(callActionsTransferMenuHandOverKey), findsOneWidget);
       expect(find.byKey(callActionsTransferMenuAttendedInitKey), findsOneWidget);
     });
 
@@ -279,7 +279,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.phone_forwarded));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(callActionsTransferMenuNumberKey), findsOneWidget);
+      expect(find.byKey(callActionsTransferMenuHandOverKey), findsOneWidget);
       expect(find.byKey(callActionsTransferMenuAttendedInitKey), findsNothing);
     });
   });

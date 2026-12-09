@@ -28,14 +28,14 @@ import '../models/blind_transfer_purpose.dart';
 class BlindTransferPicking extends BlocListener<CallBloc, CallState> {
   BlindTransferPicking({super.key, required CallController controller})
     : super(
-        listenWhen: (previous, current) => previous.isBlingTransferInitiated != current.isBlingTransferInitiated,
+        listenWhen: (previous, current) => previous.isBlindTransferInitiated != current.isBlindTransferInitiated,
         listener: (context, state) => _mirror(context, state, controller),
       );
 
   static void _mirror(BuildContext context, CallState state, CallController controller) {
     final picking = context.read<DestinationPickingCubit>();
 
-    if (!state.isBlingTransferInitiated) {
+    if (!state.isBlindTransferInitiated) {
       picking.withdraw<BlindTransferPurpose>();
       return;
     }

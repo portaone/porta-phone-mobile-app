@@ -130,7 +130,7 @@ void main() {
         await show(tester, preset, face(calls: [active]));
 
         await tapSemantics(tester, callActionsOptionsId);
-        for (final id in [callActionsKeypadId, callActionsHoldId, callActionsTransferMenuId, callActionsVideoCallId]) {
+        for (final id in [callActionsKeypadId, callActionsHoldId, callActionsTransferMenuId, callActionsCameraId]) {
           onFace(tester, preset, find.bySemanticsIdentifier(id));
         }
         await tapSemantics(tester, callActionsHoldId);

@@ -595,7 +595,7 @@ void main() {
     await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
     final c = h.seedEstablishedCall('c', line: 2, held: true);
 
-    h.bloc.add(const CallControlEvent.conferenceAdded('c'));
+    h.bloc.add(const CallControlEvent.callAddedToRoom('c'));
     await pumpEventQueue();
 
     expect(h.signaling.requests.last, isA<ConferenceAddRequest>().having((r) => r.line, 'line', 2));
@@ -764,7 +764,7 @@ void main() {
     await pumpEventQueue();
     h.callkeep.muted.clear();
 
-    h.bloc.add(const CallControlEvent.conferenceAdded('c'));
+    h.bloc.add(const CallControlEvent.callAddedToRoom('c'));
     await pumpEventQueue();
 
     // Otherwise the first thing the platform repeats about c unmutes the room.

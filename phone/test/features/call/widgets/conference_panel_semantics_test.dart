@@ -56,7 +56,7 @@ void main() {
           _call('b', line: 1, displayName: 'Boris Klein'),
         ],
         roomParked: parked,
-        onSwitchToConference: switched.add,
+        onConversationSwitched: switched.add,
         onParticipantMutedChanged: (callId, muted) => acted.add('mute:$callId:$muted'),
         onParticipantHangup: (callId) => acted.add('hangup:$callId'),
       ),

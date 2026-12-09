@@ -38,7 +38,7 @@ class ConferencePanel extends StatelessWidget {
     required this.conference,
     required this.calls,
     required this.roomParked,
-    required this.onSwitchToConference,
+    required this.onConversationSwitched,
     required this.onParticipantMutedChanged,
     required this.onParticipantHangup,
     this.onFullScreen,
@@ -62,7 +62,7 @@ class ConferencePanel extends StatelessWidget {
   /// Takes the user back into the room from a call they took outside it: any
   /// row of the room is that way in while the room stands aside. `null` where
   /// there is nothing to come back from.
-  final ValueChanged<String>? onSwitchToConference;
+  final ValueChanged<String>? onConversationSwitched;
 
   /// Mutes a participant for everyone in the room. The outcome arrives as the
   /// server's next participant list, so nothing is assumed here.
@@ -103,7 +103,7 @@ class ConferencePanel extends StatelessWidget {
           style: style,
         ),
         for (final (index, leg) in legs.indexed)
-          _ParticipantRow(
+          _LegRow(
             key: ValueKey('ConferenceParticipant-${leg.key}'),
             index: index,
             call: calls.firstWhereOrNull((call) => call.callId == leg.key),
@@ -118,9 +118,9 @@ class ConferencePanel extends StatelessWidget {
             // In use, a row is the big way into the tiles; standing aside, the way back into the room.
             onTap: opensFullScreen
                 ? onFullScreen
-                : onSwitchToConference == null
+                : onConversationSwitched == null
                 ? null
-                : () => onSwitchToConference!(leg.key),
+                : () => onConversationSwitched!(leg.key),
             tapHint: opensFullScreen ? context.l10n.call_SemanticsLabel_conferenceFullScreen : null,
             // The room is not the conversation in use, so its own controls step
             // back rather than shout from it.
@@ -139,8 +139,8 @@ class ConferencePanel extends StatelessWidget {
 
 /// One participant of the room: who they are, how long their call has been
 /// up, the room-wide mute and the way to drop them.
-class _ParticipantRow extends StatelessWidget {
-  const _ParticipantRow({
+class _LegRow extends StatelessWidget {
+  const _LegRow({
     super.key,
     required this.index,
     required this.call,
@@ -366,7 +366,7 @@ class InvitedConferencePanel extends StatelessWidget {
           style: style,
         ),
         for (final (index, participant) in room.participants.indexed)
-          _InvitedRow(
+          _InvitedParticipantRow(
             key: ValueKey('ConferenceParticipant-${participant.feed}'),
             index: index,
             participant: participant,
@@ -391,7 +391,7 @@ extension on InvitedConferencePanel {
   String? _callNote(BuildContext context) {
     final call = hostCall;
     final quiet =
-        call.transfer is! Transfering &&
+        call.transfer is! Transferring &&
         !call.held &&
         call.peerReportedConferenceMute != true &&
         call.peerReportedConferenceHostAway != true;
@@ -399,7 +399,7 @@ extension on InvitedConferencePanel {
     return callDescription(
       context,
       duration: Duration.zero,
-      transfering: call.transfer is Transfering,
+      transferring: call.transfer is Transferring,
       requestToAttendedTransfer: false,
       inviteToAttendedTransfer: call.transfer is InviteToAttendedTransfer,
       isIncoming: call.isIncoming,
@@ -412,8 +412,8 @@ extension on InvitedConferencePanel {
 
 /// One participant of somebody else's room: who they are, as the room names
 /// them, their picture and what the room says of them.
-class _InvitedRow extends StatelessWidget {
-  const _InvitedRow({
+class _InvitedParticipantRow extends StatelessWidget {
+  const _InvitedParticipantRow({
     super.key,
     required this.index,
     required this.participant,

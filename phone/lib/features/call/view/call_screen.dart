@@ -18,7 +18,7 @@ class CallScreen extends StatefulWidget {
   const CallScreen({
     super.key,
     required this.contactResolver,
-    this.localePlaceholderBuilder,
+    this.localPlaceholderBuilder,
     this.remotePlaceholderBuilder,
     this.callConfig = const CallCapabilitiesConfig(),
   });
@@ -28,7 +28,7 @@ class CallScreen extends StatefulWidget {
   /// Resolves the remote party to a contact for its name and avatar.
   final ContactResolver contactResolver;
 
-  final WidgetBuilder? localePlaceholderBuilder;
+  final WidgetBuilder? localPlaceholderBuilder;
   final WidgetBuilder? remotePlaceholderBuilder;
 
   @override
@@ -63,7 +63,7 @@ class _CallScreenState extends State<CallScreen> with AutoRouteAwareStateMixin {
           final activeCall = state.activeCalls.current;
           final activeCallFailure = activeCall.failure;
           if (activeCallFailure != null) {
-            context.read<CallBloc>().add(CallControlEvent.failureApproved(activeCall.callId));
+            context.read<CallBloc>().add(CallControlEvent.failureShown(activeCall.callId));
             AcknowledgeDialog.show(
               context,
               title: context.l10n.call_FailureAcknowledgeDialog_title,
@@ -104,7 +104,7 @@ class _CallScreenState extends State<CallScreen> with AutoRouteAwareStateMixin {
               roomScreenShare: state.roomScreenShare,
               screenShareHoldsCamera: state.screenShare?.target == CallScreenShareTarget(state.focusedCall!.callId),
               voiceNoiseReductionFailed: state.voiceNoiseReductionFailed,
-              localePlaceholderBuilder: widget.localePlaceholderBuilder,
+              localPlaceholderBuilder: widget.localPlaceholderBuilder,
               remotePlaceholderBuilder: widget.remotePlaceholderBuilder,
               // The controls have to stay while a screen reader is in use:
               // hidden ones are gone from the accessibility tree, and five

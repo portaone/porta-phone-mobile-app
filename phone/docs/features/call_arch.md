@@ -499,7 +499,7 @@ bookkeeping. `__onMutationRenegotiate` asks it to classify a failed `update`: a 
 `SignalingTransactionTerminateByDisconnectException`, or a `TimeoutException` while waiting
 for the final reply) is transient; any other error - a failed SDP or peer connection step, a
 rejection by the server - still ends the call. The other requests sent in the middle of a call judge
-the request itself the same way, each catching only around the request with `isTransientSignalingFailure`,
+the request itself the same way, each catching only around the request with `isSignalingLoss`,
 so a timeout of something local around it - waiting for the peer connection, say - is still the fault it is. A trickled candidate or
 the end of candidates (`__onMutationTrickleIce`, `__onMutationIceGatheringComplete`) lost on a call
 that is up leaves it up: the ICE restart after the reconnect gathers a fresh set. A call still being
@@ -639,7 +639,7 @@ ordinary way - can be connected too, the way most phones transfer. Each entry of
 menu is a call the person picks, connected with the focused one: with a live call on screen the
 held calls are listed and the one picked is handed over to it; with a held call on screen every
 other call is listed, live or held, and the held call on screen is handed over to the one picked.
-A held call is the referor either way, as in an attended transfer. Every entry carries its pair (`HandOverEntry`),
+A held call is the referrer either way, as in an attended transfer. Every entry carries its pair (`HandOverEntry`),
 so the menu shows and the submit sends the same transfer. The menu reads
 `CallState.handOverFor`, and the bloc checks `CallState.canHandOver` again on the submit with
 the calls as they are then: both calls answered, on a line, in no transfer, not on their way
@@ -694,7 +694,7 @@ time the screen is left. Where the deployment sets `speakerOnMinimizeConfigurabl
 shows a switch and the device's choice wins (`CallAudioSettingsRepository`); see
 [`../reference/application_config.md`](../reference/application_config.md).
 
-`CallState.shouldListenToProximity` is therefore `isActive && isVoiceChat`, with no part for
+`CallState.shouldListenToProximity` is therefore `isActive && isAudioCall`, with no part for
 `minimized`. It used to be turned off for a minimized call, which on iOS is done by the
 `VideoChat` session mode and so moved a private audio call to the loudspeaker the moment the user
 pressed back (WT-1833). The cost of keeping it on is the same on both platforms: with a minimized
@@ -763,7 +763,7 @@ have call context:
 | Path                         | Where                                                                                                                                                                   | Behaviour                                                                                                                                        |
 |------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
 | Survive-and-recover          | `_renegotiateAfterReconnect` from the handshake (`safeRenegotiate`), `_onConnectivityResultChanged` / `__onMutationIceConnectionFailed` (`restartIce`), the silent disconnect codes | keep the call in `activeCalls` across the outage and recover it on reconnect instead of finalizing it                                            |
-| Signaling lost mid-call      | `isTransientSignalingFailure` in renegotiate and around trickle, end of candidates and hold                                                                             | a loss of signaling keeps the call (and an installed offer, replayed on reconnect or by retry); any other error ends the call                    |
+| Signaling lost mid-call      | `isSignalingLoss` in renegotiate and around trickle, end of candidates and hold                                                                             | a loss of signaling keeps the call (and an installed offer, replayed on reconnect or by retry); any other error ends the call                    |
 | Remote hangup                | `__onCallSignalingEventHangup` -> `__onMutationSignalingHangup` -> `callkeep.reportEndCall`                                                                             | when signaling reconnects and the server tore the leg down, its hangup ends the call authoritatively                                             |
 | `requestCallIdError` cleanup | `__onSignalingClientEventDisconnected`                                                                                                                                  | for calls already marked `wasHungUp`, completes them once the disconnect confirms the call id is gone                                            |
 | Visible ICE issue            | `__onPeerConnectionEventIceConnectionStateChanged`                                                                                                                      | a persistent ICE failure surfaces `iceConnectionIssue` on the call so the user can end it manually instead of it sitting as an invisible phantom |

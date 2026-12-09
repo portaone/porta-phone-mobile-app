@@ -137,13 +137,13 @@ void main() {
   });
 
   test('a refused call placed before the handshake queues no decline for the server', () async {
-    // No lines yet: the call is parked without a line. Refused, its end comes back from the
+    // No lines yet: the call waits without a line. Refused, its end comes back from the
     // platform, and nothing about it may be left for the next handshake to send.
     h = CallBlocHarness();
     _seedRefusedRegistration(h, code: 408, reason: 'Request Timeout');
 
     final callId = await _placeCall(h);
-    // Not awaited: an end the bloc queues for a parked call is answered only by the next
+    // Not awaited: an end the bloc queues for a call still waiting is answered only by the next
     // handshake.
     unawaited(h.bloc.performEndCall(callId, CallkeepEndedBy.app));
     await h.settle(() => h.bloc.state.retrieveActiveCall(callId) == null);

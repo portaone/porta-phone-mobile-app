@@ -316,7 +316,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       userMedia: userMediaBuilder,
       room: () => _room.video,
       onEndedOutside: () => _askScreenShareStop(ScreenShareStopReason.endedOutside),
-      onChanged: _onScreenShareChanged,
+      onChanged: _onScreenShareReported,
     );
     _reconnectController = signalingReconnect;
 
@@ -363,9 +363,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     on<_AppLifecycleStateChanged>(_onAppLifecycleStateChanged, transformer: sequential());
     on<_ConnectivityResultChanged>(_onConnectivityResultChanged, transformer: sequential());
     on<_VoiceNoiseReductionFailedChanged>(_onVoiceNoiseReductionFailedChanged, transformer: sequential());
-    on<_NavigatorMediaDevicesChange>(_onNavigatorMediaDevicesChange, transformer: debounce());
+    on<_NavigatorMediaDevicesChanged>(_onNavigatorMediaDevicesChanged, transformer: debounce());
     on<_IceRestartTriggered>(_onIceRestartTriggered, transformer: sequential());
-    on<_RegistrationChange>(_onRegistrationChange, transformer: droppable());
+    on<_RegistrationChanged>(_onRegistrationChanged, transformer: droppable());
     on<_ResetStateEvent>(_onResetStateEvent, transformer: droppable());
     on<_SignalingClientEvent>(_onSignalingClientEvent, transformer: restartable());
     on<_HandshakeSignalingEventState>(_onHandshakeSignalingEventState, transformer: sequential());
@@ -382,13 +382,13 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     on<_CallPerformEvent>(_onCallPerformEvent, transformer: sequential());
     on<_PeerConnectionEvent>(_onPeerConnectionEvent, transformer: sequential());
     on<CallScreenEvent>(_onCallScreenEvent, transformer: sequential());
-    on<CallConfigEvent>(_onConfigEvent, transformer: sequential());
+    on<CallConfigEvent>(_onCallConfigEvent, transformer: sequential());
     on<_GlobalEvent>(_onGlobalEvent, transformer: sequential());
     on<_CallMutationEvent>(_onCallMutationEvent, transformer: sequential());
-    on<_ScreenShareChanged>(_onScreenShareStatusChanged, transformer: sequential());
+    on<_ScreenShareChanged>(_onScreenShareChanged, transformer: sequential());
 
     navigator.mediaDevices.ondevicechange = (event) {
-      add(const _NavigatorMediaDevicesChange());
+      add(const _NavigatorMediaDevicesChanged());
     };
 
     _appLifecycle.state.addListener(_onAppLifecycleState);
@@ -530,7 +530,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       );
     }
     _logStatusTransitions(change);
-    _handleRegistrationChange(change);
+    _followRegistration(change);
 
     linesStateRepository.setState(change.nextState.toLinesState());
     _handleSignalingSessionError(
@@ -570,7 +570,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final next = change.nextState;
 
     if (previous.retrieveActiveCall(linked.callId) != null && next.retrieveActiveCall(linked.callId) == null) {
-      add(_CallMutationEvent.linkedCallFinish(linked.callId));
+      add(_CallMutationEvent.linkedCallEnded(linked.callId));
       return;
     }
     // A call joining the room is for the room, not for the leg it was placed
@@ -663,12 +663,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// is fully active, such as via [CallkeepDelegate.continueStartCallIntent]
   /// (e.g., from phone recents). That callback is delivered on iOS only - Android
   /// has no equivalent, so the scenario cannot arise there.
-  void _handleRegistrationChange(Change<CallState> change) {
+  void _followRegistration(Change<CallState> change) {
     final newRegistration = change.nextState.callServiceState.registration;
     final previousRegistration = change.currentState.callServiceState.registration;
 
     if (newRegistration != previousRegistration && newRegistration != null) {
-      _logger.fine('_onRegistrationChange: $newRegistration to $previousRegistration');
+      _logger.fine('_followRegistration: $newRegistration to $previousRegistration');
 
       final newRegistrationStatus = newRegistration.status;
       final previousRegistrationStatus = previousRegistration?.status;
@@ -863,7 +863,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     );
   }
 
-  Future<void> _onNavigatorMediaDevicesChange(_NavigatorMediaDevicesChange event, Emitter<CallState> emit) async {
+  Future<void> _onNavigatorMediaDevicesChanged(_NavigatorMediaDevicesChanged event, Emitter<CallState> emit) async {
     if (!_mediaManager.reportsRouteAfterEveryRequest) return;
 
     // Cleanup devices info if change happened after hangup
@@ -890,7 +890,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   /// A registration reported by the handshake or by an event of the connection the app has
   /// now, so it is this connection's ([CallServiceState.registrationIsCurrent]).
-  Future<void> _onRegistrationChange(_RegistrationChange event, Emitter<CallState> emit) async {
+  Future<void> _onRegistrationChanged(_RegistrationChanged event, Emitter<CallState> emit) async {
     emit(
       state.copyWith(
         callServiceState: state.callServiceState.copyWith(
@@ -1217,7 +1217,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
 
     // Function to verify speaker availability for the upcoming event, ensuring the speaker button is correctly enabled or disabled
-    add(const _NavigatorMediaDevicesChange());
+    add(const _NavigatorMediaDevicesChanged());
 
     // the rest logic implemented within _onSignalingStateHandshake on IncomingCallEvent from call logs processing
   }
@@ -1228,7 +1228,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     emit(state.copyWith(linesCount: event.linesCount));
     _room.video.onSessionBack();
 
-    add(_RegistrationChange(registration: event.registration));
+    add(_RegistrationChanged(registration: event.registration));
   }
 
   // processing call signaling events
@@ -1249,7 +1249,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _CallSignalingEventPeerConferenceMute() => __onCallSignalingEventPeerConferenceMute(event, emit),
       _CallSignalingEventPeerConferenceHostAway() => __onCallSignalingEventPeerConferenceHostAway(event, emit),
       _CallSignalingEventTransfer() => __onCallSignalingEventTransfer(event, emit),
-      _CallSignalingEventTransferring() => __onCallSignalingEventTransfering(event, emit),
+      _CallSignalingEventTransferring() => __onCallSignalingEventTransferring(event, emit),
       _CallSignalingEventTransferAccepted() => __onCallSignalingEventTransferAccepted(event, emit),
       _CallSignalingEventTransferFailed() => __onCallSignalingEventTransferFailed(event, emit),
       _CallSignalingEventNotifyRefer() => __onCallSignalingEventNotifyRefer(event, emit),
@@ -1438,7 +1438,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// while the call is still ringing.
   ///
   /// A held call sends no video: the camera turned on while it is held is
-  /// announced only with the resume ([ActiveCall.isCameraSent], [_announceHoldToPeer]).
+  /// announced only with the resume ([ActiveCall.isCameraSent], [_announceCameraToPeer]).
   void _sendMediaState(ActiveCall call, {required bool video}) {
     // An older core does not know the peer_message request and would tear down
     // the whole signaling socket (code 4600) in response, so skip the signal
@@ -1467,7 +1467,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// Only an answered call: a call still ringing out is held too when another
   /// call is answered, and its callee would take "no video" as the offer
   /// turned into a voice call.
-  void _announceHoldToPeer(String callId) {
+  void _announceCameraToPeer(String callId) {
     if (state.retrieveAcceptedCall(callId) case final call?) _sendMediaState(call, video: call.isCameraSent);
   }
 
@@ -1505,7 +1505,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // yet it must come back if the wiring fails, or the caller would be left in
     // total silence. So the pending start is held here and re-armed on failure,
     // while the tone itself is silenced only once the audio is really in place.
-    _ringback.holdPending(event.callId);
+    _ringback.dropPendingStart(event.callId);
 
     final jsep = event.jsep;
     if (jsep != null) {
@@ -1766,15 +1766,18 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
   }
 
-  Future<void> __onCallSignalingEventTransfering(_CallSignalingEventTransferring event, Emitter<CallState> emit) async {
+  Future<void> __onCallSignalingEventTransferring(
+    _CallSignalingEventTransferring event,
+    Emitter<CallState> emit,
+  ) async {
     final call = state.retrieveActiveCall(event.callId);
     if (call == null) return;
 
     final prev = call.transfer;
-    final transfer = Transfer.transfering(
-      fromAttendedTransfer: prev is AttendedTransferTransferSubmitted,
-      fromBlindTransfer: prev is BlindTransferTransferSubmitted,
-      toNumber: prev is BlindTransferTransferSubmitted ? prev.toNumber : null,
+    final transfer = Transfer.transferring(
+      fromAttendedTransfer: prev is AttendedTransferSubmitted,
+      fromBlindTransfer: prev is BlindTransferSubmitted,
+      toNumber: prev is BlindTransferSubmitted ? prev.toNumber : null,
     );
 
     final callUpdate = call.copyWith(transfer: transfer);
@@ -1878,7 +1881,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       reason: event.reason,
       serviceUnreachable: event.serviceUnreachable,
     );
-    add(_RegistrationChange(registration: registration));
+    add(_RegistrationChanged(registration: registration));
   }
 
   Future<void> __onCallSignalingEventCallError(_CallSignalingEventCallError event, Emitter<CallState> emit) async {
@@ -1900,19 +1903,19 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _CallControlEventSetHeld() => __onCallControlEventSetHeld(event, emit),
       _CallControlEventSetMuted() => __onCallControlEventSetMuted(event, emit),
       _CallControlEventSentDTMF() => __onCallControlEventSentDTMF(event, emit),
-      _CallControlEventCameraSwitched() => _onCallControlEventCameraSwitched(event, emit),
-      _CallControlEventCameraEnabled() => _onCallControlEventCameraEnabled(event, emit),
-      _CallControlEventScreenShareStarted() => _onCallControlEventScreenShareStarted(event, emit),
-      _CallControlEventScreenShareStopped() => _onCallControlEventScreenShareStopped(event, emit),
-      _CallControlEventAudioDeviceSet() => _onCallControlEventAudioDeviceSet(event, emit),
-      _CallControlEventFailureApproved() => _onCallControlEventFailureApproved(event, emit),
-      _CallControlEventBlindTransferInitiated() => _onCallControlEventBlindTransferInitiated(event, emit),
-      _CallControlEventBlindTransferSubmitted() => _onCallControlEventBlindTransferSubmitted(event, emit),
-      _CallControlEventAttendedTransferSubmitted() => _onCallControlEventAttendedTransferSubmitted(event, emit),
-      _CallControlEventAttendedRequestApproved() => _onCallControlEventAttendedRequestApproved(event, emit),
-      _CallControlEventAttendedRequestDeclined() => _onCallControlEventAttendedRequestDeclined(event, emit),
+      _CallControlEventCameraSwitched() => __onCallControlEventCameraSwitched(event, emit),
+      _CallControlEventCameraEnabled() => __onCallControlEventCameraEnabled(event, emit),
+      _CallControlEventScreenShareStarted() => __onCallControlEventScreenShareStarted(event, emit),
+      _CallControlEventScreenShareStopped() => __onCallControlEventScreenShareStopped(event, emit),
+      _CallControlEventAudioDeviceSet() => __onCallControlEventAudioDeviceSet(event, emit),
+      _CallControlEventFailureShown() => __onCallControlEventFailureShown(event, emit),
+      _CallControlEventBlindTransferInitiated() => __onCallControlEventBlindTransferInitiated(event, emit),
+      _CallControlEventBlindTransferSubmitted() => __onCallControlEventBlindTransferSubmitted(event, emit),
+      _CallControlEventAttendedTransferSubmitted() => __onCallControlEventAttendedTransferSubmitted(event, emit),
+      _CallControlEventAttendedRequestApproved() => __onCallControlEventAttendedRequestApproved(event, emit),
+      _CallControlEventAttendedRequestDeclined() => __onCallControlEventAttendedRequestDeclined(event, emit),
       _CallControlEventMerged() => __onCallControlEventMerged(event, emit),
-      _CallControlEventConferenceAdded() => __onCallControlEventConferenceAdded(event, emit),
+      _CallControlEventCallAddedToRoom() => __onCallControlEventCallAddedToRoom(event, emit),
       _CallControlEventConferenceParticipantMuted() => __onCallControlEventConferenceParticipantMuted(event, emit),
       _CallControlEventConferenceSelfMuted() => __onCallControlEventConferenceSelfMuted(event, emit),
       _CallControlEventConferenceCameraEnabled() => _room.video.setCamera(event.enabled),
@@ -1932,12 +1935,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   //             -> _CallPerformEvent.started      (callkeep delegate)
   //                 -> _CallMutationEvent.performStart -> SIP INVITE
   //
-  // Each arrow may park the call as `outgoingConnectingToSignaling` while we
+  // Each arrow may leave the call waiting as `outgoingConnectingToSignaling` while we
   // wait for handshake + registration + linesCount (see
   // `_shouldExitOutgoingSignalingWait`). The two decision points are:
   //   - `resolveOutgoingFromNumber` (injected callback - SIP `from`)
   //   - `state.pickOutgoingMainLine` (initial line at mutation time; the
-  //     parked call's real line is later picked via `state.retrieveIdleLine`
+  //     waiting call's real line is later picked via `state.takeIdleLine`
   //     once the wait completes in `__onCallPerformEventStarted`)
 
   Future<void> __onCallControlEventStarted(_CallControlEventStarted event, Emitter<CallState> emit) async {
@@ -2163,8 +2166,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     add(_CallMutationEvent.controlMerge(event.callIds));
   }
 
-  Future<void> __onCallControlEventConferenceAdded(
-    _CallControlEventConferenceAdded event,
+  Future<void> __onCallControlEventCallAddedToRoom(
+    _CallControlEventCallAddedToRoom event,
     Emitter<CallState> emit,
   ) async {
     add(_CallMutationEvent.controlConferenceAdd(event.callId));
@@ -2174,7 +2177,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _CallControlEventConferenceParticipantMuted event,
     Emitter<CallState> emit,
   ) async {
-    add(_CallMutationEvent.controlConferenceMute(event.callId, event.muted));
+    add(_CallMutationEvent.controlMuteParticipant(event.callId, event.muted));
   }
 
   Future<void> __onCallControlEventConferenceSelfMuted(
@@ -2191,7 +2194,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     add(_CallMutationEvent.controlConferenceEnd(event.endedBy));
   }
 
-  Future<void> _onCallControlEventCameraSwitched(_CallControlEventCameraSwitched event, Emitter<CallState> emit) async {
+  Future<void> __onCallControlEventCameraSwitched(
+    _CallControlEventCameraSwitched event,
+    Emitter<CallState> emit,
+  ) async {
     emit(
       state.copyWithMappedActiveCall(event.callId, (activeCall) {
         return activeCall.copyWith(frontCamera: null);
@@ -2200,7 +2206,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     add(_CallMutationEvent.controlSwitchCamera(event.callId));
   }
 
-  Future<void> _onCallControlEventCameraEnabled(_CallControlEventCameraEnabled event, Emitter<CallState> emit) async {
+  Future<void> __onCallControlEventCameraEnabled(_CallControlEventCameraEnabled event, Emitter<CallState> emit) async {
     // The screen holds the call's video sender while it is shared, and the camera is let go; the
     // camera would fight the screen for the sender. The screen's control is disabled then
     // (CallActionAvailability, from the same share), and this keeps any other path out.
@@ -2211,7 +2217,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     add(_CallMutationEvent.controlSetCameraEnabled(event.callId, event.enabled));
   }
 
-  Future<void> _onCallControlEventAudioDeviceSet(_CallControlEventAudioDeviceSet event, Emitter<CallState> emit) async {
+  Future<void> __onCallControlEventAudioDeviceSet(
+    _CallControlEventAudioDeviceSet event,
+    Emitter<CallState> emit,
+  ) async {
     await state.performOnActiveCall(event.callId, (activeCall) async {
       // Where the route in use is reported back after every request, the device asked for is
       // shown at once: the switch itself takes the system about 0.4 s. It is kept apart from the
@@ -2228,16 +2237,13 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           }
           // The plugin reports after its speaker call, which is not always the last one of a
           // request, and not at all after one that threw: the route is read once more.
-          add(const _NavigatorMediaDevicesChange());
+          add(const _NavigatorMediaDevicesChanged());
         }
       }
     });
   }
 
-  Future<void> _onCallControlEventFailureApproved(
-    _CallControlEventFailureApproved event,
-    Emitter<CallState> emit,
-  ) async {
+  Future<void> __onCallControlEventFailureShown(_CallControlEventFailureShown event, Emitter<CallState> emit) async {
     emit(
       state.copyWithMappedActiveCall(event.callId, (activeCall) {
         return activeCall.copyWith(failure: null);
@@ -2245,7 +2251,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     );
   }
 
-  Future<void> _onCallControlEventBlindTransferInitiated(
+  Future<void> __onCallControlEventBlindTransferInitiated(
     _CallControlEventBlindTransferInitiated event,
     Emitter<CallState> emit,
   ) async {
@@ -2265,11 +2271,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // Attentioin: if you wanna bring it back, consider to prevent race condition (WT-1399) beetween holding and submitting refer (e.g fast initiating above recents tab and click on user)
   }
 
-  Future<void> _onCallControlEventBlindTransferSubmitted(
+  Future<void> __onCallControlEventBlindTransferSubmitted(
     _CallControlEventBlindTransferSubmitted event,
     Emitter<CallState> emit,
   ) async {
-    final activeCallBlindTransferInitiated = state.activeCalls.blindTransferInitiated;
+    final activeCallBlindTransferInitiated = state.activeCalls.blindTransferPickingCall;
     final currentCall = state.activeCalls.current;
 
     final line = activeCallBlindTransferInitiated?.line ?? currentCall.line;
@@ -2278,21 +2284,21 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     add(_CallMutationEvent.controlBlindTransfer(callId, line: line, number: event.number));
   }
 
-  Future<void> _onCallControlEventAttendedTransferSubmitted(
+  Future<void> __onCallControlEventAttendedTransferSubmitted(
     _CallControlEventAttendedTransferSubmitted event,
     Emitter<CallState> emit,
   ) async {
-    add(_CallMutationEvent.controlAttendedTransfer(referorCall: event.referorCall, replaceCall: event.replaceCall));
+    add(_CallMutationEvent.controlAttendedTransfer(referrerCall: event.referrerCall, replacedCall: event.replacedCall));
   }
 
-  Future<void> _onCallControlEventAttendedRequestApproved(
+  Future<void> __onCallControlEventAttendedRequestApproved(
     _CallControlEventAttendedRequestApproved event,
     Emitter<CallState> emit,
   ) async {
     add(_CallMutationEvent.controlAttendedApprove(referId: event.referId, referTo: event.referTo));
   }
 
-  Future<void> _onCallControlEventAttendedRequestDeclined(
+  Future<void> __onCallControlEventAttendedRequestDeclined(
     _CallControlEventAttendedRequestDeclined event,
     Emitter<CallState> emit,
   ) async {
@@ -2309,7 +2315,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   ///
   /// Exits as soon as the handshake and signaling are established, the SIP
   /// REGISTER has been accepted (WT-1554) AND the line config has arrived
-  /// (linesCount > 0 - so a cold-start outgoing call that parked before the
+  /// (linesCount > 0 - so a cold-start outgoing call that waited before the
   /// handshake only proceeds once a line is actually known).
   ///
   /// Also exits fast when registration has definitively failed, so a known-bad
@@ -2385,7 +2391,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
     // Attempt to wait for signaling+handshake+registration+lines readiness
     // within kOutgoingCallSignalingWaitTimeout. Also covers the cold-start
-    // case: if the call was parked with [_kUndefinedLine], wait until
+    // case: if the call was left waiting with [_kUndefinedLine], wait until
     // linesCount > 0 so a real main line can be allocated below.
     final activeCallNow = currentState.retrieveActiveCall(event.callId);
     final hasUndefinedLine = activeCallNow?.line == _kUndefinedLine;
@@ -2403,7 +2409,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     if (needsWait) {
       // Force-reconnect ONLY when the wait is caused by an actual signaling
       // gap (no handshake or no socket). Other wait reasons - registration
-      // in flight, line config still pending, line parked - run over a
+      // in flight, line config still pending, line undecided - run over a
       // healthy socket and tearing it down would do harm.
       if (!currentState.isHandshakeEstablished || !currentState.isSignalingEstablished) {
         _reconnectController.notifyForceReconnect();
@@ -2461,7 +2467,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       if (refusedCall?.processingStatus == CallProcessingStatus.outgoingCreated ||
           refusedCall?.processingStatus == CallProcessingStatus.outgoingCreatedFromRefer ||
           refusedCall?.processingStatus == CallProcessingStatus.outgoingConnectingToSignaling) {
-        // A call parked without a line (placed before the handshake) leaves the parking line
+        // A call left waiting without a line (placed before the handshake) leaves the placeholder line
         // here: the end the platform reports back would otherwise queue a decline of it for
         // the next handshake, and the server would be sent a decline of a call it never saw.
         emit(
@@ -2478,9 +2484,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       return;
     }
 
-    // Resolve the main line that was parked at mutation time (cold start, WT-1554).
+    // Resolve the main line left undecided at mutation time (cold start, WT-1554).
     if (currentState.retrieveActiveCall(event.callId)?.line == _kUndefinedLine) {
-      final line = currentState.retrieveIdleLine();
+      final line = currentState.takeIdleLine();
       if (line == null) {
         _logger.info('no idle main line after outgoing signaling wait (callId=${event.callId})');
         event.fail();
@@ -2644,7 +2650,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _ConferenceMutationEvent() => _onConferenceMutation(event, emit),
       _CallMutationEventControlLink() => __onMutationControlLink(event, emit),
       _CallMutationEventLinkedCallJoin() => __onMutationLinkedCallJoin(event, emit),
-      _CallMutationEventLinkedCallFinish() => __onMutationLinkedCallFinish(event, emit),
+      _CallMutationEventLinkedCallEnded() => __onMutationLinkedCallEnded(event, emit),
       _CallMutationEventLinkedCallDetach() => __onMutationLinkedCallDetach(event, emit),
     };
   }
@@ -2712,7 +2718,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // A call the server took off hold as it joined carries video again: its
     // far end heard "no video" when it was held, and keeps the call's own
     // picture once the room is gone.
-    update.unheld.forEach(_announceHoldToPeer);
+    update.unheld.forEach(_announceCameraToPeer);
   };
 
   /// The offer of the client for the call, made the way every offer of the
@@ -3190,15 +3196,15 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
             source: '__onMutationPerformEnd',
           ).timeout(Duration(seconds: 1), onTimeout: () {});
         } else {
-          // Skip hangup when a blind transfer is in Transfering state (server started to process it).
+          // Skip hangup when a blind transfer is in Transferring state (server started to process it).
           // In this state the SIP dialog may already be closed server-side via REFER; sending hangup
           // results in a 4610 "call request on wrong line" rejection and an unexpected WebSocket disconnect.
-          final isBlindTransferInTransferingState = switch (activeCall.transfer) {
-            Transfering(:final fromBlindTransfer) => fromBlindTransfer,
+          final isBlindTransferInTransferringState = switch (activeCall.transfer) {
+            Transferring(:final fromBlindTransfer) => fromBlindTransfer,
             _ => false,
           };
 
-          if (!isBlindTransferInTransferingState) {
+          if (!isBlindTransferInTransferringState) {
             await _dispatchTerminationRequest(
               request: QueuedTerminationRequest(
                 type: QueuedTerminationRequestType.hangup,
@@ -3233,7 +3239,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   Future<void> __onMutationPerformSetHeld(_CallMutationEventPerformSetHeld event, Emitter<CallState> emit) async {
-    if (state.isConferenced(event.callId)) {
+    if (state.isLeg(event.callId)) {
       // A leg of the room is not held or resumed on its own: the plugin
       // already answers such a request with callIsGrouped, and the server
       // would refuse it as line_in_conference. Nothing changes here.
@@ -3253,7 +3259,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         case OfferHoldStep.nothing:
           _logger.info('__onMutationPerformSetHeld: ${event.callId} is held by its offer, nothing to send');
           emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(held: true)));
-          _announceHoldToPeer(event.callId);
+          _announceCameraToPeer(event.callId);
           return;
         case OfferHoldStep.send:
           break;
@@ -3274,7 +3280,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       try {
         await pending;
       } catch (e) {
-        if (!_renegotiationCoordinator.isTransientSignalingFailure(e)) rethrow;
+        if (!isSignalingLoss(e)) rethrow;
         // Lost with the signaling, the hold is treated as one that did not
         // happen: the call stays and keeps its state. The request may still have
         // reached the server, so the two can differ until the next hold or
@@ -3289,7 +3295,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           return activeCall.copyWith(held: event.onHold);
         }),
       );
-      _announceHoldToPeer(event.callId);
+      _announceCameraToPeer(event.callId);
       // The resume this call was held back for: the server took it, so the
       // leg is an ordinary call again and gets its audio with it.
       if (!event.onHold && state.retrieveActiveCall(event.callId)?.transition == CallTransition.releasedFromRoom) {
@@ -3345,7 +3351,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   Future<void> __onMutationPerformSetMuted(_CallMutationEventPerformSetMuted event, Emitter<CallState> emit) async {
-    if (state.isConferenced(event.callId)) {
+    if (state.isLeg(event.callId)) {
       // The leg's own microphone left its connection when it joined the room,
       // so there is nothing there to silence: what the host speaks into is
       // the room. A mute for a leg is a mute of the room, and this is the
@@ -3373,7 +3379,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // state, rather than commanded from here: what a call carries is one rule
     // ([CallState.audioFor]), and a leg the room released while the host is
     // still on a call outside it stays silent whatever its own mute says.
-    if (!state.isConferenced(event.callId)) {
+    if (!state.isLeg(event.callId)) {
       await _applyCallAudio(event.callId, state.audioFor(event.callId));
     }
   }
@@ -3441,7 +3447,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // has not yet sent its SIP INVITE. Covers every pre-offer-sent outgoing
     // status (created / created-from-refer / connecting-to-signaling /
     // initializing-media / offer-preparing) so the dedup catches both the
-    // parked cold-start case and the short window before callkeep's perform
+    // waiting cold-start case and the short window before callkeep's perform
     // callback fires. Without this, each tap allocates the next idle line and
     // the user ends up with N parallel pending calls to the same number
     // instead of a single retry. WT-1554.
@@ -3708,7 +3714,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// queues: the consent is a system dialog the person may keep open, and neither a hangup (a
   /// control event) nor anything in the mutation queue may wait for it. Only the step that hands
   /// the screen to its destination is queued.
-  Future<void> _onCallControlEventScreenShareStarted(
+  Future<void> __onCallControlEventScreenShareStarted(
     _CallControlEventScreenShareStarted event,
     Emitter<CallState> emit,
   ) async {
@@ -3735,7 +3741,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
   }
 
-  Future<void> _onCallControlEventScreenShareStopped(
+  Future<void> __onCallControlEventScreenShareStopped(
     _CallControlEventScreenShareStopped event,
     Emitter<CallState> emit,
   ) async {
@@ -3756,11 +3762,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   /// The share reports every change; the state takes it from there, so what the screen shows never
   /// stands apart from the share itself.
-  void _onScreenShareChanged() {
+  void _onScreenShareReported() {
     if (!isClosed) add(const _ScreenShareChanged());
   }
 
-  Future<void> _onScreenShareStatusChanged(_ScreenShareChanged event, Emitter<CallState> emit) async {
+  Future<void> _onScreenShareChanged(_ScreenShareChanged event, Emitter<CallState> emit) async {
     final share = _screenShare.state;
     if (state.screenShare == share) return;
     emit(state.copyWith(screenShare: share));
@@ -3913,21 +3919,21 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       case SignalingSent() || SignalingNotSent():
         var newState = state.copyWith(minimized: false);
         newState = newState.copyWithMappedActiveCall(e.callId, (activeCall) {
-          final transfer = Transfer.blindTransferTransferSubmitted(toNumber: e.number);
+          final transfer = Transfer.blindTransferSubmitted(toNumber: e.number);
           return activeCall.copyWith(transfer: transfer);
         });
         emit(newState);
 
       // After request succesfully submitted, transfer flow will continue
       // by TransferringEvent event from anus and handled in [_CallSignalingEventTransferring]
-      // that means that call transfering is now in progress
+      // that means that call transferring is now in progress
       case SignalingLost(error: NotConnectedException()):
         _logger.warning('__onMutationControlBlindTransfer: not connected, rollback and survive');
         emit(state.copyWithMappedActiveCall(e.callId, (activeCall) => activeCall.copyWith(transfer: null)));
       case SignalingLost(error: SignalingTransactionTimeoutException()):
         _logger.warning('__onMutationControlBlindTransfer: transaction timeout, rollback and survive');
         emit(state.copyWithMappedActiveCall(e.callId, (activeCall) => activeCall.copyWith(transfer: null)));
-      case SignalingLost(:final error, :final stackTrace) || SignalingRefused(:final error, :final stackTrace):
+      case SignalingLost(:final error, :final stackTrace) || SignalingFailed(:final error, :final stackTrace):
         callErrorReporter.handle(error, stackTrace, '__onMutationControlBlindTransfer request error:');
     }
   }
@@ -3936,16 +3942,16 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _CallMutationEventControlAttendedTransfer e,
     Emitter<CallState> emit,
   ) async {
-    final referorCall = e.referorCall;
-    final replaceCall = e.replaceCall;
+    final referrerCall = e.referrerCall;
+    final replacedCall = e.replacedCall;
 
     // A self-referential transfer (a REFER whose Replaces points at its own
     // dialog) is never valid and the backend rejects it; drop the request
     // instead of sending it, but surface it the same way a rejected request
     // would be so a wiring regression never looks like a dead button.
-    if (referorCall.callId == replaceCall.callId) {
+    if (referrerCall.callId == replacedCall.callId) {
       callErrorReporter.handle(
-        StateError('attended transfer: referorCall == replaceCall (${referorCall.callId})'),
+        StateError('attended transfer: referrerCall == replacedCall (${referrerCall.callId})'),
         StackTrace.current,
         '__onMutationControlAttendedTransfer request error:',
       );
@@ -3956,20 +3962,20 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // tap finds the first transfer under way, and a call may have ended or
     // started to go meanwhile. Each of them would send a transfer the server
     // refuses, or a second one of a call already being handed over.
-    if (!state.canHandOver(referorCall.callId, replaceCall.callId)) {
+    if (!state.canHandOver(referrerCall.callId, replacedCall.callId)) {
       _logger.warning(
-        '__onMutationControlAttendedTransfer: ${referorCall.callId} can no longer be handed over '
-        'to ${replaceCall.callId}, dropped',
+        '__onMutationControlAttendedTransfer: ${referrerCall.callId} can no longer be handed over '
+        'to ${replacedCall.callId}, dropped',
       );
       return;
     }
 
     final transferRequest = TransferRequest(
       transaction: WebtritSignalingClient.generateTransactionId(),
-      line: referorCall.line,
-      callId: referorCall.callId,
-      number: replaceCall.handle.normalizedValue(),
-      replaceCallId: replaceCall.callId,
+      line: referrerCall.line,
+      callId: referrerCall.callId,
+      number: replacedCall.handle.normalizedValue(),
+      replaceCallId: replacedCall.callId,
     );
 
     switch (await _callSignaling.send(transferRequest)) {
@@ -3977,32 +3983,32 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       // `await` of a null execute always took it.
       case SignalingSent() || SignalingNotSent():
         emit(
-          state.copyWithMappedActiveCall(referorCall.callId, (activeCall) {
-            final transfer = Transfer.attendedTransferTransferSubmitted(replaceCallId: replaceCall.callId);
+          state.copyWithMappedActiveCall(referrerCall.callId, (activeCall) {
+            final transfer = Transfer.attendedTransferSubmitted(replaceCallId: replacedCall.callId);
             return activeCall.copyWith(transfer: transfer);
           }),
         );
         // A call held here told its far end "no video"; handed over, it goes
         // on with somebody else, who will not take that word back. Withdraw it,
         // so the far end goes by the media of the party it is connected to.
-        for (final call in [referorCall, replaceCall]) {
+        for (final call in [referrerCall, replacedCall]) {
           if (state.retrieveActiveCall(call.callId)?.held == true) _sendMediaState(call, video: true);
         }
         // The hand-over is the linked call's purpose fulfilled: from here the
         // server ends both calls, in either order, and the first of them to go
         // must not read as the second one failing and take the other off hold.
-        if (state.linkedCall?.callId == replaceCall.callId) emit(state.copyWith(linkedCall: null));
+        if (state.linkedCall?.callId == replacedCall.callId) emit(state.copyWith(linkedCall: null));
 
       // After request succesfully submitted, transfer flow will continue
       // by TransferringEvent event from anus and handled in [_CallSignalingEventTransferring]
-      // that means that call transfering is now in progress
+      // that means that call transferring is now in progress
       case SignalingLost(error: NotConnectedException()):
         _logger.warning('__onMutationControlAttendedTransfer: not connected, rollback and survive');
-        emit(state.copyWithMappedActiveCall(referorCall.callId, (activeCall) => activeCall.copyWith(transfer: null)));
+        emit(state.copyWithMappedActiveCall(referrerCall.callId, (activeCall) => activeCall.copyWith(transfer: null)));
       case SignalingLost(error: SignalingTransactionTimeoutException()):
         _logger.warning('__onMutationControlAttendedTransfer: transaction timeout, rollback and survive');
-        emit(state.copyWithMappedActiveCall(referorCall.callId, (activeCall) => activeCall.copyWith(transfer: null)));
-      case SignalingLost(:final error, :final stackTrace) || SignalingRefused(:final error, :final stackTrace):
+        emit(state.copyWithMappedActiveCall(referrerCall.callId, (activeCall) => activeCall.copyWith(transfer: null)));
+      case SignalingLost(:final error, :final stackTrace) || SignalingFailed(:final error, :final stackTrace):
         callErrorReporter.handle(error, stackTrace, '__onMutationControlAttendedTransfer request error:');
     }
   }
@@ -4023,7 +4029,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
     final newCall = ActiveCall(
       direction: CallDirection.outgoing,
-      line: state.retrieveIdleLine() ?? _kUndefinedLine,
+      line: state.takeIdleLine() ?? _kUndefinedLine,
       callId: callId,
       handle: newHandle,
       fromReferId: e.referId,
@@ -4600,7 +4606,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           try {
             await acknowledgement;
           } catch (e) {
-            if (!_renegotiationCoordinator.isTransientSignalingFailure(e) || !sessionLost()) rethrow;
+            if (!isSignalingLoss(e) || !sessionLost()) rethrow;
             _logger.warning('__onMutationSignalingCallUpdating: the answer was lost with the signaling ($e)');
             answer = _answerLost();
             return;
@@ -4767,7 +4773,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       final result = await _callSignaling.response(transaction, timeout: const Duration(seconds: 10));
       await _settleClientOfferReply(pc, e.callId, offer, result, emit, tag: '__onMutationRenegotiate');
     } catch (er, st) {
-      if (_renegotiationCoordinator.isTransientSignalingFailure(er)) {
+      if (isSignalingLoss(er)) {
         _renegotiationCoordinator.keepOffer(e.callId, offerCandidate, signalingConnected: state.isSignalingEstablished);
         _logger.warning('__onMutationRenegotiate: ${er.runtimeType}, keeping the pending offer for callId=${e.callId}');
         return;
@@ -4795,7 +4801,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       try {
         await _callSignaling.execute(iceTrickleRequest);
       } catch (e) {
-        if (!_renegotiationCoordinator.isTransientSignalingFailure(e)) rethrow;
+        if (!isSignalingLoss(e)) rethrow;
         // A call that is up loses nothing it cannot get back: the ICE restart that
         // follows the reconnect gathers and sends a fresh set. A call still being
         // set up is not renegotiated on reconnect, so there only the two losses
@@ -4829,7 +4835,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       try {
         await _callSignaling.execute(iceTrickleRequest);
       } catch (e) {
-        if (!_renegotiationCoordinator.isTransientSignalingFailure(e)) rethrow;
+        if (!isSignalingLoss(e)) rethrow;
         // A call that is up loses nothing it cannot get back: the ICE restart that
         // follows the reconnect gathers and sends a fresh set. A call still being
         // set up is not renegotiated on reconnect, so there only the two losses
@@ -5293,7 +5299,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
   }
 
-  void _onConfigEvent(CallConfigEvent event, Emitter<CallState> emit) {
+  void _onCallConfigEvent(CallConfigEvent event, Emitter<CallState> emit) {
     switch (event) {
       case _CallConfigEventUpdated(monitorCheckInterval: final interval):
         _logger.info('Updating CallPeerConnectionManager configuration: monitorCheckInterval=$interval');
@@ -5340,7 +5346,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _logger.info('_handleHandshakeReceived: activeLineCallIds=$activeLineCallIds');
 
     for (final activeCall in state.callsToTerminate(activeLineCallIds)) {
-      _callPeerConnectionManager.conditionalCompleteError(activeCall.callId, 'Active call Request Terminated');
+      _callPeerConnectionManager.completeError(activeCall.callId, 'Active call Request Terminated');
       add(
         _CallSignalingEvent.hangup(
           line: activeCall.line,
@@ -5765,7 +5771,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
 
     // A leg stands for its room here (see [LinkedCall.intoRoom]).
-    final intoRoom = state.isConferenced(e.anchorCallId);
+    final intoRoom = state.isLeg(e.anchorCallId);
     // Read before the call is placed: placing it holds the anchor, and only a
     // hold the link put on is the link's to take off. The room is not held.
     final anchorWasLive = !intoRoom && state.retrieveActiveCall(e.anchorCallId)?.held == false;
@@ -5811,7 +5817,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// leaves two ordinary calls - the new party answered and is talking, so
   /// ending their call would be worse - and the refusal has been said. The
   /// call ending while the server is asked is the exception: the link is left
-  /// for [__onMutationLinkedCallFinish], queued by then, to give the anchor
+  /// for [__onMutationLinkedCallEnded], queued by then, to give the anchor
   /// back.
   Future<void> __onMutationLinkedCallJoin(_CallMutationEventLinkedCallJoin e, Emitter<CallState> emit) async {
     var linked = state.linkedCall;
@@ -5819,7 +5825,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final call = state.retrieveAcceptedCall(e.callId);
     if (call == null) return;
 
-    if (!linked.intoRoom && state.isConferenced(linked.anchorCallId)) {
+    if (!linked.intoRoom && state.isLeg(linked.anchorCallId)) {
       linked = linked.copyWith(intoRoom: true);
       emit(state.copyWith(linkedCall: linked));
     }
@@ -5871,14 +5877,14 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// is taken off hold strictly after the linked call ended: two calls off
   /// hold at once are not allowed by the operating system - iOS drops one of
   /// them, Android holds the older one again.
-  Future<void> __onMutationLinkedCallFinish(_CallMutationEventLinkedCallFinish e, Emitter<CallState> emit) async {
+  Future<void> __onMutationLinkedCallEnded(_CallMutationEventLinkedCallEnded e, Emitter<CallState> emit) async {
     final linked = state.linkedCall;
     if (linked == null || linked.callId != e.callId) return;
     if (state.retrieveActiveCall(e.callId) != null) return;
 
     emit(state.copyWith(linkedCall: null));
     final failure = linked.failure ?? LinkedCallFailure.failed;
-    _logger.info('__onMutationLinkedCallFinish: linked call ${e.callId} ended ($failure)');
+    _logger.info('__onMutationLinkedCallEnded: linked call ${e.callId} ended ($failure)');
 
     // A room is not held for the call (see [LinkedCall.intoRoom]): it comes
     // back by itself once no call outside it is up.
@@ -5891,7 +5897,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       final anotherIsLive = state.activeCalls.any(
         (call) => call.callId != linked.anchorCallId && call.wasAccepted && !call.held && !call.wasHungUp,
       );
-      if (anchor != null && !anchor.wasHungUp && !state.isConferenced(linked.anchorCallId) && !anotherIsLive) {
+      if (anchor != null && !anchor.wasHungUp && !state.isLeg(linked.anchorCallId) && !anotherIsLive) {
         await callkeep.setHeld(linked.anchorCallId, onHold: false);
       }
     }
@@ -6233,7 +6239,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       connected: call.processingStatus == CallProcessingStatus.connected,
       hungUp: call.wasHungUp,
       held: call.held,
-      conferenced: state.isConferenced(callId) || _room.legNegotiation.moves(callId),
+      inRoom: state.isLeg(callId) || _room.legNegotiation.moves(callId),
       updating: call.updating,
       line: call.line == _kUndefinedLine ? null : call.line,
       video: call.video,
@@ -6294,7 +6300,7 @@ class _BlocConferenceCalls implements ConferenceCalls {
   bool get canMerge => _bloc.state.canMerge(isConferenceEnabled: _bloc.capabilities.isConferenceEnabled);
 
   @override
-  Map<String, int> mergeableLegs(Iterable<String> callIds) => _bloc.state.mergeableLegs(callIds);
+  Map<String, int> mergeableLines(Iterable<String> callIds) => _bloc.state.mergeableLines(callIds);
 
   @override
   ConferenceMembershipPlan membershipFrom(List<ConferenceParticipant> participants) =>

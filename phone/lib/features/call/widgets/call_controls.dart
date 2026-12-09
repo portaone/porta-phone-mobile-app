@@ -105,8 +105,8 @@ class CallScreenParams {
   final VoidCallback onAttendedTransferInitiated;
 
   /// Sends the transfer of the entry picked in the menu (see [HandOverEntry]):
-  /// its referor call handed over to its replace call.
-  final void Function(ActiveCall referorCall, ActiveCall replaceCall) onAttendedTransferSubmitted;
+  /// its referrer call handed over to its replace call.
+  final void Function(ActiveCall referrerCall, ActiveCall replacedCall) onAttendedTransferSubmitted;
   final ValueChanged<bool> onHeldChanged;
   final ValueChanged<String> onKeyPressed;
   final VoidCallback onHangup;

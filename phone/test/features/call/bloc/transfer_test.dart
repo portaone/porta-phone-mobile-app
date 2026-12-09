@@ -62,7 +62,7 @@ void main() {
       expect(request.line, 1);
       expect(request.number, '300');
       expect(request.replaceCallId, isNull);
-      expect(_transferOf(h, 'b'), const Transfer.blindTransferTransferSubmitted(toNumber: '300'));
+      expect(_transferOf(h, 'b'), const Transfer.blindTransferSubmitted(toNumber: '300'));
       expect(h.bloc.state.minimized, isFalse);
     });
 
@@ -71,11 +71,11 @@ void main() {
       await submit('300');
 
       h.signaling.emit(const TransferringEvent(line: 1, callId: 'b'));
-      await h.settle(() => _transferOf(h, 'b') is Transfering);
+      await h.settle(() => _transferOf(h, 'b') is Transferring);
 
       expect(
         _transferOf(h, 'b'),
-        const Transfer.transfering(fromAttendedTransfer: false, fromBlindTransfer: true, toNumber: '300'),
+        const Transfer.transferring(fromAttendedTransfer: false, fromBlindTransfer: true, toNumber: '300'),
       );
     });
 
@@ -248,7 +248,7 @@ void main() {
       final b = h.bloc.state.retrieveActiveCall('b')!;
       final c = h.bloc.state.retrieveActiveCall('c')!;
 
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: c));
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
       await h.settle(() => _transferOf(h, 'b') != null);
 
       final request = h.signaling.requests.whereType<TransferRequest>().single;
@@ -256,14 +256,14 @@ void main() {
       expect(request.line, 0);
       expect(request.number, '300');
       expect(request.replaceCallId, 'c');
-      expect(_transferOf(h, 'b'), const Transfer.attendedTransferTransferSubmitted(replaceCallId: 'c'));
+      expect(_transferOf(h, 'b'), const Transfer.attendedTransferSubmitted(replaceCallId: 'c'));
     });
 
     test('a transfer of a call to itself is not sent', () async {
       h.seedEstablishedCall('b', line: 0);
       final b = h.bloc.state.retrieveActiveCall('b')!;
 
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: b));
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: b));
       await h.settle(() => h.errors.errors.isNotEmpty);
 
       expect(h.signaling.requests.whereType<TransferRequest>(), isEmpty);
@@ -275,13 +275,13 @@ void main() {
       h.seedEstablishedCall('c', line: 1, number: '300');
       final b = h.bloc.state.retrieveActiveCall('b')!;
       final c = h.bloc.state.retrieveActiveCall('c')!;
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: c));
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
       await h.settle(() => _transferOf(h, 'b') != null);
 
       h.signaling.emit(const TransferringEvent(line: 0, callId: 'b'));
-      await h.settle(() => _transferOf(h, 'b') is Transfering);
+      await h.settle(() => _transferOf(h, 'b') is Transferring);
 
-      expect(_transferOf(h, 'b'), const Transfer.transfering(fromAttendedTransfer: true, fromBlindTransfer: false));
+      expect(_transferOf(h, 'b'), const Transfer.transferring(fromAttendedTransfer: true, fromBlindTransfer: false));
     });
 
     test('a second submit of a call already being handed over is not sent', () async {
@@ -291,10 +291,10 @@ void main() {
       h.seedEstablishedCall('c', line: 1, number: '300');
       final b = h.bloc.state.retrieveActiveCall('b')!;
       final c = h.bloc.state.retrieveActiveCall('c')!;
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: c));
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
       await h.settle(() => _transferOf(h, 'b') != null);
 
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: c));
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
       await h.settle(() => false);
 
       expect(h.signaling.requests.whereType<TransferRequest>(), hasLength(1));
@@ -308,7 +308,7 @@ void main() {
       h.signaling.emit(const HangupEvent(line: 1, callId: 'c', code: 200, reason: 'Normal'));
       await h.settle(() => h.bloc.state.retrieveActiveCall('c') == null);
 
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referorCall: b, replaceCall: c));
+      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
       await h.settle(() => false);
 
       expect(h.signaling.requests.whereType<TransferRequest>(), isEmpty);
