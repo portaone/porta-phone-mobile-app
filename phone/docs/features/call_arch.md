@@ -8,6 +8,8 @@ Last reviewed: 2026-11-30.
 The product/UX view lives in [`call_ux.md`](call_ux.md); incoming-call background scenarios with
 diagrams in [`../architecture/incoming_call_scenarios.md`](../architecture/incoming_call_scenarios.md); merging calls into a
 room, and what that does to each of them, in [`call_conference.md`](call_conference.md).
+The words used for calls, the room and its video are in
+[`../architecture/call_glossary.md`](../architecture/call_glossary.md).
 
 ## Where it lives
 
