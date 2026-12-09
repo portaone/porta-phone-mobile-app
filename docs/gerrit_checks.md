@@ -76,6 +76,23 @@ it fails within minutes, before any test. Removing one git dependency only moves
 the next one. A retry does not help until the node reaches GitHub again; then upload a new
 patchset.
 
+**Robolectric fetches a framework jar.** Robolectric runs each callkeep Android test on the
+Android framework jar of its SDK level, and fetches a missing one from Maven Central while the
+tests run. Maven Central answers 429 for about a day to an address that fetches hundreds of
+megabytes, so the `callkeep-android-test` image holds the jars of every level a test names in
+`@Config` (`ROBOLECTRIC_ANDROID_ALL` in `Dockerfile`), taken from Google's mirror of Maven
+Central. A test on a new level, or a Robolectric upgrade, brings back the fetch until the list
+matches; a fetch that fails fails the whole test class before any test:
+
+```
+RingtoneLoopingCompatTest > classMethod FAILED
+    java.lang.AssertionError at MavenArtifactFetcher.java:129
+        Caused by: java.io.IOException at HttpURLConnection.java:2059
+```
+
+The jars a full run needs are the directories it leaves in
+`~/.m2/repository/org/robolectric/android-all-instrumented`.
+
 **A branch without the pipeline gets -1.** Jenkins reads the pipeline from the
 patchset, so a branch cut before `.jenkins/` and `Dockerfile` existed fails every check whatever
 the code. `release/1.16.6` is such a branch. Check before pushing to a release branch:
