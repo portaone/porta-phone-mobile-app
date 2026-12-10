@@ -612,7 +612,11 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
 
   final appPush = AppRemotePush.fromFCM(message);
 
-  logger.info('onBackgroundMessage: ${message.toMap()}');
+  // The whole message (its notification, data and FCM fields) is for FINE; what it is, at INFO.
+  logger.info(
+    'onBackgroundMessage: ${appPush.runtimeType}${appPush is PendingCallPush ? ' callId=${appPush.call.id}' : ''}',
+  );
+  logger.fine('onBackgroundMessage payload: ${message.toMap()}');
 
   if (!kIsWeb && appPush is PendingCallPush && Platform.isAndroid) {
     // Known issue: [SqliteException] with code 5 (database is locked) may occur
