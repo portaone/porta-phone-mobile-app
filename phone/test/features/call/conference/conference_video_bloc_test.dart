@@ -632,19 +632,6 @@ void main() {
       expect(conference.hasVideo, isTrue);
     });
 
-    test('whoever the room says speaks reaches the state', () async {
-      await _roomUp(h);
-      h.signaling.emit(const ConferenceVideoOfferEvent(jsep: _videoOffer));
-      await pumpEventQueue();
-
-      h.signaling.emit(const ConferenceVideoUpdatedEvent(room: 7, self: 1, speaker: 3));
-      await pumpEventQueue();
-
-      expect(h.bloc.state.conference.speaking, {3});
-      expect(h.bloc.state.conference.speaks(1), isTrue, reason: 'the far end of line 1 is feed 3');
-      expect(h.bloc.state.conference.hostSpeaks, isFalse);
-    });
-
     test('everyone the room lists as talking reaches the state, and nobody in silence', () async {
       await _roomUp(h);
       h.signaling.emit(const ConferenceVideoOfferEvent(jsep: _videoOffer));
@@ -662,6 +649,7 @@ void main() {
       await pumpEventQueue();
 
       expect(h.bloc.state.conference.speaking, isEmpty, reason: 'the speaker is not who talks now');
+      expect(h.bloc.state.conference.speaks(1), isFalse, reason: 'the far end of line 1 is feed 3');
     });
   });
 
@@ -848,12 +836,10 @@ void main() {
             ConferenceVideoParticipant(feed: 4, display: 'Dan', muted: true),
           ],
           presenter: 3,
-          speaker: 4,
+          talking: [4],
         ),
       );
       await pumpEventQueue();
-      // The speaker is held against flicker before it is told.
-      await Future<void>.delayed(const Duration(seconds: 2));
 
       final video = h.bloc.state.invitedVideo;
       expect(video?.participants, const [

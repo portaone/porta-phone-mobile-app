@@ -14,7 +14,6 @@ import 'package:webtrit_phone/features/call/utils/user_media_builder.dart';
 import 'package:webtrit_phone/utils/serial_queue.dart';
 
 import 'room_video_codecs.dart';
-import 'speaker_hold.dart';
 
 final _logger = Logger('ConferenceVideoSession');
 
@@ -164,17 +163,14 @@ class ConferenceVideoSession {
     this.callsFrontCamera,
     this.onScreenLost,
     // Told the feeds to show as speaking whenever they change: the room's
-    // `talking` list as it comes, or - from a server that sends none - its
-    // `speaker`, held against flicker by [SpeakerHold].
+    // `talking` list as it comes.
     void Function(Set<int> speaking)? onSpeakingChanged,
     this.onPublisherLimit,
     this.retryDelay = const Duration(seconds: 2),
   }) : _factory = factory,
        _userMediaBuilder = userMediaBuilder,
        _send = send,
-       _onSpeakingChanged = onSpeakingChanged ?? ((_) {}) {
-    _speaker = SpeakerHold(onChanged: (speaker) => _reportSpeaking(speaker == null ? const {} : {speaker}));
-  }
+       _onSpeakingChanged = onSpeakingChanged ?? ((_) {});
 
   final PeerConnectionFactory _factory;
   final UserMediaBuilder _userMediaBuilder;
@@ -274,12 +270,6 @@ class ConferenceVideoSession {
   /// first list and once the video is left.
   int? get self => _self;
   int? _self;
-
-  /// Whoever the room says started talking last, held against flicker
-  /// ([SpeakerHold]). Only a server that sends no `talking` list is heard
-  /// through it: that list already keeps a person in it for a moment after
-  /// they stop, and names everyone, not one.
-  late final SpeakerHold _speaker;
 
   final void Function(Set<int> speaking) _onSpeakingChanged;
 
@@ -842,20 +832,19 @@ class ConferenceVideoSession {
   Future<void> handleUpdated(ConferenceVideoUpdatedEvent event) => _operations.run(() async {
     _logger.info(
       'handleUpdated: ${event.streams.map((s) => '${s.mid}=${s.feed}/${s.kind.name}').join(' ')}, '
-      'presenter ${event.presenter}, speaker ${event.speaker}, talking ${event.talking}',
+      'presenter ${event.presenter}, talking ${event.talking}',
     );
     _roomStreams = event.streams;
     _participants = _participantsOf(event);
     _presenter = event.presenter;
     _self = event.self;
     _reportFeeds();
-    final talking = event.talking;
-    if (talking == null) {
-      _speaker.heard(event.speaker);
-    } else {
-      _speaker.clear();
-      _reportSpeaking(talking.toSet());
-    }
+    // The list is shown as it comes: Core keeps a person in it for a moment
+    // after they stop, so a pause between sentences does not blink. A Core
+    // that does not send it marks nobody: its `speaker` names whoever started
+    // talking last and never clears in silence, which is no answer to who
+    // talks now.
+    _reportSpeaking(event.talking?.toSet() ?? const {});
   });
 
   void _reportSpeaking(Set<int> speaking) {
@@ -936,7 +925,6 @@ class ConferenceVideoSession {
     _participants = const [];
     _presenter = null;
     _self = null;
-    _speaker.clear();
     _reportSpeaking(const {});
     _publisherFailures = 0;
     _subscriberFailures = 0;

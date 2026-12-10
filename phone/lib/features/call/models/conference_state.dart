@@ -87,9 +87,7 @@ class ConferenceState with _$ConferenceState {
 
   /// The feeds the room shows as speaking: everyone talking now, kept for a
   /// moment after they stop so that the highlight does not flicker; empty in
-  /// silence. The host himself ([hostFeed]) among them while he talks. A
-  /// server that names only whoever started talking last gives one feed here,
-  /// which silence does not clear.
+  /// silence. The host himself ([hostFeed]) among them while he talks.
   final Set<int> speaking;
 
   /// The host's own feed in his room: the far ends of his lines come after it

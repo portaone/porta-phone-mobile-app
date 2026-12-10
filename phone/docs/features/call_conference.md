@@ -1056,13 +1056,9 @@ client's own feed among them, the host being feed 1 and the far end of line N fe
 silence. Several at once all have the border. Core keeps a person in the list about 1.5 s after
 they stop, so the app shows it as it comes, with no hold of its own. It is kept as
 `ConferenceState.speaking` for the host's room and `InvitedConferenceVideo.speaking` for a room
-this client was invited to. A Core that sends no `talking` (before it was added) names only
-`speaker` - whoever started talking last, never cleared in silence - and the app falls back to it:
-`SpeakerHold` (`conference/speaker_hold.dart`) holds each change for 1 s, a new speaker within
-that second shows at its end and only if the room still names him then, so two people cutting into
-each other do not make the border blink; the set then has that one feed. The fallback and
-`SpeakerHold` can go once no supported Core lacks `talking`. Leaving the video clears the set at
-once.
+this client was invited to. The room's `speaker` is not used: it names whoever started talking
+last and is not cleared in silence. A Core that does not send `talking` (one from before it was
+added) gets no border at all. Leaving the video clears the set at once.
 
 The bar holds the mic, the camera, the speaker, More and the end. More holds Add participant
 first (`conferenceFullScreenAdd`, opening the same lists as the default screen's), then the
