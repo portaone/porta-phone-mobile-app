@@ -26,7 +26,13 @@ class OwnCallIds {
   /// The calls on the lines of this device now. A call becomes own the first
   /// time a line shows it as more than ringing, and stays own while it lives.
   void update(Iterable<InUseLineState> lines, DateTime now) {
-    _onLine = {for (final line in lines) line.callId};
+    final onLine = {for (final line in lines) line.callId};
+    // The lines are published only when they change, so the last update that
+    // showed a call may be long before it left: its time to stay out starts now.
+    for (final left in _onLine.difference(onLine)) {
+      if (_own.containsKey(left)) _own[left] = now;
+    }
+    _onLine = onLine;
     for (final line in lines) {
       if (!line.ringingOnly || _own.containsKey(line.callId)) _own[line.callId] = now;
     }

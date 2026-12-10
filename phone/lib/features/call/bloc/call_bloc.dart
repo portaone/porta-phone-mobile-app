@@ -633,9 +633,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// a call that left was holding.
   void _followActiveCallList(Change<CallState> change) {
     final currentActiveCallUuids = Set.from(change.currentState.activeCalls.map((e) => e.callId));
-    _logger.fine('onChange currentActiveCallUuids: $currentActiveCallUuids');
     final nextActiveCallUuids = Set.from(change.nextState.activeCalls.map((e) => e.callId));
-    _logger.fine('onChange nextActiveCallUuids: $nextActiveCallUuids');
+    if (!setEquals(currentActiveCallUuids, nextActiveCallUuids)) {
+      _logger.fine('active calls: $currentActiveCallUuids -> $nextActiveCallUuids');
+    }
 
     for (final removeUuid in currentActiveCallUuids.difference(nextActiveCallUuids)) {
       // Disposal is intentionally not awaited to avoid blocking the Bloc processing loop.
@@ -5656,7 +5657,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   void _onAppLifecycleState() {
     final state = _appLifecycle.state.value;
-    _logger.finer('app lifecycle state: $state');
+    // Logged once, by the handler of the event this adds.
     // The state is null only while it is unknown (before the engine has a
     // view); once known it never changes back to null, so a null here
     // carries nothing to apply.
@@ -6230,8 +6231,6 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   Future<void> _assignNumberPresence(String number, List<SignalingPresenceInfo> data) async {
-    _logger.fine('Received presence update for number $number: ${data.length} entries');
-
     final presenceInfo = data.map(SignalingPresenceInfoMapper.fromSignaling).toList();
     presenceInfoRepository.setNumberPresence(number, presenceInfo);
   }
@@ -6244,8 +6243,6 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   Future<void> _assignNumberDialogs(String number, List<SignalingDialogInfo> data) async {
-    _logger.fine('Received dialogs update for number $number: ${data.length} dialogs');
-
     final dialogInfos = data.map(SignalingDialogInfoMapper.fromSignaling).toList();
     dialogInfoRepository.setNumberDialogs(number, dialogInfos);
   }
