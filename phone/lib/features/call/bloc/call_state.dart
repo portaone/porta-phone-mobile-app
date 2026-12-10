@@ -95,12 +95,12 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   CallStatus get status => callServiceState.status;
 
   /// Whether [callId] is a leg of the conference room.
-  bool isConferenced(String callId) => conference.isLeg(callId);
+  bool isLeg(String callId) => conference.isLeg(callId);
 
   /// The active calls that are legs of the room, in list order.
-  List<String> get conferencedCallIds => [
+  List<String> get legCallIds => [
     for (final call in activeCalls)
-      if (isConferenced(call.callId)) call.callId,
+      if (isLeg(call.callId)) call.callId,
   ];
 
   /// The accepted calls a merge can take: answered, audio, on a numbered
@@ -112,13 +112,13 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
           (!call.video || roomTakesVideo) &&
           call.line != null &&
           call.transfer == null &&
-          !isConferenced(call.callId))
+          !isLeg(call.callId))
         call.callId,
   ];
 
   /// The calls among [callIds] that can join a room, each with its line -
   /// the server names a leg by line.
-  Map<String, int> mergeableLegs(Iterable<String> callIds) => {
+  Map<String, int> mergeableLines(Iterable<String> callIds) => {
     for (final call in activeCalls)
       if (callIds.contains(call.callId) && mergeableCallIds.contains(call.callId))
         if (call.line case final int line) call.callId: line,
@@ -145,7 +145,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
 
   /// Whether the video of [callId] goes to somebody else's room this client was invited to: a
   /// share of that call goes there, as the call's own video is not used by the room.
-  bool isInvitedToRoom(String callId) {
+  bool isInvitationCall(String callId) {
     final line = invitedVideo?.line;
     return line != null && retrieveActiveCall(callId)?.line == line;
   }
@@ -165,7 +165,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
 
   /// Whether a main line is free for one more call.
   ///
-  /// Counted, not taken: [retrieveIdleLine] also moves the line rotation, and a
+  /// Counted, not taken: [takeIdleLine] also moves the line rotation, and a
   /// control asking whether it can be pressed must not change which line the
   /// next call gets.
   bool get hasIdleMainLine => _idleLinesAmong(List.generate(linesCount, (index) => index)).isNotEmpty;
@@ -219,7 +219,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   bool _canAnchor(String anchorCallId, LinkedCallPurpose purpose) {
     final anchor = retrieveActiveCall(anchorCallId);
     if (anchor == null) return false;
-    if (isConferenced(anchorCallId)) {
+    if (isLeg(anchorCallId)) {
       return purpose == LinkedCallPurpose.join && conference.phase == ConferencePhase.active;
     }
     if (purpose == LinkedCallPurpose.join && conference.isPresent) return false;
@@ -231,7 +231,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
         anchor.processingStatus != CallProcessingStatus.disconnecting;
   }
 
-  /// Whether [referorCallId] can be handed over to [replaceCallId] by an
+  /// Whether [referrerCallId] can be handed over to [replaceCallId] by an
   /// attended transfer now: two different calls, each one a transfer can name
   /// ([_canTakeTransfer]).
   ///
@@ -239,8 +239,8 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// the calls as they are then: a second tap on an entry finds the call in
   /// the transfer the first one started, and a call that ended while the menu
   /// was open is not there at all.
-  bool canHandOver(String referorCallId, String replaceCallId) =>
-      referorCallId != replaceCallId && _canTakeTransfer(referorCallId) && _canTakeTransfer(replaceCallId);
+  bool canHandOver(String referrerCallId, String replaceCallId) =>
+      referrerCallId != replaceCallId && _canTakeTransfer(referrerCallId) && _canTakeTransfer(replaceCallId);
 
   /// Whether [callId] is a call a transfer can name: answered, on a numbered
   /// line - the server transfers calls by line - in no transfer already, not
@@ -249,7 +249,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// ([_canAnchor]), a transfer joins no room and adds no call of its own.
   bool _canTakeTransfer(String callId) {
     final call = retrieveActiveCall(callId);
-    if (call == null || isConferenced(callId)) return false;
+    if (call == null || isLeg(callId)) return false;
     return call.wasAccepted &&
         call.line != null &&
         call.transfer == null &&
@@ -279,12 +279,12 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
     final link = linkedCall;
     final List<HandOverEntry> entries;
     if (link != null) {
-      final replaceCall = link.answeredTransferCallIn(activeCalls);
+      final replacedCall = link.answeredTransferCallIn(activeCalls);
       entries = [
-        if (replaceCall != null)
+        if (replacedCall != null)
           for (final call in activeCalls)
-            if (call.held && call.callId == link.anchorCallId && canHandOver(call.callId, replaceCall.callId))
-              HandOverEntry(listedCall: call, referorCall: call, replaceCall: replaceCall),
+            if (call.held && call.callId == link.anchorCallId && canHandOver(call.callId, replacedCall.callId))
+              HandOverEntry(listedCall: call, referrerCall: call, replacedCall: replacedCall),
       ];
     } else {
       final focused = retrieveActiveCall(focusedCallId);
@@ -293,8 +293,8 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
           for (final call in activeCalls)
             if ((focused.held || call.held) && canHandOver(call.callId, focused.callId))
               focused.held
-                  ? HandOverEntry(listedCall: call, referorCall: focused, replaceCall: call)
-                  : HandOverEntry(listedCall: call, referorCall: call, replaceCall: focused),
+                  ? HandOverEntry(listedCall: call, referrerCall: focused, replacedCall: call)
+                  : HandOverEntry(listedCall: call, referrerCall: call, replacedCall: focused),
       ];
     }
     return entries.isEmpty ? null : HandOver(entries);
@@ -364,7 +364,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// and the server would refuse the hold anyway.
   List<String> get callIdsToHoldBeforeOutgoing => [
     for (final call in activeCalls)
-      if (!call.held && !isConferenced(call.callId)) call.callId,
+      if (!call.held && !isLeg(call.callId)) call.callId,
   ];
 
   /// The call the action area should act on: the explicitly [selectedCallId]
@@ -459,7 +459,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
     if (call.transition == CallTransition.releasedFromRoom) return const CallAudio.silent();
     // A leg speaks and listens through the room's connection; its own one
     // carries nothing, or the host would be heard twice and hear himself.
-    if (isConferenced(callId)) return const CallAudio.silent();
+    if (isLeg(callId)) return const CallAudio.silent();
     return CallAudio(microphone: !call.muted, audible: true);
   }
 
@@ -475,7 +475,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// room's first leg by line: the legs are what the user is in.
   ActiveCall? get _firstLeg {
     if (!conference.isPresent) return null;
-    final legs = activeCalls.where((call) => isConferenced(call.callId)).toList()
+    final legs = activeCalls.where((call) => isLeg(call.callId)).toList()
       ..sort((a, b) => (a.line ?? 0).compareTo(b.line ?? 0));
     return legs.firstOrNull;
   }
@@ -493,7 +493,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   ///   - the line config has arrived (`linesCount > 0`).
   ///
   /// Used to decide whether a dispatched outgoing call can proceed to INVITE
-  /// or must be parked in [CallProcessingStatus.outgoingConnectingToSignaling]
+  /// or must wait in [CallProcessingStatus.outgoingConnectingToSignaling]
   /// while the missing precondition resolves.
   bool get isReadyForOutgoingCall =>
       isHandshakeEstablished &&
@@ -531,7 +531,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   static int? lastUsedLine;
 
   /// Retrieves an idle line number with rotation
-  int? retrieveIdleLine() {
+  int? takeIdleLine() {
     final linesList = List.generate(linesCount, (index) => index)
       ..sort((a, b) {
         if (a == lastUsedLine) return 1;
@@ -539,11 +539,11 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
         return 0;
       });
 
-    final choosenLine = _idleLinesAmong(linesList).firstOrNull;
-    if (choosenLine != null) {
-      lastUsedLine = choosenLine;
+    final chosenLine = _idleLinesAmong(linesList).firstOrNull;
+    if (chosenLine != null) {
+      lastUsedLine = chosenLine;
     }
-    return choosenLine;
+    return chosenLine;
   }
 
   /// Picks a main line for an outgoing call.
@@ -552,12 +552,12 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   ///   - real line index when an idle main line is available;
   ///   - [_kUndefinedLine] when `linesCount == 0` (cold start: the signaling
   ///     handshake has not arrived yet, so line config is unknown - the
-  ///     caller should park the call and resolve the real line once lines
+  ///     caller should hold the call back and resolve the real line once lines
   ///     are known);
   ///   - `null` when lines are known but all main lines are in use - the
   ///     caller should fail with [GeneralUnableToCallNotification].
   int? pickOutgoingMainLine() {
-    final idle = retrieveIdleLine();
+    final idle = takeIdleLine();
     if (idle != null) return idle;
     if (linesCount == 0) return _kUndefinedLine;
     return null;
@@ -581,13 +581,13 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
 
   bool get isActive => activeCalls.isNotEmpty;
 
-  bool get isVoiceChat => activeCalls.current.video == false;
+  bool get isAudioCall => activeCalls.current.video == false;
 
-  bool get isBlingTransferInitiated => activeCalls.blindTransferInitiated != null;
+  bool get isBlindTransferInitiated => activeCalls.blindTransferPickingCall != null;
 
   /// Whether the call screen is open plays no part: turning the sensor off is what moves an
   /// audio call to the loudspeaker on iOS, so leaving the screen must not do it.
-  bool get shouldListenToProximity => isActive && isVoiceChat;
+  bool get shouldListenToProximity => isActive && isAudioCall;
 
   List<ActiveCall> callsToTerminate(Set<String> activeLineCallIds) {
     final result = <ActiveCall>[];
@@ -733,7 +733,7 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// The legs are left out: they are in the mix, not calls to hold.
   List<String> otherCallIds(String callId) => [
     for (final call in activeCalls)
-      if (call.callId != callId && !isConferenced(call.callId)) call.callId,
+      if (call.callId != callId && !isLeg(call.callId)) call.callId,
   ];
 
   /// Ids of every other answered, not-yet-held call - the ones that must be
@@ -742,6 +742,6 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
   /// event-layer plans.
   List<String> otherCallIdsToHold(String callId) => [
     for (final call in activeCalls)
-      if (call.callId != callId && call.wasAccepted && !call.held && !isConferenced(call.callId)) call.callId,
+      if (call.callId != callId && call.wasAccepted && !call.held && !isLeg(call.callId)) call.callId,
   ];
 }

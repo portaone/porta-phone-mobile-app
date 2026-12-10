@@ -90,7 +90,7 @@ class CallNetworkQualityMeter extends StatelessWidget {
           if (showLabel) ...[
             const SizedBox(width: 4),
             Text(
-              quality.severeLabel(context),
+              quality.l10n(context),
               style: themeData.textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w500),
             ),
           ],
@@ -102,7 +102,7 @@ class CallNetworkQualityMeter extends StatelessWidget {
     // recovered swap); bar colors tween via AnimatedContainer. No whole-widget
     // cross-fade -- that is reserved for the show/hide handled by the parent.
     return Semantics(
-      label: quality.severeLabel(context),
+      label: quality.l10n(context),
       child: AnimatedSize(duration: _morph, curve: Curves.easeInOut, child: content),
     );
   }

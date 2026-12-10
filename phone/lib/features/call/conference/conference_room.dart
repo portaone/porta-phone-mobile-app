@@ -49,7 +49,7 @@ import '../models/conference_state.dart';
 import '../models/invited_conference_video.dart';
 import '../models/jsep_value.dart';
 import '../models/participant_camera.dart';
-import '../models/processing_status.dart';
+import '../models/call_processing_status.dart';
 import '../services/call_signaling.dart';
 import '../utils/peer_connection_factory.dart';
 import '../utils/user_media_builder.dart';
@@ -157,9 +157,9 @@ class ConferenceRoom {
   /// Takes [step], one of the room's own continuations handed back by the
   /// owner's queue, as the method it names.
   Future<void> takeStep(ConferenceStep step, ConferenceWrite write) => switch (step) {
-    CandidateGatheredStep(:final candidate) => _localCandidate(candidate),
-    RoomGivenUpStep() => _connectionLost(write),
-    MixerFailedStep(:final hadConnected) => _connectionFailed(hadConnected: hadConnected, write: write),
+    CandidateGatheredStep(:final candidate) => _candidateGathered(candidate),
+    RoomGivenUpStep() => _roomGivenUp(write),
+    MixerFailedStep(:final hadConnected) => _mixerFailed(hadConnected: hadConnected, write: write),
     AnswerTakenStep(:final room, :final attempt) => _answered(room: room, attempt: attempt, write: write),
     AnswerFailedStep(:final attempt, :final result) => _answerFailed(attempt: attempt, result: result, write: write),
     RejoinRepliedStep(:final attempt, :final result) => _rejoinReplied(attempt: attempt, result: result),
@@ -337,7 +337,7 @@ class ConferenceRoom {
         _logger.warning('$source: nothing to merge now, ignoring');
         return true;
       }
-      final legs = _calls.mergeableLegs(callIds);
+      final legs = _calls.mergeableLines(callIds);
       if (legs.length < 2) {
         _logger.warning('$source: fewer than two mergeable calls in $callIds, ignoring');
         return true;
@@ -393,7 +393,7 @@ class ConferenceRoom {
     var settles = true;
     var roomTook = false;
     try {
-      final line = _calls.mergeableLegs([callId])[callId];
+      final line = _calls.mergeableLines([callId])[callId];
       if (!_calls.conference.isPresent || line == null) {
         _logger.warning('$source: $callId cannot join now, ignoring');
         return true;
@@ -440,7 +440,7 @@ class ConferenceRoom {
   Future<void> muteParticipant(String callId, bool muted) async {
     final participant = _calls.conference.participants.firstWhereOrNull((p) => p.callId == callId);
     if (participant == null) {
-      _logger.warning('__onMutationControlConferenceMute: $callId is not a listed participant, ignoring');
+      _logger.warning('__onMutationControlMuteParticipant: $callId is not a listed participant, ignoring');
       return;
     }
     await _executeConferenceRequest(
@@ -449,7 +449,7 @@ class ConferenceRoom {
         line: participant.line,
         muted: muted,
       ),
-      source: '__onMutationControlConferenceMute',
+      source: '__onMutationControlMuteParticipant',
     );
   }
 
@@ -474,7 +474,7 @@ class ConferenceRoom {
     if (!_calls.conference.isPresent) return;
     final legIds = _calls.conference.legIds.toList();
     await _leaveRoom(write, restoreLegs: false);
-    _hangUpRoom('__onMutationControlConferenceEnd');
+    _hangUpRoom('room.end');
     for (final callId in legIds) {
       _onCommand(EndLegCommand(callId, endedBy));
     }
@@ -593,14 +593,14 @@ class ConferenceRoom {
 
   /// A candidate the mixer's connection gathered, sent to the server once
   /// the connection is up.
-  Future<void> _localCandidate(RTCIceCandidate? candidate) async {
+  Future<void> _candidateGathered(RTCIceCandidate? candidate) async {
     if (!_calls.conference.isPresent || !_conferencePeerConnection.isUp) return;
     await _executeConferenceRequest(
       ConferenceIceTrickleRequest(
         transaction: WebtritSignalingClient.generateTransactionId(),
         candidate: candidate?.toMap(),
       ),
-      source: '__onMutationConferenceLocalCandidate',
+      source: 'room.localCandidate',
     );
   }
 
@@ -654,7 +654,7 @@ class ConferenceRoom {
   /// back into it. The calls in it are still calls, so they are handed back
   /// the way a termination hands them back, and the room is ended on the
   /// server too in case it still stands.
-  Future<void> _connectionLost(ConferenceWrite write) async {
+  Future<void> _roomGivenUp(ConferenceWrite write) async {
     if (!_calls.conference.isPresent) return;
     _logger.warning('__onMutationConferenceLost: giving up conference room ${_calls.conference.room}');
     _hangUpRoom('__onMutationConferenceLost');
@@ -674,7 +674,7 @@ class ConferenceRoom {
   /// came up did not lose a path it had, and asking for another would go
   /// round for as long as media cannot get through; that room is given up,
   /// as is any room on a server without the request.
-  Future<void> _connectionFailed({required bool hadConnected, required ConferenceWrite write}) async {
+  Future<void> _mixerFailed({required bool hadConnected, required ConferenceWrite write}) async {
     if (!_calls.conference.isPresent) return;
     final canRejoin =
         _capabilities.isConferenceRejoinEnabled && hadConnected && _calls.conference.phase == ConferencePhase.active;

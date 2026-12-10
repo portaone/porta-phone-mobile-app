@@ -1,6 +1,6 @@
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
-extension IceCandidateExt on RTCIceCandidate {
+extension IceCandidateExtension on RTCIceCandidate {
   // SDP: candidate:<foundation> <component> <transport> <priority> <address> <port> typ <type> ...
   String? get address {
     final parts = candidate?.split(' ');
@@ -44,17 +44,17 @@ extension IceCandidateExt on RTCIceCandidate {
         '${cost != null ? ' cost=$cost' : ''}';
   }
 
-  bool isSfrlxCandidate() => type == 'srflx';
+  bool isSrflxCandidate() => type == 'srflx';
 
   bool isRelayCandidate() => type == 'relay';
 
   bool isHostCandidate() => type == 'host';
 }
 
-extension RTCIceCandidateListExt on Iterable<RTCIceCandidate> {
+extension RTCIceCandidateListExtension on Iterable<RTCIceCandidate> {
   List<RTCIceCandidate> get hostCandidates => where((e) => e.isHostCandidate()).toList();
 
-  List<RTCIceCandidate> get srflxCandidates => where((e) => e.isSfrlxCandidate()).toList();
+  List<RTCIceCandidate> get srflxCandidates => where((e) => e.isSrflxCandidate()).toList();
 
   List<RTCIceCandidate> get relayCandidates => where((e) => e.isRelayCandidate()).toList();
 
@@ -63,40 +63,40 @@ extension RTCIceCandidateListExt on Iterable<RTCIceCandidate> {
   }
 }
 
-extension MediaStreamTrackExt on MediaStreamTrack {
+extension MediaStreamTrackExtension on MediaStreamTrack {
   String get str => 'Track(id: $id, kind: $kind, label: $label, enabled: $enabled, muted: $muted)';
 }
 
-extension RTCRtpReceiverExt on RTCRtpReceiver {
+extension RTCRtpReceiverExtension on RTCRtpReceiver {
   String get str => 'Receiver(id: $receiverId, track: ${track?.str})';
 }
 
-extension RTCRtpSenderExt on RTCRtpSender {
+extension RTCRtpSenderExtension on RTCRtpSender {
   String get str => 'Sender(id: $senderId, track: ${track?.str})';
 }
 
-extension RTCRtpTransceiverExt on RTCRtpTransceiver {
+extension RTCRtpTransceiverExtension on RTCRtpTransceiver {
   String get str => 'Transceiver(mid: $mid, sender: ${sender.str}, receiver: ${receiver.str})';
 }
 
-extension MediaStreamExt on MediaStream {
+extension MediaStreamExtension on MediaStream {
   String get str =>
       'MediaStream(id: $id, ownerTag: $ownerTag, audio: ${getAudioTracks().length}, video: ${getVideoTracks().length})';
 }
 
-extension RTCTrackEventExt on RTCTrackEvent {
+extension RTCTrackEventExtension on RTCTrackEvent {
   String get str =>
       'TrackEvent(track: ${track.str}, receiver: ${receiver?.str}, transceiver: ${transceiver?.str}, streams: ${streams.map((e) => e.str).toList()})';
 }
 
-extension MediaDeviceInfoExt on MediaDeviceInfo {
+extension MediaDeviceInfoExtension on MediaDeviceInfo {
   String get str => 'MediaDeviceInfo(id: $deviceId, kind: $kind, label: $label, groupId: $groupId)';
 }
 
 /// A candidate in the shape signaling carries it, as the object WebRTC takes.
 /// The other direction is `toMap()`, which is what an outgoing request uses.
 /// A session description has [JsepValue] for the same purpose.
-extension IceCandidateJsonExt on Map<String, dynamic> {
+extension IceCandidateJsonExtension on Map<String, dynamic> {
   RTCIceCandidate toIceCandidate() =>
       RTCIceCandidate(this['candidate'] as String?, this['sdpMid'] as String?, this['sdpMLineIndex'] as int?);
 }

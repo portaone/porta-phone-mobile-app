@@ -31,7 +31,7 @@ void main() {
     bool canStartAttendedTransfer = false,
     HandOver? handOver,
     AddParticipantAvailability addParticipantAvailability = AddParticipantAvailability.hidden,
-    void Function(ActiveCall referor, ActiveCall replace)? onAttendedTransferSubmitted,
+    void Function(ActiveCall referrer, ActiveCall replace)? onAttendedTransferSubmitted,
   }) {
     return CallActionAvailability(
       CallScreenParams(
@@ -271,14 +271,14 @@ void main() {
     final actions = availability(
       calls: [active, held],
       handOver: handOver,
-      onAttendedTransferSubmitted: (referor, replace) => sent.add((referor.callId, replace.callId)),
+      onAttendedTransferSubmitted: (referrer, replace) => sent.add((referrer.callId, replace.callId)),
       config: const CallCapabilitiesConfig(isBlindTransferEnabled: false),
     );
 
     expect(actions.transferableCalls.map((call) => call.callId), ['held']);
     actions.onHandOver!(held);
     final entry = handOver!.entryOf(held)!;
-    expect(sent, [(entry.referorCall.callId, entry.replaceCall.callId)]);
+    expect(sent, [(entry.referrerCall.callId, entry.replacedCall.callId)]);
     expect(actions.transferMenuEnabled, isTrue);
   });
 

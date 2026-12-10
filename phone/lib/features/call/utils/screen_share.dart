@@ -16,7 +16,7 @@ import 'dart:async';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:logging/logging.dart';
 
-import '../models/screen_share_status.dart';
+import '../models/screen_share_state.dart';
 
 /// Why a screen share stops; the bloc tells the person about the ones that are not their own.
 enum ScreenShareStopReason {

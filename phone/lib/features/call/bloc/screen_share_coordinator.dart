@@ -38,8 +38,8 @@ class ScreenShareCoordinator {
   /// Where a share [callId] starts goes: the room's video for a leg of the room this client hosts
   /// and for a call an invitation to a room came through, else the call's own sender.
   static ScreenShareTarget targetFor(CallState state, String callId) {
-    if (state.isConferenced(callId)) return const RoomScreenShareTarget();
-    if (state.isInvitedToRoom(callId)) return RoomScreenShareTarget(invitedCallId: callId);
+    if (state.isLeg(callId)) return const RoomScreenShareTarget();
+    if (state.isInvitationCall(callId)) return RoomScreenShareTarget(invitedCallId: callId);
     return CallScreenShareTarget(callId);
   }
 
@@ -64,12 +64,12 @@ class ScreenShareCoordinator {
       case RoomScreenShareTarget(invitedCallId: null):
         return _roomStands(state);
       case RoomScreenShareTarget(:final invitedCallId?):
-        return _callUp(state, invitedCallId) && state.isInvitedToRoom(invitedCallId);
+        return _callUp(state, invitedCallId) && state.isInvitationCall(invitedCallId);
       case CallScreenShareTarget(:final callId):
         return _callUp(state, callId) &&
             !state.conference.awaitsOffer &&
-            !state.isConferenced(callId) &&
-            !state.isInvitedToRoom(callId);
+            !state.isLeg(callId) &&
+            !state.isInvitationCall(callId);
     }
   }
 
@@ -92,7 +92,7 @@ class ScreenShareCoordinator {
     final share = state.screenShare;
     if (share == null) return null;
     final shown = switch (share.target) {
-      RoomScreenShareTarget(invitedCallId: null) => state.isConferenced(callId),
+      RoomScreenShareTarget(invitedCallId: null) => state.isLeg(callId),
       RoomScreenShareTarget(:final invitedCallId?) => invitedCallId == callId,
       CallScreenShareTarget(callId: final target) => target == callId,
     };

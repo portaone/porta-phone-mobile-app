@@ -11,13 +11,9 @@ extension _ConferenceMutationMapping on _ConferenceMutationEvent {
   Future<void> applyTo(ConferenceRoom room, ConferenceWrite write) {
     final event = this;
     return switch (event) {
-      _CallMutationEventControlMerge() => room.merge(event.callIds, write, source: '__onMutationControlMerge'),
-      _CallMutationEventControlConferenceAdd() => room.addCall(
-        event.callId,
-        write,
-        source: '__onMutationControlConferenceAdd',
-      ),
-      _CallMutationEventControlConferenceMute() => room.muteParticipant(event.callId, event.muted),
+      _CallMutationEventControlMerge() => room.merge(event.callIds, write, source: 'room.merge'),
+      _CallMutationEventControlConferenceAdd() => room.addCall(event.callId, write, source: 'room.addCall'),
+      _CallMutationEventControlMuteParticipant() => room.muteParticipant(event.callId, event.muted),
       _CallMutationEventControlConferenceSelfMute() => room.setSelfMuted(event.muted, write),
       _CallMutationEventControlConferenceEnd() => room.end(event.endedBy, write),
       _CallMutationEventConferenceOffer() => room.onOffer(

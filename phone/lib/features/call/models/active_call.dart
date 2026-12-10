@@ -9,7 +9,7 @@ import 'call_network_quality.dart';
 import 'call_transition.dart';
 import 'ice_connection_issue.dart';
 import 'jsep_value.dart';
-import 'processing_status.dart';
+import 'call_processing_status.dart';
 import 'transfer.dart';
 
 part 'active_call.freezed.dart';
@@ -290,7 +290,7 @@ extension ActiveCallIterableExtension<T extends ActiveCall> on Iterable<T> {
 
   List<T> get nonCurrent => where((activeCall) => activeCall != current).toList();
 
-  T? get blindTransferInitiated => firstWhereOrNull((activeCall) => activeCall.transfer is BlindTransferInitiated);
+  T? get blindTransferPickingCall => firstWhereOrNull((activeCall) => activeCall.transfer is BlindTransferInitiated);
 
   /// The calls answering acts upon - everything except the still-ringing
   /// incoming ones (they keep ringing; the rest is held or ended).

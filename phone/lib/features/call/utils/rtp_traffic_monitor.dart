@@ -3,25 +3,25 @@ import 'dart:async';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:logging/logging.dart';
 
-enum RtpDirection {
+enum RtpStatsType {
   inbound('inbound-rtp'),
   outbound('outbound-rtp'),
   remoteInbound('remote-inbound-rtp'),
   remoteOutbound('remote-outbound-rtp');
 
-  const RtpDirection(this.value);
+  const RtpStatsType(this.value);
 
   final String value;
 
-  static RtpDirection? tryParse(String? value) => values.where((e) => e.value == value).firstOrNull;
+  static RtpStatsType? tryParse(String? value) => values.where((e) => e.value == value).firstOrNull;
 }
 
-enum MediaKind {
+enum RtpMediaKind {
   audio,
   video,
   unknown;
 
-  static MediaKind from(String? value) => switch (value) {
+  static RtpMediaKind from(String? value) => switch (value) {
     'audio' => audio,
     'video' => video,
     _ => unknown,
@@ -35,8 +35,8 @@ class RtpTrafficContext {
   const RtpTrafficContext({required this.trackId, required this.direction, required this.kind});
 
   final String? trackId;
-  final RtpDirection direction;
-  final MediaKind kind;
+  final RtpStatsType direction;
+  final RtpMediaKind kind;
 
   @override
   String toString() => '${direction.name} ${kind.name}';
@@ -126,7 +126,7 @@ class RtpTrafficMonitor {
 
       final stats = await peerConnection.getStats();
       for (final report in stats) {
-        final direction = RtpDirection.tryParse(report.type);
+        final direction = RtpStatsType.tryParse(report.type);
         if (direction != null) {
           _processRtpReport(report, direction);
         }
@@ -136,9 +136,9 @@ class RtpTrafficMonitor {
     }
   }
 
-  void _processRtpReport(StatsReport report, RtpDirection direction) {
+  void _processRtpReport(StatsReport report, RtpStatsType direction) {
     final trackId = report.values['trackIdentifier']?.toString();
-    final kind = MediaKind.from(report.values['kind']);
+    final kind = RtpMediaKind.from(report.values['kind']);
 
     final context = RtpTrafficContext(trackId: trackId, direction: direction, kind: kind);
 
@@ -152,14 +152,14 @@ class RtpTrafficMonitor {
 
   RtpTrafficMetrics _calculateMetrics(StatsReport report, RtpTrafficContext context) {
     final (byteKey, frameKey) = switch ((context.direction, context.kind)) {
-      (RtpDirection.inbound, MediaKind.video) => ('bytesReceived', 'framesDecoded'),
-      (RtpDirection.inbound, _) => ('bytesReceived', null),
-      (RtpDirection.outbound, MediaKind.video) => ('bytesSent', 'framesEncoded'),
-      (RtpDirection.outbound, _) => ('bytesSent', null),
-      (RtpDirection.remoteInbound, MediaKind.video) => ('bytesReceived', 'framesDecoded'),
-      (RtpDirection.remoteInbound, _) => ('bytesReceived', null),
-      (RtpDirection.remoteOutbound, MediaKind.video) => ('bytesSent', 'framesEncoded'),
-      (RtpDirection.remoteOutbound, _) => ('bytesSent', null),
+      (RtpStatsType.inbound, RtpMediaKind.video) => ('bytesReceived', 'framesDecoded'),
+      (RtpStatsType.inbound, _) => ('bytesReceived', null),
+      (RtpStatsType.outbound, RtpMediaKind.video) => ('bytesSent', 'framesEncoded'),
+      (RtpStatsType.outbound, _) => ('bytesSent', null),
+      (RtpStatsType.remoteInbound, RtpMediaKind.video) => ('bytesReceived', 'framesDecoded'),
+      (RtpStatsType.remoteInbound, _) => ('bytesReceived', null),
+      (RtpStatsType.remoteOutbound, RtpMediaKind.video) => ('bytesSent', 'framesEncoded'),
+      (RtpStatsType.remoteOutbound, _) => ('bytesSent', null),
     };
 
     final currentBytes = _safeParseNum(report.values[byteKey]);

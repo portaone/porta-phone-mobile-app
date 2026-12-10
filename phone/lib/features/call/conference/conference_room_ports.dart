@@ -37,7 +37,7 @@ abstract interface class ConferenceCalls {
   bool get canMerge;
 
   /// The line of every call of [callIds] that can join a room.
-  Map<String, int> mergeableLegs(Iterable<String> callIds);
+  Map<String, int> mergeableLines(Iterable<String> callIds);
 
   /// What the server's list of [participants] changes about the room's legs.
   ConferenceMembershipPlan membershipFrom(List<ConferenceParticipant> participants);

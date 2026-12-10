@@ -123,7 +123,7 @@ void main() {
 
     // Make attended transfer and verify that the call is transferred.
     await $(callActionsTransferMenuKey).tap();
-    await $(callActionsTransferMenuNumberKey).at(0).tap();
+    await $(callActionsTransferMenuHandOverKey).at(0).tap();
     await expectActiveCallHangup($);
 
     // Close companions.

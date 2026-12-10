@@ -312,7 +312,7 @@ Holds no `SignalingModule`. It is given:
   events;
 - `callSignaling` - `CallSignaling` (`lib/features/call/services/call_signaling.dart`), the call
   feature's port: `execute` (the module's contract), `send` (what became of a request as a value:
-  `SignalingSent` / `SignalingNotSent` / `SignalingLost` / `SignalingRefused`; the transfers use it),
+  `SignalingSent` / `SignalingNotSent` / `SignalingLost` / `SignalingFailed`; the transfers use it),
   `response` / `responseUntil` (the answer to a request by its transaction, heard on the routed
   call stream; given up at its timeout or when `until` completes), `exchange` (a request sent and
   the server's word on it waited for, listening from before it goes: the refusal of an update

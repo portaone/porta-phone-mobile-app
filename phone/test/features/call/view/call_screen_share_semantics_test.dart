@@ -97,7 +97,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpOn(tester, call: audio, canShareScreen: true, sharing: ScreenShareStatus.sharing);
 
-    final camera = tester.getSemantics(find.bySemanticsIdentifier(callActionsVideoCallId));
+    final camera = tester.getSemantics(find.bySemanticsIdentifier(callActionsCameraId));
     expect(camera.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
 
     await openMenu(tester);

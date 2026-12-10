@@ -22,7 +22,7 @@ class CallController {
   DateTime? _createCallDebounceReleaseTime;
 
   /// Dispatches an outgoing call. The call screen opens immediately; CallBloc
-  /// parks the call as `outgoingConnectingToSignaling` while waiting for
+  /// holds the call as `outgoingConnectingToSignaling` while waiting for
   /// signaling/handshake/registration/lines, then sends the INVITE (or fails
   /// with the proper notification after the timeout).
   void createCall({required String destination, String? displayName, bool video = false, String? fromNumber}) {

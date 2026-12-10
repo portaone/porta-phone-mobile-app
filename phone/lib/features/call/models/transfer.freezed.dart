@@ -56,14 +56,14 @@ extension TransferPatterns on Transfer {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BlindTransferInitiated value)?  blindTransferInitiated,TResult Function( BlindTransferTransferSubmitted value)?  blindTransferTransferSubmitted,TResult Function( AttendedTransferTransferSubmitted value)?  attendedTransferTransferSubmitted,TResult Function( Transfering value)?  transfering,TResult Function( AttendedTransferConfirmationRequested value)?  attendedTransferConfirmationRequested,TResult Function( InviteToAttendedTransfer value)?  inviteToAttendedTransfer,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( BlindTransferInitiated value)?  blindTransferInitiated,TResult Function( BlindTransferSubmitted value)?  blindTransferSubmitted,TResult Function( AttendedTransferSubmitted value)?  attendedTransferSubmitted,TResult Function( Transferring value)?  transferring,TResult Function( AttendedTransferConfirmationRequested value)?  attendedTransferConfirmationRequested,TResult Function( InviteToAttendedTransfer value)?  inviteToAttendedTransfer,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case BlindTransferInitiated() when blindTransferInitiated != null:
-return blindTransferInitiated(_that);case BlindTransferTransferSubmitted() when blindTransferTransferSubmitted != null:
-return blindTransferTransferSubmitted(_that);case AttendedTransferTransferSubmitted() when attendedTransferTransferSubmitted != null:
-return attendedTransferTransferSubmitted(_that);case Transfering() when transfering != null:
-return transfering(_that);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
+return blindTransferInitiated(_that);case BlindTransferSubmitted() when blindTransferSubmitted != null:
+return blindTransferSubmitted(_that);case AttendedTransferSubmitted() when attendedTransferSubmitted != null:
+return attendedTransferSubmitted(_that);case Transferring() when transferring != null:
+return transferring(_that);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
 return attendedTransferConfirmationRequested(_that);case InviteToAttendedTransfer() when inviteToAttendedTransfer != null:
 return inviteToAttendedTransfer(_that);case _:
   return orElse();
@@ -83,14 +83,14 @@ return inviteToAttendedTransfer(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BlindTransferInitiated value)  blindTransferInitiated,required TResult Function( BlindTransferTransferSubmitted value)  blindTransferTransferSubmitted,required TResult Function( AttendedTransferTransferSubmitted value)  attendedTransferTransferSubmitted,required TResult Function( Transfering value)  transfering,required TResult Function( AttendedTransferConfirmationRequested value)  attendedTransferConfirmationRequested,required TResult Function( InviteToAttendedTransfer value)  inviteToAttendedTransfer,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( BlindTransferInitiated value)  blindTransferInitiated,required TResult Function( BlindTransferSubmitted value)  blindTransferSubmitted,required TResult Function( AttendedTransferSubmitted value)  attendedTransferSubmitted,required TResult Function( Transferring value)  transferring,required TResult Function( AttendedTransferConfirmationRequested value)  attendedTransferConfirmationRequested,required TResult Function( InviteToAttendedTransfer value)  inviteToAttendedTransfer,}){
 final _that = this;
 switch (_that) {
 case BlindTransferInitiated():
-return blindTransferInitiated(_that);case BlindTransferTransferSubmitted():
-return blindTransferTransferSubmitted(_that);case AttendedTransferTransferSubmitted():
-return attendedTransferTransferSubmitted(_that);case Transfering():
-return transfering(_that);case AttendedTransferConfirmationRequested():
+return blindTransferInitiated(_that);case BlindTransferSubmitted():
+return blindTransferSubmitted(_that);case AttendedTransferSubmitted():
+return attendedTransferSubmitted(_that);case Transferring():
+return transferring(_that);case AttendedTransferConfirmationRequested():
 return attendedTransferConfirmationRequested(_that);case InviteToAttendedTransfer():
 return inviteToAttendedTransfer(_that);case _:
   throw StateError('Unexpected subclass');
@@ -109,14 +109,14 @@ return inviteToAttendedTransfer(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BlindTransferInitiated value)?  blindTransferInitiated,TResult? Function( BlindTransferTransferSubmitted value)?  blindTransferTransferSubmitted,TResult? Function( AttendedTransferTransferSubmitted value)?  attendedTransferTransferSubmitted,TResult? Function( Transfering value)?  transfering,TResult? Function( AttendedTransferConfirmationRequested value)?  attendedTransferConfirmationRequested,TResult? Function( InviteToAttendedTransfer value)?  inviteToAttendedTransfer,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( BlindTransferInitiated value)?  blindTransferInitiated,TResult? Function( BlindTransferSubmitted value)?  blindTransferSubmitted,TResult? Function( AttendedTransferSubmitted value)?  attendedTransferSubmitted,TResult? Function( Transferring value)?  transferring,TResult? Function( AttendedTransferConfirmationRequested value)?  attendedTransferConfirmationRequested,TResult? Function( InviteToAttendedTransfer value)?  inviteToAttendedTransfer,}){
 final _that = this;
 switch (_that) {
 case BlindTransferInitiated() when blindTransferInitiated != null:
-return blindTransferInitiated(_that);case BlindTransferTransferSubmitted() when blindTransferTransferSubmitted != null:
-return blindTransferTransferSubmitted(_that);case AttendedTransferTransferSubmitted() when attendedTransferTransferSubmitted != null:
-return attendedTransferTransferSubmitted(_that);case Transfering() when transfering != null:
-return transfering(_that);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
+return blindTransferInitiated(_that);case BlindTransferSubmitted() when blindTransferSubmitted != null:
+return blindTransferSubmitted(_that);case AttendedTransferSubmitted() when attendedTransferSubmitted != null:
+return attendedTransferSubmitted(_that);case Transferring() when transferring != null:
+return transferring(_that);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
 return attendedTransferConfirmationRequested(_that);case InviteToAttendedTransfer() when inviteToAttendedTransfer != null:
 return inviteToAttendedTransfer(_that);case _:
   return null;
@@ -135,13 +135,13 @@ return inviteToAttendedTransfer(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  blindTransferInitiated,TResult Function( String toNumber)?  blindTransferTransferSubmitted,TResult Function( String replaceCallId)?  attendedTransferTransferSubmitted,TResult Function( bool fromAttendedTransfer,  bool fromBlindTransfer,  String? toNumber)?  transfering,TResult Function( String referId,  String referTo,  String referredBy)?  attendedTransferConfirmationRequested,TResult Function( String replaceCallId,  String referredBy)?  inviteToAttendedTransfer,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  blindTransferInitiated,TResult Function( String toNumber)?  blindTransferSubmitted,TResult Function( String replaceCallId)?  attendedTransferSubmitted,TResult Function( bool fromAttendedTransfer,  bool fromBlindTransfer,  String? toNumber)?  transferring,TResult Function( String referId,  String referTo,  String referredBy)?  attendedTransferConfirmationRequested,TResult Function( String replaceCallId,  String referredBy)?  inviteToAttendedTransfer,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case BlindTransferInitiated() when blindTransferInitiated != null:
-return blindTransferInitiated();case BlindTransferTransferSubmitted() when blindTransferTransferSubmitted != null:
-return blindTransferTransferSubmitted(_that.toNumber);case AttendedTransferTransferSubmitted() when attendedTransferTransferSubmitted != null:
-return attendedTransferTransferSubmitted(_that.replaceCallId);case Transfering() when transfering != null:
-return transfering(_that.fromAttendedTransfer,_that.fromBlindTransfer,_that.toNumber);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
+return blindTransferInitiated();case BlindTransferSubmitted() when blindTransferSubmitted != null:
+return blindTransferSubmitted(_that.toNumber);case AttendedTransferSubmitted() when attendedTransferSubmitted != null:
+return attendedTransferSubmitted(_that.replaceCallId);case Transferring() when transferring != null:
+return transferring(_that.fromAttendedTransfer,_that.fromBlindTransfer,_that.toNumber);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
 return attendedTransferConfirmationRequested(_that.referId,_that.referTo,_that.referredBy);case InviteToAttendedTransfer() when inviteToAttendedTransfer != null:
 return inviteToAttendedTransfer(_that.replaceCallId,_that.referredBy);case _:
   return orElse();
@@ -161,13 +161,13 @@ return inviteToAttendedTransfer(_that.replaceCallId,_that.referredBy);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  blindTransferInitiated,required TResult Function( String toNumber)  blindTransferTransferSubmitted,required TResult Function( String replaceCallId)  attendedTransferTransferSubmitted,required TResult Function( bool fromAttendedTransfer,  bool fromBlindTransfer,  String? toNumber)  transfering,required TResult Function( String referId,  String referTo,  String referredBy)  attendedTransferConfirmationRequested,required TResult Function( String replaceCallId,  String referredBy)  inviteToAttendedTransfer,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  blindTransferInitiated,required TResult Function( String toNumber)  blindTransferSubmitted,required TResult Function( String replaceCallId)  attendedTransferSubmitted,required TResult Function( bool fromAttendedTransfer,  bool fromBlindTransfer,  String? toNumber)  transferring,required TResult Function( String referId,  String referTo,  String referredBy)  attendedTransferConfirmationRequested,required TResult Function( String replaceCallId,  String referredBy)  inviteToAttendedTransfer,}) {final _that = this;
 switch (_that) {
 case BlindTransferInitiated():
-return blindTransferInitiated();case BlindTransferTransferSubmitted():
-return blindTransferTransferSubmitted(_that.toNumber);case AttendedTransferTransferSubmitted():
-return attendedTransferTransferSubmitted(_that.replaceCallId);case Transfering():
-return transfering(_that.fromAttendedTransfer,_that.fromBlindTransfer,_that.toNumber);case AttendedTransferConfirmationRequested():
+return blindTransferInitiated();case BlindTransferSubmitted():
+return blindTransferSubmitted(_that.toNumber);case AttendedTransferSubmitted():
+return attendedTransferSubmitted(_that.replaceCallId);case Transferring():
+return transferring(_that.fromAttendedTransfer,_that.fromBlindTransfer,_that.toNumber);case AttendedTransferConfirmationRequested():
 return attendedTransferConfirmationRequested(_that.referId,_that.referTo,_that.referredBy);case InviteToAttendedTransfer():
 return inviteToAttendedTransfer(_that.replaceCallId,_that.referredBy);case _:
   throw StateError('Unexpected subclass');
@@ -186,13 +186,13 @@ return inviteToAttendedTransfer(_that.replaceCallId,_that.referredBy);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  blindTransferInitiated,TResult? Function( String toNumber)?  blindTransferTransferSubmitted,TResult? Function( String replaceCallId)?  attendedTransferTransferSubmitted,TResult? Function( bool fromAttendedTransfer,  bool fromBlindTransfer,  String? toNumber)?  transfering,TResult? Function( String referId,  String referTo,  String referredBy)?  attendedTransferConfirmationRequested,TResult? Function( String replaceCallId,  String referredBy)?  inviteToAttendedTransfer,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  blindTransferInitiated,TResult? Function( String toNumber)?  blindTransferSubmitted,TResult? Function( String replaceCallId)?  attendedTransferSubmitted,TResult? Function( bool fromAttendedTransfer,  bool fromBlindTransfer,  String? toNumber)?  transferring,TResult? Function( String referId,  String referTo,  String referredBy)?  attendedTransferConfirmationRequested,TResult? Function( String replaceCallId,  String referredBy)?  inviteToAttendedTransfer,}) {final _that = this;
 switch (_that) {
 case BlindTransferInitiated() when blindTransferInitiated != null:
-return blindTransferInitiated();case BlindTransferTransferSubmitted() when blindTransferTransferSubmitted != null:
-return blindTransferTransferSubmitted(_that.toNumber);case AttendedTransferTransferSubmitted() when attendedTransferTransferSubmitted != null:
-return attendedTransferTransferSubmitted(_that.replaceCallId);case Transfering() when transfering != null:
-return transfering(_that.fromAttendedTransfer,_that.fromBlindTransfer,_that.toNumber);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
+return blindTransferInitiated();case BlindTransferSubmitted() when blindTransferSubmitted != null:
+return blindTransferSubmitted(_that.toNumber);case AttendedTransferSubmitted() when attendedTransferSubmitted != null:
+return attendedTransferSubmitted(_that.replaceCallId);case Transferring() when transferring != null:
+return transferring(_that.fromAttendedTransfer,_that.fromBlindTransfer,_that.toNumber);case AttendedTransferConfirmationRequested() when attendedTransferConfirmationRequested != null:
 return attendedTransferConfirmationRequested(_that.referId,_that.referTo,_that.referredBy);case InviteToAttendedTransfer() when inviteToAttendedTransfer != null:
 return inviteToAttendedTransfer(_that.replaceCallId,_that.referredBy);case _:
   return null;
@@ -237,8 +237,8 @@ String toString() {
 /// @nodoc
 
 
-class BlindTransferTransferSubmitted extends Transfer {
-  const BlindTransferTransferSubmitted({required this.toNumber}): super._();
+class BlindTransferSubmitted extends Transfer {
+  const BlindTransferSubmitted({required this.toNumber}): super._();
   
 
  final  String toNumber;
@@ -247,13 +247,13 @@ class BlindTransferTransferSubmitted extends Transfer {
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$BlindTransferTransferSubmittedCopyWith<BlindTransferTransferSubmitted> get copyWith => _$BlindTransferTransferSubmittedCopyWithImpl<BlindTransferTransferSubmitted>(this, _$identity);
+$BlindTransferSubmittedCopyWith<BlindTransferSubmitted> get copyWith => _$BlindTransferSubmittedCopyWithImpl<BlindTransferSubmitted>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is BlindTransferTransferSubmitted&&(identical(other.toNumber, toNumber) || other.toNumber == toNumber));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is BlindTransferSubmitted&&(identical(other.toNumber, toNumber) || other.toNumber == toNumber));
 }
 
 
@@ -264,15 +264,15 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'Transfer.blindTransferTransferSubmitted(toNumber: $toNumber)';
+    return 'Transfer.blindTransferSubmitted(toNumber: $toNumber)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $BlindTransferTransferSubmittedCopyWith<$Res> implements $TransferCopyWith<$Res> {
-  factory $BlindTransferTransferSubmittedCopyWith(BlindTransferTransferSubmitted value, $Res Function(BlindTransferTransferSubmitted) _then) = _$BlindTransferTransferSubmittedCopyWithImpl;
+abstract mixin class $BlindTransferSubmittedCopyWith<$Res> implements $TransferCopyWith<$Res> {
+  factory $BlindTransferSubmittedCopyWith(BlindTransferSubmitted value, $Res Function(BlindTransferSubmitted) _then) = _$BlindTransferSubmittedCopyWithImpl;
 @useResult
 $Res call({
  String toNumber
@@ -283,17 +283,17 @@ $Res call({
 
 }
 /// @nodoc
-class _$BlindTransferTransferSubmittedCopyWithImpl<$Res>
-    implements $BlindTransferTransferSubmittedCopyWith<$Res> {
-  _$BlindTransferTransferSubmittedCopyWithImpl(this._self, this._then);
+class _$BlindTransferSubmittedCopyWithImpl<$Res>
+    implements $BlindTransferSubmittedCopyWith<$Res> {
+  _$BlindTransferSubmittedCopyWithImpl(this._self, this._then);
 
-  final BlindTransferTransferSubmitted _self;
-  final $Res Function(BlindTransferTransferSubmitted) _then;
+  final BlindTransferSubmitted _self;
+  final $Res Function(BlindTransferSubmitted) _then;
 
 /// Create a copy of Transfer
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? toNumber = null,}) {
-  return _then(BlindTransferTransferSubmitted(
+  return _then(BlindTransferSubmitted(
 toNumber: null == toNumber ? _self.toNumber : toNumber // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -305,8 +305,8 @@ as String,
 /// @nodoc
 
 
-class AttendedTransferTransferSubmitted extends Transfer {
-  const AttendedTransferTransferSubmitted({required this.replaceCallId}): super._();
+class AttendedTransferSubmitted extends Transfer {
+  const AttendedTransferSubmitted({required this.replaceCallId}): super._();
   
 
  final  String replaceCallId;
@@ -315,13 +315,13 @@ class AttendedTransferTransferSubmitted extends Transfer {
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$AttendedTransferTransferSubmittedCopyWith<AttendedTransferTransferSubmitted> get copyWith => _$AttendedTransferTransferSubmittedCopyWithImpl<AttendedTransferTransferSubmitted>(this, _$identity);
+$AttendedTransferSubmittedCopyWith<AttendedTransferSubmitted> get copyWith => _$AttendedTransferSubmittedCopyWithImpl<AttendedTransferSubmitted>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is AttendedTransferTransferSubmitted&&(identical(other.replaceCallId, replaceCallId) || other.replaceCallId == replaceCallId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AttendedTransferSubmitted&&(identical(other.replaceCallId, replaceCallId) || other.replaceCallId == replaceCallId));
 }
 
 
@@ -332,15 +332,15 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'Transfer.attendedTransferTransferSubmitted(replaceCallId: $replaceCallId)';
+    return 'Transfer.attendedTransferSubmitted(replaceCallId: $replaceCallId)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $AttendedTransferTransferSubmittedCopyWith<$Res> implements $TransferCopyWith<$Res> {
-  factory $AttendedTransferTransferSubmittedCopyWith(AttendedTransferTransferSubmitted value, $Res Function(AttendedTransferTransferSubmitted) _then) = _$AttendedTransferTransferSubmittedCopyWithImpl;
+abstract mixin class $AttendedTransferSubmittedCopyWith<$Res> implements $TransferCopyWith<$Res> {
+  factory $AttendedTransferSubmittedCopyWith(AttendedTransferSubmitted value, $Res Function(AttendedTransferSubmitted) _then) = _$AttendedTransferSubmittedCopyWithImpl;
 @useResult
 $Res call({
  String replaceCallId
@@ -351,17 +351,17 @@ $Res call({
 
 }
 /// @nodoc
-class _$AttendedTransferTransferSubmittedCopyWithImpl<$Res>
-    implements $AttendedTransferTransferSubmittedCopyWith<$Res> {
-  _$AttendedTransferTransferSubmittedCopyWithImpl(this._self, this._then);
+class _$AttendedTransferSubmittedCopyWithImpl<$Res>
+    implements $AttendedTransferSubmittedCopyWith<$Res> {
+  _$AttendedTransferSubmittedCopyWithImpl(this._self, this._then);
 
-  final AttendedTransferTransferSubmitted _self;
-  final $Res Function(AttendedTransferTransferSubmitted) _then;
+  final AttendedTransferSubmitted _self;
+  final $Res Function(AttendedTransferSubmitted) _then;
 
 /// Create a copy of Transfer
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? replaceCallId = null,}) {
-  return _then(AttendedTransferTransferSubmitted(
+  return _then(AttendedTransferSubmitted(
 replaceCallId: null == replaceCallId ? _self.replaceCallId : replaceCallId // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -373,8 +373,8 @@ as String,
 /// @nodoc
 
 
-class Transfering extends Transfer {
-  const Transfering({required this.fromAttendedTransfer, required this.fromBlindTransfer, this.toNumber}): super._();
+class Transferring extends Transfer {
+  const Transferring({required this.fromAttendedTransfer, required this.fromBlindTransfer, this.toNumber}): super._();
   
 
  final  bool fromAttendedTransfer;
@@ -385,13 +385,13 @@ class Transfering extends Transfer {
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$TransferingCopyWith<Transfering> get copyWith => _$TransferingCopyWithImpl<Transfering>(this, _$identity);
+$TransferringCopyWith<Transferring> get copyWith => _$TransferringCopyWithImpl<Transferring>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is Transfering&&(identical(other.fromAttendedTransfer, fromAttendedTransfer) || other.fromAttendedTransfer == fromAttendedTransfer)&&(identical(other.fromBlindTransfer, fromBlindTransfer) || other.fromBlindTransfer == fromBlindTransfer)&&(identical(other.toNumber, toNumber) || other.toNumber == toNumber));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Transferring&&(identical(other.fromAttendedTransfer, fromAttendedTransfer) || other.fromAttendedTransfer == fromAttendedTransfer)&&(identical(other.fromBlindTransfer, fromBlindTransfer) || other.fromBlindTransfer == fromBlindTransfer)&&(identical(other.toNumber, toNumber) || other.toNumber == toNumber));
 }
 
 
@@ -402,15 +402,15 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'Transfer.transfering(fromAttendedTransfer: $fromAttendedTransfer, fromBlindTransfer: $fromBlindTransfer, toNumber: $toNumber)';
+    return 'Transfer.transferring(fromAttendedTransfer: $fromAttendedTransfer, fromBlindTransfer: $fromBlindTransfer, toNumber: $toNumber)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $TransferingCopyWith<$Res> implements $TransferCopyWith<$Res> {
-  factory $TransferingCopyWith(Transfering value, $Res Function(Transfering) _then) = _$TransferingCopyWithImpl;
+abstract mixin class $TransferringCopyWith<$Res> implements $TransferCopyWith<$Res> {
+  factory $TransferringCopyWith(Transferring value, $Res Function(Transferring) _then) = _$TransferringCopyWithImpl;
 @useResult
 $Res call({
  bool fromAttendedTransfer, bool fromBlindTransfer, String? toNumber
@@ -421,17 +421,17 @@ $Res call({
 
 }
 /// @nodoc
-class _$TransferingCopyWithImpl<$Res>
-    implements $TransferingCopyWith<$Res> {
-  _$TransferingCopyWithImpl(this._self, this._then);
+class _$TransferringCopyWithImpl<$Res>
+    implements $TransferringCopyWith<$Res> {
+  _$TransferringCopyWithImpl(this._self, this._then);
 
-  final Transfering _self;
-  final $Res Function(Transfering) _then;
+  final Transferring _self;
+  final $Res Function(Transferring) _then;
 
 /// Create a copy of Transfer
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? fromAttendedTransfer = null,Object? fromBlindTransfer = null,Object? toNumber = freezed,}) {
-  return _then(Transfering(
+  return _then(Transferring(
 fromAttendedTransfer: null == fromAttendedTransfer ? _self.fromAttendedTransfer : fromAttendedTransfer // ignore: cast_nullable_to_non_nullable
 as bool,fromBlindTransfer: null == fromBlindTransfer ? _self.fromBlindTransfer : fromBlindTransfer // ignore: cast_nullable_to_non_nullable
 as bool,toNumber: freezed == toNumber ? _self.toNumber : toNumber // ignore: cast_nullable_to_non_nullable

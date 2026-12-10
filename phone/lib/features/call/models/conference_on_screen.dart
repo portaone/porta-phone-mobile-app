@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'active_call.dart';
 import 'conference_state.dart';
 import 'invited_conference_video.dart';
-import 'screen_share_status.dart';
+import 'screen_share_state.dart';
 
 /// The room the call screen is about, as the screen weighs it: this client's
 /// own room, or one somebody else holds that this client takes part in
