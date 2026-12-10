@@ -15,7 +15,7 @@ mixin CdrApiMapper {
       callerNumber: cdrRecord.caller.extractNumber,
       connectTime: cdrRecord.connectTime,
       disconnectTime: cdrRecord.disconnectTime,
-      disconnectReason: cdrRecord.disconnectReason,
+      disconnectReason: cdrRecord.disconnectReason ?? '',
       duration: Duration(seconds: cdrRecord.duration),
       recordingId: cdrRecord.recordingId,
     );

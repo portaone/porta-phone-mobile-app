@@ -68,6 +68,28 @@ void main() {
     expect(response.pagination, isNull);
   });
 
+  test('getCdrHistory accepts a call without a disconnect reason', () async {
+    // The contract leaves disconnect_reason optional and some adapters always
+    // send null; one such call must not fail the decoding of the whole page.
+    final httpClient = MockClient((request) async {
+      return Response(
+        '{"items": [{"call_id": "1", "callee": "201", "caller": "202", '
+        '"connect_time": "2026-01-02T03:04:05Z", "direction": "incoming", '
+        '"disconnect_reason": null, "disconnect_time": "2026-01-02T03:05:05Z", '
+        '"duration": 60, "recording_id": null, "status": "accepted"}], "pagination": null}',
+        200,
+        request: request,
+        headers: const {'content-type': 'application/json'},
+      );
+    });
+    final apiClient = WebtritApiClient.inner(Uri.https('core.webtrit.com'), '', httpClient: httpClient);
+
+    final response = await apiClient.getCdrHistory('token');
+
+    expect(response.items, hasLength(1));
+    expect(response.items.single.disconnectReason, isNull);
+  });
+
   group('clearCdrHistory', () {
     test('posts to the clear route with no body and accepts 204', () async {
       late Request captured;

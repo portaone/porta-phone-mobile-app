@@ -33,11 +33,11 @@ class CdrRecord with _$CdrRecord {
     required this.caller,
     required this.connectTime,
     required this.direction,
-    required this.disconnectReason,
     required this.disconnectTime,
     required this.duration,
-    this.recordingId,
     required this.status,
+    this.disconnectReason,
+    this.recordingId,
   });
 
   final String callId;
@@ -51,7 +51,9 @@ class CdrRecord with _$CdrRecord {
   @JsonKey(unknownEnumValue: CdrDirection.unrecognized)
   final CdrDirection direction;
 
-  final String disconnectReason;
+  /// Null when the adapter does not know why the call ended; the contract
+  /// leaves the field optional and some adapters never fill it.
+  final String? disconnectReason;
 
   final DateTime disconnectTime;
 
