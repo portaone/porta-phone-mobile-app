@@ -180,11 +180,10 @@ extension _SignalingEventMapping on Event {
       // default.
       case GlobalEvent():
         switch (event) {
+          // Logged once, with its content, by the handler of the bloc event.
           case NumberPresenceUpdate():
-            _logger.fine('toCallEvent: NumberPresenceUpdate');
             return _GlobalEvent.numberPresenceUpdate(number: event.number, presenceInfo: event.presenceInfo);
           case NumberDialogsUpdate():
-            _logger.fine('toCallEvent: NumberDialogsUpdate');
             return _GlobalEvent.numberDialogsUpdate(number: event.number, dialogInfos: event.dialogInfos);
         }
 

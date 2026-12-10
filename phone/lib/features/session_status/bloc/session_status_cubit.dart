@@ -155,8 +155,6 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
   }
 
   void _emitCombinedStatus() {
-    _logger.finest('emitCombinedStatus: $_lastPushTokensState, $_lastCallState');
-
     final pushTokens = _lastPushTokensState;
     final call = _lastCallState;
     if (pushTokens == null || call == null) {
@@ -236,6 +234,16 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
           registrationRejection: state.status.registrationRejection,
         ),
       ),
+    );
+  }
+
+  @override
+  void onChange(Change<SessionStatusState> change) {
+    super.onChange(change);
+    final status = change.nextState.status;
+    _logger.fine(
+      'session status: ${status.signalingStatus.name}, push token error: ${status.pushTokenError}, '
+      'registration rejection: ${status.registrationRejection.name}, issues: ${change.nextState.issues}',
     );
   }
 

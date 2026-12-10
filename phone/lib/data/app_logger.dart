@@ -39,9 +39,11 @@ class AppLogger implements Disposable {
   LoggingConfig? _config;
 
   void applyConfig(LoggingConfig config) {
+    // Called on every rebuild of the app's dependencies, mostly with the same config.
+    final changed = _config?.logLevel != config.logLevel;
     _config = config;
     _applyLevels();
-    _logger.info('AppLogger log level applied: ${config.logLevel}');
+    if (changed) _logger.info('AppLogger log level applied: ${config.logLevel}');
   }
 
   /// Sets the root logger to the lower of the configured level and the level
