@@ -374,7 +374,7 @@ class InvitedConferencePanel extends StatelessWidget {
             // This client is on a call with the host and with nobody else of the room.
             call: participant.host ? hostCall : null,
             camera: room.feeds[participant.feed],
-            speaking: room.speaker == participant.feed,
+            speaking: room.speaks(participant.feed),
             onTap: onFullScreen,
             contactResolver: contactResolver,
             style: style,

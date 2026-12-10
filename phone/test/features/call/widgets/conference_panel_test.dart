@@ -550,7 +550,7 @@ void main() {
       expect(find.bySemanticsIdentifier(RegExp('^$conferenceParticipantSpeakingId')), findsNothing);
 
       // Boris, on line 1, is feed 3.
-      await tester.pumpWidget(subject(fullScreen: true, conference: _room().copyWith(speaker: 3)));
+      await tester.pumpWidget(subject(fullScreen: true, conference: _room().copyWith(speaking: {3})));
 
       final frame = find.bySemanticsIdentifier(numberedId(conferenceParticipantSpeakingId, 1));
       expect(frame, findsOneWidget);
@@ -564,6 +564,17 @@ void main() {
 
       await tester.tap(frame, warnIfMissed: false);
       expect(fullScreens, 1, reason: 'a tap goes through the border to the row');
+
+      semantics.dispose();
+    });
+
+    testWidgets('two participants talking at once both have the border on their rows', (tester) async {
+      final semantics = tester.ensureSemantics();
+      // Anna, on line 0, is feed 2; Boris, on line 1, feed 3.
+      await tester.pumpWidget(subject(fullScreen: true, conference: _room().copyWith(speaking: {2, 3})));
+
+      expect(find.bySemanticsIdentifier(numberedId(conferenceParticipantSpeakingId, 0)), findsOneWidget);
+      expect(find.bySemanticsIdentifier(numberedId(conferenceParticipantSpeakingId, 1)), findsOneWidget);
 
       semantics.dispose();
     });

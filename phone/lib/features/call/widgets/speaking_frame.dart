@@ -1,9 +1,9 @@
 // The border in the theme's accent that marks who the conference room shows as speaking, laid over
 // what already shows him: a tile, a thumbnail or a shared screen of the room's full screen
-// (conference_full_screen.dart), a row of the room's panel (conference_panel.dart), the host's own
-// camera preview (view/call_shell.dart). It takes no place and no taps and moves nothing under it:
-// the layout stays as it was, only the border comes and goes. Who speaks, and the hold against
-// flicker, are the room's (ConferenceState.speaker); the accent is the one the screen share's ring
+// (conference_full_screen.dart), a row of the room's panel (conference_panel.dart), the own camera
+// preview of the host or of a client invited to a room (view/call_shell.dart). It takes no place and
+// no taps and moves nothing under it: the layout stays as it was, only the border comes and goes. Who speaks, and the hold against
+// flicker, are the room's (ConferenceState.speaking); the accent is the one the screen share's ring
 // on More uses (screen_share_mark.dart).
 import 'package:material_ui/material_ui.dart';
 

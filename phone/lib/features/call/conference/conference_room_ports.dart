@@ -279,13 +279,15 @@ final class VideoFeedsChangedStep extends ConferenceStep {
   final int? presenter;
 }
 
-/// The participant the room shows as speaking changed: the room's word for
-/// whoever started talking last, held against flicker (`SpeakerHold`).
-final class SpeakerChangedStep extends ConferenceStep {
-  const SpeakerChangedStep(this.speaker);
+/// The participants the room shows as speaking changed: everyone the room
+/// says is talking now, or - from a server that names only one - whoever
+/// started talking last, held against flicker (`SpeakerHold`).
+final class SpeakingChangedStep extends ConferenceStep {
+  const SpeakingChangedStep(this.speaking);
 
-  /// The speaker's feed; `null` while nobody has spoken or the video is left.
-  final int? speaker;
+  /// The feeds of everyone speaking, this client's own included; empty in
+  /// silence and once the video is left.
+  final Set<int> speaking;
 }
 
 /// A contact was found for a participant of the room this client was invited
