@@ -87,7 +87,7 @@ class PhoneConnectionService : ConnectionService() {
         event: ConnectionEvent,
         data: CallMetadata? = null,
     ) {
-        Log.i(TAG, "performEventHandle: $event")
+        Log.d(TAG, "performEventHandle: $event")
         dispatcher.dispatch(baseContext, event, data?.toBundle())
     }
 
@@ -310,7 +310,7 @@ class PhoneConnectionService : ConnectionService() {
                 Log.e(TAG, "onCreateIncomingConnection: missing callId in request extras, rejecting")
                 return Connection.createFailedConnection(DisconnectCause(DisconnectCause.ERROR))
             }
-        Log.i(TAG, "onCreateIncomingConnection: entry callId=${metadata.callId} account=$connectionManagerPhoneAccount")
+        Log.d(TAG, "onCreateIncomingConnection: entry callId=${metadata.callId} account=$connectionManagerPhoneAccount")
 
         // This is where the pending slot is registered, and the only place that registers it in
         // this process: startIncomingCall reports the call straight to TelecomManager from the
@@ -461,7 +461,7 @@ class PhoneConnectionService : ConnectionService() {
     }
 
     private fun disconnectConnection(connection: PhoneConnection) {
-        Log.i(TAG, "disconnectConnection:: $connection")
+        Log.d(TAG, "disconnectConnection:: $connection")
 
         phoneConnectionServiceDispatcher.dispatchLifecycle(ConnectionLifecycleAction.ConnectionChanged)
     }
@@ -787,7 +787,7 @@ class PhoneConnectionService : ConnectionService() {
             context: Context,
             metadata: CallMetadata,
         ) {
-            Log.i(TAG, "onOutgoingCall, callId: ${metadata.callId}")
+            Log.d(TAG, "onOutgoingCall, callId: ${metadata.callId}")
 
             val number =
                 metadata.number
@@ -822,7 +822,7 @@ class PhoneConnectionService : ConnectionService() {
             onSuccess: () -> Unit,
             onError: (PIncomingCallError?) -> Unit,
         ) {
-            Log.i(TAG, "startIncomingCall: callId=${metadata.callId}")
+            Log.d(TAG, "startIncomingCall: callId=${metadata.callId}")
 
             ConnectionManager.validateConnectionAddition(metadata = metadata, onSuccess = {
                 // Report the incoming call straight to Telecom via TelecomManager.addNewIncomingCall.

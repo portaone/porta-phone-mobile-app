@@ -38,7 +38,7 @@ extension _SignalingEventMapping on Event {
           jsep: JsepValue.fromOptional(event.jsep),
         );
       case AcceptedEvent():
-        _logger.info('toCallEvent: AcceptedEvent');
+        _logger.fine('toCallEvent: AcceptedEvent');
         return _CallSignalingEvent.accepted(
           line: event.line,
           callId: event.callId,
@@ -46,7 +46,7 @@ extension _SignalingEventMapping on Event {
           jsep: JsepValue.fromOptional(event.jsep),
         );
       case HangupEvent():
-        _logger.info(
+        _logger.fine(
           'toCallEvent: HangupEvent callId=${event.callId} code=${event.code} reason="${event.reason}" '
           'cause=${event.cause} serviceUnreachable=${event.serviceUnreachable}',
         );
@@ -71,10 +71,10 @@ extension _SignalingEventMapping on Event {
       // offers. The far end's offer itself is taken in by
       // [CallBloc._queueUpdate] and mapped by [_UpdatingCallEventMapping].
       case UpdatingEvent():
-        _logger.info('toCallEvent: UpdatingEvent');
+        _logger.fine('toCallEvent: UpdatingEvent');
         return _CallSignalingEvent.updating(line: event.line, callId: event.callId);
       case UpdatedEvent():
-        _logger.info('toCallEvent: UpdatedEvent');
+        _logger.fine('toCallEvent: UpdatedEvent');
         return _CallSignalingEvent.updated(line: event.line, callId: event.callId);
       case UpdateDeclinedEvent():
         // The server's word on our refusal of an update: heard by the refusal
@@ -181,10 +181,10 @@ extension _SignalingEventMapping on Event {
       case GlobalEvent():
         switch (event) {
           case NumberPresenceUpdate():
-            _logger.info('toCallEvent: NumberPresenceUpdate');
+            _logger.fine('toCallEvent: NumberPresenceUpdate');
             return _GlobalEvent.numberPresenceUpdate(number: event.number, presenceInfo: event.presenceInfo);
           case NumberDialogsUpdate():
-            _logger.info('toCallEvent: NumberDialogsUpdate');
+            _logger.fine('toCallEvent: NumberDialogsUpdate');
             return _GlobalEvent.numberDialogsUpdate(number: event.number, dialogInfos: event.dialogInfos);
         }
 
@@ -228,7 +228,12 @@ extension _SignalingEventMapping on Event {
         _logger.info('toCallEvent: HangingupEvent callId=${event.callId} line=${event.line} - hangup in progress');
         return null;
       case IceHangupEvent():
-        _logger.info('toCallEvent: IceHangupEvent line=${event.line} reason="${event.reason}"');
+        _logger.fine('toCallEvent: IceHangupEvent line=${event.line} reason="${event.reason}"');
+        return null;
+      // The media path of a call came up: the call already learns it from its peer connection.
+      case IceWebrtcUpEvent():
+      case IceMediaEvent():
+        _logger.fine('toCallEvent: $event - not used');
         return null;
 
       default:
@@ -265,7 +270,7 @@ extension _UpdatingCallEventMapping on UpdatingCallEvent {
   /// [attempt] is the attempt to answer this update that
   /// [RemoteUpdateNegotiation] opened for it.
   CallEvent toCallEvent({required CallUpdateAttempt attempt}) {
-    _logger.info('toCallEvent: UpdatingCallEvent');
+    _logger.fine('toCallEvent: UpdatingCallEvent');
     return _CallSignalingEvent.callUpdating(
       line: line,
       callId: callId,

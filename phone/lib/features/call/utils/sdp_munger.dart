@@ -162,7 +162,7 @@ class ModifyWithEncodingSettings implements SDPMunger {
     }
 
     if (modified) {
-      _logger.info('SDP Modified with: $settings');
+      _logger.fine('SDP Modified with: $settings');
       final mod = builder.sdp;
       description.sdp = mod;
     }

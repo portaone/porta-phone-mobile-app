@@ -45,7 +45,7 @@ class ProximitySensorManager(
     fun startListening() {
         if (isListening) return
 
-        logger.i("Starting proximity sensor listening")
+        logger.d("Starting proximity sensor listening")
         isListening = true
         updateProximityWakelock()
     }
@@ -53,7 +53,7 @@ class ProximitySensorManager(
     fun stopListening() {
         if (!isListening) return
 
-        logger.i("Stopping proximity sensor listening")
+        logger.d("Stopping proximity sensor listening")
         isListening = false
         updateProximityWakelock()
     }
