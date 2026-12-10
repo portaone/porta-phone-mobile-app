@@ -36,6 +36,8 @@ class LinesStateRepositoryInMemoryImpl extends LinesStateRepository {
 
   @override
   void setState(LinesState state) {
+    // CallBloc publishes on every state it emits; most of them leave the lines as they were.
+    if (state == _lastState) return;
     _lastState = state;
     _updatesController.add(state);
   }

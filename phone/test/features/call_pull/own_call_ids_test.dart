@@ -50,6 +50,16 @@ void main() {
     expect(ids.contains('own', start.add(const Duration(minutes: 5, seconds: 1))), isFalse);
   });
 
+  test('an own call stays out for its time after it leaves the line, however long it was there', () {
+    // The lines are published only when they change: a long call is shown once.
+    ids.update([_own('long')], start);
+    final left = start.add(const Duration(minutes: 30));
+    ids.update([], left);
+
+    expect(ids.contains('long', left.add(const Duration(minutes: 4))), isTrue);
+    expect(ids.contains('long', left.add(const Duration(minutes: 5, seconds: 1))), isFalse);
+  });
+
   test('a call never on a line here is not left out', () {
     ids.update([_own('mine')], start);
 
