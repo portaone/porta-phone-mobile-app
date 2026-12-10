@@ -29,6 +29,15 @@ void main() {
     });
   });
 
+  group('digitsOf', () {
+    test('keeps the digits only', () {
+      expect(CrmButtonConfig.digitsOf('+16402057508'), '16402057508');
+      expect(CrmButtonConfig.digitsOf('+1 640-205-7508'), '16402057508');
+      expect(CrmButtonConfig.digitsOf('(555) 010.2000'), '5550102000');
+      expect(CrmButtonConfig.digitsOf('anonymous'), '');
+    });
+  });
+
   group('appliesTo', () {
     test('leaves out extensions of four digits and fewer by default', () {
       final config = crm();
@@ -86,6 +95,20 @@ void main() {
       expect(
         encoded.uriFor(number: '5550100', direction: CrmCallDirection.inbound).toString(),
         'https://crm.example.com/c?n=5550100&d=inbound',
+      );
+    });
+
+    test('fills the number without the plus and separators into {number_digits}', () {
+      final config = crm(template: 'https://crm.example.com/c?p={number_digits}&d={direction}');
+      final uri = config.uriFor(number: '+1 640-205-7508', direction: CrmCallDirection.inbound);
+      expect(uri.toString(), 'https://crm.example.com/c?p=16402057508&d=inbound');
+    });
+
+    test('fills {number} and {number_digits} side by side, each in its own form', () {
+      final config = crm(template: 'https://crm.example.com/c/{number_digits}?n={number}&e=%7Bnumber_digits%7D');
+      expect(
+        config.uriFor(number: '+16402057508', direction: CrmCallDirection.outbound).toString(),
+        'https://crm.example.com/c/16402057508?n=%2B16402057508&e=16402057508',
       );
     });
 

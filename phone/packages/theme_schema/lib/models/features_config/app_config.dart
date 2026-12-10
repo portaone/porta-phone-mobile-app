@@ -327,9 +327,9 @@ class AppConfigCall with _$AppConfigCall {
 ///
 /// The page is an embedded resource, so it gets the sign-in payload of any
 /// embedded page (`coreToken` and the rest of its `payload`). Its `uri` may
-/// carry `{number}` and `{direction}`, which are replaced, URL-encoded, by the
-/// remote number of the call and by `inbound` or `outbound` when the button is
-/// pressed.
+/// carry `{number}`, `{number_digits}` and `{direction}`, which are replaced,
+/// URL-encoded, by the remote number of the call, by its digits alone and by
+/// `inbound` or `outbound` when the button is pressed.
 @freezed
 @JsonSerializable(explicitToJson: true)
 class AppConfigCrmButton with _$AppConfigCrmButton {
