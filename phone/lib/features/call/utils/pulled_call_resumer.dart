@@ -25,7 +25,8 @@ typedef PulledCallView = ({
 /// of the [RenegotiationCoordinator].
 ///
 /// PortaSIP can keep playing music to the far end after a pull although both
-/// sides negotiated sendrecv; only an offer of our own stops it. The
+/// sides negotiated sendrecv, and it keeps a call the other device held on
+/// hold, offering this device recvonly; only an offer of our own stops it. The
 /// coordinator decides when that offer is due and how often it may be tried;
 /// this sends one, steps back whenever the call stops being ready for it, and
 /// reports the outcome to the coordinator.
@@ -182,10 +183,16 @@ class PulledCallResumer {
     return transceivers.any((t) => t.receiver.track?.kind == 'video');
   }
 
-  /// Whether a far end's offer sends and receives audio: one that holds the
-  /// call (sendonly or inactive) does not ask for a resume.
-  static bool offersSendRecv(String? sdp) {
-    if (sdp == null) return true;
+  /// Whether an offer holds the call from the side that made it: its audio is
+  /// sendonly or inactive. Such an offer - a hold of the far end, a transfer -
+  /// puts the resume of a pull off.
+  ///
+  /// A recvonly offer does not: after a pull it is how PortaSIP hands over a
+  /// call the other device held, keeping the music on hold playing to the far
+  /// end until this device sends audio again, and the resume of the pull is
+  /// that offer of audio.
+  static bool offersHold(String? sdp) {
+    if (sdp == null) return false;
     String? session;
     String? audio;
     var section = 'session';
@@ -201,7 +208,8 @@ class PulledCallResumer {
       if (section == 'session') session = line;
       if (section == 'audio') audio = line;
     }
-    return (audio ?? session ?? 'a=sendrecv') == 'a=sendrecv';
+    final direction = audio ?? session ?? 'a=sendrecv';
+    return direction == 'a=sendonly' || direction == 'a=inactive';
   }
 
   /// Tries again after one settling time; a closed resume stays closed.

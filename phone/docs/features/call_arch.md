@@ -3,7 +3,7 @@
 `CallBloc` (`lib/features/call/bloc/call_bloc.dart`) is the central component of the entire app.
 It implements both `Bloc<CallEvent, CallState>` and `CallkeepDelegate`, making it the single point
 that bridges signaling, native call UI, WebRTC media, and the Flutter UI layer.
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-10.
 
 The product/UX view lives in [`call_ux.md`](call_ux.md); incoming-call background scenarios with
 diagrams in [`../architecture/incoming_call_scenarios.md`](../architecture/incoming_call_scenarios.md); merging calls into a
@@ -221,13 +221,19 @@ This is a client-side workaround. The proper fix belongs in PortaSIP
 the pull resume can be removed.
 
 - The pull's first accept arms it, before its answer is applied, each answered
-  sendrecv server offer re-arms it, and it fires once negotiations stay quiet
-  for 1500 ms. A server offer that holds the call (sendonly or inactive audio)
-  puts a pending resume off until a sendrecv one arrives. From the moment a
-  server offer arrives - in the signaling listener, before it waits its turn in
-  the event queue - until it is answered or left unanswered, no resume is armed:
-  one sent meanwhile would collide with it. Later accepts of the same
-  call - the answer to the resume among them - do not arm it again.
+  server offer that does not hold the call re-arms it, and it fires once
+  negotiations stay quiet for 1500 ms. A server offer that holds the call
+  (sendonly or inactive audio: the far end's hold, a transfer) puts a pending
+  resume off until one that does not hold it arrives. A recvonly offer is not
+  such a hold: PortaSIP sends it to the device that pulled a call the other
+  device held, keeps the music on hold playing to the far end and waits for this
+  device to send audio again. The resume is that offer of audio, so a call
+  pulled while it was held is live about 1.5 s after the server's offers settle,
+  as a call pulled live is. From the moment a server offer arrives - in the
+  signaling listener, before it waits its turn in the event queue - until it is
+  answered or left unanswered, no resume is armed: one sent meanwhile would
+  collide with it. Later accepts of the same call - the answer to the resume
+  among them - do not arm it again.
 - At send time the call must still be connected, outside a conference, not held,
   with live signaling and a stable peer connection; an update in progress or an
   unfinished negotiation defers it by another settling time, about half a
@@ -246,9 +252,30 @@ the pull resume can be removed.
   most three resume offers, retries included.
 - A deliberate hold cancels a resume that is not sent yet. A hold requested
   after it was sent waits for its answer, since a new INVITE must not start
-  before the previous one completes. Ending the call - by the user, CallKeep or
-  the server's hangup - releases the wait at once, so the end is not held behind
-  the answer.
+  before the previous one completes, and the gateway drops a hold that crosses
+  a re-INVITE without a word. The mutation queue holds it until the server's
+  first reply; after the gateway's interim acknowledgement the platform's
+  perform waits for the call's `updating` flag to clear before it queues the
+  hold. Ending the call - by the user, CallKeep or the server's hangup -
+  releases the wait for that answer at once, so the end is not held behind it.
+- Until the pull settles the call's controls are locked (`PullSettleLock`,
+  `ActiveCall.pullSettling`): from the tap that places the pull - before the
+  accept a hold or a video switch would meet a call the gateway is not in yet -
+  until the call has been quiet for the settling time with no offer of ours in
+  flight and no resume due, at most 8 s after the first accept; later accepts
+  of the call, an ICE restart answered say, do not lock it again. The server's
+  re-INVITEs after a pull come 0.1 to 0.5 s apart, the first of them up to a
+  few seconds after the accept: a control tapped in that time would cross one.
+- A hold or unhold that reaches the bloc through the platform's perform -
+  CallKit, Telecom, a headset, and the app's own Hold, which goes through the
+  platform - waits while the call is `updating` (unless that flag is taken as
+  stale) or `pullSettling`, at most `holdNegotiationWait` (10 s), outside both
+  the perform and the mutation queue: the answer that ends the exchange is a
+  mutation itself, and a hangup does not wait behind it. Only the state last
+  asked for is kept while a call waits (`DeferredHolds`), and nothing is sent
+  when the call is already in it, so a hold and an unhold do not go back to
+  back. The bloc's own holds and unholds of a room leg or of a call held by its
+  offer are queued as mutations directly and do not wait.
 
 The settling time is a heuristic, not a SIP deadline.
 

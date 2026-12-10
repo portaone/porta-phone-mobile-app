@@ -16,6 +16,8 @@ export 'call_peer_connection_manager.dart';
 export 'call_update_history.dart';
 export 'remote_update_negotiation.dart';
 export 'peer_connection_policy_applier.dart';
+export 'deferred_holds.dart';
+export 'pull_settle_lock.dart';
 export 'pulled_call_resumer.dart';
 export 'remote_frame_probe.dart';
 export 'renegotiation_coordinator.dart';

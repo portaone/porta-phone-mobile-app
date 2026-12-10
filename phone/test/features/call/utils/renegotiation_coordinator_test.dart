@@ -296,6 +296,20 @@ void main() {
       });
     });
 
+    test('locks the controls on the first accept only, also after the lock was released', () {
+      fakeAsync((async) {
+        final coordinator = RenegotiationCoordinator(onCommand: (_) {}, onPullSettled: (_) {});
+
+        coordinator.pullAccepted('a');
+        expect(coordinator.isPullSettling('a'), isTrue);
+        async.elapse(const Duration(seconds: 9));
+        expect(coordinator.isPullSettling('a'), isFalse);
+
+        coordinator.pullAccepted('a');
+        expect(coordinator.isPullSettling('a'), isFalse);
+      });
+    });
+
     test('a server offer that has arrived holds the resume back until it is answered', () {
       fakeAsync((async) {
         final commands = <RenegotiationCommand>[];
@@ -453,13 +467,13 @@ void main() {
       });
     });
 
-    test('a server offer that holds the call puts the resume off until a sendrecv one', () {
+    test('a server offer that holds the call puts the resume off until one that does not', () {
       fakeAsync((async) {
         final commands = <RenegotiationCommand>[];
         final coordinator = RenegotiationCoordinator(onCommand: commands.add);
 
         coordinator.pullAccepted('a');
-        coordinator.pullServerOfferAnswered('a', sendRecv: false);
+        coordinator.pullServerOfferAnswered('a', holds: true);
         async.elapse(const Duration(seconds: 5));
         expect(commands, isEmpty);
 

@@ -29,6 +29,7 @@ class ActiveCall with _$ActiveCall implements CallEntry {
     this.held = false,
     this.muted = false,
     this.updating = false,
+    this.pullSettling = false,
     this.incomingOffer,
     this.displayName,
     this.fromReferId,
@@ -86,6 +87,11 @@ class ActiveCall with _$ActiveCall implements CallEntry {
   final bool muted;
 
   final bool updating;
+
+  /// A pulled call whose negotiations after the pull have not settled yet
+  /// (`PullSettleLock`): its controls wait, as a hold or unhold sent now could
+  /// cross one of the server's re-INVITEs and be dropped by the gateway.
+  final bool pullSettling;
 
   final JsepValue? incomingOffer;
 

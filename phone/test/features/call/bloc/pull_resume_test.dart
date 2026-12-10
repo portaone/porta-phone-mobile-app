@@ -116,6 +116,45 @@ void main() {
   Iterable<UpdateRequest> offers() =>
       h.signaling.requests.whereType<UpdateRequest>().where((update) => update.jsep['type'] == 'offer');
 
+  Future<void> answeredServerOffer(String direction) async {
+    h.signaling.emit(
+      UpdatingCallEvent(
+        line: 0,
+        callId: 'a',
+        caller: '100',
+        callee: '200',
+        jsep: {'type': 'offer', 'sdp': 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=$direction\r\n'},
+      ),
+    );
+    await pumpEventQueue();
+    expect(h.signaling.requests.whereType<UpdateRequest>().last.jsep['type'], 'answer');
+    replyToUpdate();
+    await pumpEventQueue();
+  }
+
+  test('a pull the server keeps held, its offer recvonly, is resumed by the fresh offer', () async {
+    await accepted();
+    await answeredServerOffer('recvonly');
+
+    expect(timer.isArmed, isTrue);
+    timer.pass();
+    await pumpEventQueue();
+
+    expect(offers(), hasLength(1), reason: 'the offer of audio takes the far end off the music on hold');
+    expect(h.signaling.requests.where((r) => r is HoldRequest || r is UnholdRequest), isEmpty);
+    expect(h.bloc.state.activeCalls.single.held, isFalse);
+  });
+
+  for (final direction in ['sendonly', 'inactive']) {
+    test('a $direction offer of the server, the far end holding, puts the resume off', () async {
+      await accepted();
+      await answeredServerOffer(direction);
+
+      expect(timer.isArmed, isFalse);
+      expect(offers(), isEmpty);
+    });
+  }
+
   test('a server offer still waiting for its handler holds the resume back', () async {
     final lookup = Completer<void>();
     await h.close();

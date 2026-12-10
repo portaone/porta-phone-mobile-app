@@ -155,6 +155,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   late final RenegotiationCoordinator _renegotiationCoordinator;
 
   final _offerHolds = OfferHolds();
+  final _deferredHolds = DeferredHolds();
 
   /// Auto-hides the slowlink network-quality indicator once events stop, and
   /// drives the brief "recovered" confirmation. Keyed by callId; rescheduling
@@ -262,6 +263,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     Timer Function(Duration, void Function())? roomOfferDeadlineTimer,
     Timer Function(Duration, void Function())? renegotiationReplayTimer,
     Timer Function(Duration, void Function())? pullResumeTimer,
+    Timer Function(Duration, void Function())? pullLockTimer,
+    this.holdNegotiationWait = const Duration(seconds: 10),
     Future<void> Function(Duration)? renegotiationUpdatingDelay,
     Timer Function(Duration, void Function())? roomCodecMoveTimer,
     Set<RTPCodec> conferenceAudioCodecs = EncodingConfig.defaultConferenceAudioCodecs,
@@ -300,6 +303,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       createTimer: renegotiationReplayTimer,
       delay: renegotiationUpdatingDelay,
       createPullResumeTimer: pullResumeTimer,
+      createPullLockTimer: pullLockTimer,
+      onPullSettled: (callId) {
+        if (!isClosed) add(_PullSettled(callId));
+      },
     );
     _callSignaling = callSignaling;
     _callPeerConnectionManager = callPeerConnectionManager;
@@ -365,6 +372,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     on<_VoiceNoiseReductionFailedChanged>(_onVoiceNoiseReductionFailedChanged, transformer: sequential());
     on<_NavigatorMediaDevicesChange>(_onNavigatorMediaDevicesChange, transformer: debounce());
     on<_IceRestartTriggered>(_onIceRestartTriggered, transformer: sequential());
+    on<_PullSettled>(_onPullSettled, transformer: sequential());
     on<_RegistrationChange>(_onRegistrationChange, transformer: droppable());
     on<_ResetStateEvent>(_onResetStateEvent, transformer: droppable());
     on<_SignalingClientEvent>(_onSignalingClientEvent, transformer: restartable());
@@ -933,6 +941,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // would otherwise fire for a call that is gone.
     _renegotiationCoordinator.callRemoved(event.callId);
     _offerHolds.callRemoved(event.callId);
+    _deferredHolds.callRemoved(event.callId);
     _slowlinkDebounce.cancel(event.callId);
     _slowlinkHits.remove(event.callId);
     _remoteUpdates.forget(event.callId);
@@ -2569,7 +2578,52 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   Future<void> __onCallPerformEventSetHeld(_CallPerformEventSetHeld event, Emitter<CallState> emit) async {
     if (event.onHold) _renegotiationCoordinator.cancelPullResume(event.callId);
     event.fulfill();
-    add(_CallMutationEvent.performSetHeld(event.callId, event.onHold));
+    if (!_deferredHolds.isWaiting(event.callId) && _negotiationQuiet(state, event.callId)) {
+      add(_CallMutationEvent.performSetHeld(event.callId, event.onHold));
+      return;
+    }
+    // Waited for outside both queues: the answer that ends the exchange is a
+    // mutation itself, and a hangup must not wait behind the hold.
+    if (_deferredHolds.want(event.callId, onHold: event.onHold)) {
+      unawaited(_holdWhenNegotiationQuiet(event.callId));
+    }
+  }
+
+  /// How long a hold or unhold of the platform waits for the call's exchange
+  /// of offers to end before it goes anyway.
+  final Duration holdNegotiationWait;
+
+  /// Whether a hold or unhold of [callId] can go now: no exchange of offers is
+  /// in flight and no pull is settling. The gateway drops a hold or unhold
+  /// that crosses a re-INVITE without a word, which left the call shown held
+  /// while the far end still heard it. A call that is gone does not wait, nor
+  /// does one whose `updating` flag is taken as stale (a reply was lost).
+  bool _negotiationQuiet(CallState state, String callId) {
+    final call = state.retrieveActiveCall(callId);
+    if (call == null) return true;
+    final updating = call.updating && !_renegotiationCoordinator.isUpdatingStale(callId);
+    return !updating && !call.pullSettling;
+  }
+
+  /// Sends the hold or unhold last asked for while [callId] waited
+  /// ([DeferredHolds]), once the call is quiet, or nothing when the call is
+  /// in that state already or gone.
+  Future<void> _holdWhenNegotiationQuiet(String callId) async {
+    _logger.info('_holdWhenNegotiationQuiet: $callId waits for its negotiation');
+    try {
+      await stream.firstWhere((state) => _negotiationQuiet(state, callId)).timeout(holdNegotiationWait);
+    } on TimeoutException {
+      _logger.warning('_holdWhenNegotiationQuiet: $callId still negotiating, the hold goes anyway');
+    } on StateError {
+      // The bloc closed while waiting.
+      _deferredHolds.take(callId);
+      return;
+    }
+    final onHold = _deferredHolds.take(callId);
+    if (onHold == null || isClosed) return;
+    final call = state.retrieveActiveCall(callId);
+    if (call == null || call.held == onHold) return;
+    add(_CallMutationEvent.performSetHeld(callId, onHold));
   }
 
   Future<void> __onCallPerformEventSetMuted(_CallPerformEventSetMuted event, Emitter<CallState> emit) async {
@@ -3491,6 +3545,11 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       video: video,
       fromNumber: fromNumber,
       fromReplaces: fromReplaces,
+      // A pull is settling from the tap: before its accept a hold or a video
+      // switch would only meet a call the gateway is not in yet, and after it
+      // the server's re-INVITEs follow. The lock that ends it starts with the
+      // accept (`RenegotiationCoordinator.pullAccepted`).
+      pullSettling: fromReplaces != null,
       createdTime: clock.now(),
       processingStatus: CallProcessingStatus.outgoingCreated,
     );
@@ -4197,6 +4256,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final outgoing = call.direction == CallDirection.outgoing;
     final jsep = event.jsep;
 
+    // Armed before anything below can bail out - the platform report of the
+    // first accept among it: none of those ways may leave a pull without its
+    // resume, or its controls locked with no lock to release them. Later
+    // accepts of the call arm nothing.
+    if (call.fromReplaces != null) _renegotiationCoordinator.pullAccepted(event.callId);
+
     if (initialAccept) {
       call = call.copyWith(processingStatus: CallProcessingStatus.connected, acceptedTime: clock.now());
 
@@ -4208,14 +4273,14 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       call = call.copyWith(updating: false);
     }
 
+    // Read at the write: the lock may have been released during the waits.
+    if (call.fromReplaces != null) {
+      call = call.copyWith(pullSettling: _renegotiationCoordinator.isPullSettling(event.callId));
+    }
     emit(state.copyWithMappedActiveCall(event.callId, (_) => call!));
     if (!initialAccept && _offerHolds.takeUnhold(event.callId)) {
       add(_CallMutationEvent.performSetHeld(event.callId, false));
     }
-    // Armed before the answer is applied: none of the ways that step can bail
-    // out may leave a pull without its resume.
-    if (call.fromReplaces != null) _renegotiationCoordinator.pullAccepted(event.callId);
-
     // Queued, so the join runs after this answer has been applied to the
     // call's connection, and in turn with any merge the person asked for.
     final linked = state.linkedCall;
@@ -4397,20 +4462,20 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     Emitter<CallState> emit,
   ) async {
     var answer = CallUpdateAnswer.notSent;
-    // Whether the answer leaves the call sendrecv. An answer to an offer of
-    // the far end says it; an offer of the client says it of its own.
-    var sendRecv = PulledCallResumer.offersSendRecv(event.jsep?.sdp);
+    // Whether the offer answered holds the call. The far end's offer says it;
+    // an offer of the client that answered the update says it of its own.
+    var offerHolds = PulledCallResumer.offersHold(event.jsep?.sdp);
     try {
       final outcome = await _answerCallUpdate(event, emit);
       answer = outcome.answer;
-      sendRecv = outcome.sendRecv;
+      offerHolds = outcome.offerHolds;
     } finally {
       // Also when the native call report below throws, which happens before
       // any of the handler's own error handling. With no answer taken no
       // exchange is in flight: the `updating` flag the first stage set must
       // not hold back the offer the attempt's end may release.
       if (answer != CallUpdateAnswer.acknowledged) emit(_updateSettled(event.callId));
-      _endUpdateAttempt(event.attempt, answer, sendRecv: sendRecv);
+      _endUpdateAttempt(event.attempt, answer, offerHolds: offerHolds);
     }
   }
 
@@ -4429,12 +4494,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   /// Ends an attempt to answer an update and does what follows from it: the
   /// update handed over again, or our own offer that waited behind it.
-  /// [sendRecv] says whether the answered offer leaves the call sendrecv.
-  void _endUpdateAttempt(CallUpdateAttempt attempt, CallUpdateAnswer answer, {bool sendRecv = true}) {
+  /// [offerHolds] says whether the answered offer holds the call.
+  void _endUpdateAttempt(CallUpdateAttempt attempt, CallUpdateAnswer answer, {bool offerHolds = false}) {
     final callId = attempt.callId;
     if (answer == CallUpdateAnswer.acknowledged) {
       _logger.info('_endUpdateAttempt: answer to $attempt taken');
-      _renegotiationCoordinator.pullServerOfferAnswered(callId, sendRecv: sendRecv);
+      _renegotiationCoordinator.pullServerOfferAnswered(callId, holds: offerHolds);
     } else if (answer == CallUpdateAnswer.declined) {
       _logger.info('_endUpdateAttempt: refusal of $attempt taken, the call keeps its media');
       _renegotiationCoordinator.pullServerOfferLeft(callId);
@@ -4455,7 +4520,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   /// Answers an update of the far end. Says whether the server took the
-  /// answer, and whether the answer leaves the call sendrecv.
+  /// answer, and whether the offer answered holds the call.
   ///
   /// An update that carries an offer is answered with an answer to it. One
   /// that carries no offer is a request for one: the far end re-INVITEd the
@@ -4658,7 +4723,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       _callPeerConnectionManager.completeError(event.callId, e);
       add(_ResetStateEvent.completeCall(event.callId));
     }
-    return CallUpdateOutcome(answer: answer, sendRecv: PulledCallResumer.offersSendRecv(event.jsep?.sdp));
+    return CallUpdateOutcome(answer: answer, offerHolds: PulledCallResumer.offersHold(event.jsep?.sdp));
   }
 
   /// Performs a safe renegotiation by first checking if the active call and peer connection still exist before proceeding and no "updating" state is detected on the call.
@@ -6258,8 +6323,17 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _renegotiationCoordinator.callRemoved(callId);
     _room.legNegotiation.callRemoved(callId);
     _offerHolds.callRemoved(callId);
+    _deferredHolds.callRemoved(callId);
     _remoteUpdates.forget(callId);
     emit(state.copyWithPopActiveCall(callId));
+  }
+
+  /// Not a mutation: it only gives the call's controls back, and must not wait
+  /// behind a resume that is waiting for its answer in that queue.
+  void _onPullSettled(_PullSettled event, Emitter<CallState> emit) {
+    if (state.retrieveActiveCall(event.callId)?.pullSettling != true) return;
+    _logger.info('_onPullSettled: ${event.callId}');
+    emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(pullSettling: false)));
   }
 
   Future<void> _onIceRestartTriggered(_IceRestartTriggered event, Emitter<CallState> emit) async {
