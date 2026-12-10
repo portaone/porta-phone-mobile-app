@@ -8,11 +8,11 @@
 ///
 /// - [start]: the room's video begins - the host's own room, or an invitation
 ///   through the call on [invitedLine].
-/// - [setCamera]: the camera button of the room.
+/// - [wantCamera]: the camera button of the room.
 /// - [pause] / [resume]: the app leaves the foreground and returns; the camera
 ///   is taken off the room meanwhile and put back if it was wanted.
 /// - [end]: the room's video is over for this client.
-class ConferenceCameraPlan {
+class RoomVideoPlan {
   int? _invitedLine;
   bool _wanted = false;
   bool _paused = false;
@@ -27,17 +27,17 @@ class ConferenceCameraPlan {
   /// Whether the camera is held back until the app returns to the foreground.
   bool get cameraPaused => _paused;
 
-  /// The room's video begins with the camera on or off as [camera] says.
+  /// The room's video begins with the camera on or off as [cameraOn] says.
   /// Returns whether to publish now: not in the background, where the camera
   /// waits for [resume].
-  bool start({required bool camera, required bool inBackground, int? invitedLine}) {
+  bool start({required bool cameraOn, required bool inBackground, int? invitedLine}) {
     _invitedLine = invitedLine;
-    return setCamera(camera, inBackground: inBackground);
+    return wantCamera(cameraOn, inBackground: inBackground);
   }
 
   /// The user turned the room's camera on or off. Returns whether to publish
   /// now; when it returns false for [enabled], the camera waits for [resume].
-  bool setCamera(bool enabled, {required bool inBackground}) {
+  bool wantCamera(bool enabled, {required bool inBackground}) {
     _wanted = enabled;
     _paused = enabled && inBackground;
     return enabled && !inBackground;

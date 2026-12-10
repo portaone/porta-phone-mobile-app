@@ -6,6 +6,7 @@ Why the app is shaped this way: the mechanisms a feature is built on.
 | --- | --- |
 | [adaptive_layout.md](adaptive_layout.md) | Giving a screen another arrangement: device class (watch, handset, large) and orientation |
 | [bloc_async_state.md](bloc_async_state.md) | Loading several things at once in a Cubit or Bloc: stale `state` after `await`, emit after `close()` |
+| [call_glossary.md](call_glossary.md) | The words of the call feature: calls, the room, its video, and the shapes of names |
 | [core_error_codes.md](core_error_codes.md) | How Core translates adapter refusals, and which codes the app turns into a logout |
 | [crash_reporting.md](crash_reporting.md) | What goes to Crashlytics as a crash, as a non-fatal event, or not at all |
 | [data_refresh.md](data_refresh.md) | How a user asks a list to fetch again, screen by screen |

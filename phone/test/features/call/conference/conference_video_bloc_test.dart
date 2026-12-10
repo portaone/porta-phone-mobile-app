@@ -263,7 +263,7 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(h.notifications.whereType<ConferenceRoomFullNotification>().map((n) => n.limit), [2]);
+      expect(h.notifications.whereType<ConferenceCameraLimitNotification>().map((n) => n.limit), [2]);
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'a full room is not asked again');
       expect(h.bloc.state.conference.selfVideo, isNull, reason: 'the camera control shows it off');
       h.appLifecycle.current = AppLifecycleState.paused;
@@ -674,7 +674,7 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(h.notifications.whereType<ConferenceRoomFullNotification>().map((n) => n.limit), [2]);
+      expect(h.notifications.whereType<ConferenceCameraLimitNotification>().map((n) => n.limit), [2]);
       expect(sent<ConferenceVideoPublishRequest>(), hasLength(1));
       expect(h.bloc.state.invitedVideo?.line, 0, reason: 'the participant stays in the room by voice');
     });

@@ -27,9 +27,9 @@ import '../models/conference_request_result.dart';
 import '../models/conference_state.dart';
 import '../utils/peer_connection_factory.dart';
 import '../utils/user_media_builder.dart';
-import 'conference_camera_plan.dart';
 import 'conference_room_ports.dart';
 import 'conference_video_session.dart';
+import 'room_video_plan.dart';
 
 final _logger = Logger('RoomVideo');
 
@@ -75,7 +75,7 @@ abstract interface class RoomVideoControls {
 /// The video of the conference room.
 class RoomVideo implements RoomVideoControls {
   RoomVideo({
-    required bool enabled,
+    required bool conferenceVideo,
     required PeerConnectionFactory factory,
     required UserMediaBuilder userMediaBuilder,
     required ConferenceState Function() conference,
@@ -85,7 +85,7 @@ class RoomVideo implements RoomVideoControls {
     required void Function(ConferenceCommand command) onCommand,
     required void Function(ConferenceNotice notice) onNotice,
     required void Function(Object error, StackTrace? stack, String context) onError,
-  }) : _enabled = enabled,
+  }) : _conferenceVideo = conferenceVideo,
        _conference = conference,
        _calls = calls,
        _send = send,
@@ -100,13 +100,13 @@ class RoomVideo implements RoomVideoControls {
       onFeedsChanged: (feeds, presenter) => _onStep(VideoFeedsChangedStep(feeds, presenter: presenter)),
       callsWantCamera: _callsWantCamera,
       callsFrontCamera: _callsFrontCamera,
-      onScreenLost: _screenLost,
+      onScreenLost: _onScreenLost,
       onSpeakerChanged: (speaker) => _onStep(SpeakerChangedStep(speaker)),
-      onRoomFull: _roomFull,
+      onPublisherLimit: _onPublisherLimit,
     );
   }
 
-  final bool _enabled;
+  final bool _conferenceVideo;
   final ConferenceState Function() _conference;
   final Iterable<ActiveCall> Function() _calls;
   final Future<ConferenceRequestResult> Function(Request request) _send;
@@ -121,7 +121,7 @@ class RoomVideo implements RoomVideoControls {
   /// What the user asked of the camera, and the line of an invitation to
   /// someone else's room: set by `conference_video_invite`, ended by
   /// `conference_video_terminated` or the end of that call.
-  final ConferenceCameraPlan _plan = ConferenceCameraPlan();
+  final RoomVideoPlan _plan = RoomVideoPlan();
 
   /// Whether the app is in the background, where the camera is not published.
   bool _inBackground = false;
@@ -129,7 +129,7 @@ class RoomVideo implements RoomVideoControls {
   /// Whether the owner is closing: a publication given up then says nothing.
   bool _disposed = false;
 
-  static const _videoDisabled = 'video_disabled';
+  static const _videoDisabledReason = 'video_disabled';
 
   /// Whether [event] belongs to the room's video, for [onEvent].
   static bool isEvent(Event event) =>
@@ -150,7 +150,7 @@ class RoomVideo implements RoomVideoControls {
 
   /// Everyone else in the room as it last listed them; empty before its first
   /// list.
-  List<ConferenceRoomMember> get members => _session.members;
+  List<RoomVideoParticipant> get participants => _session.participants;
 
   /// Whether this client takes part in a room's video: its own, or one it was
   /// invited to.
@@ -172,7 +172,7 @@ class RoomVideo implements RoomVideoControls {
       _logger.info('onEvent: no room here, ${event.runtimeType} dropped');
       return;
     }
-    if (event case ConferenceVideoFailedEvent(request: _?, reason: _videoDisabled)) {
+    if (event case ConferenceVideoFailedEvent(request: _?, reason: _videoDisabledReason)) {
       _onStep(const VideoDisabledStep());
     }
     final Future<void> work = switch (event) {
@@ -207,20 +207,20 @@ class RoomVideo implements RoomVideoControls {
   /// on then reaches them after the share ([stopScreenShare]).
   @override
   Future<void> setCamera(bool enabled) async {
-    if (!_enabled || !_inVideo || _conference().videoDisabled) return;
-    final inVideo = _callsInVideo.toList();
-    if (!enabled || !_session.isSharingScreen) _setLegsCamera(enabled);
+    if (!_conferenceVideo || !_inVideo || _conference().videoDisabled) return;
+    final inVideo = _roomCalls.toList();
+    if (!enabled || !_session.isSharingScreen) _setRoomCallsCamera(enabled);
     if (!enabled) {
-      // The track the legs just turned off is the one camera every call
+      // The track the room calls just turned off is the one camera every call
       // shares: a video call outside the room that has its camera on keeps
       // it, turned on again after them.
       final ids = inVideo.map((call) => call.callId).toSet();
       for (final call in _calls()) {
         if (ids.contains(call.callId) || !call.video || !call.hasLocalVideoTrack) continue;
-        _onCommand(SetLegCameraCommand(call.callId, true));
+        _onCommand(SetCallCameraCommand(call.callId, true));
       }
     }
-    if (_plan.setCamera(enabled, inBackground: _inBackground)) {
+    if (_plan.wantCamera(enabled, inBackground: _inBackground)) {
       _publish();
     } else if (!enabled) {
       unawaited(_session.unpublish().catchError(_failed('unpublish')));
@@ -228,7 +228,7 @@ class RoomVideo implements RoomVideoControls {
   }
 
   @override
-  bool get takesScreen => _enabled && _inVideo && !_conference().videoDisabled;
+  bool get takesScreen => _conferenceVideo && _inVideo && !_conference().videoDisabled;
 
   /// Not awaited: the session runs its own queue, and a signalling round trip
   /// must not hold the owner's queue. What the room refuses comes back
@@ -249,40 +249,40 @@ class RoomVideo implements RoomVideoControls {
 
   /// The room would not take the screen: the share is to stop, and the camera
   /// the screen stood in for comes back when the person still wants it.
-  void _screenLost() {
+  void _onScreenLost() {
     _onNotice(const ScreenShareLostNotice());
     if (_inVideo && _plan.cameraWanted && !_plan.cameraPaused) _publish();
   }
 
   /// The room has no place for this client's camera or screen: the person
   /// is told, and the camera is taken for unwanted so that its control shows
-  /// what is and a screen given up does not bring it back into a full room.
+  /// what is and a screen given up does not bring it back past the limit.
   /// The audio is the mixer's and stays.
-  void _roomFull(int? limit) {
+  void _onPublisherLimit(int? limit) {
     if (_disposed) return;
-    _plan.setCamera(false, inBackground: _inBackground);
-    _onNotice(RoomFullNotice(limit));
+    _plan.wantCamera(false, inBackground: _inBackground);
+    _onNotice(CameraLimitNotice(limit));
   }
 
   @override
   Future<void> stopScreenShare() async {
     if (!_session.isSharingScreen) return;
     try {
-      _published(await _session.stopScreen());
+      _onPublication(await _session.stopScreen());
     } catch (error, stackTrace) {
       _reportFailure('stopScreen', error, stackTrace);
     }
     // A camera turned on while the screen was out reaches the legs now.
-    if (_plan.cameraWanted && !_plan.cameraPaused) _setLegsCamera(true);
+    if (_plan.cameraWanted && !_plan.cameraPaused) _setRoomCallsCamera(true);
   }
 
   /// Turns the camera of the calls in the room's video on or off with the room's.
-  void _setLegsCamera(bool enabled) {
+  void _setRoomCallsCamera(bool enabled) {
     final conference = _conference();
-    for (final call in _callsInVideo) {
+    for (final call in _roomCalls) {
       if (call.video == enabled) continue;
       final upgrade = enabled && conference.isLeg(call.callId);
-      if (call.hasLocalVideoTrack || upgrade) _onCommand(SetLegCameraCommand(call.callId, enabled));
+      if (call.hasLocalVideoTrack || upgrade) _onCommand(SetCallCameraCommand(call.callId, enabled));
     }
   }
 
@@ -294,7 +294,7 @@ class RoomVideo implements RoomVideoControls {
     final trackId = _session.cameraTrack?.id;
     if (trackId == null) return;
     unawaited(
-      _session.switchCamera().then((front) => _cameraSwitched(front, trackId), onError: _failed('switchCamera')),
+      _session.switchCamera().then((front) => _onCameraSwitched(front, trackId), onError: _failed('switchCamera')),
     );
   }
 
@@ -341,7 +341,7 @@ class RoomVideo implements RoomVideoControls {
   /// cameras, and his own when one of the merged calls was a video call. After
   /// a rejoin the video is remade over the new signalling session.
   void start({required bool rejoined}) {
-    if (!_enabled || _conference().videoDisabled) return;
+    if (!_conferenceVideo || _conference().videoDisabled) return;
     if (rejoined && (_session.isSubscribed || _session.isPublishing || _session.isSharingScreen)) {
       _remake('the host is back in the room');
       return;
@@ -349,8 +349,8 @@ class RoomVideo implements RoomVideoControls {
     if (_session.isSubscribed) return;
     unawaited(_session.subscribe().catchError(_failed('subscribe')));
     final conference = _conference();
-    final camera = _calls().any((call) => conference.isLeg(call.callId) && call.video);
-    if (_plan.start(camera: camera, inBackground: _inBackground)) _publish();
+    final cameraOn = _calls().any((call) => conference.isLeg(call.callId) && call.video);
+    if (_plan.start(cameraOn: cameraOn, inBackground: _inBackground)) _publish();
   }
 
   /// The room's video is over with the room: closed, the camera plan ended.
@@ -376,11 +376,11 @@ class RoomVideo implements RoomVideoControls {
   }
 
   /// The room has no video at all: the camera is not wanted any more.
-  void dropCamera() => _plan.setCamera(false, inBackground: _inBackground);
+  void onVideoDisabled() => _plan.wantCamera(false, inBackground: _inBackground);
 
   /// The calls whose camera is the track [trackId]: the legs of the room and
   /// the call an invitation came through.
-  Iterable<String> callsShowing(String trackId) => _callsInVideo
+  Iterable<String> callsShowing(String trackId) => _roomCalls
       .where((call) => call.localStream?.getVideoTracks().firstOrNull?.id == trackId)
       .map((call) => call.callId);
 
@@ -389,7 +389,7 @@ class RoomVideo implements RoomVideoControls {
 
   /// The calls the room's video stands on: the legs of the host's room, or
   /// the call an invitation came through.
-  Iterable<ActiveCall> get _callsInVideo {
+  Iterable<ActiveCall> get _roomCalls {
     final conference = _conference();
     final invitedLine = _plan.invitedLine;
     return _calls().where((call) => conference.isLeg(call.callId) || (invitedLine != null && call.line == invitedLine));
@@ -400,14 +400,14 @@ class RoomVideo implements RoomVideoControls {
   bool _callsWantCamera() => _calls().any((call) => call.video && call.hasLocalVideoTrack);
 
   /// Which camera the calls in the room's video show: a camera switch in the room tells them.
-  bool? _callsFrontCamera() => _callsInVideo.firstWhereOrNull((call) => call.frontCamera != null)?.frontCamera;
+  bool? _callsFrontCamera() => _roomCalls.firstWhereOrNull((call) => call.frontCamera != null)?.frontCamera;
 
   /// Takes part in the video of the room the far end of [line] hosts: this
   /// client's camera goes to it when that call is a video call, and everyone
   /// else's comes back (protocol section 19). Ignored without a call there, or
   /// while this client hosts a room of its own.
   void _acceptInvite(int line) {
-    if (!_enabled || _conference().isPresent) return;
+    if (!_conferenceVideo || _conference().isPresent) return;
     final call = _calls().firstWhereOrNull((call) => call.line == line);
     if (call == null) {
       _logger.info('_acceptInvite: no call on line $line, ignoring');
@@ -415,7 +415,7 @@ class RoomVideo implements RoomVideoControls {
     }
     _logger.info('_acceptInvite: line $line, video ${call.video}');
     unawaited(_session.subscribe().catchError(_failed('subscribe')));
-    final publish = _plan.start(camera: call.video, inBackground: _inBackground, invitedLine: line);
+    final publish = _plan.start(cameraOn: call.video, inBackground: _inBackground, invitedLine: line);
     // The invitation is in the owner's state from now on, cameras or not:
     // the camera control of that call is the room's from here.
     _onStep(const VideoFeedsChangedStep([]));
@@ -425,7 +425,7 @@ class RoomVideo implements RoomVideoControls {
   /// Makes the video again over the signalling session that is up now: the
   /// subscription from scratch, the publisher with an ICE restart.
   void _remake(String why) {
-    if (!_enabled) return;
+    if (!_conferenceVideo) return;
     if (!_session.isSubscribed && !_session.isPublishing && !_session.isSharingScreen) return;
     _logger.info('_remake: $why');
     unawaited(_session.reconnected().catchError(_failed('reconnected')));
@@ -435,32 +435,32 @@ class RoomVideo implements RoomVideoControls {
   /// video at all.
   Future<ConferenceRequestResult> _sendRequest(Request request) async {
     final result = await _send(request);
-    if (result.outcome == ConferenceRequestOutcome.refused && result.reason == _videoDisabled) {
+    if (result.outcome == ConferenceRequestOutcome.refused && result.reason == _videoDisabledReason) {
       _onStep(const VideoDisabledStep());
     }
     return result;
   }
 
-  void _publish() => unawaited(_session.publish().then(_published, onError: _failed('publish')));
+  void _publish() => unawaited(_session.publish().then(_onPublication, onError: _failed('publish')));
 
   /// A publication that was given up - the camera could not be opened, or the
   /// room refused it - is said to the user, and the camera is taken for
   /// unwanted so that the control shows what is.
-  void _published(CameraPublication publication) {
+  void _onPublication(PublicationOutcome publication) {
     if (publication.published || _disposed || _session.isPublishing) return;
     // Taken off by the user or by the background meanwhile: not a failure.
     if (!_plan.cameraWanted || _plan.cameraPaused) return;
-    _plan.setCamera(false, inBackground: _inBackground);
+    _plan.wantCamera(false, inBackground: _inBackground);
     switch (publication) {
-      case CameraUnavailable():
+      case PublicationNotOpened():
         _onNotice(const CameraUnavailableNotice());
-      case CameraRefused(:final reason?) when reason != _videoDisabled:
+      case PublicationRefused(:final reason?) when reason != _videoDisabledReason:
         _onNotice(RoomRefusedNotice(reason));
       default:
     }
   }
 
-  void _cameraSwitched(bool? frontCamera, String trackId) {
+  void _onCameraSwitched(bool? frontCamera, String trackId) {
     if (frontCamera != null) _onStep(CameraSwitchedStep(frontCamera: frontCamera, trackId: trackId));
   }
 
