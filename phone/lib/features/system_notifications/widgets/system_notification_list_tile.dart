@@ -37,7 +37,6 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
   late final animation = CurvedAnimation(parent: controller, curve: Curves.elasticOut);
 
   bool get seen => widget.notification.seen || widget.seenPending;
-  late bool wasSeen = seen;
 
   @override
   void initState() {
@@ -60,26 +59,41 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final style = TextStyle(color: colorScheme.onSurface, fontSize: 14);
 
     final card = AnimatedContainer(
-      duration: const Duration(seconds: 5),
-      curve: Curves.easeOut,
+      duration: _readFade,
+      curve: _readCurve,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
         borderRadius: _cardRadius,
         color: seen ? _readSurface(colorScheme) : colorScheme.primaryContainer,
-        border: Border(left: BorderSide(color: wasSeen ? colorScheme.primary : colorScheme.tertiary, width: 4)),
+        border: Border(left: BorderSide(color: seen ? colorScheme.primary : colorScheme.tertiary, width: 4)),
       ),
-      child: Column(
-        children: [
-          content(style, theme),
-          LinkPreviewBuilder(
-            text: widget.notification.content,
-            builder: (context, preview, url) =>
-                LinkPreviewReveal(preview: preview, card: (preview) => linkPreview(preview, url, colorScheme, style)),
+      // Everything drawn on the card takes the role paired with the card's
+      // surface and fades with it when the card is read. The colour reaches
+      // the text and icons through the inherited styles, so the card body is
+      // built once and only what draws in that colour repaints.
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: seen ? colorScheme.onSurface : colorScheme.onPrimaryContainer),
+        duration: _readFade,
+        curve: _readCurve,
+        builder: (context, onCard, body) => IconTheme.merge(
+          data: IconThemeData(color: onCard),
+          child: DefaultTextStyle.merge(
+            style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
+            child: body!,
           ),
-        ],
+        ),
+        child: Column(
+          children: [
+            content(theme),
+            LinkPreviewBuilder(
+              text: widget.notification.content,
+              builder: (context, preview, url) =>
+                  LinkPreviewReveal(preview: preview, card: (preview) => linkPreview(preview, url, colorScheme)),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -101,25 +115,29 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
                   ? card
                   : _SwipeToDelete(id: widget.notification.id, onDelete: onDelete, child: card),
             ),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: time(style)),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: time(theme)),
           ],
         ),
       ),
     );
   }
 
-  Widget time(TextStyle style) {
+  /// The date is drawn under the card, on the screen, so it keeps onSurface.
+  Widget time(ThemeData theme) {
     return SizedBox(
       width: double.infinity,
       child: Text(
         widget.timeOrDateFormat.format(widget.notification.createdAt),
-        style: TextStyle(fontSize: 10, color: style.color),
+        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurface),
         textAlign: TextAlign.right,
       ),
     );
   }
 
-  Widget content(TextStyle style, ThemeData theme) {
+  /// The title, the kind icon and the body, in the card's colour. A quote is
+  /// marked by its edge alone: a fill under it would be a surface of its own
+  /// with a text role of its own.
+  Widget content(ThemeData theme) {
     final colorScheme = theme.colorScheme;
 
     return Column(
@@ -127,20 +145,16 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(widget.notification.title, style: style.copyWith(fontWeight: FontWeight.bold, fontSize: 14)),
-            ),
-            Icon(widget.notification.type.icon, size: 20, color: _typeColor(widget.notification.type, colorScheme)),
+            Expanded(child: Text(widget.notification.title, style: _bold)),
+            Icon(widget.notification.type.icon, size: 20),
           ],
         ),
-        Divider(height: 12, color: style.color?.withAlpha(10)),
+        Divider(height: 12, color: colorScheme.outlineVariant),
         FormattedText(
           text: widget.notification.content,
-          style: style.copyWith(fontFamily: theme.textTheme.bodyMedium?.fontFamily),
+          style: _inherited,
           quoteDecoration: BoxDecoration(
-            color: colorScheme.primaryFixed.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(0),
-            border: Border(left: BorderSide(color: colorScheme.primaryFixed, width: 2)),
+            border: Border(left: BorderSide(color: colorScheme.outline, width: 2)),
           ),
           textWidthBasis: TextWidthBasis.longestLine,
         ),
@@ -148,13 +162,14 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
     );
   }
 
-  Widget linkPreview(LinkPreview preview, Uri? url, ColorScheme colorScheme, TextStyle style) {
+  /// The preview is outlined rather than filled, for the same reason as a
+  /// quote: its text stays on the card's surface and in the card's colour.
+  Widget linkPreview(LinkPreview preview, Uri? url, ColorScheme colorScheme) {
     return Container(
       margin: const EdgeInsets.only(top: 16),
       decoration: BoxDecoration(
-        color: colorScheme.primaryFixed.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: colorScheme.primaryFixed, width: 3)),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       padding: const EdgeInsets.all(8),
       child: Column(
@@ -173,31 +188,21 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    preview.title!,
-                    style: style.copyWith(fontWeight: FontWeight.bold),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(preview.title!, style: _bold, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 const SizedBox(width: 8),
-                Icon(Icons.link_sharp, size: 16, color: Colors.grey.shade600),
+                const Icon(Icons.link_sharp, size: 16),
               ],
             ),
-          if (preview.description != null) ...[Text(preview.description!, style: style)],
+          if (preview.description != null) ...[Text(preview.description!)],
           if (preview.image != null && preview.title == null && preview.description == null)
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    url.toString(),
-                    style: style.copyWith(fontWeight: FontWeight.bold),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(url.toString(), style: _bold, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 const SizedBox(width: 8),
-                Icon(Icons.link_sharp, size: 16, color: Colors.grey.shade600),
+                const Icon(Icons.link_sharp, size: 16),
               ],
             ),
         ],
@@ -207,6 +212,16 @@ class _SystemNotificationListTileState extends State<SystemNotificationListTile>
 }
 
 final _cardRadius = BorderRadius.circular(8);
+
+/// How long a card takes to turn from unread to read; its surface and its
+/// colour fade together.
+const _readFade = Duration(seconds: 5);
+const _readCurve = Curves.easeOut;
+
+/// Text on the card adds only its weight; the colour, size and family come
+/// from the card's inherited style.
+const _inherited = TextStyle();
+const _bold = TextStyle(fontWeight: FontWeight.bold);
 
 /// Swiping a notification card away deletes it.
 ///
@@ -244,7 +259,7 @@ class _SwipeToDelete extends StatelessWidget {
             padding: const EdgeInsets.only(right: 24),
             child: Align(
               alignment: Alignment.centerRight,
-              child: Icon(Icons.delete_outline, color: colorScheme.onSurface),
+              child: Icon(Icons.delete_outline, color: colorScheme.onErrorContainer),
             ),
           ),
         ),
@@ -264,13 +279,3 @@ class _SwipeToDelete extends StatelessWidget {
 /// scheme.
 Color _readSurface(ColorScheme colorScheme) =>
     Color.alphaBlend(colorScheme.onSurface.withValues(alpha: 0.06), colorScheme.surfaceBright);
-
-/// The kind of a notification at a glance, taken from the scheme so a brand
-/// that recolours the app recolours these with it.
-Color _typeColor(SystemNotificationType type, ColorScheme colorScheme) => switch (type) {
-  SystemNotificationType.announcement => colorScheme.primary,
-  SystemNotificationType.promotion => colorScheme.tertiary,
-  SystemNotificationType.security => colorScheme.error,
-  SystemNotificationType.system => colorScheme.secondary,
-  SystemNotificationType.unrecognized => colorScheme.secondary,
-};
