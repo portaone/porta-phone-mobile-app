@@ -145,7 +145,7 @@ in it.
 | `legs` | this client's own record: the calls it put in, by call id, with the line each is on |
 | `participants` | the server's list as last sent; the host is never in it |
 | `selfMuted` | whether the host's microphone is off towards the room |
-| `speaker` | the feed the room shows as speaking, held 1 s against flicker ("Full screen"); `null` while nobody has spoken |
+| `speaking` | the feeds the room shows as speaking, the host's own (1) among them while he talks ("Full screen"); empty in silence |
 
 `legs` and `participants` are deliberately two fields. `legs` is what this
 client asked for and is filled from the merge's acknowledgement, before any
@@ -849,7 +849,7 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   (`participants` of `conference_video_updated`, whether they send video or not, this client left
   out; `ConferenceVideoSession.participants`), and the invitation carries them with what the room
   sends of each (`InvitedConferenceVideo`: `participants`, `feeds`, `screens`, `presenter`,
-  `speaker`). While the focused call is the one the invitation came through
+  `speaking`, and `self`, this client's own feed). While the focused call is the one the invitation came through
   (`CallScreenParams.invitedRoom`), the default screen shows `InvitedConferencePanel` in the
   place of the call's own block - the header with the count of everyone in the room, this client too, a row for every participant, the
   host first, with the round picture the room sends, "Host" / "In the conference" / "Muted for
@@ -1046,14 +1046,23 @@ ring on More) round what already shows him, and nothing moves for it: 3 dp round
 thumbnail or shared screen (`conferenceTileSpeaking<N>`, numbered as his tile), 2 dp round his
 row of the panel (`conferenceParticipantSpeaking<N>`, numbered as his row), and 3 dp round the
 host's own camera window while the room shows the host (`callCameraPreviewSpeakingId`;
-the camera off, there is no window and no border). The border takes no taps: the tile, the row
-and the window under it work as they did (`widgets/speaking_frame.dart`). Who speaks is the
-room's `speaker` of `conference_video_updated` - whoever started talking last, the host being
-feed 1 and the far end of line N feed N + 2; silence does not clear it - kept as
-`ConferenceState.speaker`. `SpeakerHold` (`conference/speaker_hold.dart`) holds each change for
-1 s: a new speaker within that second shows at its end, and only if the room still names him then,
-so two people cutting into each other do not make the border blink. Leaving the video clears it
-at once. An invited far end shows no speaker: it shows no room of its own.
+the camera off, there is no window and no border). An invited far end has the same border round
+its own camera window while the room it was invited to shows it (`self` of
+`conference_video_updated` in `talking`). The border takes no taps: the tile, the row and the
+window under it work as they did (`widgets/speaking_frame.dart`).
+
+Who speaks is the room's `talking` of `conference_video_updated`: everyone talking now, each
+client's own feed among them, the host being feed 1 and the far end of line N feed N + 2; empty in
+silence. Several at once all have the border. Core keeps a person in the list about 1.5 s after
+they stop, so the app shows it as it comes, with no hold of its own. It is kept as
+`ConferenceState.speaking` for the host's room and `InvitedConferenceVideo.speaking` for a room
+this client was invited to. A Core that sends no `talking` (before it was added) names only
+`speaker` - whoever started talking last, never cleared in silence - and the app falls back to it:
+`SpeakerHold` (`conference/speaker_hold.dart`) holds each change for 1 s, a new speaker within
+that second shows at its end and only if the room still names him then, so two people cutting into
+each other do not make the border blink; the set then has that one feed. The fallback and
+`SpeakerHold` can go once no supported Core lacks `talking`. Leaving the video clears the set at
+once.
 
 The bar holds the mic, the camera, the speaker, More and the end. More holds Add participant
 first (`conferenceFullScreenAdd`, opening the same lists as the default screen's), then the

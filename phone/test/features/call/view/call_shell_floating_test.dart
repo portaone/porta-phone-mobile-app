@@ -46,30 +46,49 @@ void main() {
     final calls = [call('a', video: true), call('b', line: 1)];
     final camera = room.copyWith(selfVideo: _Stream());
 
-    expect(CallShell.hostSpeaking(CallState(activeCalls: calls, conference: camera)), isFalse);
+    expect(CallShell.selfSpeaking(CallState(activeCalls: calls, conference: camera)), isFalse);
     expect(
-      CallShell.hostSpeaking(CallState(activeCalls: calls, conference: camera.copyWith(speaker: 3))),
+      CallShell.selfSpeaking(
+        CallState(
+          activeCalls: calls,
+          conference: camera.copyWith(speaking: {3}),
+        ),
+      ),
       isFalse,
       reason: 'a participant speaks, not the host',
     );
     expect(
-      CallShell.hostSpeaking(
+      CallShell.selfSpeaking(
         CallState(
           activeCalls: calls,
-          conference: camera.copyWith(speaker: ConferenceState.hostFeed),
+          conference: camera.copyWith(speaking: {ConferenceState.hostFeed}),
         ),
       ),
       isTrue,
     );
     expect(
-      CallShell.hostSpeaking(
+      CallShell.selfSpeaking(
         CallState(
           activeCalls: [call('c', line: 2)],
-          conference: camera.copyWith(speaker: ConferenceState.hostFeed),
+          conference: camera.copyWith(speaking: {ConferenceState.hostFeed}),
         ),
       ),
       isFalse,
       reason: 'a call outside the room shows its own camera',
+    );
+  });
+
+  test('the camera of a room this client was invited to carries the border while the room shows it speaking', () {
+    final calls = [call('a', video: true)];
+    InvitedConferenceVideo invited(Set<int> speaking, {int line = 0}) =>
+        InvitedConferenceVideo(line: line, self: 2, speaking: speaking);
+
+    expect(CallShell.selfSpeaking(CallState(activeCalls: calls, invitedVideo: invited({3}))), isFalse);
+    expect(CallShell.selfSpeaking(CallState(activeCalls: calls, invitedVideo: invited({2, 3}))), isTrue);
+    expect(
+      CallShell.selfSpeaking(CallState(activeCalls: calls, invitedVideo: invited({2}, line: 1))),
+      isFalse,
+      reason: 'the focused call is not the one this client takes part through',
     );
   });
 

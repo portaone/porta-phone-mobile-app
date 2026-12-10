@@ -164,7 +164,7 @@ class ConferenceRoom {
     AnswerFailedStep(:final attempt, :final result) => _answerFailed(attempt: attempt, result: result, write: write),
     RejoinRepliedStep(:final attempt, :final result) => _rejoinReplied(attempt: attempt, result: result),
     VideoFeedsChangedStep(:final feeds, :final presenter) => _videoFeedsChanged(feeds, presenter, write),
-    SpeakerChangedStep(:final speaker) => _speakerChanged(speaker, write),
+    SpeakingChangedStep(:final speaking) => _speakingChanged(speaking, write),
     VideoDisabledStep() => _videoDisabled(write),
     CameraSwitchedStep(:final frontCamera, :final trackId) => _cameraSwitched(frontCamera, trackId, write),
     InvitedContactFoundStep() => _invitedContactFound(write),
@@ -1107,14 +1107,15 @@ class ConferenceRoom {
             feeds: {...cameras, ...screens},
             screens: screens.keys.toSet(),
             presenter: presenter,
-            speaker: _invited?.line == invitedLine ? _invited?.speaker : null,
+            speaking: _invited?.line == invitedLine ? _invited!.speaking : const {},
+            self: _video.self,
             selfVideo: _video.camera,
           );
     write(ConferenceUpdate(invitedVideo: (value: _invited)));
   }
 
   /// The room somebody else holds as this client last wrote it to the owner's
-  /// state: what the speaker's change is added to. `null` without one.
+  /// state: what a change of who speaks is added to. `null` without one.
   InvitedConferenceVideo? _invited;
 
   /// This client's contacts for the participants of [_invited].
@@ -1146,17 +1147,19 @@ class ConferenceRoom {
     write(ConferenceUpdate(invitedVideo: (value: updated)));
   }
 
-  /// The room shows another participant as speaking: kept with the room the
+  /// The room shows other participants as speaking: kept with the room the
   /// host holds, or with the one this client was invited to.
-  Future<void> _speakerChanged(int? speaker, ConferenceWrite write) async {
+  Future<void> _speakingChanged(Set<int> speaking, ConferenceWrite write) async {
     final conference = _calls.conference;
     if (conference.isPresent) {
-      if (conference.speaker != speaker) write(ConferenceUpdate(conference: conference.copyWith(speaker: speaker)));
+      if (!const SetEquality<int>().equals(conference.speaking, speaking)) {
+        write(ConferenceUpdate(conference: conference.copyWith(speaking: speaking)));
+      }
       return;
     }
     final invited = _invited;
-    if (invited == null || invited.speaker == speaker) return;
-    _invited = invited.withSpeaker(speaker);
+    if (invited == null || const SetEquality<int>().equals(invited.speaking, speaking)) return;
+    _invited = invited.withSpeaking(speaking);
     write(ConferenceUpdate(invitedVideo: (value: _invited)));
   }
 

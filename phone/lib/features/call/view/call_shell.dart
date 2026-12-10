@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:auto_route/auto_route.dart';
+import 'package:collection/collection.dart' show SetEquality;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
@@ -69,12 +70,16 @@ class CallShell extends StatefulWidget {
       : _invitedCamera(state, call) ?? call.localStream;
 
   /// Whether the camera preview carries the speaking border: the focused call is a leg of the
-  /// host's room and the room shows the host as speaking. The preview is the only place he sees
-  /// himself in.
-  static bool hostSpeaking(CallState state) =>
-      state.activeCalls.isNotEmpty &&
-      state.conference.isLeg(state.activeCalls.current.callId) &&
-      state.conference.hostSpeaks;
+  /// host's room and the room shows the host as speaking, or it is the call through which this
+  /// client was invited to somebody else's room and that room shows this client as speaking. The
+  /// preview is the only place either sees himself in.
+  static bool selfSpeaking(CallState state) {
+    if (state.activeCalls.isEmpty) return false;
+    final call = state.activeCalls.current;
+    if (state.conference.isLeg(call.callId)) return state.conference.hostSpeaks;
+    final invited = state.invitedVideo;
+    return invited != null && call.line == invited.line && invited.selfSpeaks;
+  }
 
   /// Whether the room's camera is the front one: the way the legs that share it show; the front
   /// one, as it is published first, where none says.
@@ -343,7 +348,8 @@ class _CallShellState extends State<CallShell> {
             current.activeCalls.isEmpty ||
             previous.activeCalls.current != current.activeCalls.current ||
             previous.conference.selfVideo != current.conference.selfVideo ||
-            previous.conference.speaker != current.conference.speaker ||
+            !const SetEquality<int>().equals(previous.conference.speaking, current.conference.speaking) ||
+            previous.invitedVideo?.selfSpeaks != current.invitedVideo?.selfSpeaks ||
             previous.invitedVideo?.selfVideo != current.invitedVideo?.selfVideo,
         builder: (context, state) {
           if (state.activeCalls.isEmpty) {
@@ -371,12 +377,12 @@ class _CallShellState extends State<CallShell> {
                 ? null
                 : () => callBloc.add(CallControlEvent.cameraSwitched(activeCall.callId)),
           );
-          // The host sees himself only here: while his room shows him as speaking, the border is on
-          // this window. Always in the stack, so that the preview keeps its renderer when it comes and goes.
+          // The host, or a client invited to a room, sees himself only here: while the room shows him
+          // as speaking, the border is on this window. Always in the stack, so that the preview keeps its renderer when it comes and goes.
           return Stack(
             children: [
               preview,
-              if (CallShell.hostSpeaking(state))
+              if (CallShell.selfSpeaking(state))
                 const Positioned.fill(
                   child: SpeakingFrame(identifier: callCameraPreviewSpeakingId, radius: ThumbnailFrame.radius),
                 ),
