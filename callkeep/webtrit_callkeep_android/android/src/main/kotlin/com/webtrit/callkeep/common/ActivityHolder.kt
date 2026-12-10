@@ -45,7 +45,7 @@ object ActivityHolder : ActivityProvider {
     }
 
     fun finish() {
-        Log.i(TAG, "Finishing activity")
+        Log.d(TAG, "Finishing activity")
 
         // Using moveTaskToBack(true) instead of finish(), because finish()
         // may cause the error "Error broadcast intent callback: result=CANCELLED".

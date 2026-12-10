@@ -328,7 +328,7 @@ class InProcessCallkeepCore internal constructor(
         reason: PEndCallReasonEnum,
     ) {
         val callId = metadata.callId
-        Log.i(TAG, "Call ended by the app: $callId ($reason)")
+        Log.d(TAG, "Call ended by the app: $callId ($reason)")
         // A waiting call never reached the backend: there is nothing to end there, and ending it
         // there would answer with ConnectionNotFound for a call the bridge never had. Its end is
         // recorded as for any call, so a late report of it (the push after the signaling) is not

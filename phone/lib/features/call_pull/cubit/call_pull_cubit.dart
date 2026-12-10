@@ -38,7 +38,7 @@ class CallPullCubit extends Cubit<List<DialogInfo>> {
   void _onUserInfo(UserInfo userInfo) {
     if (isClosed) return;
     _mainNumber = userInfo.numbers.main;
-    _logger.info('Main number updated: $_mainNumber');
+    _logger.fine('Main number updated: $_mainNumber');
     _subscribeToDialogs();
   }
 
@@ -54,7 +54,7 @@ class CallPullCubit extends Cubit<List<DialogInfo>> {
       if (linesState.guestLine case final InUseLineState guestLine) guestLine,
     ];
     _ownCallIds.update(inUseLines, now);
-    _logger.info('Lines state updated: $linesState, onLine: ${_ownCallIds.onLineCount}, own: ${_ownCallIds.ownCount}');
+    _logger.fine('Lines state updated: $linesState, onLine: ${_ownCallIds.onLineCount}, own: ${_ownCallIds.ownCount}');
     _computeState();
   }
 
@@ -66,7 +66,7 @@ class CallPullCubit extends Cubit<List<DialogInfo>> {
 
   void _onDialogs(List<DialogInfo> dialogs) {
     if (isClosed) return;
-    _logger.info('Dialogs updated: ${dialogs.length} dialogs');
+    _logger.fine('Dialogs updated: ${dialogs.length} dialogs');
     _dialogInfos = dialogs;
     _computeState();
   }
@@ -86,7 +86,7 @@ class CallPullCubit extends Cubit<List<DialogInfo>> {
     final hideVideo = callPullVideoStrategy == CallPullVideoStrategy.hideVideo;
     final pullable = otherDevices.where((e) => e.pullable && !(hideVideo && e.hasVideo == true)).toList();
 
-    _logger.info(
+    _logger.fine(
       'Computed: '
       'user:${_dialogInfos.length}/'
       'otherDevices:${otherDevices.length}/'

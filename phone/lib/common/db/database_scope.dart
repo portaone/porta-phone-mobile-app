@@ -42,18 +42,18 @@ class DatabaseScope {
     if (_action == null) throw StateError('DatabaseScope.run() called without execute()');
     AppDatabase? db;
     try {
-      Logger.root.info('DatabaseScope - opening connection');
+      Logger.root.fine('DatabaseScope - opening connection');
       db = IsolateDatabase.open(
         directoryPath: _appPath.applicationDocumentsPath,
         tempDirectoryPath: _appPath.temporaryPath,
       );
-      Logger.root.info('DatabaseScope - running (time: ${DateTime.now().toIso8601String()})');
+      Logger.root.fine('DatabaseScope - running (time: ${DateTime.now().toIso8601String()})');
       await _action!(db).timeout(_timeout);
-      Logger.root.info('DatabaseScope - completed (time: ${DateTime.now().toIso8601String()})');
+      Logger.root.fine('DatabaseScope - completed (time: ${DateTime.now().toIso8601String()})');
     } catch (e, s) {
       _onError?.call(e, s);
     } finally {
-      Logger.root.info('DatabaseScope - closing connection');
+      Logger.root.fine('DatabaseScope - closing connection');
       await db?.close();
     }
   }

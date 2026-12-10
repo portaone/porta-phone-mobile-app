@@ -82,7 +82,7 @@ class ConnectionManager {
                     logger.w("checkAndReservePending: $callId has stale STATE_DISCONNECTED connection — allowing reuse, reserving as pending")
                     connections.remove(callId)
                     pendingCallIds.add(callId)
-                    logger.i("checkAndReservePending: $callId → reserved as pending (previous connection was STATE_DISCONNECTED)")
+                    logger.d("checkAndReservePending: $callId → reserved as pending (previous connection was STATE_DISCONNECTED)")
                     null
                 }
 
@@ -105,7 +105,7 @@ class ConnectionManager {
 
                 else -> {
                     pendingCallIds.add(callId)
-                    logger.i("checkAndReservePending: $callId → reserved as pending (free slot)")
+                    logger.d("checkAndReservePending: $callId → reserved as pending (free slot)")
                     null
                 }
             }

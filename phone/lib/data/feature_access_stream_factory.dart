@@ -39,7 +39,7 @@ class FeatureAccessStreamFactory {
       systemInfoRepository.infoStream.cast<WebtritSystemInfo?>().startWith(initialSystemInfo),
       remoteConfigService.onConfigUpdated.startWith(initialConfig),
       (systemInfo, remoteConfig) {
-        _logger.info('Updating FeatureAccess from reactive stream');
+        _logger.fine('Updating FeatureAccess from reactive stream');
         return _build(systemInfo, remoteConfig);
       },
     );

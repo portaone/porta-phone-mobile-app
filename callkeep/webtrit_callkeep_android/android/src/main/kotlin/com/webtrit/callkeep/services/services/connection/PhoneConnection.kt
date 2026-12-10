@@ -303,7 +303,7 @@ class PhoneConnection internal constructor(
      * Performs final cleanup when the connection is terminated.
      */
     override fun onDisconnect() {
-        logger.i("Disconnecting call: $callId")
+        logger.d("Disconnecting call: $callId")
         super.onDisconnect()
         callConnection.transitionTo(CallConnectionState.DISCONNECTED)
         val endedBy = endedByFor(endRequestedBy, disconnectCause)
@@ -889,7 +889,7 @@ class PhoneConnection internal constructor(
      * Logic triggered when the local side starts dialing.
      */
     private fun onDialing() {
-        logger.i("Dialing callId: $callId")
+        logger.d("Dialing callId: $callId")
         dispatcher(CallLifecycleEvent.OngoingCall, metadata)
 
         // If the outgoing call is initiated as audio-only, we prevent the speaker

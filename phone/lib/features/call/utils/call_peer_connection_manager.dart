@@ -382,7 +382,7 @@ final class CallPeerConnectionManager {
           .map((t) => {'id': t.id, 'enabled': t.enabled, 'kind': t.kind, 'label': t.label})
           .toList(),
     };
-    logger.logPretty(streamData, tag: 'onAddStream');
+    logger.logPretty(streamData, tag: 'onAddStream', level: Level.FINE);
 
     observer.onAddStream?.call(mediaStream);
   }
