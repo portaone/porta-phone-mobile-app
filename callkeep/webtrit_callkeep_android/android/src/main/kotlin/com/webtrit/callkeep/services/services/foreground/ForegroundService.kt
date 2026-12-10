@@ -318,7 +318,7 @@ class ForegroundService :
             )
 
         val logContext = "startCall($callId|$handle)"
-        logger.i("$logContext: trying to start call")
+        logger.d("$logContext: trying to start call")
 
         // Cancel any previous pending call for this callId before creating a new one.
         // This prevents duplicate receivers/timeouts if startCall() is invoked again with the same callId.
@@ -503,7 +503,7 @@ class ForegroundService :
             // CALL_PHONE permission — the Telecom framework handles the call directly.
             @SuppressLint("MissingPermission")
             core.startOutgoingCall(metadata)
-            logger.i("$logContext: startOutgoingCall dispatched")
+            logger.d("$logContext: startOutgoingCall dispatched")
         } catch (e: Exception) {
             logger.e("$logContext failed: ${e.javaClass.simpleName}: ${e.message}", e)
             saveFailedOutgoingCall(metadata, OutgoingFailureSource.DISPATCH_ERROR, e)
@@ -719,7 +719,7 @@ class ForegroundService :
         hasVideo: Boolean?,
         proximityEnabled: Boolean?,
     ) {
-        logger.i("reportUpdateCall: callId=$callId")
+        logger.d("reportUpdateCall: callId=$callId")
         val metadata =
             CallMetadata(
                 callId = callId,

@@ -57,7 +57,7 @@ class AppLogger implements Disposable {
     EquatableConfig.stringify = rootLevel <= Level.FINE;
     if (Logger.root.level != rootLevel) {
       Logger.root.level = rootLevel;
-      _logger.info('Root log level: $rootLevel (local ${config.logLevel}, remote $remoteLevel)');
+      _logger.fine('Root log level: $rootLevel (local ${config.logLevel}, remote $remoteLevel)');
     }
   }
 

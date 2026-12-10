@@ -114,7 +114,7 @@ class SignalingHubModule implements SignalingModule {
         _connected = false;
         _logger.warning('hub event: connection failed isRepeated=$isRepeated -- $error');
       case SignalingHandshakeReceived(:final handshake):
-        _logger.info('hub event: handshake lines=${handshake.lines}');
+        _logger.fine('hub event: handshake lines=${handshake.lines}');
       case SignalingProtocolEvent(:final event):
         _logger.fine('hub event: protocol ${event.runtimeType}');
       default:

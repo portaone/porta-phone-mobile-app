@@ -29,7 +29,7 @@ class PushEnvironment {
       return PushSystemAvailability.notAvailable;
     }
 
-    _logger.info('Checking Google Play Services availability...');
+    _logger.fine('Checking Google Play Services availability...');
 
     GooglePlayServicesAvailability playStoreAvailability;
     try {

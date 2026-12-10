@@ -108,7 +108,7 @@ object LockScreenPresence {
      */
     fun release(activity: Activity?) {
         activity ?: return
-        Log.i(TAG, "no call left: behind the keyguard again")
+        Log.d(TAG, "no call left: behind the keyguard again")
         activity.setShowWhenLockedCompat(false)
         activity.setTurnScreenOnCompat(false)
     }

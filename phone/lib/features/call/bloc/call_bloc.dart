@@ -660,7 +660,22 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       change.nextState.activeCalls.map((e) => '${e.line}:${e.processingStatus.name}'),
     ).join(', ');
     if (currentProcessingStatuses != nextProcessingStatuses) {
-      _logger.info(() => 'status transitions: $currentProcessingStatuses -> $nextProcessingStatuses');
+      // The steps of a call on its way are FINE; a call that comes, connects, starts to end or goes is INFO.
+      final milestone =
+          !setEquals(
+            change.currentState.activeCalls.map((e) => e.callId).toSet(),
+            change.nextState.activeCalls.map((e) => e.callId).toSet(),
+          ) ||
+          change.nextState.activeCalls.any(
+            (next) =>
+                (next.processingStatus == CallProcessingStatus.connected ||
+                    next.processingStatus == CallProcessingStatus.disconnecting) &&
+                change.currentState.retrieveActiveCall(next.callId)?.processingStatus != next.processingStatus,
+          );
+      _logger.log(
+        milestone ? Level.INFO : Level.FINE,
+        () => 'status transitions: $currentProcessingStatuses -> $nextProcessingStatuses',
+      );
     }
   }
 
@@ -1289,7 +1304,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   /// So the answering method [__onCallPerformEventAnswered] will wait until offer and line is assigned
   /// to the [ActiveCall] by logic below, do not change status in that case.
   Future<void> __onCallSignalingEventIncoming(_CallSignalingEventIncoming event, Emitter<CallState> emit) async {
-    _logger.infoPretty(event.jsep?.sdp, tag: '__onCallSignalingEventIncoming');
+    _logger.finePretty(event.jsep?.sdp, tag: '__onCallSignalingEventIncoming');
 
     if (await _refuseOfferWithoutVoice(event, emit)) return;
 
@@ -1525,7 +1540,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       } else {
         final remoteDescription = jsep.toDescription();
         sdpSanitizer?.apply(remoteDescription);
-        _logger.infoPretty(remoteDescription.sdp, tag: '__onCallSignalingEventProgress remoteDescription');
+        _logger.finePretty(remoteDescription.sdp, tag: '__onCallSignalingEventProgress remoteDescription');
         try {
           await peerConnection.setRemoteDescription(remoteDescription);
           emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(earlyMedia: true)));
@@ -2655,7 +2670,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     _CallPerformEventAudioDevicesUpdate event,
     Emitter<CallState> emit,
   ) async {
-    _logger.info('CallPerformEventAudioDevicesUpdate: ${event.devices}');
+    _logger.fine('CallPerformEventAudioDevicesUpdate: ${event.devices}');
     event.fulfill();
     emit(state.copyWith(availableAudioDevices: event.devices));
   }
@@ -2964,7 +2979,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       final localDescription = await peerConnection.createOffer({});
       sdpMunger?.apply(localDescription);
       _keepConferenceCodecs(event.callId, localDescription);
-      _logger.infoPretty(localDescription.sdp, tag: '__onMutationPerformStart');
+      _logger.finePretty(localDescription.sdp, tag: '__onMutationPerformStart');
 
       // Need to initiate outgoing call before set localDescription to avoid races
       // between [OutgoingCallRequest] and [IceTrickleRequest]s.
@@ -3064,7 +3079,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       }
       final offer = call.incomingOffer!;
 
-      _logger.info('__onMutationPerformAnswer: processing offer, hasVideo=${offer.hasVideo}, callVideo=${call.video}');
+      _logger.fine('__onMutationPerformAnswer: processing offer, hasVideo=${offer.hasVideo}, callVideo=${call.video}');
 
       emit(
         state.copyWithMappedActiveCall(event.callId, (call) {
@@ -3108,18 +3123,18 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
       final remoteDescription = offer.toDescription();
       sdpSanitizer?.apply(remoteDescription);
-      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationPerformAnswer remoteDescription');
+      _logger.finePretty(remoteDescription.sdp, tag: '__onMutationPerformAnswer remoteDescription');
       await peerConnection.setRemoteDescription(remoteDescription);
-      _logger.info('__onMutationPerformAnswer: remoteDescription set');
+      _logger.fine('__onMutationPerformAnswer: remoteDescription set');
 
       final localDescription = await peerConnection.createAnswer({});
       sdpMunger?.apply(localDescription);
-      _logger.infoPretty(localDescription.sdp, tag: '__onMutationPerformAnswer localDescription');
+      _logger.finePretty(localDescription.sdp, tag: '__onMutationPerformAnswer localDescription');
 
       // According to RFC 8829 5.6 (https://datatracker.ietf.org/doc/html/rfc8829#section-5.6),
       // localDescription should be set before sending the answer to transition into stable state.
       await peerConnection.setLocalDescription(localDescription).catchError((e) => throw SDPConfigurationError(e));
-      _logger.info('__onMutationPerformAnswer: localDescription set, sending AcceptRequest');
+      _logger.fine('__onMutationPerformAnswer: localDescription set, sending AcceptRequest');
 
       // Re-check that the call still exists before sending AcceptRequest.
       // __onCallSignalingEventHangup may have run concurrently (e.g. 487 "Request Terminated"
@@ -4240,7 +4255,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     // typically happens on android from terminated or background state,
     // on ios it produce second call of [__onCallPerformEventAnswered] or [__onCallPerformEventEnded]
     // so make sure to guard it from race conditions
-    _logger.warning(
+    _logger.log(
+      callAlreadyAnswered || callAlreadyTerminated ? Level.WARNING : Level.FINE,
       '__onMutationSignalingIncoming: callId=${event.callId} '
       'callAlreadyExists=$callAlreadyExists '
       'callAlreadyAnswered=$callAlreadyAnswered '
@@ -4323,7 +4339,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       }
 
       _logger.info('__onMutationSignalingAccepted answer SDP (callId=${event.callId}, initialAccept=$initialAccept)');
-      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingAccepted answer SDP');
+      _logger.finePretty(remoteDescription.sdp, tag: '__onMutationSignalingAccepted answer SDP');
 
       try {
         await peerConnection.setRemoteDescription(remoteDescription);
@@ -4547,7 +4563,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     if (remoteDescription != null) {
       final taken = _takeFarEndOffer(event.callId, remoteDescription);
       forRoom = taken.forRoom;
-      _logger.infoPretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
+      _logger.finePretty(remoteDescription.sdp, tag: '__onMutationSignalingCallUpdating received new offer SDP');
       // An offer with no voice codec the person enabled is refused before
       // anything of the update is taken, the platform's view of the call
       // included (call_codec_refusal.dart).
@@ -4635,7 +4651,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           // calls stays off it, as it stayed off the offer.
           sdpMunger?.apply(localDescription, audioSettings: !forRoom);
           _keepConferenceCodecs(activeCall.callId, localDescription);
-          _logger.infoPretty(localDescription.sdp, tag: '__onMutationSignalingCallUpdating created answer SDP');
+          _logger.finePretty(localDescription.sdp, tag: '__onMutationSignalingCallUpdating created answer SDP');
 
           await peerConnection.setLocalDescription(localDescription);
 
@@ -5252,7 +5268,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     }
     final currentStream = state.retrieveActiveCall(event.callId)?.remoteStream;
     final sameRef = identical(currentStream, event.stream);
-    _logger.info(
+    _logger.fine(
       '__onPeerConnectionEventStreamAdded: callId=${event.callId} '
       'streamId=${event.stream.id} '
       'videoTracks=${event.stream.getVideoTracks().length} '
@@ -5346,7 +5362,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
   Future<void> __onCallScreenEventDidPop(_CallScreenEventDidPop event, Emitter<CallState> emit) async {
     final shouldMinimize = state.activeCalls.isNotEmpty;
-    _logger.info('__onCallScreenEventDidPop: shouldMinimize: $shouldMinimize');
+    _logger.fine('__onCallScreenEventDidPop: shouldMinimize: $shouldMinimize');
 
     if (shouldMinimize) {
       emit(state.copyWith(minimized: true));
@@ -5448,7 +5464,8 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       localConference: state.conference,
     );
 
-    _logger.warning(
+    _logger.log(
+      actions.isEmpty ? Level.FINE : Level.INFO,
       '_handleHandshakeReceived: HandshakeProcessor actions=${actions.map((a) => a.runtimeType).toList()} '
       'activeCalls=${state.activeCalls.map((c) => '${c.callId}:${c.processingStatus}').toList()}',
     );
@@ -6206,28 +6223,28 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
   }
 
   Future<void> _assignInitialPresence(List<SignalingPresenceInfo> data) async {
-    _logger.info('Received initial presence info: ${data.length} entries');
+    _logger.fine('Received initial presence info: ${data.length} entries');
 
     final presenceInfo = data.map(SignalingPresenceInfoMapper.fromSignaling).toList();
     presenceInfoRepository.setInitialPresenceInfo(presenceInfo);
   }
 
   Future<void> _assignNumberPresence(String number, List<SignalingPresenceInfo> data) async {
-    _logger.info('Received presence update for number $number: ${data.length} entries');
+    _logger.fine('Received presence update for number $number: ${data.length} entries');
 
     final presenceInfo = data.map(SignalingPresenceInfoMapper.fromSignaling).toList();
     presenceInfoRepository.setNumberPresence(number, presenceInfo);
   }
 
   Future<void> _assignInitialDialogs(List<SignalingDialogInfo> data) async {
-    _logger.info('Received initial dialogs: ${data.length} dialogs');
+    _logger.fine('Received initial dialogs: ${data.length} dialogs');
 
     final dialogInfos = data.map(SignalingDialogInfoMapper.fromSignaling).toList();
     dialogInfoRepository.setInitialDialogInfo(dialogInfos);
   }
 
   Future<void> _assignNumberDialogs(String number, List<SignalingDialogInfo> data) async {
-    _logger.info('Received dialogs update for number $number: ${data.length} dialogs');
+    _logger.fine('Received dialogs update for number $number: ${data.length} dialogs');
 
     final dialogInfos = data.map(SignalingDialogInfoMapper.fromSignaling).toList();
     dialogInfoRepository.setNumberDialogs(number, dialogInfos);

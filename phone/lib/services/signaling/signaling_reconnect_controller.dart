@@ -390,7 +390,7 @@ class SignalingReconnectController implements SignalingReconnect {
       final networkJustRestored = _networkJustRestored;
       _networkJustRestored = false;
 
-      _logger.info(
+      _logger.fine(
         '_scheduleReconnect timer fired after $delay - '
         'appActive=$_appActive networkActive=$_networkActive '
         'force=$force connected=${_module.isConnected} '
@@ -413,7 +413,10 @@ class SignalingReconnectController implements SignalingReconnect {
         return;
       }
 
-      _logger.info('_scheduleReconnect: calling connect (force=$force isConnected=${_module.isConnected})');
+      _logger.log(
+        _module.isConnected ? Level.FINE : Level.INFO,
+        '_scheduleReconnect: calling connect (force=$force isConnected=${_module.isConnected})',
+      );
       _module.connect();
     });
   }

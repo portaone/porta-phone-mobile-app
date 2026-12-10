@@ -51,7 +51,7 @@ class SmsSyncWorker {
         final (error, stackTrace) = e;
         _handleError(error, stackTrace, '_conversationsSyncStream');
       } else {
-        _logger.info('conversations sync event: $e');
+        _logger.fine('conversations sync event: $e');
       }
     });
   }

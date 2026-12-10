@@ -198,7 +198,7 @@ class WebtritApiClient {
 
         if (requestData != null) httpRequest.body = requestData;
 
-        _logger.info(
+        _logger.fine(
           ' ${method.toUpperCase()} request($requestAttempt) to $url with requestId: $xRequestId'
           '${isDebug ? ' headers: ${jsonEncode(httpRequest.headers)}' : ''}'
           '${isDebug && requestData != null ? ', request body: $requestData' : ''}',
@@ -217,9 +217,15 @@ class WebtritApiClient {
                 httpResponse.statusCode == 201 ||
                 httpResponse.statusCode == 204 ||
                 httpResponse.statusCode == 304);
-        _logger.info(
-          '${method.toUpperCase()} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId'
-          '${logBody ? ', response body: ${httpResponse.body}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
+        // A read that succeeded is routine (polls and refreshes); a change or
+        // a failure is what an investigation looks for. The body is detail:
+        // only where the detail level is logged too.
+        final succeeded = const {200, 201, 204, 304}.contains(httpResponse.statusCode);
+        final responseLevel = succeeded && method.toUpperCase() == 'GET' ? Level.FINE : Level.INFO;
+        _logger.log(
+          responseLevel,
+          '${method.toUpperCase()} ${url.path} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId'
+          '${logBody && _logger.isLoggable(Level.FINE) ? ', response body: ${httpResponse.body}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
         );
 
         // 201 belongs here with the rest: it is how a backend says it created
