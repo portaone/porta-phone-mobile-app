@@ -84,6 +84,21 @@ void main() {
         CallDirection.unrecognized,
       );
     });
+
+    test('a call the adapter gives no disconnect reason for maps to an empty reason', () {
+      final record = api.CdrRecord(
+        callId: 'OEk6Vq1n7chCC0G0098Syj4L',
+        callee: '*199',
+        caller: '111000555',
+        connectTime: DateTime.utc(2026, 9, 16, 9, 14, 38),
+        direction: api.CdrDirection.outgoing,
+        disconnectTime: DateTime.utc(2026, 9, 16, 9, 14, 47),
+        duration: 9,
+        status: api.CdrStatus.accepted,
+      );
+
+      expect(mapper.cdrFromApi(record).disconnectReason, isEmpty);
+    });
   });
 
   group('through the database', () {
