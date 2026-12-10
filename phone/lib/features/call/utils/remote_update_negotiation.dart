@@ -30,14 +30,14 @@ enum CallUpdateAnswer {
 
 /// What came of an attempt to answer an update of the far end.
 ///
-/// [answer] says how the server took the answer. [sendRecv] says whether the
-/// answer leaves the call sendrecv: an answer to an offer of the far end says
-/// it, an offer of the client says it of its own.
+/// [answer] says how the server took the answer. [offerHolds] says whether the
+/// offer answered holds the call (`PulledCallResumer.offersHold`): the far
+/// end's offer, or the client's own offer that answered an update.
 final class CallUpdateOutcome {
-  const CallUpdateOutcome({required this.answer, this.sendRecv = true});
+  const CallUpdateOutcome({required this.answer, this.offerHolds = false});
 
   final CallUpdateAnswer answer;
-  final bool sendRecv;
+  final bool offerHolds;
 }
 
 /// One attempt to answer one update of the far end.

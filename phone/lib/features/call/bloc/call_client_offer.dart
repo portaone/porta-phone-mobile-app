@@ -269,9 +269,9 @@ extension _ClientOffers on CallBloc {
     final offer = draft.offer;
     await _installClientOffer(pc, callId, draft, sdpTag: '$tag created offer SDP', tag: tag);
 
-    // The offer of the client says whether the call stays sendrecv: a call
-    // held by its own offer is held again on the far end by it.
-    final sendRecv = PulledCallResumer.offersSendRecv(offer.sdp);
+    // The offer of the client says whether it holds the call: a call held by
+    // its own offer is held again on the far end by it.
+    final offerHolds = PulledCallResumer.offersHold(offer.sdp);
     void keepLost() =>
         _renegotiationCoordinator.keepOffer(callId, offer, signalingConnected: _callSignaling.isConnected);
 
@@ -286,7 +286,7 @@ extension _ClientOffers on CallBloc {
       // the handshake of the next connection hands it over again.
       _logger.warning('$tag: not connected, the offer was not sent');
       keepLost();
-      return CallUpdateOutcome(answer: _answerLost(), sendRecv: sendRecv);
+      return CallUpdateOutcome(answer: _answerLost(), offerHolds: offerHolds);
     }
     bool sessionLost() => !_callSignaling.isConnected || _renegotiationCoordinator.connection != sentOn;
     try {
@@ -295,7 +295,7 @@ extension _ClientOffers on CallBloc {
       if (!_renegotiationCoordinator.isTransientSignalingFailure(e) || !sessionLost()) rethrow;
       _logger.warning('$tag: the offer was lost with the signaling ($e)');
       keepLost();
-      return CallUpdateOutcome(answer: _answerLost(), sendRecv: sendRecv);
+      return CallUpdateOutcome(answer: _answerLost(), offerHolds: offerHolds);
     }
 
     final Event result;
@@ -307,13 +307,13 @@ extension _ClientOffers on CallBloc {
       if (!sessionLost()) rethrow;
       _logger.warning('$tag: the signaling went down before the offer was taken');
       keepLost();
-      return CallUpdateOutcome(answer: _answerLost(), sendRecv: sendRecv);
+      return CallUpdateOutcome(answer: _answerLost(), offerHolds: offerHolds);
     }
 
     final reply = await _settleClientOfferReply(pc, callId, offer, result, emit, tag: tag);
     return CallUpdateOutcome(
       answer: reply == _ClientOfferReply.refused ? CallUpdateAnswer.refused : CallUpdateAnswer.acknowledged,
-      sendRecv: sendRecv,
+      offerHolds: offerHolds,
     );
   }
 }

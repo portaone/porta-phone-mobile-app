@@ -47,6 +47,15 @@ class _NavigatorMediaDevicesChange extends CallEvent {
   const _NavigatorMediaDevicesChange();
 }
 
+class _PullSettled extends CallEvent {
+  const _PullSettled(this.callId);
+
+  final String callId;
+
+  @override
+  List<Object?> get props => [callId];
+}
+
 class _IceRestartTriggered extends CallEvent {
   const _IceRestartTriggered(this.callId);
 

@@ -169,4 +169,23 @@ void main() {
     expect(call.fromNumber, isNull);
     expect(call.fromReplaces, replaces);
   });
+
+  test('a pull is settling from the tap, before it is accepted', () async {
+    h = CallBlocHarness(lines: 2);
+    const replaces = 'dialog-call-id;from-tag=local;to-tag=remote';
+
+    h.bloc.add(const CallControlEvent.started(number: '200', video: false, replaces: replaces));
+    await h.settle(() => h.callkeep.starts.isNotEmpty);
+
+    expect(_placed(h).single.pullSettling, isTrue, reason: 'its controls wait from the tap');
+  });
+
+  test('a plain call is not settling', () async {
+    h = CallBlocHarness(lines: 2);
+
+    h.bloc.add(const CallControlEvent.started(number: '200', video: false));
+    await h.settle(() => h.callkeep.starts.isNotEmpty);
+
+    expect(_placed(h).single.pullSettling, isFalse);
+  });
 }

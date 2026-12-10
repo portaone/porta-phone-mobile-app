@@ -63,6 +63,11 @@ class CallBlocHarness {
     ManualOfferDeadline? offerDeadline,
     Timer Function(Duration, void Function())? renegotiationReplayTimer,
     Timer Function(Duration, void Function())? pullResumeTimer,
+    // Released at the next turn of the event loop unless a test drives it:
+    // the lock that waits for a pull to settle is not what most tests are
+    // about, and a hold of a pulled call would wait for it.
+    Timer Function(Duration, void Function())? pullLockTimer,
+    Duration? holdNegotiationWait,
     Future<void> Function(Duration)? renegotiationUpdatingDelay,
     Timer Function(Duration, void Function())? roomCodecMoveTimer,
     Set<RTPCodec> conferenceAudioCodecs = EncodingConfig.defaultConferenceAudioCodecs,
@@ -125,6 +130,8 @@ class CallBlocHarness {
       roomOfferDeadlineTimer: offerDeadline?.createTimer,
       renegotiationReplayTimer: renegotiationReplayTimer,
       pullResumeTimer: pullResumeTimer,
+      pullLockTimer: pullLockTimer ?? (_, callback) => Timer(Duration.zero, callback),
+      holdNegotiationWait: holdNegotiationWait ?? const Duration(seconds: 10),
       renegotiationUpdatingDelay: renegotiationUpdatingDelay,
       roomCodecMoveTimer: roomCodecMoveTimer,
       conferenceAudioCodecs: conferenceAudioCodecs,

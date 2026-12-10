@@ -451,11 +451,13 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       dtmfInput: _dtmfInput,
       // Blocks everything that talks to the server: while a
       // previous action is still settling, while signaling is
-      // not ready, and while a call is being renegotiated.
+      // not ready, while a call is being renegotiated, and while
+      // a pulled call waits for the server's re-INVITEs after the
+      // pull to settle.
       interactionsEnabled:
           interactionsDebounceActive == false &&
           widget.callStatus == CallStatus.ready &&
-          widget.activeCalls.any((call) => call.updating) == false,
+          widget.activeCalls.any((call) => call.updating || call.pullSettling) == false,
       remotePictureShown: _remotePictureShown,
       onCallSelected: (callId) => _callBloc.add(CallControlEvent.callSelected(callId)),
       onKeypadToggle: _toggleKeypad,

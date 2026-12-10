@@ -6,6 +6,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
 import '../services/call_signaling.dart';
+import 'pull_settle_lock.dart';
 
 sealed class RenegotiationCommand {
   const RenegotiationCommand(this.callId);
@@ -56,13 +57,18 @@ class RenegotiationCoordinator {
     this.maxPullResumes = 3,
     this.pullResumeWindow = const Duration(seconds: 30),
     this.maxPullResumeDeferrals = 20,
+    void Function(String callId)? onPullSettled,
+    Timer Function(Duration, void Function())? createPullLockTimer,
+    this.pullLockCap = const Duration(seconds: 8),
     Random? random,
   }) : _onCommand = onCommand,
+       _onPullSettled = onPullSettled,
        _iceRestarts = DebounceMap<String>(iceRestartDelay),
        _updatingRetryDelay = updatingRetryDelay,
        _delay = delay ?? Future<void>.delayed,
        _createTimer = createTimer ?? Timer.new,
        _createPullResumeTimer = createPullResumeTimer ?? Timer.new,
+       _createPullLockTimer = createPullLockTimer ?? Timer.new,
        _random = random ?? Random();
 
   final RenegotiationCommandHandler _onCommand;
@@ -71,6 +77,28 @@ class RenegotiationCoordinator {
   final Future<void> Function(Duration) _delay;
   final Timer Function(Duration, void Function()) _createTimer;
   final Timer Function(Duration, void Function()) _createPullResumeTimer;
+  final Timer Function(Duration, void Function()) _createPullLockTimer;
+
+  /// A pulled call's negotiations have settled (`PullSettleLock`): its
+  /// controls may be used again.
+  final void Function(String callId)? _onPullSettled;
+
+  /// The longest a pulled call's controls stay locked after its accept.
+  final Duration pullLockCap;
+
+  late final PullSettleLock _pullLock = PullSettleLock(
+    onReleased: (callId) => _onPullSettled?.call(callId),
+    resumeDue: (callId) {
+      final resume = _pullResumes[callId];
+      return resume != null && !resume.closed && (resume.settle != null || resume.attempt != null);
+    },
+    createTimer: _createPullLockTimer,
+    quiet: pullResumeSettle,
+    cap: pullLockCap,
+  );
+
+  /// Whether the controls of [callId] wait for its pull to settle.
+  bool isPullSettling(String callId) => _pullLock.isLocked(callId);
   final Random _random;
 
   /// Replays sent quickly, at the delay the failure asks for, while
@@ -257,6 +285,7 @@ class RenegotiationCoordinator {
   }
 
   void offerCompleted(String callId) {
+    _pullLock.offerDone(callId);
     _pendingOffers.remove(callId);
     _awaitingAnswer.remove(callId);
     _replayAttempts.remove(callId);
@@ -266,11 +295,16 @@ class RenegotiationCoordinator {
   /// Starts the resume of a call that replaced a dialog, on its accept.
   ///
   /// PortaSIP can keep playing music to the far end after a successful pull
-  /// although both sides negotiated sendrecv; answering its offers does not
-  /// stop it, a fresh offer of our own does. Later accepts of the same call -
+  /// although both sides negotiated sendrecv, and it keeps a call the other
+  /// device held on hold, offering this device recvonly; answering its offers
+  /// does not stop it, a fresh offer of our own does. Later accepts of the same call -
   /// the answer to that offer among them - do not arm it again.
+  ///
+  /// It also locks the call's controls until the pull settles
+  /// ([isPullSettling], `onPullSettled`).
   void pullAccepted(String callId) {
     if (_pullResumes.containsKey(callId)) return;
+    _pullLock.start(callId);
     final resume = _pullResumes[callId] = _PullResume();
     resume.window = _createPullResumeTimer(pullResumeWindow, () => resume.window = null);
     _armPullResume(callId, pullResumeSettle);
@@ -280,6 +314,7 @@ class RenegotiationCoordinator {
   /// answered or left: the offer can wait in the event queue for a while, and
   /// a resume sent meanwhile would collide with it.
   void pullServerOfferReceived(String callId) {
+    _pullLock.activity(callId);
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     resume.serverOffers++;
@@ -291,14 +326,16 @@ class RenegotiationCoordinator {
   /// Re-arms the resume after an answered server offer: the offer may have
   /// started the music again, and our offer waits until such offers settle.
   ///
-  /// An offer that holds the call ([sendRecv] false), the far end's hold or a
-  /// transfer, puts a pending resume off instead: a sendrecv offer of ours
-  /// would only run into it. Its later sendrecv offer arms the resume again.
-  void pullServerOfferAnswered(String callId, {bool sendRecv = true}) {
+  /// An offer that holds the call ([holds], see
+  /// `PulledCallResumer.offersHold`), the far end's hold or a transfer, puts a
+  /// pending resume off instead: a sendrecv offer of ours would only run into
+  /// it. Its later offer that does not hold the call arms the resume again.
+  void pullServerOfferAnswered(String callId, {bool holds = false}) {
+    _pullLock.activity(callId);
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
-    if (!sendRecv) {
+    if (holds) {
       resume.settle?.cancel();
       resume.settle = null;
       resume.attempt = null;
@@ -311,6 +348,7 @@ class RenegotiationCoordinator {
 
   /// A server offer that was not answered no longer holds the resume back.
   void pullServerOfferLeft(String callId) {
+    _pullLock.activity(callId);
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.serverOffers > 0) resume.serverOffers--;
@@ -340,6 +378,7 @@ class RenegotiationCoordinator {
   void pullResumeSent(String callId, Object attempt) {
     if (!isPullResumeCurrent(callId, attempt)) return;
     final resume = _pullResumes[callId]!;
+    _pullLock.offerSent(callId);
     resume.attempt = null;
     resume.sent++;
     resume.deferrals = 0;
@@ -351,6 +390,7 @@ class RenegotiationCoordinator {
   /// 14.1 asks to try again after a random 2.1-4 s, as the owner of the
   /// Call-ID. Any other refusal would only be repeated, so the resume ends.
   void pullResumeRejected(String callId, int code) {
+    _pullLock.offerDone(callId);
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (code != 491 || resume.sent >= maxPullResumes) {
@@ -364,6 +404,7 @@ class RenegotiationCoordinator {
   /// server did not answer in time. It is tried again after one settling time
   /// while the bound of resumes allows.
   void pullResumeInterrupted(String callId) {
+    _pullLock.offerDone(callId);
     final resume = _pullResumes[callId];
     if (resume == null || resume.closed) return;
     if (resume.sent >= maxPullResumes) {
@@ -383,6 +424,7 @@ class RenegotiationCoordinator {
 
   /// The call is being ended: the answer to its resume offer is not needed.
   void callEnding(String callId) {
+    _pullLock.drop(callId);
     final resume = _pullResumes[callId];
     if (resume == null) return;
     _closePullResume(callId);
@@ -427,6 +469,7 @@ class RenegotiationCoordinator {
 
   void dispose() {
     _iceRestarts.dispose();
+    _pullLock.dispose();
     for (final timer in _replayTimers.values) {
       timer.cancel();
     }

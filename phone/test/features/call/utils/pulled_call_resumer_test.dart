@@ -162,16 +162,21 @@ void main() {
     await running;
   });
 
-  group('offersSendRecv', () {
+  group('offersHold', () {
     test('reads the audio direction, falling back to the session one', () {
-      expect(PulledCallResumer.offersSendRecv('v=0\r\nm=audio 9 RTP/AVP 0\r\na=sendrecv\r\n'), isTrue);
-      expect(PulledCallResumer.offersSendRecv('v=0\r\nm=audio 9 RTP/AVP 0\r\na=sendonly\r\n'), isFalse);
-      expect(PulledCallResumer.offersSendRecv('v=0\r\na=inactive\r\nm=audio 9 RTP/AVP 0\r\n'), isFalse);
+      expect(PulledCallResumer.offersHold('v=0\r\nm=audio 9 RTP/AVP 0\r\na=sendrecv\r\n'), isFalse);
+      expect(PulledCallResumer.offersHold('v=0\r\nm=audio 9 RTP/AVP 0\r\na=sendonly\r\n'), isTrue);
+      expect(PulledCallResumer.offersHold('v=0\r\na=inactive\r\nm=audio 9 RTP/AVP 0\r\n'), isTrue);
       expect(
-        PulledCallResumer.offersSendRecv('v=0\r\nm=audio 9 RTP/AVP 0\r\nm=video 9 RTP/AVP 96\r\na=inactive\r\n'),
-        isTrue,
+        PulledCallResumer.offersHold('v=0\r\nm=audio 9 RTP/AVP 0\r\nm=video 9 RTP/AVP 96\r\na=inactive\r\n'),
+        isFalse,
       );
-      expect(PulledCallResumer.offersSendRecv(null), isTrue);
+      expect(PulledCallResumer.offersHold(null), isFalse);
+    });
+
+    test('a recvonly offer does not hold the call: after a pull it waits for this side to resume it', () {
+      expect(PulledCallResumer.offersHold('v=0\r\nm=audio 9 RTP/AVP 0\r\na=recvonly\r\n'), isFalse);
+      expect(PulledCallResumer.offersHold('v=0\r\na=recvonly\r\nm=audio 9 RTP/AVP 0\r\n'), isFalse);
     });
   });
 }
