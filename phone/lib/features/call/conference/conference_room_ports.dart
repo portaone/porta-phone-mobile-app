@@ -280,8 +280,7 @@ final class VideoFeedsChangedStep extends ConferenceStep {
 }
 
 /// The participants the room shows as speaking changed: everyone the room
-/// says is talking now, or - from a server that names only one - whoever
-/// started talking last, held against flicker (`SpeakerHold`).
+/// says is talking now (`talking` of `conference_video_updated`).
 final class SpeakingChangedStep extends ConferenceStep {
   const SpeakingChangedStep(this.speaking);
 

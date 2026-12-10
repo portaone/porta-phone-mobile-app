@@ -286,23 +286,16 @@ void main() {
         await speaking.subscribe();
       });
 
-      test('a server without the talking list: its speaker is told, and goes when the video is left', () async {
+      test('a server without the talking list marks nobody, whatever its speaker says', () async {
         await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, speaker: 3));
-        // Silence does not clear it: the next list without a change says the same speaker.
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, speaker: 3));
-        expect(told, [
-          {3},
-        ]);
-
-        await speaking.teardown();
-        expect(told.last, isEmpty, reason: 'nobody speaks in a room left');
+        expect(told, isEmpty);
       });
 
       test('the talking list is told as it comes, the own feed and two at once included', () async {
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [3], speaker: 3));
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [1, 3], speaker: 1));
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [3]));
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [1, 3]));
         // No hold: the list already keeps a person in it over a pause, so a change is told at once.
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [4], speaker: 4));
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [4]));
         expect(told, [
           {3},
           {1, 3},
@@ -311,10 +304,19 @@ void main() {
         expect(speaking.self, 1);
       });
 
-      test('an empty talking list is silence, whatever the speaker says', () async {
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [3], speaker: 3));
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [], speaker: 3));
-        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [], speaker: 3));
+      test('whoever talks is let go when the video is left', () async {
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [1, 3]));
+        await speaking.teardown();
+        expect(told, [
+          {1, 3},
+          <int>{},
+        ], reason: 'nobody speaks in a room left');
+      });
+
+      test('an empty talking list is silence', () async {
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [3]));
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: []));
+        await speaking.handleUpdated(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: []));
         expect(told, [
           {3},
           <int>{},
