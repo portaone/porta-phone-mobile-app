@@ -122,7 +122,7 @@ Core's name: `conferenceVideo` from Core's `conference_video`.
 | conference video | the deployment's conferences carry video and screen sharing (Core's `conference_video`); the room's video runs only then. The app's capability `isConferenceVideoEnabled` carries it in | `CallState.conferenceVideo`, `RoomVideo(conferenceVideo:)` |
 | invitation | the host's room asks this client, the far end of one of its calls, to take part in its video | `InvitedConferenceVideo`, `RoomVideoPlan.invitedLine` |
 | presenter | whoever shares a screen in the room, as the room names them | `presenter` |
-| speaker | the feed the room shows as speaking, held against flicker | `ConferenceState.speaker`, `SpeakerHold` |
+| speaking | the feeds the room shows as speaking: its `talking` list, or from a Core that sends none its `speaker`, held against flicker | `ConferenceState.speaking`, `InvitedConferenceVideo.speaking`, `SpeakingChangedStep`, `SpeakerHold` |
 | screen share | this client's screen sent to a call or to the room | `ScreenShareState`, `CallScreenShareTarget`, `RoomScreenShareTarget` |
 
 ## Pairs kept apart

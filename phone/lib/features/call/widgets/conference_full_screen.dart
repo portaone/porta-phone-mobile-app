@@ -201,7 +201,7 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
           sendsVideo: room.feeds.containsKey(participant.feed),
           muted: participant.muted,
           ready: false,
-          speaking: room.speaker == participant.feed,
+          speaking: room.speaks(participant.feed),
         );
 
     final everyone = invited != null

@@ -675,9 +675,28 @@ void main() {
       h.signaling.emit(const ConferenceVideoUpdatedEvent(room: 7, self: 1, speaker: 3));
       await pumpEventQueue();
 
-      expect(h.bloc.state.conference.speaker, 3);
+      expect(h.bloc.state.conference.speaking, {3});
       expect(h.bloc.state.conference.speaks(1), isTrue, reason: 'the far end of line 1 is feed 3');
       expect(h.bloc.state.conference.hostSpeaks, isFalse);
+    });
+
+    test('everyone the room lists as talking reaches the state, and nobody in silence', () async {
+      await _roomUp(h);
+      h.signaling.emit(const ConferenceVideoOfferEvent(jsep: _videoOffer));
+      await pumpEventQueue();
+
+      h.signaling.emit(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [1, 2, 3], speaker: 3));
+      await pumpEventQueue();
+
+      final conference = h.bloc.state.conference;
+      expect(conference.speaks(0), isTrue);
+      expect(conference.speaks(1), isTrue);
+      expect(conference.hostSpeaks, isTrue);
+
+      h.signaling.emit(const ConferenceVideoUpdatedEvent(room: 7, self: 1, talking: [], speaker: 3));
+      await pumpEventQueue();
+
+      expect(h.bloc.state.conference.speaking, isEmpty, reason: 'the speaker is not who talks now');
     });
   });
 
@@ -890,7 +909,32 @@ void main() {
       expect(video?.feeds.keys, unorderedEquals([1, 3]));
       expect(video?.screens, {3});
       expect(video?.mainScreenFeed, 3);
-      expect(video?.speaker, 4);
+      expect(video?.speaking, {4});
+      expect(video?.selfSpeaks, isFalse);
+    });
+
+    test('the talking list marks the participants and this client itself', () async {
+      await invited();
+      h.signaling.emit(
+        const ConferenceVideoUpdatedEvent(
+          room: 4242,
+          self: 2,
+          participants: [
+            ConferenceVideoParticipant(feed: 1, display: 'Alice', host: true),
+            ConferenceVideoParticipant(feed: 2, display: 'Bob'),
+            ConferenceVideoParticipant(feed: 3, display: 'Carol'),
+          ],
+          talking: [2, 3],
+          speaker: 3,
+        ),
+      );
+      await pumpEventQueue();
+
+      final video = h.bloc.state.invitedVideo;
+      expect(video?.self, 2);
+      expect(video?.speaks(3), isTrue);
+      expect(video?.speaks(1), isFalse);
+      expect(video?.selfSpeaks, isTrue);
     });
 
     test('a participant with a contact is named by it, as an ordinary call with him would be', () async {

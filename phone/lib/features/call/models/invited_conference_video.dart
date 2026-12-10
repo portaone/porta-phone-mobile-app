@@ -70,7 +70,8 @@ class InvitedConferenceVideo {
     this.feeds = const {},
     this.screens = const {},
     this.presenter,
-    this.speaker,
+    this.speaking = const {},
+    this.self,
     this.selfVideo,
   });
 
@@ -92,8 +93,18 @@ class InvitedConferenceVideo {
   /// Whoever shares a screen, as the room says; `null` while nobody does.
   final int? presenter;
 
-  /// The participant the room shows as speaking; `null` while nobody is.
-  final int? speaker;
+  /// The feeds the room shows as speaking, this client's own ([self]) among
+  /// them while it talks; empty while nobody is.
+  final Set<int> speaking;
+
+  /// This client's own feed in the room; `null` before the room's first list.
+  final int? self;
+
+  /// Whether the room shows this client itself as speaking.
+  bool get selfSpeaks => self != null && speaking.contains(self);
+
+  /// Whether the room shows the participant on [feed] as speaking.
+  bool speaks(int feed) => speaking.contains(feed);
 
   /// This client's camera in the room; `null` while it is not published.
   final MediaStream? selfVideo;
@@ -132,17 +143,19 @@ class InvitedConferenceVideo {
     feeds: feeds,
     screens: screens,
     presenter: presenter,
-    speaker: speaker,
+    speaking: speaking,
+    self: self,
     selfVideo: selfVideo,
   );
 
-  InvitedConferenceVideo withSpeaker(int? speaker) => InvitedConferenceVideo(
+  InvitedConferenceVideo withSpeaking(Set<int> speaking) => InvitedConferenceVideo(
     line: line,
     participants: participants,
     feeds: feeds,
     screens: screens,
     presenter: presenter,
-    speaker: speaker,
+    speaking: speaking,
+    self: self,
     selfVideo: selfVideo,
   );
 
@@ -154,7 +167,8 @@ class InvitedConferenceVideo {
       mapEquals(other.feeds, feeds) &&
       setEquals(other.screens, screens) &&
       other.presenter == presenter &&
-      other.speaker == speaker &&
+      setEquals(other.speaking, speaking) &&
+      other.self == self &&
       other.selfVideo == selfVideo;
 
   @override
@@ -164,7 +178,8 @@ class InvitedConferenceVideo {
     Object.hashAllUnordered(feeds.entries.map((e) => (e.key, e.value))),
     Object.hashAllUnordered(screens),
     presenter,
-    speaker,
+    Object.hashAllUnordered(speaking),
+    self,
     selfVideo,
   );
 

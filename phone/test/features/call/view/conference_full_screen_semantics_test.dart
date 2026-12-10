@@ -633,7 +633,7 @@ void main() {
     await teardownCallScaffold(tester);
 
     // Boris, on line 1, is feed 3.
-    await openFullScreen(tester, conference: room.copyWith(speaker: 3));
+    await openFullScreen(tester, conference: room.copyWith(speaking: {3}));
 
     final frame = find.bySemanticsIdentifier(numberedId(conferenceTileSpeakingId, 1));
     expect(frame, findsOneWidget);
@@ -651,9 +651,21 @@ void main() {
     await teardownCallScaffold(tester);
   });
 
+  testWidgets('two participants talking at once both have the border', (tester) async {
+    final semantics = tester.ensureSemantics();
+    // Anna, on line 0, is feed 2; Boris, on line 1, feed 3.
+    await openFullScreen(tester, conference: room.copyWith(speaking: {2, 3}));
+
+    expect(find.bySemanticsIdentifier(numberedId(conferenceTileSpeakingId, 0)), findsOneWidget);
+    expect(find.bySemanticsIdentifier(numberedId(conferenceTileSpeakingId, 1)), findsOneWidget);
+
+    semantics.dispose();
+    await teardownCallScaffold(tester);
+  });
+
   testWidgets('the host speaking marks no participant\'s tile', (tester) async {
     final semantics = tester.ensureSemantics();
-    await openFullScreen(tester, conference: room.copyWith(speaker: ConferenceState.hostFeed));
+    await openFullScreen(tester, conference: room.copyWith(speaking: {ConferenceState.hostFeed}));
 
     expect(find.bySemanticsIdentifier(RegExp('^$conferenceTileSpeakingId')), findsNothing);
 

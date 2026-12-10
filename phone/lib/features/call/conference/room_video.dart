@@ -101,7 +101,7 @@ class RoomVideo implements RoomVideoControls {
       callsWantCamera: _callsWantCamera,
       callsFrontCamera: _callsFrontCamera,
       onScreenLost: _onScreenLost,
-      onSpeakerChanged: (speaker) => _onStep(SpeakerChangedStep(speaker)),
+      onSpeakingChanged: (speaking) => _onStep(SpeakingChangedStep(speaking)),
       onPublisherLimit: _onPublisherLimit,
     );
   }
@@ -151,6 +151,9 @@ class RoomVideo implements RoomVideoControls {
   /// Everyone else in the room as it last listed them; empty before its first
   /// list.
   List<RoomVideoParticipant> get participants => _session.participants;
+
+  /// This client's own feed in the room; `null` before the room's first list.
+  int? get self => _session.self;
 
   /// Whether this client takes part in a room's video: its own, or one it was
   /// invited to.
