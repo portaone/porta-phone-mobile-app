@@ -278,12 +278,12 @@ void main() {
   });
 
   group('how each entity is drawn', () {
-    testWidgets('a link is underlined and dimmed', (tester) async {
+    testWidgets('a link is underlined in the colour of the text', (tester) async {
       await pumpMessage(tester, 'see https://example.com');
 
       final linkStyle = styleOf(tester, 'https://example.com')!;
       expect(linkStyle.decoration, TextDecoration.underline);
-      expect(linkStyle.color, style.color!.withAlpha(100));
+      expect(linkStyle.color, style.color);
     });
 
     testWidgets('bold, strikethrough, underline and code', (tester) async {

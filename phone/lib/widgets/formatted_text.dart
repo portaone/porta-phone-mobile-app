@@ -167,8 +167,9 @@ class _FormattedTextState extends State<FormattedText> {
       switch (entity.type) {
         case TextEntityType.link || TextEntityType.email:
           link = entity;
+          // The underline marks a link; its colour stays the text's own, the
+          // role paired with whatever the text is drawn on.
           decorations.add(TextDecoration.underline);
-          style = style.copyWith(color: widget.style.color?.withAlpha(100));
         case TextEntityType.bold:
           style = style.copyWith(fontWeight: FontWeight.bold);
         case TextEntityType.italic:
