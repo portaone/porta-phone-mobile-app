@@ -16,15 +16,15 @@ CdrRecord _$CdrRecordFromJson(Map<String, dynamic> json) => CdrRecord(
     json['direction'],
     unknownValue: CdrDirection.unrecognized,
   ),
-  disconnectReason: json['disconnect_reason'] as String,
   disconnectTime: DateTime.parse(json['disconnect_time'] as String),
   duration: (json['duration'] as num).toInt(),
-  recordingId: json['recording_id'],
   status: $enumDecode(
     _$CdrStatusEnumMap,
     json['status'],
     unknownValue: CdrStatus.unrecognized,
   ),
+  disconnectReason: json['disconnect_reason'] as String?,
+  recordingId: json['recording_id'],
 );
 
 Map<String, dynamic> _$CdrRecordToJson(CdrRecord instance) => <String, dynamic>{
