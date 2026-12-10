@@ -32,7 +32,7 @@ void main() {
                       {"feed": 2, "display": "1002", "number": "1002", "host": false, "muted": false},
                       {"feed": 3, "display": "Bob", "number": "1003", "host": false, "muted": true},
                       {"feed": 100, "display": "Ann", "host": false, "muted": false, "guest": true}],
-     "speaker": 2, "presenter": 3}
+     "talking": [1, 2], "speaker": 2, "presenter": 3}
     ''';
     const event = ConferenceVideoUpdatedEvent(
       room: 4242,
@@ -57,6 +57,7 @@ void main() {
         ConferenceVideoParticipant(feed: 3, display: 'Bob', number: '1003', muted: true),
         ConferenceVideoParticipant(feed: 100, display: 'Ann', guest: true),
       ],
+      talking: [1, 2],
       speaker: 2,
       presenter: 3,
     );
@@ -69,7 +70,25 @@ void main() {
       expect(Event.fromJson(event.toJson()), equals(event));
     });
 
-    test('speaker and presenter are left out by Core when there is none', () {
+    test('an empty talking list is silence, not an older server', () {
+      final decoded = Event.fromJson({...event.toJson(), 'talking': []}) as ConferenceVideoUpdatedEvent;
+
+      expect(decoded.talking, isEmpty);
+      expect(decoded.toJson()['talking'], isEmpty);
+    });
+
+    test('a talking entry that is not a feed is left out', () {
+      final decoded =
+          Event.fromJson({
+                ...event.toJson(),
+                'talking': [2, '3', null],
+              })
+              as ConferenceVideoUpdatedEvent;
+
+      expect(decoded.talking, [2]);
+    });
+
+    test('speaker, presenter and talking are left out by Core when there is none', () {
       final decoded = Event.fromJson({
         'event': 'conference_video_updated',
         'room': 4242,
@@ -91,7 +110,9 @@ void main() {
           ),
         ),
       );
+      expect((decoded as ConferenceVideoUpdatedEvent).talking, isNull);
       expect(decoded.toJson().containsKey('speaker'), isFalse);
+      expect(decoded.toJson().containsKey('talking'), isFalse);
     });
 
     test('a malformed entry is left out and the event still reads', () {
