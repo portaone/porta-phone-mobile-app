@@ -85,12 +85,15 @@ class _SystemNotificationsBadgeState extends State<SystemNotificationsBadge> wit
                           if (hasUnseen)
                             Center(
                               // The raw digit is visual-only; the count is
-                              // spoken as part of the button's label.
+                              // spoken as part of the button's label. It is
+                              // drawn on the filled bell, which is tertiary, so
+                              // it takes onTertiary. The size is the room inside
+                              // the bell icon, not a step of the type scale.
                               child: ExcludeSemantics(
                                 child: Text(
                                   unseenCount.toString(),
-                                  style: TextStyle(
-                                    color: colorScheme.onPrimary,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onTertiary,
                                     fontSize: 8,
                                     fontWeight: FontWeight.bold,
                                     height: 1,
