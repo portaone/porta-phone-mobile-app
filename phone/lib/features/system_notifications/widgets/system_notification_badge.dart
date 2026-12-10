@@ -68,37 +68,25 @@ class _SystemNotificationsBadgeState extends State<SystemNotificationsBadge> wit
                       FocusScope.of(context).unfocus();
                       context.router.navigate(const SystemNotificationsPageRoute());
                     },
-                    child: SizedBox(
-                      child: Stack(
-                        children: [
-                          RotationTransition(
+                    child: Center(
+                      // The count is the Material badge of the bell, in the
+                      // badge's own colours and text role. The digit is visual
+                      // only: the count is spoken as part of the button's label.
+                      child: ExcludeSemantics(
+                        child: Badge.count(
+                          count: unseenCount,
+                          maxCount: 99,
+                          isLabelVisible: hasUnseen,
+                          child: RotationTransition(
                             turns: controller.drive(
                               Tween<double>(begin: 0, end: 1).chain(CurveTween(curve: Curves.elasticInOut)),
                             ),
-                            child: Center(
-                              child: Icon(
-                                hasUnseen ? Icons.notifications : Icons.notifications_outlined,
-                                color: hasUnseen ? colorScheme.tertiary : colorScheme.secondary,
-                              ),
+                            child: Icon(
+                              hasUnseen ? Icons.notifications : Icons.notifications_outlined,
+                              color: hasUnseen ? colorScheme.tertiary : colorScheme.secondary,
                             ),
                           ),
-                          if (hasUnseen)
-                            Center(
-                              // The raw digit is visual-only; the count is
-                              // spoken as part of the button's label.
-                              child: ExcludeSemantics(
-                                child: Text(
-                                  unseenCount.toString(),
-                                  style: TextStyle(
-                                    color: colorScheme.onPrimary,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
