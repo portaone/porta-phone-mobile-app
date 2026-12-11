@@ -471,6 +471,66 @@ void main() {
     });
   });
 
+  group('labels that stay the same for a build or a sign-in', () {
+    const given = {
+      'app': 'test',
+      'appVersion': '1.2.3',
+      'packageName': 'com.example.phone',
+      'storeVersion': '1.2.3',
+      'buildNumber': '7',
+      'tenantId': 't1',
+      'embeddedUrls': 'https://a.example.com, https://b.example.com',
+    };
+
+    test('are not sent with every record', () {
+      fakeAsync((async) {
+        final service = create();
+        service.initialize(given);
+        service.applyConfig(enabled());
+
+        expect(appenders.last.labels, {'app': 'test', 'appVersion': '1.2.3'});
+      }, initialTime: start);
+    });
+
+    test('go first in a record of their own, whatever level is sent', () {
+      fakeAsync((async) {
+        final service = create();
+        service.initialize(given);
+        service.applyConfig(enabled(level: Level.SEVERE));
+
+        logger.severe('msg-1');
+
+        expect(appenders.last.lines, [
+          'App details: packageName=com.example.phone; storeVersion=1.2.3; buildNumber=7; tenantId=t1; '
+              'embeddedUrls=https://a.example.com, https://b.example.com',
+          'msg-1',
+        ]);
+      }, initialTime: start);
+    });
+
+    test('are named again by the appender that new labels bring', () {
+      fakeAsync((async) {
+        final service = create();
+        service.initialize(given);
+        service.applyConfig(enabled());
+
+        service.initialize({...given, 'tenantId': 't2'});
+
+        expect(appenders, hasLength(2));
+        expect(appenders.last.lines.first, contains('tenantId=t2'));
+      }, initialTime: start);
+    });
+
+    test('without any of them, no such record is sent', () {
+      fakeAsync((async) {
+        final service = create();
+        service.applyConfig(enabled());
+
+        expect(appenders.last.lines.where((l) => l.startsWith(CoreRemoteLoggingService.detailsMessagePrefix)), isEmpty);
+      }, initialTime: start);
+    });
+  });
+
   test('the same labels again keep the appender', () {
     fakeAsync((async) {
       final service = create();

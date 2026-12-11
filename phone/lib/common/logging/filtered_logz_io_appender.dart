@@ -197,7 +197,11 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
   @override
   void handle(LogRecord record) {
     if (!RemoteLogFilter.shouldLog(record, url, minLevel: minLevel)) return;
+    handleUnfiltered(record);
+  }
 
+  /// [handle] without its filter: for a record the receiver gets whatever level it is sent from.
+  void handleUnfiltered(LogRecord record) {
     // The same entry the base appender builds, but the error text that goes
     // into the `e` label is masked as the message is: the base appender
     // writes `error.toString()` there as it is.
