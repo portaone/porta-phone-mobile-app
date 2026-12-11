@@ -113,7 +113,7 @@ Future<AppDependencies> _bootstrap({
   // final token = secureStorage.readToken();
   // print('bootstrap: secureStorage token: ${token != null ? '***' : 'null'}');
   final appPreferences = deps.share(roots.appPreferences);
-  deps.share<UserLocalDatasource>(UserLocalDatasourcePrefsImpl(appPreferences));
+  final userLocalDatasource = deps.share<UserLocalDatasource>(UserLocalDatasourcePrefsImpl(appPreferences));
   // Asked once: a watch face does not change shape while the app runs, and
   // the answer decides how watch screens are laid out from the first frame.
   deps.share(await queryScreenShape());
@@ -230,7 +230,14 @@ Future<AppDependencies> _bootstrap({
   final metadataProvider = deps.share<AppMetadataProvider>(
     await trace.measure(
       'app-metadata',
-      () => DefaultAppMetadataProvider.init(packageInfo, deviceInfo, appInfo, secureStorage, featureAccess),
+      () => DefaultAppMetadataProvider.init(
+        packageInfo,
+        deviceInfo,
+        appInfo,
+        secureStorage,
+        featureAccess: featureAccess,
+        userLocalDatasource: userLocalDatasource,
+      ),
     ),
   );
 
@@ -238,7 +245,12 @@ Future<AppDependencies> _bootstrap({
   deps.share(
     await trace.measure(
       'app-logger',
-      () => AppLogger.init(featureAccess.loggingConfig, remoteLoggingService, () => metadataProvider.logLabels),
+      () => AppLogger.init(
+        featureAccess.loggingConfig,
+        remoteLoggingService,
+        () => metadataProvider.logLabels,
+        () => metadataProvider.logIdentity,
+      ),
     ),
   );
   // File-based log storage uses dart:io and is unavailable on web; fall back to

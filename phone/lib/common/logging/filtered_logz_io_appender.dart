@@ -29,6 +29,7 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
     this.batchSize = defaultBatchSize,
     this.batchDelay = defaultBatchDelay,
     super.labels = const {},
+    this.identityFields,
     http.Client? httpClient,
   }) : _httpClient = httpClient,
        // The receiver takes no credential from the app. A token in the query
@@ -43,6 +44,11 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
 
   final Level minLevel;
 
+  /// The `identity` field of the records - who the app acts as - read when each record is taken; empty
+  /// without it. A batch holds the records of one identity, so a sign-in or a sign-out between two records
+  /// sends the earlier ones as whom they were logged for.
+  final Map<String, String> Function()? identityFields;
+
   final int batchSize;
 
   final Duration batchDelay;
@@ -55,6 +61,7 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
   http.Client get client => _client;
 
   List<LogEntry> _batch = [];
+  Map<String, String> _batchIdentity = const {};
   Timer? _batchTimer;
 
   /// The sends started so far, one after the other, so that batches arrive in
@@ -82,6 +89,9 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
   @override
   Future<void> log(Level logLevel, DateTime time, String line, Map<String, String> lineLabels) {
     if (_isDisposed) return Future.value();
+    final identity = _identity();
+    if (_batch.isNotEmpty && !mapEquals(identity, _batchIdentity)) _sendBatch();
+    _batchIdentity = identity;
     _batch.add(LogEntry(logLevel: logLevel, ts: time, line: line, lineLabels: lineLabels));
     if (_batch.length >= batchSize) {
       _sendBatch();
@@ -96,8 +106,20 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
     _batchTimer = null;
     if (_batch.isEmpty) return;
     final entries = _batch;
+    final identity = _batchIdentity;
     _batch = [];
-    _sending = _sending.then((_) => sendLogEventsWithHttp(entries, const {}, Completer<void>().future));
+    _sending = _sending.then((_) => sendLogEventsWithHttp(entries, identity, Completer<void>().future));
+  }
+
+  /// [identityFields] now; empty when reading it fails - a stored user info the app cannot read must not
+  /// stop the records, as an exception in the chain of [_sending] would.
+  Map<String, String> _identity() {
+    try {
+      return identityFields?.call() ?? const {};
+    } catch (e) {
+      debugPrint('FilteredLogzIoAppender: identity unreadable, records go without it: $e');
+      return const {};
+    }
   }
 
   /// Sends what is batched now and completes when every send started so far is done.
@@ -145,13 +167,13 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
     }
   }
 
-  http.Request _buildRequest(List<LogEntry> entries, Map<String, String> userProperties) {
+  http.Request _buildRequest(List<LogEntry> entries, Map<String, String> identity) {
     final body = entries
         .map(
           (entry) => json.encode({
             '@timestamp': entry.ts.toUtc().toIso8601String(),
             'message': entry.line,
-            'user': userProperties,
+            'identity': identity,
             ...labels,
             ...entry.lineLabels,
           }),

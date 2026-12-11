@@ -22,6 +22,9 @@ class _FakeRemote implements RemoteLoggingService {
   void initialize(Map<String, String> labels) {}
 
   @override
+  set readIdentity(RemoteLogIdentity? Function()? read) {}
+
+  @override
   Future<void> dispose() async {}
 }
 

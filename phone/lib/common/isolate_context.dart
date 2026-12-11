@@ -63,17 +63,23 @@ class IsolateContext {
     final appInfo = await _tryInit(() => AppInfo.init(const SharedPreferencesAppIdProvider()), 'AppInfo');
     final deviceInfo = await _tryInit(DeviceInfoFactory.init, 'DeviceInfo');
     final packageInfo = await _tryInit(PackageInfoFactory.init, 'PackageInfo');
-    final appLabelsProvider = packageInfo != null && deviceInfo != null && appInfo != null
-        ? await _tryInit(
-            () => DefaultAppMetadataProvider.init(packageInfo, deviceInfo, appInfo, secureStorage),
-            'AppMetadataProvider',
-          )
-        : null;
-
     // Remote logging follows what the core last said, as the app stored it.
     // An isolate never asks the core itself, so it does not hold records for
     // an answer that will not come: without a stored config nothing is sent.
+    // The same preferences hold the user info the records name.
     final appPreferences = await _tryInit(AppPreferencesImpl.init, 'AppPreferences');
+    final appLabelsProvider = packageInfo != null && deviceInfo != null && appInfo != null
+        ? await _tryInit(
+            () => DefaultAppMetadataProvider.init(
+              packageInfo,
+              deviceInfo,
+              appInfo,
+              secureStorage,
+              userLocalDatasource: appPreferences != null ? UserLocalDatasourcePrefsImpl(appPreferences) : null,
+            ),
+            'AppMetadataProvider',
+          )
+        : null;
 
     try {
       final loggingConfig = remoteConfigService != null
@@ -86,6 +92,7 @@ class IsolateContext {
           bufferUntilConfigured: false,
         ),
         () => appLabelsProvider?.logLabels ?? {},
+        () => appLabelsProvider?.logIdentity,
       );
     } catch (e, st) {
       Logger.root.warning('IsolateContext: AppLogger init failed, continuing without remote logging', e, st);

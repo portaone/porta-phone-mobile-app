@@ -11,8 +11,9 @@ class AppLogger implements Disposable {
   static Future<AppLogger> init(
     LoggingConfig config,
     RemoteLoggingService? remoteLoggingService,
-    Map<String, String> Function() getLabels,
-  ) async {
+    Map<String, String> Function() getLabels, [
+    RemoteLogIdentity? Function()? getIdentity,
+  ]) async {
     hierarchicalLoggingEnabled = true;
 
     Logger.root.clearListeners();
@@ -23,6 +24,7 @@ class AppLogger implements Disposable {
 
     final instance = AppLogger._(remoteLoggingService, getLabels, console);
     remoteLoggingService?.onMinLevelChanged = instance._applyLevels;
+    remoteLoggingService?.readIdentity = getIdentity;
     instance.updateRemoteLabels();
     instance.applyConfig(config);
 
