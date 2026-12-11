@@ -132,6 +132,7 @@ UI (a control shipped without this is a defect):
 | add a theme property or a theme DTO | `packages/theme_schema/AGENTS.md` (recipes, schema contract rules) | |
 | refresh data periodically or on resume | [polling.md](docs/architecture/polling.md), [data_refresh.md](docs/architecture/data_refresh.md) | |
 | change a table or a column | `packages/data/AGENTS.md`, [schema_changes.md](packages/data/docs/schema_changes.md), [query_traps.md](packages/data/docs/query_traps.md) | `drift-schema-change` |
+| add or change a log line | [logging.md](docs/guides/logging.md), [remote_logging.md](docs/features/remote_logging.md) | |
 | add or change a string, run a generator or the formatter | [localization.md](docs/guides/localization.md), [format_and_codegen.md](docs/guides/format_and_codegen.md) | `codegen-l10n` |
 | use a Material widget, write a dialog or a widget test | [material_ui.md](docs/guides/material_ui.md) | |
 | lay a screen out for a watch, a tablet or landscape | [adaptive_layout.md](docs/architecture/adaptive_layout.md) | |

@@ -3,7 +3,7 @@
 How the app sends its logs to WebTrit Core: the core decides through its system
 info, the app buffers until it knows, and the decision outlives logout.
 
-Last reviewed: 2026-11-12
+Last reviewed: 2026-12-11
 
 ## Where it lives
 
@@ -100,6 +100,22 @@ the level remote logging sends from while it is enabled, and recomputes it
 whenever that changes. The console keeps the local level; the log file on the
 device follows the root logger and so also holds the lower level while a core
 asks for it.
+
+## A record
+
+- Labels on every record: `app`, `appVersion`, `appSessionIdentifier`, `manufacturer`, `model`,
+  `os`, `osVersion`, `coreUrl`.
+- `identity`: who the app acts as, read for every record (`AppMetadataProvider.logIdentity`): `{}`
+  when nobody is signed in; `userId` and `tenantId` with anonymization on; also `number`, `ext`
+  and `additionalNumbers` with it off. A batch is sent early when the identity changes, so a batch
+  names one identity. An identity that cannot be read is sent as `{}`, like nobody signed in.
+- `packageName`, `storeVersion`, `buildNumber`, `tenantId`, `embeddedUrls` go in one INFO record
+  `App details: ...`, the first an appender sends, whatever the level
+  (`CoreRemoteLoggingService.detailsLabelKeys`). A new config or new labels make a new appender,
+  so every stretch of records names them.
+- The `authorization` label is not sent: `identity` says whether anybody is signed in.
+
+What a line should carry and at which level: [logging.md](../guides/logging.md).
 
 ## Sending
 
