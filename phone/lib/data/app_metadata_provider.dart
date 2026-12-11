@@ -1,6 +1,8 @@
 import 'package:device_profile/device_profile.dart' show userAgentToken;
 
+import 'package:webtrit_phone/common/common.dart';
 import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 
 /// Provides application metadata, including device information,
 /// package details, and configuration labels.
@@ -10,6 +12,12 @@ abstract class AppMetadataProvider {
   /// These labels are typically used for logging or appending metadata
   /// to external requests.
   Map<String, String> get logLabels;
+
+  /// Who the app acts as, as the remote log records name them: the signed-in user; null while nobody is signed in.
+  ///
+  /// Read from the stored session and the cached user info, so that a background isolate, which shares
+  /// the storage and not the app's state, names the same user.
+  RemoteLogIdentity? get logIdentity;
 
   /// Returns a formatted User-Agent string for HTTP requests and Presence.
   ///
@@ -39,10 +47,18 @@ class DefaultAppMetadataProvider implements AppMetadataProvider {
     PackageInfo packageInfo,
     DeviceInfo deviceInfo,
     AppInfo appInfo,
-    SecureStorage secureStorage, [
+    SecureStorage secureStorage, {
     FeatureAccess? featureAccess,
-  ]) async {
-    return DefaultAppMetadataProvider._(packageInfo, deviceInfo, appInfo, secureStorage, featureAccess);
+    UserLocalDatasource? userLocalDatasource,
+  }) async {
+    return DefaultAppMetadataProvider._(
+      packageInfo,
+      deviceInfo,
+      appInfo,
+      secureStorage,
+      featureAccess,
+      userLocalDatasource,
+    );
   }
 
   DefaultAppMetadataProvider._(
@@ -51,6 +67,7 @@ class DefaultAppMetadataProvider implements AppMetadataProvider {
     this._appInfo,
     this._secureStorage,
     this._featureAccess,
+    this._userLocalDatasource,
   );
 
   final PackageInfo _packageInfo;
@@ -58,6 +75,7 @@ class DefaultAppMetadataProvider implements AppMetadataProvider {
   final AppInfo _appInfo;
   final SecureStorage _secureStorage;
   final FeatureAccess? _featureAccess;
+  final UserLocalDatasource? _userLocalDatasource;
 
   @override
   Map<String, String> get logLabels {
@@ -82,6 +100,16 @@ class DefaultAppMetadataProvider implements AppMetadataProvider {
       'coreUrl': ?coreUrl,
       'tenantId': ?tenantId,
     };
+  }
+
+  @override
+  RemoteLogIdentity? get logIdentity {
+    if (_secureStorage.readToken() == null) return null;
+    return (
+      userId: _secureStorage.readUserId() ?? '',
+      tenantId: _secureStorage.readTenantId() ?? '',
+      numbers: _userLocalDatasource?.getInfo()?.numbers,
+    );
   }
 
   /// Builds the [userAgent] value without an instance, for the places that need

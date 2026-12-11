@@ -10,8 +10,13 @@ import 'package:webtrit_phone/models/models.dart';
 
 /// Records what would be sent instead of sending it.
 class _FakeAppender extends FilteredLogzIoAppender {
-  _FakeAppender({required this.endpoint, required super.minLevel, required super.formatter, required super.labels})
-    : super(url: endpoint.toString());
+  _FakeAppender({
+    required this.endpoint,
+    required super.minLevel,
+    required super.formatter,
+    required super.labels,
+    required super.identityFields,
+  }) : super(url: endpoint.toString());
 
   final Uri endpoint;
   final lines = <String>[];
@@ -86,11 +91,18 @@ void main() {
       store: store,
       bufferCapacity: bufferCapacity,
       bufferUntilConfigured: bufferUntilConfigured,
-      appenderFactory: ({required endpoint, required minLevel, required formatter, required labels}) {
-        final appender = _FakeAppender(endpoint: endpoint, minLevel: minLevel, formatter: formatter, labels: labels);
-        appenders.add(appender);
-        return appender;
-      },
+      appenderFactory:
+          ({required endpoint, required minLevel, required formatter, required labels, required identityFields}) {
+            final appender = _FakeAppender(
+              endpoint: endpoint,
+              minLevel: minLevel,
+              formatter: formatter,
+              labels: labels,
+              identityFields: identityFields,
+            );
+            appenders.add(appender);
+            return appender;
+          },
     )..initialize(const {'app': 'test'});
     services.add(service);
     return service;
@@ -385,6 +397,78 @@ void main() {
       expect(appenders, hasLength(2));
       expect(appenders.last.labels, containsPair('coreUrl', 'x'));
     }, initialTime: start);
+  });
+
+  group('the identity', () {
+    test('replaces the authorization label, which a sign-out would leave stale', () {
+      fakeAsync((async) {
+        final service = create();
+        service.initialize(const {'app': 'test', 'authorization': 'authorized'});
+        service.applyConfig(enabled());
+
+        expect(appenders.last.labels, {'app': 'test'});
+      }, initialTime: start);
+    });
+
+    const RemoteLogIdentity user = (
+      userId: '1001193',
+      tenantId: 't1',
+      numbers: Numbers(main: '555006', ext: '106', additional: ['555106', '555206']),
+    );
+
+    /// The `identity` field the last appender would send with its next batch.
+    Map<String, String> sent() => appenders.last.identityFields!();
+
+    test('is named by its ids only while anonymization is on', () {
+      fakeAsync((async) {
+        final service = create()..readIdentity = () => user;
+        service.applyConfig(enabled());
+
+        expect(sent(), {'userId': '1001193', 'tenantId': 't1'});
+      }, initialTime: start);
+    });
+
+    test('is named with the numbers too while anonymization is off', () {
+      fakeAsync((async) {
+        final service = create()..readIdentity = () => user;
+        service.applyConfig(enabled(anonymization: false));
+
+        expect(sent(), {
+          'userId': '1001193',
+          'tenantId': 't1',
+          'number': '555006',
+          'ext': '106',
+          'additionalNumbers': '555106, 555206',
+        });
+      }, initialTime: start);
+    });
+
+    test('follows the anonymization when Core switches it', () {
+      fakeAsync((async) {
+        final service = create()..readIdentity = () => user;
+        service.applyConfig(enabled(anonymization: false));
+
+        service.applyConfig(enabled());
+
+        expect(sent().keys, ['userId', 'tenantId']);
+      }, initialTime: start);
+    });
+
+    test('is read anew each time: a sign-in or a sign-out needs no new appender', () {
+      fakeAsync((async) {
+        RemoteLogIdentity? current;
+        final service = create()..readIdentity = () => current;
+        service.applyConfig(enabled());
+        expect(sent(), isEmpty);
+
+        current = user;
+        expect(sent(), containsPair('userId', '1001193'));
+
+        current = null;
+        expect(sent(), isEmpty);
+        expect(appenders, hasLength(1));
+      }, initialTime: start);
+    });
   });
 
   test('the same labels again keep the appender', () {

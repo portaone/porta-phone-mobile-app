@@ -25,6 +25,7 @@ typedef RemoteLogAppenderFactory = FilteredLogzIoAppender Function({
   required Level minLevel,
   required LogRecordFormatter formatter,
   required Map<String, String> labels,
+  required Map<String, String> Function() identityFields,
 });
 
 /// Where the service stands on sending records.
@@ -51,6 +52,10 @@ enum RemoteLoggingState {
 /// so the next start, a background isolate and a logged-out app all begin
 /// from the last answer of the core.
 class CoreRemoteLoggingService implements RemoteLoggingService {
+  /// Labels the remote records go without: whether anybody is signed in is whether their identity names
+  /// anyone, read with every record, while a label is read once per appender and goes stale at a sign-out.
+  static const identityLabelKeys = ['authorization'];
+
   CoreRemoteLoggingService({
     this.store,
     this.bufferCapacity = defaultBufferCapacity,
@@ -102,6 +107,7 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
   RemoteLoggingState _state = RemoteLoggingState.unknown;
   RemoteLoggingConfig? _config;
   Map<String, String> _labels = const {};
+  RemoteLogIdentity? Function()? _readIdentity;
   StreamSubscription<LogRecord>? _subscription;
   FilteredLogzIoAppender? _appender;
   Timer? _expiryTimer;
@@ -129,13 +135,20 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
     if (_disposed) return;
     _subscription ??= Logger.root.onRecord.listen(_handle);
     // The shell asks for this on every build; the labels rarely change.
-    if (mapEquals(labels, _labels)) return;
-    _labels = labels;
+    final kept = {
+      for (final entry in labels.entries)
+        if (!identityLabelKeys.contains(entry.key)) entry.key: entry.value,
+    };
+    if (mapEquals(kept, _labels)) return;
+    _labels = kept;
     if (_state == RemoteLoggingState.enabled) {
       // Labels are fixed per appender; a new one carries the new labels.
       _replaceAppender(_config!);
     }
   }
+
+  @override
+  set readIdentity(RemoteLogIdentity? Function()? read) => _readIdentity = read;
 
   /// Applies the `mobile_remote_logging` block of a core that answered at
   /// [tenantUrl]; null, the block of a core that has none, turns logging off.
@@ -229,6 +242,7 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
       minLevel: _effectiveLevel(config),
       formatter: formatter,
       labels: _labels,
+      identityFields: () => _identityFields(anonymized: config.anonymization),
     );
     // The records the old appender holds were taken under the settings they
     // were meant for; let it send them.
@@ -299,13 +313,31 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
     await appender?.dispose();
   }
 
+  /// The `identity` field of the records, from who the app acts as: the ids always, the numbers only
+  /// while [anonymized] is off - the anonymization of the config decides what of it goes out, as it decides
+  /// the masking.
+  Map<String, String> _identityFields({required bool anonymized}) {
+    final identity = _readIdentity?.call();
+    if (identity == null) return const {};
+    final numbers = anonymized ? null : identity.numbers;
+    return {
+      if (identity.userId.isNotEmpty) 'userId': identity.userId,
+      if (identity.tenantId.isNotEmpty) 'tenantId': identity.tenantId,
+      if (numbers?.main case final main? when main.isNotEmpty) 'number': main,
+      if (numbers?.ext case final ext? when ext.isNotEmpty) 'ext': ext,
+      if (numbers?.additional case final additional? when additional.isNotEmpty)
+        'additionalNumbers': additional.join(', '),
+    };
+  }
+
   static RemoteLogAppenderFactory _defaultAppenderFactory(int batchSize) {
-    return ({required endpoint, required minLevel, required formatter, required labels}) {
+    return ({required endpoint, required minLevel, required formatter, required labels, required identityFields}) {
       return FilteredLogzIoAppender(
         formatter: formatter,
         url: endpoint.toString(),
         batchSize: batchSize > 0 ? batchSize : FilteredLogzIoAppender.defaultBatchSize,
         labels: labels,
+        identityFields: identityFields,
         minLevel: minLevel,
       );
     };
