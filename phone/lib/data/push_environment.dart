@@ -8,6 +8,9 @@ export 'package:webtrit_phone/extensions/push_environment.dart';
 
 final Logger _logger = Logger('PushEnvironment');
 
+/// The status last logged at INFO: the check runs several times a start and the answer rarely changes.
+PushSystemAvailability? _loggedStatus;
+
 class PushEnvironment {
   final GoogleApiAvailability _googleApiAvailability;
 
@@ -40,7 +43,8 @@ class PushEnvironment {
     }
 
     final status = playStoreAvailability.toAppStatus();
-    _logger.info('GMS Status snapshot: $status');
+    _logger.log(status == _loggedStatus ? Level.FINE : Level.INFO, 'GMS Status snapshot: $status');
+    _loggedStatus = status;
 
     return status;
   }

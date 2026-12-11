@@ -279,7 +279,7 @@ class ForegroundService :
             options.android.logFilePath?.let {
                 StorageDelegate.Logging.setLogFilePath(baseContext, it)
                 Log.setLogFilePath(it)
-                logger.i("applySetupOptions: native logging initialized path=$it")
+                logger.d("applySetupOptions: native logging initialized path=$it")
             }
         }.onFailure { Log.w("CallKeep", "Android options init failed: ${it.message}", it) }
     }

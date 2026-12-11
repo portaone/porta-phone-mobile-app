@@ -215,7 +215,6 @@ class CachedRemoteConfigService extends RemoteConfigService implements Disposabl
         return _cacheService.cacheString(entry.key, entry.value);
       });
       await Future.wait(futures);
-      _logger.fine('Local cache synchronized successfully.');
     } catch (e, stackTrace) {
       _logger.warning('Failed to synchronize local cache', e, stackTrace);
     }

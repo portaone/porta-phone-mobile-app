@@ -81,7 +81,7 @@ void initializeNativeWebrtcLogging() {
     severity,
   );
 
-  _logger.info('Native WebRTC logging enabled at "$severity"');
+  _logger.fine('Native WebRTC logging enabled at "$severity"');
 }
 
 /// Hands the line over unchanged.
