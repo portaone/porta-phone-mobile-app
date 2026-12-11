@@ -105,6 +105,55 @@ void main() {
     expect(lines.first, containsPair('lvl', 'INFO'));
   });
 
+  group('identity', () {
+    FilteredLogzIoAppender withIdentity(Map<String, String> Function() read) => FilteredLogzIoAppender(
+      formatter: AnonymizingFormatter(wrappedFormatter: const RemoteFormatter()),
+      url: 'https://core.example.com/tenant/t1/mobile-logs',
+      minLevel: Level.INFO,
+      identityFields: read,
+      httpClient: client,
+    );
+
+    List<Object?> identities(http.Request request) =>
+        request.body.split('\n').map((l) => (jsonDecode(l) as Map<String, dynamic>)['identity']).toList();
+
+    test('every record carries the identity it was logged for, a sign-out between records included', () async {
+      Map<String, String> user = const {'userId': '1001193', 'tenantId': 't1'};
+      final sut = withIdentity(() => user);
+      logBurst(sut, 2);
+      user = const {};
+      sut.handle(LogRecord(Level.INFO, 'after', 'test'));
+
+      await sut.flush();
+
+      expect(requests.map(identities), [
+        [
+          {'userId': '1001193', 'tenantId': 't1'},
+          {'userId': '1001193', 'tenantId': 't1'},
+        ],
+        [<String, String>{}],
+      ]);
+    });
+
+    test('that cannot be read leaves the records without it and does not stop the sending', () async {
+      var fail = true;
+      final sut = withIdentity(() => fail ? throw const FormatException('user-info') : const {'userId': '1001193'});
+      logBurst(sut, 1);
+      await sut.flush();
+      fail = false;
+      logBurst(sut, 1);
+
+      await sut.flush();
+
+      expect(requests.map(identities), [
+        [<String, String>{}],
+        [
+          {'userId': '1001193'},
+        ],
+      ]);
+    });
+  });
+
   test('records below the level are not sent', () async {
     final sut = appender();
     sut.handle(LogRecord(Level.FINE, 'fine', 'test'));
