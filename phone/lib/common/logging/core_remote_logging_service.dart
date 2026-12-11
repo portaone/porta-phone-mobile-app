@@ -83,6 +83,15 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
     );
   }
 
+  /// The labels that stay the same for a build, an installation or a sign-in. Sent with every record
+  /// they made most of its size; they go in a record of their own instead ([detailsMessagePrefix]),
+  /// the first one each appender sends, so every stretch of records sent under one config and one
+  /// set of labels still names them.
+  static const detailsLabelKeys = ['packageName', 'storeVersion', 'buildNumber', 'tenantId', 'embeddedUrls'];
+
+  /// How the record of [detailsLabelKeys] starts.
+  static const detailsMessagePrefix = 'App details: ';
+
   /// How many records are held while the config is unknown; the oldest go first.
   static const defaultBufferCapacity = 2000;
 
@@ -106,8 +115,16 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
   final _buffer = ListQueue<LogRecord>();
   RemoteLoggingState _state = RemoteLoggingState.unknown;
   RemoteLoggingConfig? _config;
+
+  /// The labels as [initialize] got them.
+  Map<String, String> _givenLabels = const {};
+
+  /// The labels sent with every record: [_givenLabels] without [detailsLabelKeys] and [identityLabelKeys].
   Map<String, String> _labels = const {};
   RemoteLogIdentity? Function()? _readIdentity;
+
+  /// The record of [detailsLabelKeys], empty when none was given.
+  String _details = '';
   StreamSubscription<LogRecord>? _subscription;
   FilteredLogzIoAppender? _appender;
   Timer? _expiryTimer;
@@ -129,18 +146,24 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
   Level get minLevel => _state == RemoteLoggingState.enabled ? _effectiveLevel(_config!) : Level.OFF;
 
   /// Starts taking records from the root logger, or updates the [labels] sent
-  /// with every record when called again.
+  /// with every record when called again; those of [detailsLabelKeys] are sent
+  /// once per appender, in a record of their own.
   @override
   void initialize(Map<String, String> labels) {
     if (_disposed) return;
     _subscription ??= Logger.root.onRecord.listen(_handle);
     // The shell asks for this on every build; the labels rarely change.
-    final kept = {
+    if (mapEquals(labels, _givenLabels)) return;
+    _givenLabels = labels;
+    _labels = {
       for (final entry in labels.entries)
-        if (!identityLabelKeys.contains(entry.key)) entry.key: entry.value,
+        if (!detailsLabelKeys.contains(entry.key) && !identityLabelKeys.contains(entry.key)) entry.key: entry.value,
     };
-    if (mapEquals(kept, _labels)) return;
-    _labels = kept;
+    final details = [
+      for (final key in detailsLabelKeys)
+        if (labels.containsKey(key)) '$key=${labels[key]}',
+    ];
+    _details = details.isEmpty ? '' : '$detailsMessagePrefix${details.join('; ')}';
     if (_state == RemoteLoggingState.enabled) {
       // Labels are fixed per appender; a new one carries the new labels.
       _replaceAppender(_config!);
@@ -244,6 +267,8 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
       labels: _labels,
       identityFields: () => _identityFields(anonymized: config.anonymization),
     );
+    // First, whatever level the receiver takes: the records after it do not carry these labels.
+    if (_details.isNotEmpty) _appender!.handleUnfiltered(LogRecord(Level.INFO, _details, _logger.name));
     // The records the old appender holds were taken under the settings they
     // were meant for; let it send them.
     if (old != null) unawaited(old.dispose());
