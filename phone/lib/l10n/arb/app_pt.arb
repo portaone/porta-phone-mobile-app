@@ -2219,13 +2219,13 @@
   "@notifications_messageSnackBar_conferenceEnded": {
     "description": "Shown when the server ends a conference while its calls are still up; they go on as separate calls."
   },
-  "notifications_messageSnackBar_conferenceRoomFull": "Vídeo indisponível: a conferência atingiu o limite de participantes",
-  "@notifications_messageSnackBar_conferenceRoomFull": {
-    "description": "Shown when the conference's video room is full and the user's camera or shared screen could not join it; the user stays in the conference by voice. Used when the server does not say how many the room takes."
+  "notifications_messageSnackBar_conferenceCameraLimit": "Vídeo indisponível: a conferência atingiu o limite de câmeras",
+  "@notifications_messageSnackBar_conferenceCameraLimit": {
+    "description": "Shown when the conference's video room has reached its camera limit and the user's camera or shared screen could not join it; the user stays in the conference by voice. Used when the server does not say how many the room takes."
   },
-  "notifications_messageSnackBar_conferenceRoomFullLimit": "Vídeo indisponível: a conferência atingiu o limite de participantes ({limit})",
-  "@notifications_messageSnackBar_conferenceRoomFullLimit": {
-    "description": "Shown when the conference's video room is full and the user's camera or shared screen could not join it; the user stays in the conference by voice. {limit} is how many participants with video the room takes.",
+  "notifications_messageSnackBar_conferenceCameraLimitCount": "Vídeo indisponível: a conferência atingiu o limite de câmeras ({limit})",
+  "@notifications_messageSnackBar_conferenceCameraLimitCount": {
+    "description": "Shown when the conference's video room has reached its camera limit and the user's camera or shared screen could not join it; the user stays in the conference by voice. {limit} is how many cameras the room takes.",
     "placeholders": {
       "limit": {
         "type": "int"

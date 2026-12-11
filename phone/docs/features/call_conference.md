@@ -789,14 +789,15 @@ steps (`VideoFeedsChangedStep`, `VideoDisabledStep`, `CameraSwitchedStep`), whic
 room writes as a `ConferenceUpdate`, the camera of a call as `SetCallCameraCommand`, a
 camera that could not be opened as `CameraUnavailableNotice`, a shared screen the room
 would not take as `ScreenShareLostNotice`, a room with no place for one more camera or
-screen as `CameraLimitNotice` - the camera taken for unwanted first, so that a screen
-given up does not bring it back into the full room. The bloc words it as
-`ConferenceCameraLimitNotification`, a snack bar with its own id
-(`notificationConferenceCameraLimitId`, whose value `notificationConferenceRoomFull`
-the flows have found it by from the start): "Video unavailable: the conference has
-reached its participant limit (N)", without the number when the room gave none. The
-person stays in the room by voice; the camera button tries again when pressed, as
-someone may have left.
+screen as `CameraLimitNotice` - the camera turned off first, as its button does: the
+calls in the room's video stop sending it too, or they would go on carrying the camera
+its control shows off, and a screen given up does not bring it back into the
+full room. The bloc words it as `ConferenceCameraLimitNotification`, a snack bar with
+its own id (`notificationConferenceCameraLimitId`, whose value
+`notificationConferenceRoomFull` the flows have found it by from the start): "Video
+unavailable: the conference has reached its camera limit (N)", without the number when
+the room gave none. The person stays in the room by voice; the camera button tries
+again when pressed, as someone may have left.
 The audio mixer has no limit of its own, so nothing is said before a participant is
 added.
 

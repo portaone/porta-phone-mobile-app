@@ -2230,12 +2230,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceEnded => 'The conference has ended, the calls continue';
 
   @override
-  String get notifications_messageSnackBar_conferenceRoomFull =>
-      'Video unavailable: the conference has reached its participant limit';
+  String get notifications_messageSnackBar_conferenceCameraLimit =>
+      'Video unavailable: the conference has reached its camera limit';
 
   @override
-  String notifications_messageSnackBar_conferenceRoomFullLimit(int limit) {
-    return 'Video unavailable: the conference has reached its participant limit ($limit)';
+  String notifications_messageSnackBar_conferenceCameraLimitCount(int limit) {
+    return 'Video unavailable: the conference has reached its camera limit ($limit)';
   }
 
   @override

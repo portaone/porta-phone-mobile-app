@@ -2244,12 +2244,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get notifications_messageSnackBar_conferenceEnded => 'A conferência terminou, as chamadas continuam';
 
   @override
-  String get notifications_messageSnackBar_conferenceRoomFull =>
-      'Vídeo indisponível: a conferência atingiu o limite de participantes';
+  String get notifications_messageSnackBar_conferenceCameraLimit =>
+      'Vídeo indisponível: a conferência atingiu o limite de câmeras';
 
   @override
-  String notifications_messageSnackBar_conferenceRoomFullLimit(int limit) {
-    return 'Vídeo indisponível: a conferência atingiu o limite de participantes ($limit)';
+  String notifications_messageSnackBar_conferenceCameraLimitCount(int limit) {
+    return 'Vídeo indisponível: a conferência atingiu o limite de câmeras ($limit)';
   }
 
   @override

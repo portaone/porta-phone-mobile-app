@@ -451,8 +451,8 @@ final class ConferenceCameraLimitNotification extends MessageNotification {
   @override
   String l10n(BuildContext context) {
     final limit = this.limit;
-    if (limit == null) return context.l10n.notifications_messageSnackBar_conferenceRoomFull;
-    return context.l10n.notifications_messageSnackBar_conferenceRoomFullLimit(limit);
+    if (limit == null) return context.l10n.notifications_messageSnackBar_conferenceCameraLimit;
+    return context.l10n.notifications_messageSnackBar_conferenceCameraLimitCount(limit);
   }
 
   @override
