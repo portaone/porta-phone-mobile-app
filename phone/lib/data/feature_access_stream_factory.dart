@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:logging/logging.dart';
 import 'package:rxdart/rxdart.dart';
 
 import 'package:webtrit_phone/data/data.dart';
@@ -8,8 +7,6 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/core_support.dart';
-
-final _logger = Logger('FeatureAccessStreamFactory');
 
 class FeatureAccessStreamFactory {
   final AppThemes appThemes;
@@ -38,10 +35,7 @@ class FeatureAccessStreamFactory {
     yield* CombineLatestStream.combine2<WebtritSystemInfo?, RemoteConfigSnapshot, FeatureAccess>(
       systemInfoRepository.infoStream.cast<WebtritSystemInfo?>().startWith(initialSystemInfo),
       remoteConfigService.onConfigUpdated.startWith(initialConfig),
-      (systemInfo, remoteConfig) {
-        _logger.fine('Updating FeatureAccess from reactive stream');
-        return _build(systemInfo, remoteConfig);
-      },
+      _build,
     );
   }
 

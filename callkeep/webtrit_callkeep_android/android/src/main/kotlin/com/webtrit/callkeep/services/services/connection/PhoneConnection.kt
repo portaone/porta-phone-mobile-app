@@ -293,7 +293,8 @@ class PhoneConnection internal constructor(
      */
     override fun onAnswer() {
         if (state == STATE_DISCONNECTED) return
-        logger.i("Answering call: $metadata")
+        logger.i("Answering call: callId=${metadata.callId}")
+        logger.d("Answering call: $metadata")
         super.onAnswer()
         callConnection.answer()
         activate()

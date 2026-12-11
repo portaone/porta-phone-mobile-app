@@ -27,7 +27,8 @@ class TelephonyUtils(
         metadata: CallMetadata,
     ) {
         val extras = buildOutgoingCallExtras(metadata)
-        logger.i("placeCall: uri: '$uri', extras: '$extras'")
+        logger.i("placeCall: callId=${metadata.callId} hasVideo=${metadata.hasVideo}")
+        logger.d("placeCall: uri: '$uri', extras: '$extras'")
         getTelecomManager().placeCall(uri, extras)
     }
 

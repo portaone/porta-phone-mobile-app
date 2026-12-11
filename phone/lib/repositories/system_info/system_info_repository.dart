@@ -117,7 +117,6 @@ class SystemInfoRepositoryImpl implements SystemInfoRepository {
   /// The network path updates both the local cache and [infoStream]
   /// via [_getNetworkSystemInfoPolicy].
   Future<WebtritSystemInfo?> _getCacheFirstSystemInfoPolicy() async {
-    _logger.finer('Fetching system info from cache first');
     final localInfo = _getLocalSystemInfoOrNull();
     if (localInfo != null) {
       return localInfo;
@@ -144,16 +143,12 @@ class SystemInfoRepositoryImpl implements SystemInfoRepository {
   /// returns `null`. Useful for lightweight reads where stale data is
   /// acceptable or when operating in offline mode.
   WebtritSystemInfo? _getCacheSystemInfoPolicy() {
-    _logger.finer('Fetching system info from cache only');
     return _getLocalSystemInfoOrNull();
   }
 
   Future<WebtritSystemInfo> _getRemoteSystemInfo() async {
     try {
-      final remoteInfo = await remoteDatasource.getSystemInfo();
-
-      _logger.fine('System info loaded from remote');
-      return remoteInfo;
+      return await remoteDatasource.getSystemInfo();
     } catch (e, s) {
       _logger.warning('Failed to fetch remote system info', e, s);
       rethrow;
@@ -162,13 +157,7 @@ class SystemInfoRepositoryImpl implements SystemInfoRepository {
 
   WebtritSystemInfo? _getLocalSystemInfoOrNull() {
     try {
-      final localInfo = localDatasource.getSystemInfo();
-      if (localInfo == null) {
-        _logger.finer('No system info found in local storage');
-      } else {
-        _logger.finer('System info loaded from local storage');
-      }
-      return localInfo;
+      return localDatasource.getSystemInfo();
     } catch (e, s) {
       _logger.warning('Failed to retrieve local system info', e, s);
       return null;

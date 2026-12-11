@@ -6,6 +6,8 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('AppFonts');
 
+final _reportedMissing = <String>{};
+
 /// The app's typeface: where it comes from, how the text theme names it and
 /// which weights the type scale asks of it.
 ///
@@ -99,7 +101,8 @@ abstract final class AppFonts {
     // each of those as a fatal error, later ones swallow it. Either way the
     // text ends up in the platform typeface, so that is what is returned.
     if (!mayFetch()) {
-      _logger.info('Typeface $family is not bundled; the platform one is used');
+      // Asked for every theme built; the answer cannot change while the app runs.
+      if (_reportedMissing.add(family)) _logger.info('Typeface $family is not bundled; the platform one is used');
       return base;
     }
 
