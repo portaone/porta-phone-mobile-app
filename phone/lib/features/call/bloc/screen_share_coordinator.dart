@@ -66,10 +66,12 @@ class ScreenShareCoordinator {
       case RoomScreenShareTarget(:final invitedCallId?):
         return _callUp(state, invitedCallId) && state.isInvitationCall(invitedCallId);
       case CallScreenShareTarget(:final callId):
+        // A call the far end put into a conference without video sends its video to nobody.
         return _callUp(state, callId) &&
             !state.conference.awaitsOffer &&
             !state.isLeg(callId) &&
-            !state.isInvitationCall(callId);
+            !state.isInvitationCall(callId) &&
+            !state.conferenceWithoutVideo.contains(callId);
     }
   }
 

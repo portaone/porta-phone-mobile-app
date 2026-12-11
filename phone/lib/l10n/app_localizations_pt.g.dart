@@ -494,6 +494,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get call_conferenceWithoutVideo_hint => 'Esta chamada está em uma conferência sem vídeo';
+
+  @override
   String get call_ConferenceFullScreen_holdUnavailable => 'A espera não está disponível em uma conferência';
 
   @override

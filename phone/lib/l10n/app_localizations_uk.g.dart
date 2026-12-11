@@ -512,6 +512,9 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get call_conferenceWithoutVideo_hint => 'Цей дзвінок у конференції без відео';
+
+  @override
   String get call_ConferenceFullScreen_holdUnavailable => 'Утримання недоступне в конференції';
 
   @override

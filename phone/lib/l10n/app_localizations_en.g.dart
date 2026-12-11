@@ -491,6 +491,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get call_conferenceWithoutVideo_hint => 'This call is in a conference without video';
+
+  @override
   String get call_ConferenceFullScreen_holdUnavailable => 'Hold is not available in a conference';
 
   @override

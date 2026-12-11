@@ -209,6 +209,13 @@ extension _SignalingEventMapping on Event {
         _logger.info('toCallEvent: ConferenceTerminatedEvent');
         return _CallMutationEvent.conferenceTerminated(room: event.room);
 
+      // The far end's conference this call was put into, where it has no video; one with video
+      // invites to its room instead (RoomVideo).
+      case ConferenceJoinedEvent(video: false, :final line, :final room):
+        return _conferenceWithoutVideo(activeCalls, 'ConferenceJoinedEvent', line: line, room: room, joined: true);
+      case ConferenceLeftEvent(:final line, :final room):
+        return _conferenceWithoutVideo(activeCalls, 'ConferenceLeftEvent', line: line, room: room, joined: false);
+
       // Media quality of a line.
       case IceSlowLinkEvent():
         final call = activeCalls.firstWhereOrNull((call) => call.line == event.line);
@@ -235,6 +242,24 @@ extension _SignalingEventMapping on Event {
         _logger.warning('toCallEvent: unknown event $event - unhandled');
         return null;
     }
+  }
+
+  /// The call on [line] joined or left the conference [room] without video; `null` with no call
+  /// there.
+  CallEvent? _conferenceWithoutVideo(
+    List<ActiveCall> activeCalls,
+    String name, {
+    required int line,
+    required int room,
+    required bool joined,
+  }) {
+    final call = activeCalls.firstWhereOrNull((call) => call.line == line);
+    if (call == null) {
+      _logger.info('toCallEvent: $name line=$line room=$room - no active call');
+      return null;
+    }
+    _logger.info('toCallEvent: $name line=$line room=$room callId=${call.callId}');
+    return _CallSignalingEvent.conferenceWithoutVideo(callId: call.callId, room: room, joined: joined);
   }
 }
 
