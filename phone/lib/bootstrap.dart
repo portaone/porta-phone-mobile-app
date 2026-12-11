@@ -560,13 +560,15 @@ Future<void> _initFirebaseMessaging() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-    logger.info('onMessage: ${message.toMap()}');
     final appPush = AppRemotePush.fromFCM(message);
+    logger.info('onMessage: ${_pushSummary(appPush)}');
+    logger.fine('onMessage payload: ${message.toMap()}');
     RemotePushBroker.handleForegroundPush(appPush);
   });
   FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-    logger.info('onMessageOpenedApp: ${message.toMap()}');
     final appPush = AppRemotePush.fromFCM(message);
+    logger.info('onMessageOpenedApp: ${_pushSummary(appPush)}');
+    logger.fine('onMessageOpenedApp payload: ${message.toMap()}');
     RemotePushBroker.handleOpenedPush(appPush);
   });
   unawaited(
@@ -605,6 +607,11 @@ Future<void> _recordBackgroundError(Object error, StackTrace stack, Logger logge
   await CrashlyticsUtils.recordUncaughtError(error, stack, reason: 'Firebase background handler logic failure');
 }
 
+/// What a push is, for INFO: its kind and the call it announces. The whole message (its notification,
+/// data and FCM fields) is logged beside it at FINE.
+String _pushSummary(AppRemotePush appPush) =>
+    '${appPush.runtimeType}${appPush is PendingCallPush ? ' callId=${appPush.call.id}' : ''}';
+
 /// Core logic for processing background messages.
 Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) async {
   // Initialise shared isolate dependencies once per isolate lifetime.
@@ -612,10 +619,7 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
 
   final appPush = AppRemotePush.fromFCM(message);
 
-  // The whole message (its notification, data and FCM fields) is for FINE; what it is, at INFO.
-  logger.info(
-    'onBackgroundMessage: ${appPush.runtimeType}${appPush is PendingCallPush ? ' callId=${appPush.call.id}' : ''}',
-  );
+  logger.info('onBackgroundMessage: ${_pushSummary(appPush)}');
   logger.fine('onBackgroundMessage payload: ${message.toMap()}');
 
   if (!kIsWeb && appPush is PendingCallPush && Platform.isAndroid) {

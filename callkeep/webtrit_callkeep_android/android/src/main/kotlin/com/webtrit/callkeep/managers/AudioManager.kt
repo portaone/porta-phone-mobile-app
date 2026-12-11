@@ -194,7 +194,7 @@ class AudioManager(
     private fun getRingtone(asset: String): Ringtone =
         try {
             val path = FlutterAssetProvider.uriFor(context, asset)
-            Log.i("AudioService", "Used asset: $path")
+            Log.d("AudioService", "Used asset: $path")
             RingtoneManager.getRingtone(context, path)
         } catch (e: Exception) {
             Log.e("AudioService", "$e")

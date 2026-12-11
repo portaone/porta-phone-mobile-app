@@ -22,6 +22,17 @@ class WebtritApiClient {
   static const _apiBasePath = 'api';
   static const _apiBasePathSegmentsV1 = [_apiBasePath, 'v1'];
 
+  /// The most of a body a log line carries: a contact list runs to tens of kilobytes, while the start
+  /// of a body is enough to see what came back.
+  @visibleForTesting
+  static const loggedBodyLimit = 2048;
+
+  /// [body] as a log line carries it: whole up to [loggedBodyLimit] characters, cut there beyond,
+  /// with the full length said.
+  @visibleForTesting
+  static String bodyForLog(String body) =>
+      body.length <= loggedBodyLimit ? body : '${body.substring(0, loggedBodyLimit)}... (${body.length} chars)';
+
   @visibleForTesting
   static Uri buildTenantUrl(Uri baseUrl, String tenantId) {
     if (tenantId.isEmpty) {
@@ -201,7 +212,7 @@ class WebtritApiClient {
         _logger.fine(
           ' ${method.toUpperCase()} request($requestAttempt) to $url with requestId: $xRequestId'
           '${isDebug ? ' headers: ${jsonEncode(httpRequest.headers)}' : ''}'
-          '${isDebug && requestData != null ? ', request body: $requestData' : ''}',
+          '${isDebug && requestData != null ? ', request body: ${bodyForLog(requestData)}' : ''}',
         );
 
         final httpResponse = await http.Response.fromStream(await _httpClient.send(httpRequest));
@@ -225,7 +236,7 @@ class WebtritApiClient {
         _logger.log(
           responseLevel,
           '${method.toUpperCase()} ${url.path} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId'
-          '${logBody && _logger.isLoggable(Level.FINE) ? ', response body: ${httpResponse.body}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
+          '${logBody && _logger.isLoggable(Level.FINE) ? ', response body: ${bodyForLog(httpResponse.body)}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
         );
 
         // 201 belongs here with the rest: it is how a backend says it created

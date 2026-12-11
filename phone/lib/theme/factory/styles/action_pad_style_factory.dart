@@ -1,8 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:logging/logging.dart';
-
-import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/theme/theme.dart';
 
@@ -18,8 +15,6 @@ const double kActionPadDisabledOpacity = 0.38;
 /// toward the page instead.
 const double kActionPadDisabledBackgroundOpacity = 0.12;
 
-final _logger = Logger('ActionPadStyleFactory');
-
 class ActionPadStyleFactory implements ThemeStyleFactory<ActionpadStyles> {
   ActionPadStyleFactory(this.colors, this.config, this.defaultFontFamily);
 
@@ -31,8 +26,6 @@ class ActionPadStyleFactory implements ThemeStyleFactory<ActionpadStyles> {
   ActionpadStyles create() {
     const defaultScale = 0.75;
     const callStartScale = 1.0;
-
-    _logger.finePretty('Creating ActionPadStyles, config = $config, defaultFontFamily = $defaultFontFamily');
 
     // One style used to fill all three, so the button that places the call, the
     // one that opens the options beside it and the backspace under it were the
