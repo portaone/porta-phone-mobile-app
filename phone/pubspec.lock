@@ -856,11 +856,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "po/1.6.3-5"
-      resolved-ref: c052c31d26d7501f0ed2969658ad962ccb03741a
+      ref: "po/1.6.3-6"
+      resolved-ref: "64bfc918fc005c1fbf2966b06ec9a230a0b53e3a"
       url: "https://github.com/portaone/flutter-webrtc.git"
     source: git
-    version: "1.6.3"
+    version: "1.8.0"
   flutter_webrtc_noise_suppression:
     dependency: "direct main"
     description:
