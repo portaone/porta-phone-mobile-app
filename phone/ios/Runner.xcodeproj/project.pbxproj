@@ -24,6 +24,7 @@
 		A1F313DA78541C0941767BCB /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 054047DDC3E168007766A026 /* GoogleService-Info.plist */; };
 		AD459EBADCBEBEC1F9BE61C0 /* ScreenShareBroadcast.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71EE97250E2B91ED6D512A5 /* ScreenShareBroadcast.swift */; };
 		E1C65B57185EFB4F303FC47B /* ScreenBroadcastChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AD2BC37139BA7B6172DED6 /* ScreenBroadcastChannel.swift */; };
+		5D1A0C2E8B7F4A9E3C6D2B10 /* WebRTCAudioEngineGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1A0C2E8B7F4A9E3C6D2B11 /* WebRTCAudioEngineGate.swift */; };
 		E30398016E100013AD6596D8 /* ScreenShareBroadcast.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71EE97250E2B91ED6D512A5 /* ScreenShareBroadcast.swift */; };
 		F362081FB19ADD097A0617BA /* ScreenShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8BB873378A855B8545EEB9C3 /* ScreenShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -73,6 +74,7 @@
 		054047DDC3E168007766A026 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		05D41B121BA58DA96B98C7B7 /* Pods_Runner_RunnerUITests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner_RunnerUITests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		08AD2BC37139BA7B6172DED6 /* ScreenBroadcastChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenBroadcastChannel.swift; sourceTree = "<group>"; };
+		5D1A0C2E8B7F4A9E3C6D2B11 /* WebRTCAudioEngineGate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebRTCAudioEngineGate.swift; sourceTree = "<group>"; };
 		0916F6505C765B82A0B708DB /* Pods-Runner-RunnerUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner-RunnerUITests.release.xcconfig"; path = "Target Support Files/Pods-Runner-RunnerUITests/Pods-Runner-RunnerUITests.release.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -220,6 +222,7 @@
 				448A2BA2286F1B6A000468C3 /* InfoPlist.strings */,
 				400D6E6E2D6DBAA00014E321 /* PrivacyInfo.xcprivacy */,
 				08AD2BC37139BA7B6172DED6 /* ScreenBroadcastChannel.swift */,
+				5D1A0C2E8B7F4A9E3C6D2B11 /* WebRTCAudioEngineGate.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -610,6 +613,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				AD459EBADCBEBEC1F9BE61C0 /* ScreenShareBroadcast.swift in Sources */,
 				E1C65B57185EFB4F303FC47B /* ScreenBroadcastChannel.swift in Sources */,
+				5D1A0C2E8B7F4A9E3C6D2B10 /* WebRTCAudioEngineGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -5870,15 +5870,13 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     return _perform(_CallPerformEvent.audioDevicesUpdate(callId, callDevices));
   }
 
+  // The call audio engine follows CallKit's audio session natively: callkeep opens it on iOS
+  // once CallKit has activated the session for a live call (see WebRTCAudioEngineGate.swift).
   @override
-  void didActivateAudioSession() {
-    _mediaManager.didActivateAudioSession();
-  }
+  void didActivateAudioSession() {}
 
   @override
-  void didDeactivateAudioSession() {
-    _mediaManager.didDeactivateAudioSession();
-  }
+  void didDeactivateAudioSession() {}
 
   @override
   void didReset() {
