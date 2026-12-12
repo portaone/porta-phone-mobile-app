@@ -234,7 +234,7 @@ dependency_overrides:
   flutter_webrtc:
     git:
       url: https://github.com/portaone/flutter-webrtc.git
-      ref: po/1.6.3-5
+      ref: po/1.6.3-6-rc.1
 
 flutter:
   generate: true
