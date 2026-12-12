@@ -44,6 +44,10 @@ what CallKit itself needs - it has no native tests.
   active makes CallKit end that one. Hold the other call first, in a transaction of its own, and
   go on once the call observer shows it held: a transaction's completion means CallKit took the
   request, not that the hold was performed (iOS 16 performed it after the start went active).
+- The call audio engine is opened and shut natively, through the `WTPAudioEngineGate` the
+  application registers: CallKit's session active and a call of ours not ended, held or not. The
+  plugin depends on no media engine, and Dart never starts call audio from
+  `didActivateAudioSession`. See the section "Call audio engine" of the plugin.
 - A `perform...Action` is fulfilled or failed only once the delegate answered; `false` fails it
   and the system UI goes back. Never block the main thread in a provider delegate callback - call
   Dart asynchronously through Pigeon.
