@@ -736,9 +736,15 @@ every return took a video call off the earpiece the user had chosen. Android ign
 video call. The report made when the far end updates the call (a re-INVITE) carries the flag the
 same way, only `true`, for the same reason.
 
-**iOS audio reset** — on the first and last call, the BLoC forces audio to earpiece via
-`AppleNativeAudioManagement` to work around a platform bug where speaker stays active across
-calls.
+**iOS call audio** — CallKit owns the audio session and callkeep decides, natively, when the
+WebRTC audio engine may run: while CallKit's session is active and a call of ours has not ended,
+held or not (`webtrit_callkeep_ios` README, "Call audio engine"). `ios/Runner/WebRTCAudioEngineGate.swift`,
+installed from `AppDelegate` at launch, shuts the engine before the first call and registers the
+gate that passes callkeep's answer to `FlutterWebRTCPlugin.setEngineAvailable`; from then on WebRTC
+leaves the session's category and activation to CallKit. The bloc's `didActivateAudioSession` / `didDeactivateAudioSession` do nothing: they reach
+Dart after CallKit's own events and can trail a call that has already ended, and audio started from
+them kept the microphone on after the call. `CallMediaManager` sets only the route, the input and the
+session mode (`VoiceChat`, `VideoChat`).
 
 ## Signaling edges (`onChange` / `onError`)
 
