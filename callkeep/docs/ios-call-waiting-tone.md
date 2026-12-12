@@ -38,8 +38,9 @@ both mitigations applied:
 
 - **Pre-warm ordering.** The player is created and `prepareToPlay`-ed inside the native
   `CXProviderDelegate provider:didActivateAudioSession:` callback. This callback is the earliest audio
-  moment of a call and it reaches the plugin natively BEFORE the app-side (Dart) roundtrip that starts the
-  WebRTC voice-processing engine - so the playback source predates VP by construction. Keep it that way:
+  moment of a call, and the player is made in it BEFORE the plugin opens the call audio engine through
+  its gate later in the same callback (README of `webtrit_callkeep_ios`, "Call audio engine") - so the
+  playback source predates VP by construction. Keep it that way:
   moving player creation to first-play would land in the near-silent case above.
 - **Category re-assert.** After each actual playback start, the current session category and options are
   re-asserted. It is guarded to run only on a real stop-to-play transition (not on every call-state
@@ -52,7 +53,7 @@ hear the beep.
 ## Rejected alternatives (and why)
 
 | Approach | Why not |
-|---|---|
+| --- | --- |
 | `AVAudioPlayer` without the two mitigations | Near-silent during a live call (behavior 2 above). |
 | `AudioServicesPlaySystemSound` | System (UI) sounds are hard-disabled during calls by a separate mechanism; no workaround. |
 | Custom `CXProviderConfiguration.ringtoneSound` | The second call's ringtone is suppressed during an active call; and if it did play, it would be ringer-volume - the exact problem the soft tone solves. |
@@ -76,10 +77,10 @@ and at least one incoming call is ringing, stopping as soon as that state ends. 
 - **Answer suppression.** A `CXCall` keeps looking "ringing" until the answer action is fulfilled, which
   includes an app roundtrip and SIP signaling (seconds on a slow network). The UUID is excluded from the
   ringing set the moment the user accepts, so the beep does not bleed into the answered conversation.
-- **No playback decisions from the provider queue.** `didActivateAudioSession` arrives on the provider's
-  private queue; acting on cached state there can resume a tone that the (main-queue) call-state sync has
-  already ended. The callback only pre-warms; play/stop decisions are made exclusively by the sync running
-  on the observer's queue.
+- **No playback decisions from the activation callback.** `didActivateAudioSession` arrives on the main
+  queue (the provider's delegate is set up with a nil queue), but acting on cached state there can resume a
+  tone that the call-state sync has already ended. The callback only pre-warms; play/stop decisions are
+  made exclusively by the sync, which the callback schedules after itself.
 - **Scope boundary.** An outgoing call that is still dialing has `hasConnected == NO`, so a second
   incoming call during it produces no tone - intentionally the same as Android, where the connection
   service plays the full ringtone in that case.

@@ -81,10 +81,17 @@ abstract class CallkeepDelegate {
   /// confirmed here again.
   Future<bool> performSetCallGroup(String callId, String? groupWithCallId);
 
-  /// Audio session activated
+  /// The system activated the call audio session.
+  ///
+  /// For information only. On iOS it arrives after CallKit's own activation and
+  /// can trail a call that has already ended, so call audio is never started
+  /// from it: the plugin opens the media engine natively, through the gate the
+  /// application registers (see the iOS plugin's section "Call audio engine").
   void didActivateAudioSession();
 
-  /// Audio session deactivated
+  /// The system deactivated the call audio session.
+  ///
+  /// For information only; on iOS the plugin shuts the media engine natively.
   void didDeactivateAudioSession();
 
   /// Reset.
