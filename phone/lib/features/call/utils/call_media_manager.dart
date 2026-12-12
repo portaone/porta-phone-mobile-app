@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -53,7 +52,6 @@ class CallMediaManager {
       // Dual ownership with AudioSwitch leaves volume stuck in call mode on older MIUI (WT-1429).
       AndroidNativeAudioManagement.setAndroidAudioConfiguration(AndroidAudioConfiguration(manageAudioFocus: false));
     }
-    if (Platform.isIOS) AppleNativeAudioManagement.setUseManualAudio(true);
   }
 
   // ---------------------------------------------------------------------------
@@ -87,45 +85,17 @@ class CallMediaManager {
 
   /// Called by [WebtritCallkeepDelegate.didActivateAudioSession].
   ///
-  /// Signals to WebRTC that the AVAudioSession is active and audio I/O
-  /// can begin. No-op on Android.
+  /// Nothing to do: on iOS callkeep opens the call audio engine natively once
+  /// CallKit has activated the session for a live call (see AppDelegate).
   void didActivateAudioSession() {
-    if (kIsWeb) return; // no AVAudioSession on web
-    if (!Platform.isIOS) return;
     _logger.fine('didActivateAudioSession');
-    unawaited(() async {
-      try {
-        await AppleNativeAudioManagement.audioSessionDidActivate();
-        await AppleNativeAudioManagement.setIsAudioEnabled(true);
-
-        // restartAudio directly starts the AVAudioEngine ADM (initAndStartRecording +
-        // startPlayout). Must come after audioSessionDidActivate so the session is
-        // marked active before the engine starts
-        //
-        // Solves bug with hold/unhold silence after introducing RTCAudioDeviceModuleTypeAudioEngine on pc init:
-        await AppleNativeAudioManagement.restartAudio();
-      } catch (e, st) {
-        _logger.warning('didActivateAudioSession failed', e, st);
-      }
-    }());
   }
 
   /// Called by [WebtritCallkeepDelegate.didDeactivateAudioSession].
   ///
-  /// Signals to WebRTC that the AVAudioSession is about to deactivate.
-  /// No-op on Android.
+  /// Nothing to do: callkeep shuts the call audio engine natively.
   void didDeactivateAudioSession() {
-    if (kIsWeb) return; // no AVAudioSession on web
-    if (!Platform.isIOS) return;
     _logger.fine('didDeactivateAudioSession');
-    unawaited(() async {
-      try {
-        await AppleNativeAudioManagement.setIsAudioEnabled(false);
-        await AppleNativeAudioManagement.audioSessionDidDeactivate();
-      } catch (e, st) {
-        _logger.warning('didDeactivateAudioSession failed', e, st);
-      }
-    }());
   }
 
   // ---------------------------------------------------------------------------
@@ -236,8 +206,8 @@ class CallMediaManager {
   /// [speakerDevice] is the speaker entry from [CallState.availableAudioDevices];
   /// when null the Telecom call is skipped (AudioSwitch only).
   ///
-  /// iOS: [setUseManualAudio] is enabled so WebRTC does not auto-switch the session mode.
-  /// The mode must be set explicitly to VideoChat before enabling speaker.
+  /// iOS: callkeep owns the session (CallKit) and WebRTC leaves it alone, so nothing switches
+  /// the session mode on its own: it must be set explicitly to VideoChat before enabling speaker.
   Future<void> onVideoEnabled(String callId, {CallAudioDevice? speakerDevice}) async {
     _logger.info('onVideoEnabled: $callId');
     if (kIsWeb) return; // browser handles audio routing on video enable
