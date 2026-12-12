@@ -164,8 +164,8 @@ Implement `CallkeepDelegate` and pass it to `setDelegate` to receive platform ev
 | `performAudioDeviceSet(callId, device)` | Audio routing changed to a given device |
 | `performAudioDevicesUpdate(callId, devices)` | The set of available audio devices changed |
 | `performSetCallGroup(callId, groupWithCallId)` | The OS grouped this call with another, or ungrouped it when the second is null - from the system call UI, not from the application's own `setCallGroup`, which the plugin applies itself |
-| `didActivateAudioSession()` | System activated the audio session |
-| `didDeactivateAudioSession()` | System deactivated the audio session |
+| `didActivateAudioSession()` | System activated the audio session - information only; on iOS the plugin opens call audio natively ([Call audio engine](webtrit_callkeep_ios/README.md#call-audio-engine)) |
+| `didDeactivateAudioSession()` | System deactivated the audio session - information only |
 | `didReset()` | System reset all call state (iOS only) |
 
 ### Call grouping

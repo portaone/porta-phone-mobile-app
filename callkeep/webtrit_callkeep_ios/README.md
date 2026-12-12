@@ -195,6 +195,64 @@ that soon after the session comes up; one who somehow did presses again.
 
 ---
 
+## Call audio engine
+
+CallKit owns the audio session of a call: it activates the session for the call
+(`provider:didActivateAudioSession:`) and deactivates it once the calls are over. A media engine
+(WebRTC's audio module, for one) may record and play only in between. An engine started at any
+other moment holds the microphone after CallKit has let the session go: the indicator stays on and
+nothing stops it.
+
+The plugin decides that moment natively, in the provider delegate, where CallKit's events arrive
+in order. `CallkeepDelegate.didActivateAudioSession` / `didDeactivateAudioSession` reach Dart later
+through Pigeon and can trail a call that has already ended; they are for information only, and
+call audio is never started from them.
+
+The engine may run while both hold:
+
+- CallKit's audio session is active;
+- CallKit lists a call of ours that has not ended. A held call counts. A cellular call or another
+  application's call does not, although CallKit lists them too.
+
+Holding the current call for the next one is when a media engine rebuilds its audio for the new
+call. Closing the engine in that moment and opening it again races the rebuild: a second engine
+starts, the close stops only that one, and the first keeps the microphone. WebRTC's
+AVAudioEngine-based audio module did exactly that, so a held call keeps the engine open.
+
+The answer is worked out again on every activation and deactivation, every call change the call
+observer reports, a provider reset and a tear-down of the plugin. The gate hears only a change of
+the answer, on the main queue, and each change is logged as
+`[Callkeep] call audio engine open (activate)` or `... shut (<event>)`.
+
+The plugin depends on no media engine. The application registers a gate, an object of
+`WTPAudioEngineGate` that opens or shuts its engine, before Flutter's plugins come up:
+
+```swift
+import webtrit_callkeep_ios
+
+final class CallAudioEngineGate: NSObject, WTPAudioEngineGate {
+  func callkeepSetAudioEngineAvailable(_ available: Bool) {
+    // open or shut the engine's audio here, keeping the order of the calls
+  }
+}
+
+// In application(_:didFinishLaunchingWithOptions:):
+// shut the engine first - the plugin tells the gate only when its answer changes,
+// and the first answer comes with the first activation
+WebtritCallkeepPlugin.setAudioEngineGate(gate)
+```
+
+The plugin keeps the gate for the life of the process; one gate serves every plugin instance,
+and only the instance whose provider received the activation speaks to it. The phone application
+adapts WebRTC this way in `phone/ios/Runner/AppDelegate.swift`, and its engine leaves the audio
+session to CallKit.
+
+Starting or answering a call sets the call category (`PlayAndRecord`, `VoiceChat`) only while the
+session is not active. A session already active for another call keeps what that call set: the
+speaker, the video chat mode.
+
+---
+
 ## iOS-only API
 
 ```dart
@@ -242,6 +300,8 @@ dart format --line-length 120 --set-exit-if-changed $(git ls-files 'lib/*.dart' 
 - No persistent background services - all background handling goes through CallKit/PushKit.
 - `PushRegistryDelegate` is separate from `CallkeepDelegate`.
 - Never block the main thread in CallKit delegate callbacks.
+- Call audio runs only through the gate (see [Call audio engine](#call-audio-engine)); Dart never
+  starts it from `didActivateAudioSession`.
 - Minimum deployment target: iOS 13.0 (`webtrit_callkeep_ios.podspec`, `Package.swift`).
 
 ---
