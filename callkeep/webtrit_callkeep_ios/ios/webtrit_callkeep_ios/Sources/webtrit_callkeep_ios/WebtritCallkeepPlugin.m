@@ -23,6 +23,11 @@
 
 static NSString *const OptionsKey = @"WebtritCallkeepPluginOptions";
 
+static id<WTPAudioEngineGate> gAudioEngineGate = nil;
+// The plugin instance CallKit's provider talks to: only it speaks to the gate (a second engine's
+// instance sees the same calls but never the session).
+static __weak id gAudioEngineGateOwner = nil;
+
 /// How long after CallKit activates the audio session an unrequested unmute is taken for the
 /// session coming back up rather than for a person - see performSetMutedCallAction.
 static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
@@ -60,6 +65,8 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
   NSMutableDictionary<NSUUID *, NSNumber *> *_ownEndActionInitiators;
   NSMutableSet<NSUUID *> *_mutedCallUuids;
   CFAbsoluteTime _audioSessionActivatedAt;
+  BOOL _audioSessionActive;
+  int _audioEngineAvailable;  // -1 not told yet
   BOOL _callWaitingToneOwnCallsOnly;
   CXCallController *_callController;
   BOOL _driveIdleTimerDisabled;
@@ -117,6 +124,7 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
 #endif
   self = [super init];
   if (self) {
+    _audioEngineAvailable = -1;
     _registrar = registrar;
     NSObject<FlutterBinaryMessenger> *binaryMessenger = [_registrar messenger];
     _pushRegistryDelegateFlutterApi = [[WTPPushRegistryDelegateFlutterApi alloc] initWithBinaryMessenger:binaryMessenger];
@@ -300,6 +308,8 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
     _callController = nil;
   }
   [_callWaitingTone stop];
+  _audioSessionActive = NO;
+  [self applyAudioEngineGate:@"reset"];
   [_ownCallUuids removeAllObjects];
   [_answeringCallUuids removeAllObjects];
   // An end action still in flight never reaches performEndCallAction once the plugin is done.
@@ -2030,6 +2040,43 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
   }];
 }
 
+#pragma mark - Audio engine gate
+
++ (void)setAudioEngineGate:(id<WTPAudioEngineGate>)gate {
+  gAudioEngineGate = gate;
+}
+
+/// Opens the call audio engine only while CallKit's session is active and CallKit has a call of
+/// ours that has not ended. A cellular call or another app's call does not count: CallKit lists
+/// them too.
+///
+/// A held call counts. Holding the current call for the next one is when a media engine rebuilds
+/// its audio for the new call; closing the gate in that moment and opening it again races the
+/// rebuild: a second engine starts, the close stops only that one, and the first keeps the
+/// microphone. WebRTC's AVAudioEngine-based audio module did exactly that.
+- (void)applyAudioEngineGate:(NSString *)reason {
+  if (gAudioEngineGateOwner != nil && gAudioEngineGateOwner != self) return;
+  BOOL live = NO;
+  for (CXCall *call in _callController.callObserver.calls) {
+    if (!call.hasEnded && [_ownCallUuids containsObject:call.UUID]) {
+      live = YES;
+      break;
+    }
+  }
+  BOOL available = _audioSessionActive && live;
+  if (_audioEngineAvailable == (available ? 1 : 0)) return;
+  _audioEngineAvailable = available ? 1 : 0;
+  [gAudioEngineGate callkeepSetAudioEngineAvailable:available reason:reason];
+}
+
+/// Sets the call category before CallKit activates the session for a call. A session already
+/// active for another call keeps what that call set (the speaker, the video mode).
+- (void)configureAudioSessionForNextCall {
+  if (!_audioSessionActive) {
+    [self configureAudioSession];
+  }
+}
+
 /// Prepares the AVAudioSession for an incoming call.
 ///
 /// This method sets the audio session category and mode to support VoIP audio routing.
@@ -2081,6 +2128,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
   }
   [self syncCallWaitingTone:callObserver];
   [self releaseQueuedIncomingIfNothingRings];
+  [self applyAudioEngineGate:@"callChanged"];
 }
 
 /// Mirrors the Android connection-service behavior: a soft call-waiting beep plays
@@ -2128,6 +2176,8 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
   NSLog(@"[Callkeep][CXProviderDelegate][providerDidReset:]");
 #endif
   [_callWaitingTone stop];
+  _audioSessionActive = NO;
+  [self applyAudioEngineGate:@"reset"];
   [_ownCallUuids removeAllObjects];
   [_videoCallUuids removeAllObjects];
   [self refreshIdleTimer];
@@ -2146,6 +2196,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
     [self performOutgoingEntryAction:action];
     return;
   }
+  [self configureAudioSessionForNextCall];
   [_ownCallUuids addObject:action.callUUID];
   [_delegateFlutterApi performStartCall:action.callUUID.UUIDString
                                  handle:[action.handle toPigeon]
@@ -2218,6 +2269,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
     [action fail];
     return;
   }
+  [self configureAudioSessionForNextCall];
   [_answeringCallUuids addObject:action.callUUID];
   [_delegateFlutterApi performAnswerCall:answeredUuid.UUIDString
                               completion:^(NSNumber *fulfill, FlutterError *error) {
@@ -2419,6 +2471,9 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
       [self syncCallWaitingTone:controller.callObserver];
     }
   });
+  _audioSessionActive = YES;
+  gAudioEngineGateOwner = self;
+  [self applyAudioEngineGate:@"activate"];
   [_delegateFlutterApi didActivateAudioSession:^(FlutterError *error) {}];
 }
 
@@ -2426,6 +2481,8 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
 #ifdef DEBUG
   NSLog(@"[CallKeep][CXProviderDelegate][provider:didDeactivateAudioSession:]");
 #endif
+  _audioSessionActive = NO;
+  [self applyAudioEngineGate:@"deactivate"];
   [_callWaitingTone onAudioSessionDeactivated];
   [_delegateFlutterApi didDeactivateAudioSession:^(FlutterError *error) {}];
 }
