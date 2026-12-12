@@ -76,8 +76,8 @@ CallkeepHandle.sip('user@example.com')
 | `performAudioDeviceSet` | Audio routing changed to a given device |
 | `performAudioDevicesUpdate` | The set of available audio devices changed |
 | `performSetCallGroup` | The OS grouped this call with another from its own call UI, or ungrouped it when the second is null; the application's own `setCallGroup` is applied by the plugin |
-| `didActivateAudioSession` | System activated the audio session |
-| `didDeactivateAudioSession` | System deactivated the audio session |
+| `didActivateAudioSession` | System activated the audio session - information only; on iOS the plugin opens call audio natively ([Call audio engine](../webtrit_callkeep_ios/README.md#call-audio-engine)) |
+| `didDeactivateAudioSession` | System deactivated the audio session - information only |
 | `didReset` | System reset all call state (iOS only) |
 
 `perform*` methods return `Future<bool>`. Return `false` to signal failure — the platform
