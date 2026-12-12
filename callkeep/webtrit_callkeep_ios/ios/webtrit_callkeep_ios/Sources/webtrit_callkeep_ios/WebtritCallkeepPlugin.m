@@ -32,6 +32,9 @@ static __weak id gAudioEngineGateOwner = nil;
 /// session coming back up rather than for a person - see performSetMutedCallAction.
 static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
 
+/// How many times a start or an answer refused as `invalidAction` is asked for again.
+static const NSUInteger kRefusedTransactionRetries = 3;
+
 @interface WebtritCallkeepPlugin ()<PKPushRegistryDelegate, CXProviderDelegate, CXCallObserverDelegate, WTPPushRegistryHostApi, WTPHostApi, WTPHostSoundApi>
 @end
 
@@ -44,6 +47,9 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
   AVAudioPlayer *_ringback;
   CallWaitingTonePlayer *_callWaitingTone;
   NSMutableSet<NSUUID *> *_ownCallUuids;
+  // Calls whose start or answer iOS refused and that wait for the next ask (see requestTransaction).
+  // Ending such a call, or the plugin, takes it out, and the ask is not sent.
+  NSMutableSet<NSUUID *> *_retryingCallUuids;
   NSMutableSet<NSUUID *> *_videoCallUuids;
   NSMutableSet<NSUUID *> *_answeringCallUuids;
   // CallKit UUIDs of calls whose end CallKit asked for and the application has not answered yet.
@@ -145,6 +151,7 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
                                                  name:UIApplicationWillEnterForegroundNotification
                                                object:nil];
     _ownCallUuids = [NSMutableSet set];
+    _retryingCallUuids = [NSMutableSet set];
     _videoCallUuids = [NSMutableSet set];
     _answeringCallUuids = [NSMutableSet set];
     _endingCallUuids = [NSMutableSet set];
@@ -311,6 +318,7 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
   _audioSessionActive = NO;
   [self applyAudioEngineGate:@"reset"];
   [_ownCallUuids removeAllObjects];
+  [_retryingCallUuids removeAllObjects];
   [_answeringCallUuids removeAllObjects];
   // An end action still in flight never reaches performEndCallAction once the plugin is done.
   [_ownEndActionInitiators removeAllObjects];
@@ -623,7 +631,9 @@ displayNameOrContactIdentifier:(NSString *)displayNameOrContactIdentifier
     completion(nil, nil);
     return;
   }
+  [_retryingCallUuids removeObject:uuid];
   uuid = [self presentedUuidFor:uuid];
+  [_retryingCallUuids removeObject:uuid];
   CXEndCallAction *endAction = [[CXEndCallAction alloc] initWithCallUUID:uuid];
   _ownEndActionInitiators[endAction.UUID] = @(endedBy);
   NSMutableArray<CXAction *> *actions = [NSMutableArray arrayWithObject:endAction];
@@ -1783,17 +1793,73 @@ displayNameOrContactIdentifier:(NSString *)displayNameOrContactIdentifier
 }
 
 - (void)requestTransaction:(CXTransaction *)transaction completion:(void (^)(WTPCallRequestError *, FlutterError *))completion {
-  [_callController requestTransaction:transaction completion:^(NSError *error) {
-    if (error == nil) {
-      completion(nil, nil);
-    } else if ([error.domain isEqualToString:CXErrorDomainRequestTransaction]) {
-      completion([WTPCallRequestError makeWithValue:CXErrorCodeRequestTransactionErrorToPigeon((CXErrorCodeRequestTransactionError) error.code)], nil);
-    } else {
-      completion(nil, [FlutterError errorWithCode:error.domain
-                                          message:[error description]
-                                          details:nil]);
+  [self requestTransaction:transaction attempt:0 completion:completion];
+}
+
+/// A start or an answer that iOS refuses for want of user intent (`invalidAction`) is asked for
+/// again, unchanged, after 1, 2 and 4 s. iOS refuses a call the app restores after a cold restart
+/// this way although the app is in front, and lets the same request through a second later;
+/// a call left outside CallKit gets no call audio. A call ended in the meantime, or a plugin torn
+/// down, is not asked for again: the request ends with the refusal iOS gave.
+- (void)requestTransaction:(CXTransaction *)transaction
+                   attempt:(NSUInteger)attempt
+                completion:(void (^)(WTPCallRequestError *, FlutterError *))completion {
+  CXCallController *controller = _callController;
+  if (controller == nil) {
+    completion(nil, [FlutterError errorWithCode:@"CallKeepNotSetUp" message:@"the plugin is torn down" details:nil]);
+    return;
+  }
+  [controller requestTransaction:transaction completion:^(NSError *error) {
+    NSArray<NSUUID *> *calls = [self callsStartedOrAnsweredBy:transaction];
+    if (error != nil && attempt < kRefusedTransactionRetries && calls.count > 0 &&
+        [error.domain isEqualToString:CXErrorDomainRequestTransaction] &&
+        error.code == CXErrorCodeRequestTransactionErrorInvalidAction) {
+      NSMutableArray<CXAction *> *actions = [NSMutableArray array];
+      for (CXAction *action in transaction.actions) [actions addObject:[action copy]];
+      CXTransaction *again = [[CXTransaction alloc] initWithActions:actions];
+      NSTimeInterval delay = (NSTimeInterval)(1 << attempt);
+      WTPLog(@"[Callkeep] transaction refused (invalidAction), asking again in %.0f s", delay);
+      [self->_retryingCallUuids addObjectsFromArray:calls];
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        BOOL wanted = self->_callController == controller;
+        for (NSUUID *call in calls) {
+          wanted = wanted && [self->_retryingCallUuids containsObject:call];
+          [self->_retryingCallUuids removeObject:call];
+        }
+        if (!wanted) {
+          WTPLog(@"[Callkeep] call ended or plugin torn down while a refused transaction waited - not asked again");
+          [self completeTransaction:error completion:completion];
+          return;
+        }
+        [self requestTransaction:again attempt:attempt + 1 completion:completion];
+      });
+      return;
     }
+    [self completeTransaction:error completion:completion];
   }];
+}
+
+- (void)completeTransaction:(NSError *)error completion:(void (^)(WTPCallRequestError *, FlutterError *))completion {
+  if (error == nil) {
+    completion(nil, nil);
+  } else if ([error.domain isEqualToString:CXErrorDomainRequestTransaction]) {
+    completion([WTPCallRequestError makeWithValue:CXErrorCodeRequestTransactionErrorToPigeon((CXErrorCodeRequestTransactionError) error.code)], nil);
+  } else {
+    completion(nil, [FlutterError errorWithCode:error.domain
+                                        message:[error description]
+                                        details:nil]);
+  }
+}
+
+/// The calls [transaction] starts or answers.
+- (NSArray<NSUUID *> *)callsStartedOrAnsweredBy:(CXTransaction *)transaction {
+  NSMutableArray<NSUUID *> *calls = [NSMutableArray array];
+  for (CXAction *action in transaction.actions) {
+    if ([action isKindOfClass:[CXStartCallAction class]] || [action isKindOfClass:[CXAnswerCallAction class]]) {
+      [calls addObject:((CXCallAction *)action).callUUID];
+    }
+  }
+  return calls;
 }
 
 #pragma mark - WTPHostSoundApi
@@ -2179,6 +2245,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
   _audioSessionActive = NO;
   [self applyAudioEngineGate:@"reset"];
   [_ownCallUuids removeAllObjects];
+  [_retryingCallUuids removeAllObjects];
   [_videoCallUuids removeAllObjects];
   [self refreshIdleTimer];
   [_answeringCallUuids removeAllObjects];
@@ -2560,6 +2627,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
     return;
   }
   [_ownCallUuids removeObject:uuid];
+  [_retryingCallUuids removeObject:uuid];
   [_answeringCallUuids removeObject:uuid];
   [_endingCallUuids removeObject:uuid];
   [_groupMemberUuids removeObject:uuid];
