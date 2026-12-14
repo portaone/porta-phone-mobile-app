@@ -51,6 +51,30 @@
   "@alertDialogActions_ok": {},
   "alertDialogActions_yes": "ใช่",
   "@alertDialogActions_yes": {},
+  "audioClip_SemanticsLabel_pause": "หยุดชั่วคราว",
+  "@audioClip_SemanticsLabel_pause": {
+    "description": "What the button of a playing clip does when pressed, for a screen reader."
+  },
+  "audioClip_SemanticsLabel_play": "เล่น",
+  "@audioClip_SemanticsLabel_play": {
+    "description": "What the button of a clip that is not playing does when pressed, for a screen reader."
+  },
+  "audioClip_SemanticsLabel_playAgain": "เล่นอีกครั้ง",
+  "@audioClip_SemanticsLabel_playAgain": {
+    "description": "What the button of a clip that played to its end does when pressed, for a screen reader."
+  },
+  "audioClip_SemanticsValue_position": "{position} จาก {duration}",
+  "@audioClip_SemanticsValue_position": {
+    "description": "What a screen reader says for the playback slider of a clip: how far into it, of how long. Both arrive already worded, e.g. '5 seconds' and '10 seconds'.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "autoprovision_errorSnackBar_invalidToken": "ข้อมูลรับรองการตั้งค่าอัตโนมัติถูกปฏิเสธโดยเซิร์ฟเวอร์ โปรดขอลิงก์การตั้งค่าใหม่",
   "@autoprovision_errorSnackBar_invalidToken": {
     "description": "Shown when a user opens an autoprovisioning link that contains an invalid or expired token. The server rejects the credentials and the user must request a new configuration link."

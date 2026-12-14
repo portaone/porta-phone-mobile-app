@@ -28,6 +28,7 @@ export 'performance_timer.dart';
 export 'platform_info.dart';
 export 'regexes.dart';
 export 'signaling_service_factory.dart';
+export 'spoken_duration.dart';
 export 'string_phone_utils.dart';
 export 'ttl_cache.dart';
 export 'version_utils.dart';

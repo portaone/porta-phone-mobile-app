@@ -8,9 +8,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/l10n/app_localizations.g.mapper.dart';
+import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
-import '../bloc/bloc.dart';
 import '../widgets/widgets.dart';
 import 'voicemail_screen_watch.dart';
 
@@ -47,7 +47,7 @@ class VoicemailScreen extends StatelessWidget {
   /// Clearing the voicemail cache deletes files the player may hold open, so
   /// playback stops before the cache management screen opens on top.
   void _onOpenCacheManagement(BuildContext context) {
-    unawaited(context.read<VoicemailPlaybackController>().stop());
+    unawaited(context.read<AudioPlaybackService>().stop());
     context.router.navigate(const CacheManagementScreenPageRoute());
   }
 }

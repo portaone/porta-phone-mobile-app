@@ -1,19 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:adaptive_kit/adaptive_kit.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
-import 'package:webtrit_phone/features/voicemail/bloc/voicemail_playback_controller.dart';
+import 'package:webtrit_phone/services/audio_playback/audio_playback_service.dart';
 import 'package:webtrit_phone/features/voicemail/models/voicemail_screen_context.dart';
 import 'package:webtrit_phone/features/voicemail/widgets/audio_view.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 import '../../helpers/helpers.dart';
 
-class _MockPlaybackController extends Mock implements VoicemailPlaybackController {}
+class _MockPlaybackService extends Mock implements AudioPlaybackService {}
 
 class _MockScreenContext extends Mock implements VoicemailScreenContext {}
 
@@ -22,17 +23,22 @@ class _MockAudioPlayer extends Mock implements AudioPlayer {}
 void main() {
   const path = 'https://example.test/voicemail.mp3';
 
-  late _MockPlaybackController controller;
+  late _MockPlaybackService controller;
   late _MockScreenContext screenContext;
 
   setUpAll(() {
     registerFallbackValue(Uri.parse(path));
+    registerFallbackValue(AudioPlaybackRoute.loudspeaker);
   });
 
   setUp(() {
-    controller = _MockPlaybackController();
+    controller = _MockPlaybackService();
     when(() => controller.isLoading).thenReturn(false);
     when(() => controller.error).thenReturn(null);
+    when(() => controller.isPlaying).thenReturn(false);
+    when(() => controller.hasPlayedOut).thenReturn(false);
+    when(() => controller.speed).thenReturn(1);
+    when(() => controller.route).thenReturn(AudioPlaybackRoute.loudspeaker);
     when(() => controller.addListener(any())).thenReturn(null);
     when(() => controller.removeListener(any())).thenReturn(null);
 
@@ -49,7 +55,7 @@ void main() {
       home: Scaffold(
         body: MultiProvider(
           providers: [
-            ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+            ChangeNotifierProvider<AudioPlaybackService>.value(value: controller),
             Provider<VoicemailScreenContext>.value(value: screenContext),
           ],
           child: AudioView(path: path, length: length),
@@ -130,14 +136,37 @@ void main() {
     when(() => controller.activeId).thenReturn(path);
     when(() => controller.player).thenReturn(player);
     when(() => controller.isPlaying).thenReturn(false);
-    when(() => controller.resume()).thenAnswer((_) async {});
+    when(
+      () => controller.play(
+        id: any(named: 'id'),
+        uri: any(named: 'uri'),
+        headers: any(named: 'headers'),
+        cacheBasePath: any(named: 'cacheBasePath'),
+        cacheKey: any(named: 'cacheKey'),
+        isLocal: any(named: 'isLocal'),
+        caption: any(named: 'caption'),
+      ),
+    ).thenAnswer((_) async {});
     await tester.pumpWidget(wrap());
 
     final finder = find.bySemanticsIdentifier(voicemailPlaybackId);
     expectTapTargetSemantics(tester, finder, label: 'Play', identifier: voicemailPlaybackId, isButton: true);
 
+    // Through play(), which resumes the active clip and hands it to this
+    // screen: it may have been paused on another one.
     await tapViaSemantics(tester, finder);
-    verify(() => controller.resume()).called(1);
+    verify(
+      () => controller.play(
+        id: any(named: 'id'),
+        uri: any(named: 'uri'),
+        headers: any(named: 'headers'),
+        cacheBasePath: any(named: 'cacheBasePath'),
+        cacheKey: any(named: 'cacheKey'),
+        isLocal: any(named: 'isLocal'),
+        caption: any(named: 'caption'),
+      ),
+    ).called(1);
+    verifyNever(() => controller.resume());
 
     handle.dispose();
   });
@@ -149,9 +178,12 @@ void main() {
     when(() => controller.isLoading).thenReturn(true);
     await tester.pumpWidget(wrap());
 
-    // Activating play replaces the button with this view, so it must announce
-    // itself - otherwise focus is dropped with nothing spoken.
-    expect(tester.getSemantics(find.byType(AudioLoadingView)), isSemantics(label: 'Loading', isLiveRegion: true));
+    // The button keeps its place and the focus while the message loads; it
+    // says so, as a live region, so the press is not met with silence.
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(voicemailPlaybackId)),
+      isSemantics(label: 'Loading', identifier: voicemailPlaybackId, isLiveRegion: true, isButton: true),
+    );
 
     handle.dispose();
   });
@@ -200,7 +232,8 @@ void main() {
       when(() => controller.activeId).thenReturn(null);
       await tester.pumpWidget(wrap(length: const Duration(milliseconds: 10783)));
 
-      expect(find.text('0:00'), findsOneWidget);
+      // A message nobody is listening to shows its length alone.
+      expect(find.text('0:00'), findsNothing);
       expect(find.text('0:10'), findsOneWidget);
     });
 
@@ -227,7 +260,7 @@ void main() {
 
       expect(find.text('0:00'), findsNothing);
       expect(find.bySemanticsLabel(RegExp('second')), findsNothing);
-      expect(find.byType(Slider), findsOneWidget);
+      expect(find.byType(AudioWaveform), findsOneWidget);
 
       handle.dispose();
     });
@@ -267,6 +300,47 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('0:12')), findsNothing);
 
       handle.dispose();
+    });
+  });
+
+  group('which variant a message is drawn in', () {
+    // One message is active across the app; that one gets the full player,
+    // the others stay compact rows with their length.
+    testWidgets('the active message is full, the others compact; a played-out one starts again', (tester) async {
+      final cases = <(String, String, bool, bool, AudioClipVariant, AudioClipStatus)>[
+        ('the active message', path, true, false, AudioClipVariant.full, AudioClipStatus.playing),
+        ('a message another one plays over', 'another', false, false, AudioClipVariant.compact, AudioClipStatus.idle),
+        ('a message that played out', path, false, true, AudioClipVariant.full, AudioClipStatus.ended),
+      ];
+      for (final (reason, activeId, playing, playedOut, variant, status) in cases) {
+        final player = stubPlayer(playing: playing, at: playing ? const Duration(seconds: 4) : null);
+        when(() => controller.activeId).thenReturn(activeId);
+        when(() => controller.player).thenReturn(player);
+        when(() => controller.isPlaying).thenReturn(playing);
+        when(() => controller.hasPlayedOut).thenReturn(playedOut);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(length: const Duration(seconds: 30)));
+        await tester.pump();
+
+        final clip = tester.widget<AudioClip>(find.byType(AudioClip));
+        expect((clip.variant, clip.status), (variant, status), reason: reason);
+      }
+      expect(find.bySemanticsLabel('Play again'), findsOneWidget);
+      expect(find.text('0:00'), findsOneWidget);
+    });
+
+    testWidgets('a message asks for the waveform an earlier play kept, also when another one plays', (tester) async {
+      when(() => controller.activeId).thenReturn('another');
+      await tester.pumpWidget(wrap(length: const Duration(seconds: 21)));
+
+      verify(
+        () => controller.loadPeaks(
+          id: path,
+          uri: any(named: 'uri'),
+          cacheBasePath: any(named: 'cacheBasePath'),
+          cacheKey: any(named: 'cacheKey'),
+        ),
+      ).called(greaterThan(0));
     });
   });
 }

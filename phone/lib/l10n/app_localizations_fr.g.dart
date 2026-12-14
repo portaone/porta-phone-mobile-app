@@ -77,6 +77,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get alertDialogActions_yes => 'Oui';
 
   @override
+  String get audioClip_SemanticsLabel_pause => 'Pause';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'Lecture';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'Réécouter';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position sur $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'Les identifiants d\'autoconfiguration ont été refusés par le serveur. Veuillez demander un nouveau lien de configuration';
 

@@ -77,6 +77,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get alertDialogActions_yes => 'Sim';
 
   @override
+  String get audioClip_SemanticsLabel_pause => 'Pausar';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'Reproduzir';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'Reproduzir novamente';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position de $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'As credenciais de configuração automática foram rejeitadas pelo servidor. Solicite um novo link de configuração';
 

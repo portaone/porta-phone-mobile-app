@@ -157,6 +157,30 @@ abstract class AppLocalizations {
   /// **'Yes'**
   String get alertDialogActions_yes;
 
+  /// What the button of a playing clip does when pressed, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get audioClip_SemanticsLabel_pause;
+
+  /// What the button of a clip that is not playing does when pressed, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get audioClip_SemanticsLabel_play;
+
+  /// What the button of a clip that played to its end does when pressed, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get audioClip_SemanticsLabel_playAgain;
+
+  /// What a screen reader says for the playback slider of a clip: how far into it, of how long. Both arrive already worded, e.g. '5 seconds' and '10 seconds'.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {duration}'**
+  String audioClip_SemanticsValue_position(String position, String duration);
+
   /// Shown when a user opens an autoprovisioning link that contains an invalid or expired token. The server rejects the credentials and the user must request a new configuration link.
   ///
   /// In en, this message translates to:

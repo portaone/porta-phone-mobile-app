@@ -85,6 +85,20 @@ class AppLocalizationsUk extends AppLocalizations {
   String get alertDialogActions_yes => 'Так';
 
   @override
+  String get audioClip_SemanticsLabel_pause => 'Пауза';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'Відтворити';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'Відтворити ще раз';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position із $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'Облікові дані для автоконфігурації відхилено сервером. Запросіть нове посилання для конфігурації.';
 
