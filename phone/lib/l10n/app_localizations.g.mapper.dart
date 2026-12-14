@@ -29,6 +29,10 @@ extension AppLocalizationsExtension on AppLocalizations {
       'alertDialogActions_no' => alertDialogActions_no,
       'alertDialogActions_ok' => alertDialogActions_ok,
       'alertDialogActions_yes' => alertDialogActions_yes,
+      'audioClip_SemanticsLabel_pause' => audioClip_SemanticsLabel_pause,
+      'audioClip_SemanticsLabel_play' => audioClip_SemanticsLabel_play,
+      'audioClip_SemanticsLabel_playAgain' =>
+        audioClip_SemanticsLabel_playAgain,
       'autoprovision_errorSnackBar_invalidToken' =>
         autoprovision_errorSnackBar_invalidToken,
       'autoprovision_ReloginDialog_confirm' =>
@@ -2174,6 +2178,13 @@ extension AppLocalizationsExtension on AppLocalizations {
       'agoTicker_secondsAgo' => switch (args) {
         [final num seconds] => agoTicker_secondsAgo(seconds),
         _ => throw ArgumentError('agoTicker_secondsAgo requires 1 arguments'),
+      },
+      'audioClip_SemanticsValue_position' => switch (args) {
+        [final String position, final String duration] =>
+          audioClip_SemanticsValue_position(position, duration),
+        _ => throw ArgumentError(
+          'audioClip_SemanticsValue_position requires 2 arguments',
+        ),
       },
       'callCenter_Text_agentsOfTotal' => switch (args) {
         [final int loggedIn, final int total] => callCenter_Text_agentsOfTotal(

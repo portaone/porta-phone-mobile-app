@@ -1,4 +1,5 @@
 export 'app_update_service.dart';
+export 'audio_playback/audio_playback.dart';
 export 'connectivity_lifecycle_service.dart';
 export 'connectivity_service.dart';
 export 'crashlytics_context/crashlytics_context.dart';

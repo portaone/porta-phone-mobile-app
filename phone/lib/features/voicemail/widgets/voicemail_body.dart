@@ -13,6 +13,7 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/app_localizations.g.mapper.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/widgets/app_lifecycle_aware.dart';
 
 import '../bloc/bloc.dart';
@@ -118,7 +119,7 @@ class VoicemailListScope extends StatelessWidget {
   // voicemail leaves the list (deleted on this device or remotely, or simply
   // filtered out from under it) nothing else stops the audio.
   void _stopPlaybackOfRemovedVoicemail(BuildContext context) {
-    final controller = context.read<VoicemailPlaybackController>();
+    final controller = context.read<AudioPlaybackService>();
     final activeId = controller.activeId;
     final visibleItems = VoicemailView(
       mailbox: context.read<VoicemailSessionCubit>().state,
@@ -158,7 +159,7 @@ class _HeardByListeningRelease extends StatefulWidget {
 }
 
 class _HeardByListeningReleaseState extends State<_HeardByListeningRelease> with AppLifecycleAware {
-  late final VoicemailPlaybackController _controller = context.read<VoicemailPlaybackController>();
+  late final AudioPlaybackService _controller = context.read<AudioPlaybackService>();
 
   /// The bottom menu's router, or null on a screen of its own.
   late final TabsRouter? _sections = TabsRouterScope.of(context)?.controller;
