@@ -29,6 +29,12 @@ void main() {
         'transaction': 'v2',
         'jsep': answer,
       },
+      const ConferenceVideoAnswerRequest(transaction: 'v3', jsep: answer, offerSession: '1797597199400179'): {
+        Request.typeKey: 'conference_video_answer',
+        'transaction': 'v3',
+        'offer_session': '1797597199400179',
+        'jsep': answer,
+      },
       // The candidate is tagged with its PeerConnection.
       const ConferenceVideoIceTrickleRequest(
         transaction: 'v5',

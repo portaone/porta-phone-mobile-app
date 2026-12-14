@@ -401,7 +401,9 @@ class ConferenceVideoSession {
       await _feedRemoteCandidates(_subscriber);
       final answer = await peerConnection.createAnswer({});
       await peerConnection.setLocalDescription(answer);
-      final result = await _send(ConferenceVideoAnswerRequest(transaction: _transaction(), jsep: answer.toMap()));
+      final result = await _send(
+        ConferenceVideoAnswerRequest(transaction: _transaction(), jsep: answer.toMap(), offerSession: session),
+      );
       switch (result.outcome) {
         case ConferenceRequestOutcome.taken:
         case ConferenceRequestOutcome.unanswered:
@@ -746,12 +748,21 @@ class ConferenceVideoSession {
   /// gone. A publisher refused at the publisher limit (`code` 432) is not made
   /// again: the room would refuse it the same way until someone leaves, so
   /// the owner is told ([onPublisherLimit]) and the publication is given up.
+  ///
+  /// A subscription refused for this client's own answer
+  /// ([subscriptionRejectedReason]) is not asked for again: the room would
+  /// offer the same streams and get the same answer. It stays wanted, so the
+  /// offer Core sends by itself once the room's video changes is answered.
   Future<void> handleFailed(ConferenceVideoPc pc, {int? code, String? reason}) {
     return _operations.run(() async {
       switch (pc) {
         case ConferenceVideoPc.subscriber:
           await _closeSide(_subscriber);
           if (!_subscriber.requested) return;
+          if (reason == subscriptionRejectedReason) {
+            _logger.warning('handleFailed: the room refused this client\'s answer (code $code), waits for a change');
+            return;
+          }
           if (++_subscriberFailures > _retries) {
             _logger.warning('handleFailed: the room failed the subscriber again (code $code), left unsubscribed');
             _subscriber.requested = false;
@@ -954,6 +965,12 @@ class ConferenceVideoSession {
   /// The `code` of a publication the room has no place for: VideoRoom's
   /// "maximum number of publishers reached".
   static const publisherLimitCode = 432;
+
+  /// The `reason` of a subscriber failure Core sends when the room refused
+  /// this client's answer: it declined every stream offered, as a client does
+  /// with video it cannot decode. Core offers those streams again only once
+  /// the room's video changes, or the client subscribes anew.
+  static const subscriptionRejectedReason = 'subscription_rejected';
 
   /// The publisher limit of the room, as its [reason] names it -
   /// VideoRoom says "Maximum number of active publishers (100) already
