@@ -52,7 +52,7 @@ abstract mixin class $CdrRecordCopyWith<$Res>  {
   factory $CdrRecordCopyWith(CdrRecord value, $Res Function(CdrRecord) _then) = _$CdrRecordCopyWithImpl;
 @useResult
 $Res call({
- String callId, String callee, String caller, DateTime connectTime, CdrDirection direction, String disconnectReason, DateTime disconnectTime, int duration, dynamic recordingId, CdrStatus status
+ String callId, String callee, String caller, DateTime connectTime, CdrDirection direction, DateTime disconnectTime, int duration, CdrStatus status, String? disconnectReason, dynamic recordingId
 });
 
 
@@ -69,19 +69,19 @@ class _$CdrRecordCopyWithImpl<$Res>
 
 /// Create a copy of CdrRecord
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? callId = null,Object? callee = null,Object? caller = null,Object? connectTime = null,Object? direction = null,Object? disconnectReason = null,Object? disconnectTime = null,Object? duration = null,Object? recordingId = freezed,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? callId = null,Object? callee = null,Object? caller = null,Object? connectTime = null,Object? direction = null,Object? disconnectTime = null,Object? duration = null,Object? status = null,Object? disconnectReason = freezed,Object? recordingId = freezed,}) {
   return _then(CdrRecord(
 callId: null == callId ? _self.callId : callId // ignore: cast_nullable_to_non_nullable
 as String,callee: null == callee ? _self.callee : callee // ignore: cast_nullable_to_non_nullable
 as String,caller: null == caller ? _self.caller : caller // ignore: cast_nullable_to_non_nullable
 as String,connectTime: null == connectTime ? _self.connectTime : connectTime // ignore: cast_nullable_to_non_nullable
 as DateTime,direction: null == direction ? _self.direction : direction // ignore: cast_nullable_to_non_nullable
-as CdrDirection,disconnectReason: null == disconnectReason ? _self.disconnectReason : disconnectReason // ignore: cast_nullable_to_non_nullable
-as String,disconnectTime: null == disconnectTime ? _self.disconnectTime : disconnectTime // ignore: cast_nullable_to_non_nullable
+as CdrDirection,disconnectTime: null == disconnectTime ? _self.disconnectTime : disconnectTime // ignore: cast_nullable_to_non_nullable
 as DateTime,duration: null == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
-as int,recordingId: freezed == recordingId ? _self.recordingId : recordingId // ignore: cast_nullable_to_non_nullable
-as dynamic,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as CdrStatus,
+as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as CdrStatus,disconnectReason: freezed == disconnectReason ? _self.disconnectReason : disconnectReason // ignore: cast_nullable_to_non_nullable
+as String?,recordingId: freezed == recordingId ? _self.recordingId : recordingId // ignore: cast_nullable_to_non_nullable
+as dynamic,
   ));
 }
 

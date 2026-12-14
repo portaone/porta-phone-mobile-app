@@ -447,6 +447,7 @@ void main() {
           Builder(
             builder: (context) => Scaffold(
               body: MainHub(
+                title: 'PortaPhone',
                 tabs: tabs,
                 onChosen: (_) {},
                 decorateTabIcon: (tab, icon) => switch (tab) {

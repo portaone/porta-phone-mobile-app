@@ -1,7 +1,8 @@
 // The call screen on a phone: the call screen's routes, the default screen
 // with the call's controls (CallControls) first, the room in full screen and
-// one participant of it over it. Used by CallActiveScaffold in its handset
-// layout; the watch's counterpart is CallScreenWatch, on the same routes.
+// one participant of it over it, and the CRM page of the call on top. Used by
+// CallActiveScaffold in its handset layout; the watch's counterpart is
+// CallScreenWatch, on the same routes.
 //
 // The room is this client's own, or one somebody else holds and this client
 // takes part in through the focused call (CallScreenParams.invitedRoom).
@@ -9,8 +10,10 @@
 // Steps: the routes are declared from ConferenceFullScreenOpenState, which
 // the screen hands the room (CallScreenParams.conferenceOnScreen) on every
 // change of the calls: the room opens in full screen by itself once, on its
-// first video, and by hand through openConferenceFullScreen; back pops the
-// top page (_onPopRoute).
+// first video, and by hand through openConferenceFullScreen; the CRM page is
+// opened through openCrmPage and closes as a watch's pages do, when the focus
+// leaves its call or a call rings, and with the call screen when the call
+// ends; back pops the top page (_onPopRoute).
 //
 // The first page shows what this widget hands over in CallScreenHomeScope,
 // the room's pages read CallScreenHandsetScope (conference_full_screen_pages
@@ -26,6 +29,7 @@ import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/app/router/app_router_observer.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import '../models/models.dart';
 import '../utils/compact_auto_reset_controller.dart';
 import 'conference_full_screen_open_state.dart';
 import '../widgets/call_controls.dart';
@@ -38,6 +42,7 @@ class CallScreenHandset extends StatefulWidget {
     required this.callStatus,
     required this.popupMenuItems,
     required this.params,
+    this.onPageOpenChanged,
   });
 
   /// Whether the controls are put away; the menus they left open in the
@@ -47,6 +52,10 @@ class CallScreenHandset extends StatefulWidget {
   final CallStatus callStatus;
   final List<PopupMenuEntry<void>> popupMenuItems;
   final CallScreenParams params;
+
+  /// Whether a page the person reads - the CRM page - is over the call, so
+  /// the screen keeps the controls from hiding while it is.
+  final ValueChanged<bool>? onPageOpenChanged;
 
   @override
   State<CallScreenHandset> createState() => CallScreenHandsetState();
@@ -65,9 +74,42 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
   /// Opens the room in full screen over the default screen.
   void openConferenceFullScreen() => setState(() => _fullScreen.openByUser(widget.params.conferenceOnScreen));
 
+  /// The CRM page over the call screen's pages and the call it was opened
+  /// for; `null` while none is open.
+  ({String callId, EmbeddedData page})? _crmPage;
+
+  /// Opens the CRM [page] of the call [callId] on top of the call screen's
+  /// pages; the call goes on under it.
+  void openCrmPage(String callId, EmbeddedData page) {
+    setState(() => _crmPage = (callId: callId, page: page));
+    widget.onPageOpenChanged?.call(true);
+  }
+
+  void _closeCrmPage() {
+    if (_crmPage == null) return;
+    setState(() => _crmPage = null);
+    widget.onPageOpenChanged?.call(false);
+  }
+
   @override
   void didUpdateWidget(covariant CallScreenHandset oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The CRM page is about the call it was opened for, as a watch's pages
+    // are (CallScreenWatch): when the focus leaves that call or the call is
+    // hung up, the screen shows the calls. So it does when a call starts
+    // ringing, also one that does not take the focus from a call the person
+    // picked: the screen under the page is where it is answered. After the
+    // frame: the screen this build is part of hears that the page closed.
+    final focused = widget.params.focusedCall;
+    bool rangBefore(ActiveCall call) =>
+        oldWidget.params.activeCalls.any((before) => before.callId == call.callId && before.isIncomingRinging);
+    final startedRinging = widget.params.activeCalls.any((call) => call.isIncomingRinging && !rangBefore(call));
+    if (_crmPage case final crm? when crm.callId != focused.callId || focused.wasHungUp || startedRinging) {
+      _crmPage = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onPageOpenChanged?.call(false);
+      });
+    }
     if (!_fullScreen.update(widget.params.conferenceOnScreen)) return;
     // The tiles bring their own control bar; controls the default screen had
     // put away would come back hidden over them. After the frame: the
@@ -85,10 +127,12 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
 
   void _closeRoom() => setState(_fullScreen.close);
 
-  /// Back pops the top page: a participant to the tiles, the tiles to the
-  /// default screen.
+  /// Back pops the top page: the CRM page to the page under it, a participant
+  /// to the tiles, the tiles to the default screen.
   void _onPopRoute(RouteMatch route, Page<Object?> page) {
-    if (route.name == ConferenceParticipantPageRoute.name) {
+    if (route.name == EmbeddedScreenPageRoute.name) {
+      _closeCrmPage();
+    } else if (route.name == ConferenceParticipantPageRoute.name) {
       _closeParticipant();
     } else if (route.name == ConferenceFullScreenPageRoute.name) {
       _closeRoom();
@@ -109,6 +153,7 @@ class CallScreenHandsetState extends State<CallScreenHandset> {
           const CallHomeScreenPageRoute(),
           if (_fullScreen.isOpen) const ConferenceFullScreenPageRoute(),
           if (participant != null) ConferenceParticipantPageRoute(callId: participant),
+          if (_crmPage case final crm?) EmbeddedScreenPageRoute(data: crm.page),
         ],
       ),
     );

@@ -133,6 +133,8 @@
   "@call_SemanticsLabel_hideControls": {},
   "call_SemanticsLabel_showControls": "Показати керування дзвінком",
   "@call_SemanticsLabel_showControls": {},
+  "call_SemanticsLabel_openCrm": "Відкрити CRM",
+  "@call_SemanticsLabel_openCrm": {},
   "keypad_SemanticsLabel_number": "Номер телефону",
   "@keypad_SemanticsLabel_number": {},
   "keypad_SemanticsAction_paste": "Вставити номер",

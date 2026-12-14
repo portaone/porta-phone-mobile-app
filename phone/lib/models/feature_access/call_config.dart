@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'call_audio_config.dart';
 import 'call_pull_video_strategy.dart';
+import 'crm_button_config.dart';
 import '../peer_connection_settings.dart';
 import 'encoding_config.dart';
 import 'ice_config.dart';
@@ -15,6 +16,7 @@ class CallConfig extends Equatable {
     required this.peerConnection,
     this.ice = const IceConfig(),
     this.audio = const CallAudioConfig(),
+    this.crmButton,
   });
 
   final CallCapabilitiesConfig capabilities;
@@ -27,8 +29,11 @@ class CallConfig extends Equatable {
   /// What this deployment decided about a call's audio output.
   final CallAudioConfig audio;
 
+  /// The CRM button of the call screen; null where the deployment has none.
+  final CrmButtonConfig? crmButton;
+
   @override
-  List<Object?> get props => [capabilities, encoding, peerConnection, ice, audio];
+  List<Object?> get props => [capabilities, encoding, peerConnection, ice, audio, crmButton];
 }
 
 /// UI-level configuration for call features.

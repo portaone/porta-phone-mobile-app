@@ -55,9 +55,12 @@ class ContactsFilterScreen extends StatefulWidget {
   /// more list of this section.
   final Widget Function(BuildContext context, FavoritesWatchBodyBuilder body) favoritesWatchWidgetBuilder;
 
+  /// The title of the bar outside a watch: the name of the app, the same in
+  /// every section of the bottom menu.
   final Widget? title;
 
-  /// The section's name over the list on a watch, as the hub shows it.
+  /// The heading of the screen on a watch, which has no bar: the section's own
+  /// name, as the hub shows it.
   final String watchTitle;
 
   final ContactsScreenStyle? style;

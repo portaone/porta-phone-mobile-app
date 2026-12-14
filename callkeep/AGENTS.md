@@ -114,7 +114,7 @@ not versioned); it changes only at an app release, in a commit of its own,
     ios only, and `callkeep-test` runs only the android package's Dart tests;
   - `callkeep-android-test` passes without running anything when `local.properties` is missing;
   - the Jenkins checks run tests only, no analyze or format
-    ([gerrit_checks.md](../docs/gerrit_checks.md)); the Android JVM job runs only when
+    ([gerrit_checks.md](../docs/gerrit_checks.md)); the Android JVM stage runs only when
     `webtrit_callkeep_android/android/**` changed;
   - there are no native iOS tests anywhere, and the example's integration tests run only on a
     device - nothing runs them for you;

@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import com.webtrit.callkeep.PIncomingCallError
 import com.webtrit.callkeep.R
 import com.webtrit.callkeep.common.ActivityHolder
-import com.webtrit.callkeep.common.AssetCacheManager
 import com.webtrit.callkeep.common.CallDataConst
 import com.webtrit.callkeep.common.ContextHolder
 import com.webtrit.callkeep.common.Log
@@ -159,7 +158,6 @@ class StandaloneCallService : Service() {
     override fun onCreate() {
         super.onCreate()
         ContextHolder.init(applicationContext)
-        AssetCacheManager.init(applicationContext)
         Log.initFromContext(applicationContext)
         // Register notification channels here as well as in ForegroundService.setUp().
         // This service may start before setUp() is invoked from the Flutter layer

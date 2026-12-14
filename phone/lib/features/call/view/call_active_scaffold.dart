@@ -42,6 +42,7 @@ class CallActiveScaffold extends StatefulWidget {
     this.screenShare,
     this.roomScreenShare,
     this.screenShareHoldsCamera = false,
+    this.crmButton,
   });
 
   final CallStatus callStatus;
@@ -124,6 +125,10 @@ class CallActiveScaffold extends StatefulWidget {
   /// Resolves the remote number to a contact so the avatar shown in place of the
   /// video can use the contact photo; without it the avatar falls back to initials.
   final ContactResolver? contactResolver;
+
+  /// The CRM button the deployment configured; null where it has none. Whether
+  /// it is offered for the call on the screen is decided here.
+  final CrmButtonConfig? crmButton;
 
   @override
   CallActiveScaffoldState createState() => CallActiveScaffoldState();
@@ -258,7 +263,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
   /// hiding them would leave the screen empty, with no hint of how to get
   /// them back.
   bool get _autoHide =>
-      !_watchPageOpen &&
+      !_pageOpen &&
       _remotePictureShown &&
       widget.activeCalls.shouldAutoHideControls(keepControlsVisible: widget.keepControlsVisible);
 
@@ -271,15 +276,16 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     _compactController.setCompact(false, reason: 'conference full screen');
   }
 
-  /// Whether a watch has a page or the keypad over the call: it is being read,
-  /// so the controls neither hide on their own nor on a tap.
-  bool _watchPageOpen = false;
+  /// Whether a page is over the call - a watch's page or keypad, the CRM page
+  /// on a phone: it is being read, so the controls neither hide on their own
+  /// nor on a tap.
+  bool _pageOpen = false;
 
-  void _onWatchPageOpenChanged(bool open) {
-    if (!mounted || open == _watchPageOpen) return;
-    _watchPageOpen = open;
-    _syncAutoHide(reason: open ? 'a watch page is open' : 'the watch page closed');
-    if (open) _compactController.setCompact(false, reason: 'a watch page is open');
+  void _onPageOpenChanged(bool open) {
+    if (!mounted || open == _pageOpen) return;
+    _pageOpen = open;
+    _syncAutoHide(reason: open ? 'a page is open over the call' : 'the page over the call closed');
+    if (open) _compactController.setCompact(false, reason: 'a page is open over the call');
   }
 
   /// Turns the auto-hide of the call controls on or off.
@@ -296,7 +302,7 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
   /// off, the controller refuses to hide and the tap changes nothing: no
   /// video check is needed here, and none belongs here.
   void _toggleControls() {
-    if (widget.keepControlsVisible || _watchPageOpen) {
+    if (widget.keepControlsVisible || _pageOpen) {
       _compactController.setCompact(false, reason: 'the controls are required to stay');
     } else {
       _compactController.toggle();
@@ -496,6 +502,8 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
       addParticipantAvailability: widget.addParticipantAvailability,
       onAddParticipant: _addParticipant,
       onAddParticipantCancelled: _cancelAddParticipant,
+      crmButton: _offeredCrmButton,
+      onCrmOpened: _openCrmPage,
     );
 
     // The arrangements differ only in the controls; the picture, the gesture
@@ -510,13 +518,14 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
           callStatus: widget.callStatus,
           popupMenuItems: _buildPopupMenuItems,
           params: controlsParams,
+          onPageOpenChanged: _onPageOpenChanged,
         ),
       ),
       watch: (_) => _frame(
         activeCall: activeCall,
         style: style,
         controls: CallScreenWatch(
-          onPageOpenChanged: _onWatchPageOpenChanged,
+          onPageOpenChanged: _onPageOpenChanged,
           callStatus: widget.callStatus,
           params: controlsParams,
           video: _watchVideoOptions,
@@ -677,6 +686,36 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     final linked = widget.linkedCall;
     if (linked == null || linked.purpose != LinkedCallPurpose.join) return;
     _callBloc.add(CallControlEvent.ended(linked.callId, endedBy: CallkeepEndedBy.user));
+  }
+
+  /// The CRM button for the focused call, or null where it is not offered.
+  ///
+  /// Not while an incoming call rings: the screen is then about answering it,
+  /// and a page over it would hide the accept and decline buttons. An outgoing
+  /// call has it from the start, so the record can be read while it rings.
+  /// And only for a number long enough to be a customer's ([CrmButtonConfig.appliesTo]).
+  CrmButtonConfig? get _offeredCrmButton {
+    final crm = widget.crmButton;
+    final call = widget.focusedCall;
+    if (crm == null || call.isIncomingRinging || call.wasHungUp) return null;
+    return crm.appliesTo(call.handle.value) ? crm : null;
+  }
+
+  /// Opens the CRM page for the focused call on top of the call screen's own
+  /// pages (CallScreenHandset.openCrmPage): back or the close button return
+  /// to the call, which goes on meanwhile, and the page goes when the focus
+  /// leaves the call, a call rings or the call screen closes. The number and
+  /// the direction are read at the moment of the press, as the focus may have
+  /// moved since the frame was built.
+  void _openCrmPage() {
+    final crm = _offeredCrmButton;
+    if (crm == null) return;
+    final call = widget.focusedCall;
+    final page = crm.pageFor(
+      number: call.handle.value,
+      direction: call.isIncoming ? CrmCallDirection.inbound : CrmCallDirection.outbound,
+    );
+    _handset.currentState?.openCrmPage(call.callId, page);
   }
 
   /// Generates the list of menu items for the call options popup; the toolbar
