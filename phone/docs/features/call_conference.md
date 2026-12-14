@@ -3,7 +3,7 @@
 Merging the calls a person already holds into one room where everybody hears
 everybody. The room is the server's - a Janus AudioBridge the backend builds
 and owns - and this client asks for it, joins it, and follows what it says.
-Last reviewed: 2026-11-26.
+Last reviewed: 2026-12-14.
 
 The wire format, every refusal reason and the obligations this client is held
 to are in
@@ -748,6 +748,11 @@ the bloc has no part of the video of its own (see "In the room" below).
   the camera and a shared screen alike.
   Core sends the failure only to the client whose publication it was; nobody else hears
   of it.
+- A subscriber failed with `subscription_rejected` (Janus refused this client's answer,
+  one that declined every stream it was offered - video the phone cannot decode) is
+  closed and not subscribed again: the room would offer the same streams and get the
+  same answer. The subscription stays wanted, and the offer Core sends by itself once
+  the room's video changes is answered on a new connection. No error is shown.
 - A refusal says what to do (protocol section 10): `not_subscribed` subscribes again,
   `attach_failed` asks again once after a short delay, anything else
   (`not_in_conference`, `video_disabled`, ...) ends that connection - a publication
