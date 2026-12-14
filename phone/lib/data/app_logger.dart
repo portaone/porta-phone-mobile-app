@@ -11,8 +11,9 @@ class AppLogger implements Disposable {
   static Future<AppLogger> init(
     LoggingConfig config,
     RemoteLoggingService? remoteLoggingService,
-    Map<String, String> Function() getLabels,
-  ) async {
+    Map<String, String> Function() getLabels, [
+    RemoteLogIdentity? Function()? getIdentity,
+  ]) async {
     hierarchicalLoggingEnabled = true;
 
     Logger.root.clearListeners();
@@ -23,6 +24,7 @@ class AppLogger implements Disposable {
 
     final instance = AppLogger._(remoteLoggingService, getLabels, console);
     remoteLoggingService?.onMinLevelChanged = instance._applyLevels;
+    remoteLoggingService?.readIdentity = getIdentity;
     instance.updateRemoteLabels();
     instance.applyConfig(config);
 
@@ -37,9 +39,11 @@ class AppLogger implements Disposable {
   LoggingConfig? _config;
 
   void applyConfig(LoggingConfig config) {
+    // Called on every rebuild of the app's dependencies, mostly with the same config.
+    final changed = _config?.logLevel != config.logLevel;
     _config = config;
     _applyLevels();
-    _logger.info('AppLogger log level applied: ${config.logLevel}');
+    if (changed) _logger.info('AppLogger log level applied: ${config.logLevel}');
   }
 
   /// Sets the root logger to the lower of the configured level and the level
@@ -55,7 +59,7 @@ class AppLogger implements Disposable {
     EquatableConfig.stringify = rootLevel <= Level.FINE;
     if (Logger.root.level != rootLevel) {
       Logger.root.level = rootLevel;
-      _logger.info('Root log level: $rootLevel (local ${config.logLevel}, remote $remoteLevel)');
+      _logger.fine('Root log level: $rootLevel (local ${config.logLevel}, remote $remoteLevel)');
     }
   }
 

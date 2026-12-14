@@ -27,19 +27,20 @@ class TelephonyUtils(
         metadata: CallMetadata,
     ) {
         val extras = buildOutgoingCallExtras(metadata)
-        logger.i("placeCall: uri: '$uri', extras: '$extras'")
+        logger.i("placeCall: callId=${metadata.callId} hasVideo=${metadata.hasVideo}")
+        logger.d("placeCall: uri: '$uri', extras: '$extras'")
         getTelecomManager().placeCall(uri, extras)
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun addNewIncomingCall(metadata: CallMetadata) {
         val telecomManager = getTelecomManager()
-        logger.i("addNewIncomingCall: callId=${metadata.callId} — dispatching to Telecom")
+        logger.d("addNewIncomingCall: callId=${metadata.callId} — dispatching to Telecom")
         telecomManager.addNewIncomingCall(
             getPhoneAccountHandle(),
             buildIncomingCallExtras(metadata),
         )
-        logger.i("addNewIncomingCall: callId=${metadata.callId} — addNewIncomingCall dispatched to Telecom")
+        logger.d("addNewIncomingCall: callId=${metadata.callId} — addNewIncomingCall dispatched to Telecom")
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
@@ -157,7 +158,7 @@ class TelephonyUtils(
                 val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
                 val phoneType = tm?.phoneType ?: TelephonyManager.PHONE_TYPE_NONE
                 val supported = phoneType != TelephonyManager.PHONE_TYPE_NONE
-                logger.i("isTelecomSupported: feature flag absent, phoneType=$phoneType — treating Telecom as supported=$supported")
+                logger.d("isTelecomSupported: feature flag absent, phoneType=$phoneType — treating Telecom as supported=$supported")
                 supported
             } catch (e: Exception) {
                 logger.w("isTelecomSupported: fallback check failed, assuming no Telecom support", e)

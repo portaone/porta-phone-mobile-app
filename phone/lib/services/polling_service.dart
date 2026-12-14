@@ -244,7 +244,7 @@ class PollingService implements Disposable {
 
   Future<void> _initializePollingIfConnected() async {
     if (_disposed) return;
-    _logger.info('PollingService: Initializing polling...');
+    _logger.fine('PollingService: Initializing polling...');
     final connected = await _connectivityService.checkConnection();
     if (_disposed) return;
     // The boot probe is just one more piece of connectivity evidence: route

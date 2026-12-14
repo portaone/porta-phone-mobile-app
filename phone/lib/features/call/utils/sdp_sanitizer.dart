@@ -63,7 +63,7 @@ class RemoteSdpSanitizer implements SdpSanitizer {
     }
 
     if (sanitizedSdp != originalSdp) {
-      _logger.info('Sdp sanitazer applied');
+      _logger.fine('Sdp sanitazer applied');
       description.sdp = sanitizedSdp;
     }
   }

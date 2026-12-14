@@ -54,6 +54,17 @@ class PhoneConnection internal constructor(
     private var isHasSpeaker = false
 
     /**
+     * The audio devices and the active device last passed on to the app. Telecom repeats the
+     * same audio state (twice within 8 ms on Android 13), and each copy would reach the app as
+     * an event of its own; only a change is passed on.
+     */
+    private var sentAudioDevices: List<Triple<AudioDeviceType, String?, String?>>? = null
+    private var sentAudioDevice: Triple<AudioDeviceType, String?, String?>? = null
+
+    /** The endpoint Telecom reported last (API 34+); it reports the same one twice in a row. */
+    private var reportedEndpoint: Triple<Int, String, String>? = null
+
+    /**
      * True when this connection explicitly set MODE_IN_COMMUNICATION because the OEM Telecom
      * (e.g. MIUI) skipped audio-focus setup for outgoing calls. Used to know whether we need
      * to reset the audio mode on disconnect.
@@ -282,7 +293,8 @@ class PhoneConnection internal constructor(
      */
     override fun onAnswer() {
         if (state == STATE_DISCONNECTED) return
-        logger.i("Answering call: $metadata")
+        logger.i("Answering call: callId=${metadata.callId}")
+        logger.d("Answering call: $metadata")
         super.onAnswer()
         callConnection.answer()
         activate()
@@ -303,7 +315,7 @@ class PhoneConnection internal constructor(
      * Performs final cleanup when the connection is terminated.
      */
     override fun onDisconnect() {
-        logger.i("Disconnecting call: $callId")
+        logger.d("Disconnecting call: $callId")
         super.onDisconnect()
         callConnection.transitionTo(CallConnectionState.DISCONNECTED)
         val endedBy = endedByFor(endRequestedBy, disconnectCause)
@@ -456,6 +468,20 @@ class PhoneConnection internal constructor(
         terminateWithCause(DisconnectCause(DisconnectCause.CANCELED, "Timeout reached"))
     }
 
+    private fun dispatchAudioDevices(devices: List<AudioDevice>) {
+        val sent = devices.map { Triple(it.type, it.name, it.id) }
+        if (sent == sentAudioDevices) return
+        sentAudioDevices = sent
+        dispatcher(CallMediaEvent.AudioDevicesUpdate, metadata.copy(audioDevices = devices))
+    }
+
+    private fun dispatchAudioDevice(device: AudioDevice) {
+        val sent = Triple(device.type, device.name, device.id)
+        if (sent == sentAudioDevice) return
+        sentAudioDevice = sent
+        dispatcher(CallMediaEvent.AudioDeviceSet, metadata.copy(audioDevice = device))
+    }
+
     /**
      * Handles audio routing changes for Android versions below API 34.
      */
@@ -466,10 +492,10 @@ class PhoneConnection internal constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
 
         val audioDevices = state?.supportedRouteMask?.let(::mapSupportedRoutes) ?: emptyList()
-        dispatcher(CallMediaEvent.AudioDevicesUpdate, metadata.copy(audioDevices = audioDevices))
+        dispatchAudioDevices(audioDevices)
 
         val currentDevice = state?.route?.let(::mapRouteToAudioDevice) ?: AudioDevice(AudioDeviceType.UNKNOWN)
-        dispatcher(CallMediaEvent.AudioDeviceSet, metadata.copy(audioDevice = currentDevice))
+        dispatchAudioDevice(currentDevice)
     }
 
     /**
@@ -509,7 +535,7 @@ class PhoneConnection internal constructor(
                 if (audioManager.isWiredHeadsetConnected()) add(AudioDevice(AudioDeviceType.WIRED_HEADSET))
                 if (audioManager.isBluetoothConnected()) add(AudioDevice(AudioDeviceType.BLUETOOTH))
             }
-        dispatcher(CallMediaEvent.AudioDevicesUpdate, metadata.copy(audioDevices = supportedDevices))
+        dispatchAudioDevices(supportedDevices)
 
         val currentDevice =
             when {
@@ -518,7 +544,7 @@ class PhoneConnection internal constructor(
                 audioManager.isSpeakerphoneOn() -> AudioDevice(AudioDeviceType.SPEAKER)
                 else -> AudioDevice(AudioDeviceType.EARPIECE)
             }
-        dispatcher(CallMediaEvent.AudioDeviceSet, metadata.copy(audioDevice = currentDevice))
+        dispatchAudioDevice(currentDevice)
     }
 
     /**
@@ -544,7 +570,7 @@ class PhoneConnection internal constructor(
         availableCallEndpoints = callEndpoints
 
         val devices = callEndpoints.map(::mapEndpointToAudioDevice)
-        dispatcher(CallMediaEvent.AudioDevicesUpdate, metadata.copy(audioDevices = devices))
+        dispatchAudioDevices(devices)
 
         enforceVideoSpeakerLogic()
     }
@@ -555,9 +581,15 @@ class PhoneConnection internal constructor(
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onCallEndpointChanged(callEndpoint: CallEndpoint) {
         super.onCallEndpointChanged(callEndpoint)
-        logger.i("Call endpoint changed to: $callEndpoint")
+        val reported = Triple(callEndpoint.endpointType, callEndpoint.endpointName.toString(), callEndpoint.identifier.toString())
+        if (reported == reportedEndpoint) {
+            logger.d("Call endpoint repeated: $callEndpoint")
+        } else {
+            reportedEndpoint = reported
+            logger.i("Call endpoint changed to: $callEndpoint")
+        }
         val device = mapEndpointToAudioDevice(callEndpoint)
-        dispatcher(CallMediaEvent.AudioDeviceSet, metadata.copy(audioDevice = device))
+        dispatchAudioDevice(device)
 
         isHasSpeaker = callEndpoint.endpointType == CallEndpoint.TYPE_SPEAKER
         // Guard against the system automatically switching back to Earpiece/Wired.
@@ -622,7 +654,7 @@ class PhoneConnection internal constructor(
             // to override the proactive dispatch below — idempotent.
 
             directRouteAudioDevice(device.type)
-            dispatcher(CallMediaEvent.AudioDeviceSet, metadata.copy(audioDevice = device))
+            dispatchAudioDevice(device)
             isHasSpeaker = device.type == AudioDeviceType.SPEAKER
         }
     }
@@ -889,7 +921,7 @@ class PhoneConnection internal constructor(
      * Logic triggered when the local side starts dialing.
      */
     private fun onDialing() {
-        logger.i("Dialing callId: $callId")
+        logger.d("Dialing callId: $callId")
         dispatcher(CallLifecycleEvent.OngoingCall, metadata)
 
         // If the outgoing call is initiated as audio-only, we prevent the speaker

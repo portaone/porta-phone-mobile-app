@@ -74,6 +74,7 @@ has its own `README.md` saying what belongs there; this page lists everything at
 | [hotfix_builds.md](guides/hotfix_builds.md) | Patching a released version |
 | [integration_test_commands.md](guides/integration_test_commands.md) | Running the host integration suites and the Patrol scenarios |
 | [localization.md](guides/localization.md) | ARB files, keys, translations and the configurator catalog |
+| [logging.md](guides/logging.md) | Writing a log line: level, content, one line per event |
 | [material_ui.md](guides/material_ui.md) | Two copies of Material in the pinned SDK: delegates, the legacy bridge, test traps |
 | [refactor_equivalence.md](guides/refactor_equivalence.md) | Showing a refactoring changed no behaviour: old and new code on random inputs |
 | [release.md](guides/release.md) | Cutting a version: bumps on master, the release branch and the annotated tag |

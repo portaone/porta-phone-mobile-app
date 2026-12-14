@@ -22,6 +22,17 @@ class WebtritApiClient {
   static const _apiBasePath = 'api';
   static const _apiBasePathSegmentsV1 = [_apiBasePath, 'v1'];
 
+  /// The most of a body a log line carries: a contact list runs to tens of kilobytes, while the start
+  /// of a body is enough to see what came back.
+  @visibleForTesting
+  static const loggedBodyLimit = 2048;
+
+  /// [body] as a log line carries it: whole up to [loggedBodyLimit] characters, cut there beyond,
+  /// with the full length said.
+  @visibleForTesting
+  static String bodyForLog(String body) =>
+      body.length <= loggedBodyLimit ? body : '${body.substring(0, loggedBodyLimit)}... (${body.length} chars)';
+
   @visibleForTesting
   static Uri buildTenantUrl(Uri baseUrl, String tenantId) {
     if (tenantId.isEmpty) {
@@ -198,10 +209,10 @@ class WebtritApiClient {
 
         if (requestData != null) httpRequest.body = requestData;
 
-        _logger.info(
+        _logger.fine(
           ' ${method.toUpperCase()} request($requestAttempt) to $url with requestId: $xRequestId'
           '${isDebug ? ' headers: ${jsonEncode(httpRequest.headers)}' : ''}'
-          '${isDebug && requestData != null ? ', request body: $requestData' : ''}',
+          '${isDebug && requestData != null ? ', request body: ${bodyForLog(requestData)}' : ''}',
         );
 
         final httpResponse = await http.Response.fromStream(await _httpClient.send(httpRequest));
@@ -217,9 +228,15 @@ class WebtritApiClient {
                 httpResponse.statusCode == 201 ||
                 httpResponse.statusCode == 204 ||
                 httpResponse.statusCode == 304);
-        _logger.info(
-          '${method.toUpperCase()} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId'
-          '${logBody ? ', response body: ${httpResponse.body}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
+        // A read that succeeded is routine (polls and refreshes); a change or
+        // a failure is what an investigation looks for. The body is detail:
+        // only where the detail level is logged too.
+        final succeeded = const {200, 201, 204, 304}.contains(httpResponse.statusCode);
+        final responseLevel = succeeded && method.toUpperCase() == 'GET' ? Level.FINE : Level.INFO;
+        _logger.log(
+          responseLevel,
+          '${method.toUpperCase()} ${url.path} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId'
+          '${logBody && _logger.isLoggable(Level.FINE) ? ', response body: ${bodyForLog(httpResponse.body)}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
         );
 
         // 201 belongs here with the rest: it is how a backend says it created

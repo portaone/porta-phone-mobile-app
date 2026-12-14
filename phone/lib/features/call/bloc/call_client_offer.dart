@@ -150,7 +150,7 @@ extension _ClientOffers on CallBloc {
       _logger.info('$tag: replaying the pending local offer for callId=$callId');
       return;
     }
-    _logger.infoPretty(draft.offer.sdp, tag: sdpTag);
+    _logger.finePretty(draft.offer.sdp, tag: sdpTag);
     await pc.setLocalDescription(draft.offer);
     _room.legNegotiation.offerSent(callId);
   }

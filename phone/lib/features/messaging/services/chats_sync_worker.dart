@@ -54,7 +54,7 @@ class ChatsSyncWorker {
       if (e is (Object, StackTrace)) {
         final (error, stackTrace) = e;
         _handleError(error, stackTrace, '_conversationsSyncStream');
-      } else {
+      } else if (e != _kRetryStub) {
         _logger.fine('conversations sync event: $e');
       }
     });
@@ -83,7 +83,7 @@ class ChatsSyncWorker {
         if (e is (Object, StackTrace)) {
           final (error, stackTrace) = e;
           _handleError(error, stackTrace, '_conversationSyncStream.$id');
-        } else {
+        } else if (e != _kRetryStub) {
           _logger.fine('conversation sync event: $id $e');
         }
       }),

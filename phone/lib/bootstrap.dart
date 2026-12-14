@@ -113,7 +113,7 @@ Future<AppDependencies> _bootstrap({
   // final token = secureStorage.readToken();
   // print('bootstrap: secureStorage token: ${token != null ? '***' : 'null'}');
   final appPreferences = deps.share(roots.appPreferences);
-  deps.share<UserLocalDatasource>(UserLocalDatasourcePrefsImpl(appPreferences));
+  final userLocalDatasource = deps.share<UserLocalDatasource>(UserLocalDatasourcePrefsImpl(appPreferences));
   // Asked once: a watch face does not change shape while the app runs, and
   // the answer decides how watch screens are laid out from the first frame.
   deps.share(await queryScreenShape());
@@ -230,7 +230,14 @@ Future<AppDependencies> _bootstrap({
   final metadataProvider = deps.share<AppMetadataProvider>(
     await trace.measure(
       'app-metadata',
-      () => DefaultAppMetadataProvider.init(packageInfo, deviceInfo, appInfo, secureStorage, featureAccess),
+      () => DefaultAppMetadataProvider.init(
+        packageInfo,
+        deviceInfo,
+        appInfo,
+        secureStorage,
+        featureAccess: featureAccess,
+        userLocalDatasource: userLocalDatasource,
+      ),
     ),
   );
 
@@ -238,7 +245,12 @@ Future<AppDependencies> _bootstrap({
   deps.share(
     await trace.measure(
       'app-logger',
-      () => AppLogger.init(featureAccess.loggingConfig, remoteLoggingService, () => metadataProvider.logLabels),
+      () => AppLogger.init(
+        featureAccess.loggingConfig,
+        remoteLoggingService,
+        () => metadataProvider.logLabels,
+        () => metadataProvider.logIdentity,
+      ),
     ),
   );
   // File-based log storage uses dart:io and is unavailable on web; fall back to
@@ -548,13 +560,15 @@ Future<void> _initFirebaseMessaging() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-    logger.info('onMessage: ${message.toMap()}');
     final appPush = AppRemotePush.fromFCM(message);
+    logger.info('onMessage: ${_pushSummary(appPush)}');
+    logger.fine('onMessage payload: ${message.toMap()}');
     RemotePushBroker.handleForegroundPush(appPush);
   });
   FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-    logger.info('onMessageOpenedApp: ${message.toMap()}');
     final appPush = AppRemotePush.fromFCM(message);
+    logger.info('onMessageOpenedApp: ${_pushSummary(appPush)}');
+    logger.fine('onMessageOpenedApp payload: ${message.toMap()}');
     RemotePushBroker.handleOpenedPush(appPush);
   });
   unawaited(
@@ -593,6 +607,11 @@ Future<void> _recordBackgroundError(Object error, StackTrace stack, Logger logge
   await CrashlyticsUtils.recordUncaughtError(error, stack, reason: 'Firebase background handler logic failure');
 }
 
+/// What a push is, for INFO: its kind and the call it announces. The whole message (its notification,
+/// data and FCM fields) is logged beside it at FINE.
+String _pushSummary(AppRemotePush appPush) =>
+    '${appPush.runtimeType}${appPush is PendingCallPush ? ' callId=${appPush.call.id}' : ''}';
+
 /// Core logic for processing background messages.
 Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) async {
   // Initialise shared isolate dependencies once per isolate lifetime.
@@ -600,7 +619,8 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
 
   final appPush = AppRemotePush.fromFCM(message);
 
-  logger.info('onBackgroundMessage: ${message.toMap()}');
+  logger.info('onBackgroundMessage: ${_pushSummary(appPush)}');
+  logger.fine('onBackgroundMessage payload: ${message.toMap()}');
 
   if (!kIsWeb && appPush is PendingCallPush && Platform.isAndroid) {
     // Known issue: [SqliteException] with code 5 (database is locked) may occur
