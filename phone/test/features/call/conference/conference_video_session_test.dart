@@ -1016,6 +1016,36 @@ void main() {
       expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(2), reason: 'no loop');
       expect(session.isSubscribed, isFalse);
     });
+
+    test('a subscription refused for its answer is not asked again, and the next offer is answered', () async {
+      // The answer declined every stream (video this phone cannot decode): asked again, the room
+      // would offer the same streams and get the same answer.
+      await session.subscribe();
+      await session.handleOffer(_offer);
+
+      await session.handleFailed(
+        ConferenceVideoPc.subscriber,
+        code: 465,
+        reason: ConferenceVideoSession.subscriptionRejectedReason,
+      );
+
+      expect(factory.created.single.closes, 1);
+      expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(1));
+      expect(session.isSubscribed, isTrue, reason: 'still wanted');
+
+      // Core offers by itself once the room's video changes.
+      await session.handleOffer(_offer);
+      expect(factory.created, hasLength(2));
+      expect(signaling.of<ConferenceVideoAnswerRequest>(), hasLength(2));
+
+      await session.handleFailed(
+        ConferenceVideoPc.subscriber,
+        code: 465,
+        reason: ConferenceVideoSession.subscriptionRejectedReason,
+      );
+      expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(1), reason: 'no loop');
+      expect(session.isSubscribed, isTrue);
+    });
   });
 
   group('an ICE restart', () {
