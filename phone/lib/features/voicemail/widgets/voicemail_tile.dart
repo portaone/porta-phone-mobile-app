@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../extensions/extensions.dart';
@@ -17,6 +19,10 @@ import 'audio_view.dart';
 import 'circle_indicator.dart';
 
 class VoicemailTile extends StatelessWidget {
+  /// Where the row's text starts after the avatar: [PlainListTile] puts no
+  /// gap after the leading widget and pads its text by this much.
+  static const _textInset = 8.0;
+
   const VoicemailTile({
     super.key,
     required this.voicemail,
@@ -134,10 +140,14 @@ class VoicemailTile extends StatelessWidget {
   bool get _saved => voicemail.saved == true;
   bool get _forwarding => forward is VoicemailForwardSending;
 
+  /// The avatar column the player's button is centred under.
+  static double _avatarWidth(BuildContext context) => LeadingAvatarStyles.of(context).radius! * 2;
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final dateFormat = context.read<VoicemailScreenContext>().dateFormat;
+    final received = dateFormat.format(DateTime.parse(voicemail.date).toLocal());
 
     // What the tile draws with a tinted background, said for a screen reader:
     // the row is picked or it is not. Stated only while messages are being
@@ -190,11 +200,24 @@ class VoicemailTile extends StatelessWidget {
             forwardedByName: forwardedByName,
             forward: forward,
           ),
-          bottom: AudioView(
-            path: voicemail.url!,
-            cacheKey: voicemail.id,
-            length: voicemail.length,
-            onPlaybackStarted: _onPlaybackStarted,
+          // The player's button sits under the avatar and its waveform starts
+          // where the text does, whatever size the theme gives the avatar; a
+          // button wider than the avatar starts before it.
+          bottomOverhang: AudioClip.overhangOf(_avatarWidth(context)),
+          bottom: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: AudioView(
+              path: voicemail.url!,
+              cacheKey: voicemail.id,
+              length: voicemail.length,
+              onPlaybackStarted: _onPlaybackStarted,
+              caption: AudioClipCaption(
+                title: voicemail.senderName(context),
+                subtitle: '${context.l10n.voicemail_Widget_screenTitle} \u00B7 $received',
+              ),
+              leadingWidth: _avatarWidth(context),
+              trackGap: _textInset,
+            ),
           ),
           trailing: _forwarding
               ? const _ForwardingIndicator()
