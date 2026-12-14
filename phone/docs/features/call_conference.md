@@ -748,11 +748,19 @@ the bloc has no part of the video of its own (see "In the room" below).
   the camera and a shared screen alike.
   Core sends the failure only to the client whose publication it was; nobody else hears
   of it.
-- A subscriber failed with `subscription_rejected` (Janus refused this client's answer,
+- A subscriber failed with `subscription_rejected` (the room refused this client's answer,
   one that declined every stream it was offered - video the phone cannot decode) is
   closed and not subscribed again: the room would offer the same streams and get the
   same answer. The subscription stays wanted, and the offer Core sends by itself once
   the room's video changes is answered on a new connection. No error is shown.
+- Video the phone cannot decode is known per participant (`UndecodableVideo`,
+  `undecodableFeeds`): a stream the subscriber's answer declines (`m=video 0` on a
+  section the offer carried) is its participant's; after `subscription_rejected` it is
+  everyone whose video the refused subscription carried, while they still publish, until
+  the next offer is answered. Somebody who starts publishing after the refusal is not
+  among them: the room lists him before it offers his video. It reaches
+  the state as `ConferenceState.undecodableVideo` in the host's room and
+  `InvitedConferenceVideo.undecodable` in somebody else's.
 - A refusal says what to do (protocol section 10): `not_subscribed` subscribes again,
   `attach_failed` asks again once after a short delay, anything else
   (`not_in_conference`, `video_disabled`, ...) ends that connection - a publication
