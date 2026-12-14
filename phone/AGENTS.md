@@ -140,6 +140,7 @@ UI (a control shipped without this is a defect):
 | raise a minimum OS or SDK version | [platform_versions.md](docs/reference/platform_versions.md) | |
 | change the call plugin | `../callkeep/AGENTS.md` | `callkeep-android-change`, `callkeep-ios-change` |
 | cut a release or a patch build | [release.md](docs/guides/release.md), [hotfix_builds.md](docs/guides/hotfix_builds.md) | `release-cut` |
+| build `master` for the canary brand ahead of a release | [canary_builds.md](docs/guides/canary_builds.md) | `canary-build` |
 | push, or rework a chain in review | [gerrit_push.md](../docs/gerrit_push.md), [gerrit_chain_rework.md](../docs/gerrit_chain_rework.md) | `gerrit-push`, `gerrit-chain-rework` |
 
 ## Before handing over

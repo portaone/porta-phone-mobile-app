@@ -92,5 +92,6 @@ patchset touches:
 | push a change, a chain, a patchset or a tag | [gerrit_push.md](docs/gerrit_push.md) | `gerrit-push` |
 | fix a lower commit, split or rebuild a chain in review | [gerrit_chain_rework.md](docs/gerrit_chain_rework.md) | `gerrit-chain-rework` |
 | cut a release or a patch build | [release.md](phone/docs/guides/release.md), [hotfix_builds.md](phone/docs/guides/hotfix_builds.md) | `release-cut` |
+| build `master` for the canary brand ahead of a release | [canary_builds.md](phone/docs/guides/canary_builds.md) | `canary-build` |
 | read a red Jenkins vote | [gerrit_checks.md](docs/gerrit_checks.md), [.jenkins/README.md](.jenkins/README.md) | |
 | bump Flutter: `phone/.fvmrc` and `FLUTTER_VERSION` / `FLUTTER_SHA256` in `Dockerfile`, one commit | [build.md](phone/docs/guides/build.md#flutter-version-configuration), [.jenkins/README.md](.jenkins/README.md) | |
