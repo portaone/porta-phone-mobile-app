@@ -155,6 +155,10 @@ class RoomVideo implements RoomVideoControls {
   /// This client's own feed in the room; `null` before the room's first list.
   int? get self => _session.self;
 
+  /// The participants whose video this client receives but cannot decode, by
+  /// feed.
+  Set<int> get undecodableFeeds => _session.undecodableFeeds;
+
   /// Whether this client takes part in a room's video: its own, or one it was
   /// invited to.
   bool get _inVideo => _conference().isPresent || _plan.invitedLine != null;

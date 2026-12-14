@@ -1024,6 +1024,155 @@ void main() {
     });
   });
 
+  group('video this phone cannot decode', () {
+    const offer = {
+      'type': 'offer',
+      'sdp': 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\nm=video 9 UDP/TLS/RTP/SAVPF 97\r\na=mid:1\r\n',
+    };
+    const updated = ConferenceVideoUpdatedEvent(
+      room: 7,
+      self: 1,
+      streams: [
+        ConferenceVideoStream(mid: '0', feed: 2, kind: ConferenceVideoKind.camera),
+        ConferenceVideoStream(mid: '1', feed: 3, kind: ConferenceVideoKind.camera),
+      ],
+      publishers: [
+        ConferenceVideoPublisher(feed: 2, kinds: [ConferenceVideoKind.camera]),
+        ConferenceVideoPublisher(feed: 3, kinds: [ConferenceVideoKind.camera]),
+      ],
+    );
+
+    test('a stream the answer declines names its participant', () async {
+      factory.answerSdp =
+          'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\nm=video 0 UDP/TLS/RTP/SAVPF 97\r\na=mid:1\r\n';
+      await session.subscribe();
+      await session.handleOffer(offer);
+      await session.handleUpdated(updated);
+
+      expect(session.undecodableFeeds, {3});
+    });
+
+    test('a declined stream is not reported as video, though the platform gives it a track', () async {
+      // A declined m-line still gets a track: a renderer of it, the screen's main place among
+      // them, would stay black. Its participant is known by undecodableFeeds instead.
+      factory.answerSdp =
+          'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\nm=video 0 UDP/TLS/RTP/SAVPF 97\r\na=mid:1\r\n';
+      await session.subscribe();
+      await session.handleOffer(offer);
+      for (final mid in ['0', '1']) {
+        factory.created.single.onTrack!(
+          RTCTrackEvent(
+            track: FakeMediaStreamTrack(kind: 'video', id: 'v$mid'),
+            streams: [
+              FakeMediaStream(
+                'remote-$mid',
+                tracks: [FakeMediaStreamTrack(kind: 'video', id: 'v$mid')],
+              ),
+            ],
+            transceiver: _Transceiver(mid),
+          ),
+        );
+      }
+      await session.handleUpdated(
+        const ConferenceVideoUpdatedEvent(
+          room: 7,
+          self: 1,
+          streams: [
+            ConferenceVideoStream(mid: '0', feed: 2, kind: ConferenceVideoKind.camera),
+            ConferenceVideoStream(mid: '1', feed: 3, kind: ConferenceVideoKind.screen),
+          ],
+        ),
+      );
+
+      expect(reported.last.map((f) => (f.feed, f.kind)), [(2, ConferenceVideoKind.camera)]);
+      expect(session.undecodableFeeds, {3});
+    });
+
+    test('a refused subscription names its participants, until an offer is answered', () async {
+      factory.answerSdp =
+          'v=0\r\nm=video 0 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\nm=video 0 UDP/TLS/RTP/SAVPF 97\r\na=mid:1\r\n';
+      await session.subscribe();
+      await session.handleOffer(offer);
+      await session.handleUpdated(updated);
+      final reports = reported.length;
+
+      await session.handleFailed(
+        ConferenceVideoPc.subscriber,
+        code: 465,
+        reason: ConferenceVideoSession.subscriptionRejectedReason,
+      );
+      // Core lists no streams once it dropped the subscription.
+      await session.handleUpdated(
+        ConferenceVideoUpdatedEvent(room: 7, self: 1, streams: const [], publishers: updated.publishers),
+      );
+      expect(session.undecodableFeeds, {2, 3});
+
+      // A camera that joins is listed before its offer: nothing says the phone cannot decode it.
+      await session.handleUpdated(
+        ConferenceVideoUpdatedEvent(
+          room: 7,
+          self: 1,
+          streams: const [],
+          publishers: [
+            ...updated.publishers,
+            const ConferenceVideoPublisher(feed: 4, kinds: [ConferenceVideoKind.camera]),
+          ],
+        ),
+      );
+      expect(reported.length, greaterThan(reports), reason: 'the owner hears of it');
+
+      factory.answerSdp = null;
+      await session.handleOffer(offer);
+      expect(session.undecodableFeeds, isEmpty);
+    });
+
+    test('the streams of a refused subscription do not name the tracks of the next one', () async {
+      factory.answerSdp =
+          'v=0\r\nm=video 0 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\nm=video 0 UDP/TLS/RTP/SAVPF 97\r\na=mid:1\r\n';
+      await session.subscribe();
+      await session.handleOffer(offer);
+      await session.handleUpdated(updated);
+
+      // A camera came while the answer was on its way: Core offers the next subscription at
+      // once, numbering its streams anew, and lists them only after that offer.
+      await session.handleFailed(
+        ConferenceVideoPc.subscriber,
+        code: 465,
+        reason: ConferenceVideoSession.subscriptionRejectedReason,
+      );
+      factory.answerSdp = null;
+      await session.handleOffer(offer);
+      for (final mid in ['0', '1']) {
+        factory.created.last.onTrack!(
+          RTCTrackEvent(
+            track: FakeMediaStreamTrack(kind: 'video', id: 'v$mid'),
+            streams: [
+              FakeMediaStream(
+                'remote-$mid',
+                tracks: [FakeMediaStreamTrack(kind: 'video', id: 'v$mid')],
+              ),
+            ],
+            transceiver: _Transceiver(mid),
+          ),
+        );
+      }
+
+      expect(reported.last, isEmpty, reason: 'mid 1 is no longer feed 3');
+    });
+
+    test('leaving the video forgets it', () async {
+      factory.answerSdp =
+          'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\nm=video 0 UDP/TLS/RTP/SAVPF 97\r\na=mid:1\r\n';
+      await session.subscribe();
+      await session.handleOffer(offer);
+      await session.handleUpdated(updated);
+
+      await session.leave();
+
+      expect(session.undecodableFeeds, isEmpty);
+    });
+  });
+
   group('an ICE restart', () {
     RTCIceCandidate candidate(String id) => RTCIceCandidate('candidate:$id', '0', 0);
 
