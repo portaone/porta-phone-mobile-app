@@ -9,6 +9,7 @@ class PlainListTile extends StatelessWidget {
     this.leading,
     this.trailing,
     this.bottom,
+    this.bottomOverhang = 0,
     this.selected = false,
     this.selectedTileColor,
     this.horizontalTitleGap = 0,
@@ -31,6 +32,11 @@ class PlainListTile extends StatelessWidget {
   /// A widget placed below the main tile row.
   final Widget? bottom;
 
+  /// How far [bottom] starts before the row, into the start of
+  /// [contentPadding]: a part wider than the column it lines up with - the
+  /// player's button under the avatar - then keeps its whole touch target.
+  final double bottomOverhang;
+
   /// Whether the tile is currently selected.
   final bool selected;
 
@@ -48,36 +54,47 @@ class PlainListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final row = Row(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        if (leading != null) ...[leading!, SizedBox(width: horizontalTitleGap)],
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DefaultTextStyle(style: Theme.of(context).textTheme.titleMedium!, child: title),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  DefaultTextStyle(style: Theme.of(context).textTheme.bodySmall!, child: subtitle!),
+                ],
+              ],
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+    final textDirection = Directionality.of(context);
+    final padding = contentPadding.resolve(textDirection);
     return Container(
-      padding: contentPadding,
+      padding: textDirection == TextDirection.ltr
+          ? padding.copyWith(left: padding.left - bottomOverhang)
+          : padding.copyWith(right: padding.right - bottomOverhang),
       color: selected ? selectedTileColor : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: crossAxisAlignment,
-            children: [
-              if (leading != null) ...[leading!, SizedBox(width: horizontalTitleGap)],
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DefaultTextStyle(style: Theme.of(context).textTheme.titleMedium!, child: title),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        DefaultTextStyle(style: Theme.of(context).textTheme.bodySmall!, child: subtitle!),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              ?trailing,
-            ],
-          ),
+          if (bottomOverhang == 0)
+            row
+          else
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: bottomOverhang),
+              child: row,
+            ),
           ?bottom,
         ],
       ),

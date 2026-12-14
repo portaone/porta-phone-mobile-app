@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 
 import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
-import 'package:webtrit_phone/features/voicemail/bloc/voicemail_playback_controller.dart';
+import 'package:webtrit_phone/services/audio_playback/audio_playback_service.dart';
 import 'package:webtrit_phone/features/voicemail/models/models.dart';
 import 'package:webtrit_phone/features/voicemail/widgets/voicemail_tile.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -18,7 +18,7 @@ import 'package:webtrit_phone/utils/utils.dart';
 
 import '../../helpers/helpers.dart';
 
-class _MockPlaybackController extends Mock implements VoicemailPlaybackController {}
+class _MockPlaybackService extends Mock implements AudioPlaybackService {}
 
 void main() {
   /// The address book's card for the caller; [name] is left out for a contact
@@ -49,10 +49,10 @@ void main() {
     forwardedBy: forwardedBy,
   );
 
-  late _MockPlaybackController controller;
+  late _MockPlaybackService controller;
 
   setUp(() {
-    controller = _MockPlaybackController();
+    controller = _MockPlaybackService();
     when(() => controller.activeId).thenReturn(null);
     when(() => controller.isLoading).thenReturn(false);
     when(() => controller.error).thenReturn(null);
@@ -93,7 +93,7 @@ void main() {
           presenceViaSipSupport: false,
           child: MultiProvider(
             providers: [
-              ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+              ChangeNotifierProvider<AudioPlaybackService>.value(value: controller),
               Provider<VoicemailScreenContext>.value(
                 value: VoicemailScreenContext(
                   mediaCacheBasePath: '/tmp/vm-cache',

@@ -1,14 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:webtrit_phone/features/voicemail/bloc/voicemail_playback_controller.dart';
+import 'package:webtrit_phone/services/audio_playback/audio_playback_service.dart';
 
-import '../../../mocks/fake_app_lifecycle.dart';
+import '../../mocks/fake_app_lifecycle.dart';
 
 class _MockAudioPlayer extends Mock implements AudioPlayer {}
 
@@ -22,7 +24,7 @@ void main() {
 
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
-  late VoicemailPlaybackController controller;
+  late AudioPlaybackService controller;
   late FakeAppLifecycle lifecycle;
 
   setUp(() {
@@ -36,7 +38,7 @@ void main() {
     when(() => player.dispose()).thenAnswer((_) async {});
     when(() => player.seek(any())).thenAnswer((_) async {});
 
-    controller = VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
+    controller = AudioPlaybackService(appLifecycle: lifecycle, player: player, setupAudioSession: (_) async {});
   });
 
   tearDown(() async {
@@ -46,10 +48,47 @@ void main() {
 
   final uri = Uri.parse('file:///test/audio.mp3');
 
-  VoicemailPlaybackController build() =>
-      VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
+  AudioPlaybackService build() =>
+      AudioPlaybackService(appLifecycle: lifecycle, player: player, setupAudioSession: (_) async {});
 
-  group('VoicemailPlaybackController', () {
+  group('AudioPlaybackService', () {
+    group('a call or another app taking the sound', () {
+      test('a chime that only asks to duck plays over the clip; a call or another player stops it', () {
+        expect(AudioPlaybackService.stopsClip(AudioInterruptionEvent(true, AudioInterruptionType.duck)), isFalse);
+        expect(AudioPlaybackService.stopsClip(AudioInterruptionEvent(true, AudioInterruptionType.pause)), isTrue);
+        expect(AudioPlaybackService.stopsClip(AudioInterruptionEvent(true, AudioInterruptionType.unknown)), isTrue);
+        expect(AudioPlaybackService.stopsClip(AudioInterruptionEvent(false, AudioInterruptionType.pause)), isFalse);
+      });
+
+      late StreamController<void> interruptions;
+      late AudioPlaybackService interrupted;
+
+      setUp(() {
+        interruptions = StreamController<void>(sync: true);
+        when(() => player.pause()).thenAnswer((_) async {});
+        when(() => player.play()).thenAnswer((_) async {});
+        interrupted = AudioPlaybackService(
+          appLifecycle: lifecycle,
+          player: player,
+          setupAudioSession: (_) async {},
+          interruptions: interruptions.stream,
+        );
+      });
+
+      tearDown(() async {
+        interrupted.dispose();
+        await interruptions.close();
+      });
+
+      test('pauses the playing clip and does not play it again by itself', () async {
+        when(() => player.playing).thenReturn(true);
+        interruptions.add(null);
+        await pumpEventQueue();
+        verify(() => player.pause()).called(1);
+        verifyNever(() => player.play());
+      });
+    });
+
     group('isMidMessage', () {
       setUp(() {
         when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
@@ -244,6 +283,197 @@ void main() {
         expect(controller.isLoading, isFalse);
         expect(controller.activeId, 'track1');
         verify(() => player.stop()).called(1);
+      });
+    });
+
+    group('the route a clip is heard on', () {
+      late List<Object> calls;
+      late AudioPlaybackService routed;
+
+      setUp(() {
+        calls = [];
+        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
+        when(() => player.play()).thenAnswer((_) async {});
+        routed = AudioPlaybackService(
+          appLifecycle: lifecycle,
+          player: player,
+          setupAudioSession: (route) async => calls.add(route),
+          releaseAudioRoute: () async => calls.add('release'),
+        );
+      });
+
+      tearDown(() => routed.dispose());
+
+      test('a clip starts on the loudspeaker', () async {
+        await routed.play(id: 'track1', uri: uri, isLocal: true);
+
+        expect(routed.route, AudioPlaybackRoute.loudspeaker);
+        expect(calls, [AudioPlaybackRoute.loudspeaker]);
+      });
+
+      test('the earpiece moves the clip that plays and holds for the next one', () async {
+        await routed.play(id: 'track1', uri: uri, isLocal: true);
+        await routed.setRoute(AudioPlaybackRoute.earpiece);
+        await routed.play(id: 'track2', uri: uri, isLocal: true);
+
+        expect(calls, [AudioPlaybackRoute.loudspeaker, AudioPlaybackRoute.earpiece, AudioPlaybackRoute.earpiece]);
+      });
+
+      test('the route is given back once the clip stops or plays out', () async {
+        await routed.setRoute(AudioPlaybackRoute.earpiece);
+        await routed.play(id: 'track1', uri: uri, isLocal: true);
+        await routed.stop();
+        expect(calls.last, 'release');
+
+        await routed.play(id: 'track2', uri: uri, isLocal: true);
+        playerStateController.add(PlayerState(false, ProcessingState.completed));
+        await Future<void>.delayed(Duration.zero);
+        expect(calls.last, 'release');
+      });
+
+      test('the route is given back when the app goes to the background', () async {
+        await routed.setRoute(AudioPlaybackRoute.earpiece);
+        await routed.play(id: 'track1', uri: uri, isLocal: true);
+
+        lifecycle.current = AppLifecycleState.paused;
+        await Future<void>.delayed(Duration.zero);
+
+        expect(calls.last, 'release');
+      });
+
+      test('changing the route with nothing heard touches no session', () async {
+        await routed.setRoute(AudioPlaybackRoute.earpiece);
+
+        expect(calls, ['release']);
+      });
+    });
+
+    group('the waveform of a clip', () {
+      late Directory dir;
+      late List<String> extracted;
+      late AudioPlaybackService service;
+
+      setUp(() {
+        dir = Directory.systemTemp.createTempSync('clips');
+        extracted = [];
+        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
+        when(() => player.play()).thenAnswer((_) async {});
+        service = AudioPlaybackService(
+          appLifecycle: lifecycle,
+          player: player,
+          setupAudioSession: (_) async {},
+          extractPeaks: (file) async {
+            extracted.add(file.path);
+            return [0.2, 1, 0.5];
+          },
+        );
+      });
+
+      tearDown(() {
+        service.dispose();
+        dir.deleteSync(recursive: true);
+      });
+
+      // The peaks go to and come from real files, whose reads and writes the
+      // event queue alone does not wait for.
+      Future<void> until(bool Function() done) async {
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (!done() && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      }
+
+      String kept(String name) {
+        final file = File('${dir.path}/$name');
+        return file.existsSync() ? file.readAsStringSync() : '';
+      }
+
+      test('is unknown until the clip has been played', () {
+        expect(service.peaksOf('track1'), isNull);
+      });
+
+      test('is read from the recording once it plays, and kept in the clip cache', () async {
+        var heard = 0;
+        service.addListener(() => heard++);
+        final local = Uri.file('${dir.path}/vm_1.mp3');
+
+        await service.play(id: 'track1', uri: local, isLocal: true, cacheBasePath: dir.path, cacheKey: 'vm_1');
+        await until(() => kept('vm_1.peaks').isNotEmpty);
+
+        expect(extracted, [local.toFilePath()]);
+        expect(service.peaksOf('track1'), [0.2, 1, 0.5]);
+        expect(heard, greaterThan(0));
+        expect(kept('vm_1.peaks'), '[0.2,1.0,0.5]');
+      });
+
+      test('is read once per clip', () async {
+        final local = Uri.file('${dir.path}/vm_1.mp3');
+        await service.play(id: 'track1', uri: local, isLocal: true);
+        await pumpEventQueue();
+        await service.stop();
+        await service.play(id: 'track1', uri: local, isLocal: true);
+        await pumpEventQueue();
+
+        expect(extracted, hasLength(1));
+      });
+
+      test('a row that is not playing gets the peaks an earlier play kept', () async {
+        File('${dir.path}/vm_2.peaks').writeAsStringSync('[0.1,0.9]');
+        var heard = 0;
+        service.addListener(() => heard++);
+
+        service.loadPeaks(id: 'track2', uri: uri, cacheBasePath: dir.path, cacheKey: 'vm_2');
+        await until(() => service.peaksOf('track2') != null);
+
+        expect(service.peaksOf('track2'), [0.1, 0.9]);
+        expect(heard, 1);
+        expect(extracted, isEmpty);
+      });
+
+      test('a clip with nothing kept stays without peaks, and is not read again', () async {
+        service.loadPeaks(id: 'track3', uri: uri, cacheBasePath: dir.path, cacheKey: 'vm_3');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        File('${dir.path}/vm_3.peaks').writeAsStringSync('[0.5]');
+        service.loadPeaks(id: 'track3', uri: uri, cacheBasePath: dir.path, cacheKey: 'vm_3');
+        await pumpEventQueue();
+
+        expect(service.peaksOf('track3'), isNull);
+      });
+    });
+
+    group('cycleSpeed()', () {
+      test('steps 1x, 1.5x, 2x and back to 1x, on the player', () async {
+        when(() => player.setSpeed(any())).thenAnswer((_) async {});
+        final seen = <double>[];
+        for (var i = 0; i < 3; i++) {
+          await controller.cycleSpeed();
+          seen.add(controller.speed);
+        }
+
+        expect(seen, [1.5, 2.0, 1.0]);
+        verify(() => player.setSpeed(1.5)).called(1);
+        verify(() => player.setSpeed(2.0)).called(1);
+        verify(() => player.setSpeed(1.0)).called(1);
+      });
+    });
+
+    group('the active clip\'s caption', () {
+      setUp(() {
+        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
+        when(() => player.play()).thenAnswer((_) async {});
+      });
+
+      test('belongs to the active clip', () async {
+        await controller.play(
+          id: 'track1',
+          uri: uri,
+          isLocal: true,
+          caption: const AudioClipCaption(title: 'Stand 555011', subtitle: 'Voicemail'),
+        );
+        expect(controller.activeCaption?.title, 'Stand 555011');
+
+        await controller.stop();
+        expect(controller.activeCaption, isNull);
       });
     });
 

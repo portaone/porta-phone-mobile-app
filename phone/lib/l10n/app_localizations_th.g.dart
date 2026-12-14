@@ -77,6 +77,20 @@ class AppLocalizationsTh extends AppLocalizations {
   String get alertDialogActions_yes => 'ใช่';
 
   @override
+  String get audioClip_SemanticsLabel_pause => 'หยุดชั่วคราว';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'เล่น';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'เล่นอีกครั้ง';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position จาก $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'ข้อมูลรับรองการตั้งค่าอัตโนมัติถูกปฏิเสธโดยเซิร์ฟเวอร์ โปรดขอลิงก์การตั้งค่าใหม่';
 
