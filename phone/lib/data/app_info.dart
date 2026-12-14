@@ -26,14 +26,20 @@ class AppInfo implements Disposable {
   /// (`0.0.0`).
   static Future<Version> getAppVersion() async {
     try {
-      final pubspecString = await services.rootBundle.loadString(Assets.pubspec);
-      final regExp = RegExp(r'app_version:\s*(\d+\.\d+\.\d+(\+\d+)?)');
-      final raw = regExp.firstMatch(pubspecString)?.group(1);
-      return raw == null ? Version.none : Version.parse(raw);
+      return parseAppVersion(await services.rootBundle.loadString(Assets.pubspec));
     } catch (e) {
       _logger.warning(e);
       return Version.none;
     }
+  }
+
+  /// The `app_version` of [pubspec]: `1.22.0+1` of a release, or
+  /// `1.23.0-canary.1` of a canary build of `master` ahead of `1.23.0`, which
+  /// sorts below that release. [Version.none] when the key is absent.
+  static Version parseAppVersion(String pubspec) {
+    final regExp = RegExp(r'app_version:\s*(\d+\.\d+\.\d+(?:-canary\.\d+)?(?:\+\d+)?)');
+    final raw = regExp.firstMatch(pubspec)?.group(1);
+    return raw == null ? Version.none : Version.parse(raw);
   }
 
   AppInfo._(this.appInfo, this._identifier, this._appVersion) {
