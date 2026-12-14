@@ -45,6 +45,7 @@ class ConferenceState with _$ConferenceState {
     this.selfVideo,
     this.videoDisabled = false,
     this.screens = const {},
+    this.undecodableVideo = const {},
     this.presenter,
     this.speaking = const {},
   });
@@ -79,6 +80,10 @@ class ConferenceState with _$ConferenceState {
   /// The screens this client receives from the video room, by feed: a
   /// participant who shares one sends it in place of his camera.
   final Map<int, ParticipantCamera> screens;
+
+  /// The participants whose video the room sends in a format this phone
+  /// cannot decode, by feed, for the screens to say so.
+  final Set<int> undecodableVideo;
 
   /// The feed the room calls its presenter: whoever shares a screen, the
   /// latest of them when several do; `null` while nobody does. It may be this
