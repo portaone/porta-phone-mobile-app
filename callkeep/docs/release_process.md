@@ -23,3 +23,10 @@ Versions follow `X.Y.Z+N` (semantic version `X.Y.Z` plus an optional build numbe
    `version:` line and the `webtrit_callkeep` entry of `phone/pubspec.lock`. (Platform package
    versions are left as they are.)
 2. No tag is created.
+
+In a patch round of an app release (`release/X.Y.Z`, the app at `X.Y.Z+N`) that changes anything
+under `callkeep/`, only the build number moves: `1.8.0+0` becomes `1.8.0+1`, in a commit of its
+own, `<TICKET-ID> Bump callkeep to 1.8.0+1`, with the same two files. `X.Y.Z` moves only at the
+next cut on `master`, so a branch and `master` never carry the same number for different code. A
+round that does not touch `callkeep/` leaves the number alone. The steps of a round:
+[Patching a released version](../../phone/docs/guides/hotfix_builds.md).
