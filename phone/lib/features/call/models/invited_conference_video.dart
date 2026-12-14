@@ -69,6 +69,7 @@ class InvitedConferenceVideo {
     this.participants = const [],
     this.feeds = const {},
     this.screens = const {},
+    this.undecodable = const {},
     this.presenter,
     this.speaker,
     this.selfVideo,
@@ -88,6 +89,10 @@ class InvitedConferenceVideo {
 
   /// The feeds of [feeds] that carry a shared screen.
   final Set<int> screens;
+
+  /// The participants whose video comes in a format this phone cannot decode,
+  /// by feed, for the screens to say so.
+  final Set<int> undecodable;
 
   /// Whoever shares a screen, as the room says; `null` while nobody does.
   final int? presenter;
@@ -131,6 +136,7 @@ class InvitedConferenceVideo {
     participants: participants,
     feeds: feeds,
     screens: screens,
+    undecodable: undecodable,
     presenter: presenter,
     speaker: speaker,
     selfVideo: selfVideo,
@@ -141,6 +147,7 @@ class InvitedConferenceVideo {
     participants: participants,
     feeds: feeds,
     screens: screens,
+    undecodable: undecodable,
     presenter: presenter,
     speaker: speaker,
     selfVideo: selfVideo,
@@ -153,6 +160,7 @@ class InvitedConferenceVideo {
       listEquals(other.participants, participants) &&
       mapEquals(other.feeds, feeds) &&
       setEquals(other.screens, screens) &&
+      setEquals(other.undecodable, undecodable) &&
       other.presenter == presenter &&
       other.speaker == speaker &&
       other.selfVideo == selfVideo;
@@ -163,6 +171,7 @@ class InvitedConferenceVideo {
     Object.hashAll(participants),
     Object.hashAllUnordered(feeds.entries.map((e) => (e.key, e.value))),
     Object.hashAllUnordered(screens),
+    Object.hashAllUnordered(undecodable),
     presenter,
     speaker,
     selfVideo,

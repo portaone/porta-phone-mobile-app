@@ -15,6 +15,7 @@ import 'package:webtrit_phone/utils/serial_queue.dart';
 
 import 'room_video_codecs.dart';
 import 'speaker_hold.dart';
+import 'undecodable_video.dart';
 
 final _logger = Logger('ConferenceVideoSession');
 
@@ -262,6 +263,17 @@ class ConferenceVideoSession {
   /// The room's presenter as it last said; see [ConferenceVideoFeedsChanged].
   int? _presenter;
 
+  /// Everyone who publishes as the room last said: of those whose video a
+  /// refused subscription carried, who still sends it.
+  List<ConferenceVideoPublisher> _publishers = const [];
+
+  /// What the subscriber declined for want of a decoder.
+  final UndecodableVideo _undecodable = UndecodableVideo();
+
+  /// The participants whose video this client receives but cannot decode, by
+  /// feed, for the screens to say so. Told with every [onFeedsChanged].
+  Set<int> get undecodableFeeds => _undecodable.feeds(streams: _roomStreams, publishers: _publishers);
+
   /// Everyone else in the room as it last listed them, in its order (the host
   /// first); empty before its first list and once the video is left.
   List<RoomVideoParticipant> get participants => _participants;
@@ -397,6 +409,8 @@ class ConferenceVideoSession {
       await _feedRemoteCandidates(_subscriber);
       final answer = await peerConnection.createAnswer({});
       await peerConnection.setLocalDescription(answer);
+      _undecodable.answered(offerSdp: sdp, answerSdp: answer.sdp);
+      _reportFeeds();
       final result = await _send(ConferenceVideoAnswerRequest(transaction: _transaction(), jsep: answer.toMap()));
       switch (result.outcome) {
         case ConferenceRequestOutcome.taken:
@@ -755,6 +769,9 @@ class ConferenceVideoSession {
           if (!_subscriber.requested) return;
           if (reason == subscriptionRejectedReason) {
             _logger.warning('handleFailed: the room refused this client\'s answer (code $code), waits for a change');
+            // The room listed that subscription's streams with its offer, before the answer it refused.
+            _undecodable.rejected({for (final stream in _roomStreams) stream.feed});
+            _reportFeeds();
             return;
           }
           if (++_subscriberFailures > _retries) {
@@ -840,6 +857,7 @@ class ConferenceVideoSession {
       'presenter ${event.presenter}, speaker ${event.speaker}',
     );
     _roomStreams = event.streams;
+    _publishers = event.publishers;
     _participants = _participantsOf(event);
     _presenter = event.presenter;
     _reportFeeds();
@@ -915,6 +933,7 @@ class ConferenceVideoSession {
     await _closeSide(_subscriber);
     await _closeSide(_publisher);
     _roomStreams = const [];
+    _publishers = const [];
     _participants = const [];
     _presenter = null;
     _speaker.clear();
@@ -1117,9 +1136,10 @@ class ConferenceVideoSession {
     if (side.pc == ConferenceVideoPc.subscriber) {
       _subscriberSession = null;
       _subscriberVersion = null;
-      final hadStreams = _streamsByMid.isNotEmpty;
+      final hadStreams = _streamsByMid.isNotEmpty || undecodableFeeds.isNotEmpty;
       _streamsByMid.clear();
       _tracksByMid.clear();
+      _undecodable.clear();
       if (hadStreams) _reportFeeds();
     }
     if (peerConnection != null) {
@@ -1159,12 +1179,13 @@ class ConferenceVideoSession {
 
   /// The streams received so far, named by the participant the room says each
   /// carries. A stream the room has not named yet, or one it no longer lists,
-  /// is left out.
+  /// is left out, and so is one the answer declined: the platform still gives
+  /// it a track, which never carries a picture ([undecodableFeeds] says why).
   void _reportFeeds() {
     final feeds = <ConferenceVideoFeed>[];
     for (final roomStream in _roomStreams) {
       final stream = _streamsByMid[roomStream.mid];
-      if (stream == null) continue;
+      if (stream == null || _undecodable.declines(roomStream.mid)) continue;
       feeds.add(
         ConferenceVideoFeed(
           feed: roomStream.feed,
