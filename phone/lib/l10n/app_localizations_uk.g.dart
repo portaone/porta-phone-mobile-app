@@ -518,6 +518,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get call_ConferenceFullScreen_holdUnavailable => 'Утримання недоступне в конференції';
 
   @override
+  String get call_ConferenceFullScreen_videoNotSupported => 'Відео не підтримується';
+
+  @override
   String get call_ConferenceFullScreen_showLarge => 'Показати великим';
 
   @override

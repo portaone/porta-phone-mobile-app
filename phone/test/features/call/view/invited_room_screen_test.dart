@@ -197,6 +197,85 @@ void main() {
     await teardownCallScaffold(tester);
   });
 
+  testWidgets('a participant whose video this phone cannot decode has a notice on his tile', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final base = room();
+    // The session leaves a declined stream out of the feeds: Carol has none left.
+    final undecodable = InvitedConferenceVideo(
+      line: base.line,
+      participants: base.participants,
+      feeds: {1: base.feeds[1]!},
+      undecodable: const {3},
+    );
+    await pumpCallScaffold(tester, screen(invited: undecodable));
+
+    expect(byId(numberedId(conferenceParticipantVideoUndecodableId, 1)), findsOneWidget, reason: 'Carol\'s row');
+    expect(byId(numberedId(conferenceParticipantVideoUndecodableId, 0)), findsNothing);
+    expect(byId(numberedId(conferenceParticipantVideoUndecodableId, 2)), findsNothing);
+
+    await tester.tap(byId(conferenceFullScreenId));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VideoNotSupportedBadge), findsOneWidget, reason: 'the same badge on Carol\'s tile');
+    expect(byId(numberedId(conferenceTileVideoUndecodableId, 1)), findsOneWidget, reason: 'Carol is the second tile');
+    expect(byId(numberedId(conferenceTileVideoUndecodableId, 0)), findsNothing, reason: 'Alice\'s video is decoded');
+    expect(byId(numberedId(conferenceTileVideoUndecodableId, 2)), findsNothing, reason: 'Dan sends no video');
+    expect(find.text('Video not supported'), findsOneWidget);
+    final labels = <String>[];
+    final node = tester.getSemantics(byId(numberedId(conferenceTileVideoUndecodableId, 1)));
+    labels.add(node.label);
+    node.visitChildren((child) {
+      labels.add(child.label);
+      return true;
+    });
+    expect(labels, contains('Video not supported'), reason: 'the notice is said under its own id');
+
+    semantics.dispose();
+    await teardownCallScaffold(tester);
+  });
+
+  testWidgets(
+    'a participant with a camera the phone shows has no notice, though another of his streams is not decoded',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final base = room();
+      await pumpCallScaffold(
+        tester,
+        screen(
+          invited: InvitedConferenceVideo(
+            line: base.line,
+            participants: base.participants,
+            feeds: base.feeds,
+            undecodable: const {3},
+          ),
+        ),
+      );
+      await tester.tap(byId(conferenceFullScreenId));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Video not supported'), findsNothing, reason: 'Carol\'s camera is shown');
+      expect(byId(numberedId(conferenceTileVideoUndecodableId, 1)), findsNothing);
+
+      semantics.dispose();
+      await teardownCallScaffold(tester);
+    },
+  );
+
+  testWidgets('no tile has the notice while every video is decoded', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpCallScaffold(tester, screen());
+    await tester.tap(byId(conferenceFullScreenId));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Video not supported'), findsNothing);
+    for (final index in [0, 1, 2]) {
+      expect(byId(numberedId(conferenceTileVideoUndecodableId, index)), findsNothing);
+    }
+
+    semantics.dispose();
+    await teardownCallScaffold(tester);
+  });
+
   testWidgets('the bar of the tiles acts on the call and on this client\'s camera in the room', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpCallScaffold(tester, screen());

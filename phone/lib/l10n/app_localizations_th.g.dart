@@ -482,6 +482,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get call_ConferenceFullScreen_holdUnavailable => 'พักสายไม่ได้ในการประชุมสาย';
 
   @override
+  String get call_ConferenceFullScreen_videoNotSupported => 'ไม่รองรับวิดีโอ';
+
+  @override
   String get call_ConferenceFullScreen_showLarge => 'แสดงขนาดใหญ่';
 
   @override
