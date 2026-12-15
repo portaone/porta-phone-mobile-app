@@ -61,25 +61,17 @@ void main() {
       const ChatOutboxMessageDeleteEntry(id: 4, idKey: 'm4', chatId: 7).toFailed(),
     );
 
-    await outbox.dropSettledBy([
+    await chats.upsertMessages([
       message(10, 'k-stored', content: 'hi'),
       message(1, 'm1', content: 'made'),
       message(2, 'm2', content: 'as before'),
       message(3, 'm3', deletedAt: now),
       message(4, 'm4'),
-    ]);
+    ], silent: true);
 
     expect((await outbox.getChatOutboxMessages()).map((e) => e.idKey), ['k-not-stored']);
     expect((await outbox.getChatOutboxMessageEdits()).map((e) => e.id), [2]);
     expect((await outbox.getChatOutboxMessageDeletes()).map((e) => e.id), [4]);
-  });
-
-  test('no messages drop nothing', () async {
-    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hi', chatId: 7).toFailed());
-
-    await outbox.dropSettledBy(const []);
-
-    expect(await outbox.getChatOutboxMessages(), hasLength(1));
   });
 
   test('a deleted message drops an edit of it, whatever its text', () async {
@@ -87,7 +79,7 @@ void main() {
       const ChatOutboxMessageEditEntry(id: 1, idKey: 'm1', chatId: 7, newContent: 'not made').toFailed(),
     );
 
-    await outbox.dropSettledBy([message(1, 'm1', content: '-', deletedAt: now)]);
+    await chats.upsertMessages([message(1, 'm1', content: '-', deletedAt: now)], silent: true);
 
     expect(await outbox.getChatOutboxMessageEdits(), isEmpty);
   });

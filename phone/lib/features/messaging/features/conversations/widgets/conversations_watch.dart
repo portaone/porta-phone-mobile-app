@@ -91,32 +91,39 @@ class ConversationsWatchBody extends StatelessWidget {
     // the rows the search left: the lists narrow a moment after the query
     // changes, so the letter that clears the query would otherwise find no
     // rows yet, show the empty page and close the keyboard with its field.
+    final search = context.watch<ConversationsSearchCubit>().state;
     final (loading, none, count, IndexedWidgetBuilder tile) = switch (tab) {
       ConversationsTab.chat => switch (context.watch<ChatConversationsCubit>().state) {
-        final state => (
-          state.initialising,
-          state.conversations.isEmpty,
-          state.conversationsToShow.length,
-          (context, index) {
-            final item = state.conversationsToShow[index];
-            return ChatConversationsWatchTile(key: ValueKey(item.chat.id), chat: item.chat, message: item.message);
-          },
-        ),
+        // Derived by the state for the query: taken once, not per row.
+        final state => switch (state.conversationsMatching(search)) {
+          final shown => (
+            state.initialising,
+            state.conversations.isEmpty,
+            shown.length,
+            (context, index) {
+              final item = shown[index];
+              return ChatConversationsWatchTile(key: ValueKey(item.chat.id), chat: item.chat, message: item.message);
+            },
+          ),
+        },
       },
       ConversationsTab.sms => switch (context.watch<SmsConversationsCubit>().state) {
-        final state => (
-          state.initialising,
-          state.conversations.isEmpty,
-          state.conversationsToShow.length,
-          (context, index) {
-            final (conversation, message) = state.conversationsToShow[index];
-            return SmsConversationsWatchTile(
-              key: ValueKey(conversation.id),
-              conversation: conversation,
-              message: message,
-            );
-          },
-        ),
+        // Derived by the state on each read: taken once, not per row.
+        final state => switch (state.conversationsMatching(search)) {
+          final shown => (
+            state.initialising,
+            state.conversations.isEmpty,
+            shown.length,
+            (context, index) {
+              final item = shown[index];
+              return SmsConversationsWatchTile(
+                key: ValueKey(item.conversation.id),
+                conversation: item.conversation,
+                message: item.lastMessage,
+              );
+            },
+          ),
+        },
       },
     };
     final status = context.select((MessagingBloc bloc) => bloc.state.status);

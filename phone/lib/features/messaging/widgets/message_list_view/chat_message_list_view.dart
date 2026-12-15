@@ -411,7 +411,7 @@ _ComputeResult _computeList(_ComputeParams params) {
 
   final entries = <_ChatMessageListViewEntry>[];
 
-  final thread = ChatThread.of(messages: messages, outbox: outboxMessages);
+  final thread = OutboxThread.of(messages: messages, outbox: outboxMessages);
   for (final entry in thread.sending) {
     entries.add(_MessageViewEntry(outboxMessage: entry));
   }

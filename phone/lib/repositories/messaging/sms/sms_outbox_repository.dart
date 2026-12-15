@@ -24,6 +24,18 @@ class SmsOutboxRepository with SmsOutboxDriftMapper {
     return _smsDao.upsertOutboxMessage(entryData);
   }
 
+  /// Writes the count of sends and the state of [entry], if it is still in
+  /// the outbox: one removed while its send waited for an answer stays
+  /// removed, and the worker does not go on sending what the user threw away.
+  Future<int> updateOutboxMessageSending(SmsOutboxMessageEntry entry) {
+    return _smsDao.updateOutboxMessageSending(
+      entry.idKey,
+      entry.sendAttempts,
+      smsOutboxStateToDrift(entry.state),
+      failureCode: entry.failureCode,
+    );
+  }
+
   Future<int> deleteOutboxMessage(String idKey) {
     return _smsDao.deleteOutboxMessage(idKey);
   }
@@ -42,6 +54,11 @@ class SmsOutboxRepository with SmsOutboxDriftMapper {
   Future<int> upsertOutboxMessageDelete(SmsOutboxMessageDeleteEntry entry) {
     final entryData = smsOutboxMessageDeleteEntryToDrift(entry);
     return _smsDao.upsertOutboxMessageDelete(entryData);
+  }
+
+  /// As [updateOutboxMessageSending], for a delete.
+  Future<int> updateOutboxMessageDeleteSending(SmsOutboxMessageDeleteEntry entry) {
+    return _smsDao.updateOutboxMessageDeleteSending(entry.id, entry.sendAttempts, smsOutboxStateToDrift(entry.state));
   }
 
   Future<int> deleteOutboxMessageDelete(int id) {
@@ -73,6 +90,12 @@ class SmsOutboxRepository with SmsOutboxDriftMapper {
   Future upsertOutboxReadCursor(SmsOutboxReadCursorEntry entry) {
     final entryData = outboxReadCursorEntryToDrift(entry);
     return _smsDao.upsertSmsOutboxReadCursor(entryData);
+  }
+
+  /// Counts a failed send of [entry], which [upsertOutboxReadCursor] would
+  /// not: it moves a cursor only to a later time.
+  Future<int> updateOutboxReadCursorAttempts(SmsOutboxReadCursorEntry entry) {
+    return _smsDao.updateSmsOutboxReadCursorAttempts(entry.conversationId, entry.sendAttempts);
   }
 
   Future<int> deleteOutboxReadCursor(int conversationId) {

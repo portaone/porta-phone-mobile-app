@@ -25,9 +25,12 @@ class SmsRepository with SmsDriftMapper {
     return conversationsData.map(conversationFromDrift).toList();
   }
 
-  Future<List<(SmsConversation, SmsMessage?)>> getConversationsWithLastMessages() async {
-    final conversationsData = await _smsDao.getConversationsWithLastMessage();
-    return conversationsData.map((data) => conversationWithLastMessageFromDrift(data)).toList();
+  /// Every stored conversation with its newest message not deleted, again on
+  /// every change to either.
+  Stream<List<(SmsConversation, SmsMessage?)>> watchConversationsWithLastMessages() {
+    return _smsDao.watchConversationsWithLastMessage().map(
+      (rows) => rows.map(conversationWithLastMessageFromDrift).toList(),
+    );
   }
 
   Future<List<int>> getConversationIds() async {

@@ -26,24 +26,28 @@ class _ConversationsListState extends State<ConversationsList> {
       builder: (context, state) {
         if (state.initialising) return const Center(child: CircularProgressIndicator());
 
-        final conversationsToShow = state.conversationsToShow;
-        if (conversationsToShow.isEmpty) return Center(child: Text(context.l10n.messaging_ConversationsScreen_empty));
+        final search = context.watch<ConversationsSearchCubit>().state;
+        final drafts = state.draftsMatching(search);
+        final conversationsToShow = state.conversationsMatching(search);
+        if (drafts.isEmpty && conversationsToShow.isEmpty) {
+          return Center(child: Text(context.l10n.messaging_ConversationsScreen_empty));
+        }
 
+        final userId = messagingBloc.state.userId;
         return ListView(
-          children: conversationsToShow.map((e) {
-            final userId = messagingBloc.state.userId;
-
-            final (:chat, :message, contacts: _) = e;
-            return FadeIn(
-              child: ChatConversationsTile(
-                conversation: chat,
-                lastMessage: message,
-                userId: userId,
-                timeOrDateFormat: timeOrDateFormat,
-                key: ValueKey(e),
+          children: [
+            for (final draft in drafts) ChatDraftTile(draft: draft, key: ValueKey(draft)),
+            for (final e in conversationsToShow)
+              FadeIn(
+                child: ChatConversationsTile(
+                  conversation: e.chat,
+                  lastMessage: e.message,
+                  userId: userId,
+                  timeOrDateFormat: timeOrDateFormat,
+                  key: ValueKey(e),
+                ),
               ),
-            );
-          }).toList(),
+          ],
         );
       },
     );
@@ -52,25 +56,36 @@ class _ConversationsListState extends State<ConversationsList> {
       builder: (context, state) {
         if (state.initialising) return const Center(child: CircularProgressIndicator());
 
-        final conversationsToShow = state.conversationsToShow;
-        if (conversationsToShow.isEmpty) return Center(child: Text(context.l10n.messaging_ConversationsScreen_empty));
+        final search = context.watch<ConversationsSearchCubit>().state;
+        final drafts = state.draftsMatching(search);
+        final items = state.itemsMatching(search);
+        if (drafts.isEmpty && items.isEmpty) {
+          return Center(child: Text(context.l10n.messaging_ConversationsScreen_empty));
+        }
 
+        final userId = messagingBloc.state.userId;
         return ListView(
-          children: conversationsToShow.map((e) {
-            final userId = messagingBloc.state.userId;
-
-            final conversation = e.$1;
-            final lastMessage = e.$2;
-            return FadeIn(
-              child: SmsConversationsTile(
-                conversation: conversation,
-                lastMessage: lastMessage,
-                userId: userId,
-                timeOrDateFormat: timeOrDateFormat,
-                key: ValueKey(e),
+          children: [
+            for (final draft in drafts) SmsDraftTile(draft: draft, key: ValueKey(draft)),
+            for (final item in items)
+              FadeIn(
+                child: switch (item) {
+                  SmsListConversation(:final conversation, :final lastMessage) => SmsConversationsTile(
+                    conversation: conversation,
+                    lastMessage: lastMessage,
+                    userId: userId,
+                    timeOrDateFormat: timeOrDateFormat,
+                    key: ValueKey(item),
+                  ),
+                  SmsListGroup(:final conversation, :final lastMessage) => GroupMmsConversationsTile(
+                    conversation: conversation,
+                    lastMessage: lastMessage,
+                    timeOrDateFormat: timeOrDateFormat,
+                    key: ValueKey(item),
+                  ),
+                },
               ),
-            );
-          }).toList(),
+          ],
         );
       },
     );

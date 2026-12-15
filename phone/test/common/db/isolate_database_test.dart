@@ -12,6 +12,7 @@ import 'package:webtrit_phone/common/db/db.dart';
 
 ActiveMessageNotificationData _notification(String id, {int conversationId = 21}) => ActiveMessageNotificationData(
   notificationId: id,
+  kind: ConversationKindEnum.chat,
   messageId: 1,
   conversationId: conversationId,
   title: 'Taras Melnyk',
@@ -47,7 +48,7 @@ void main() {
     dbName = 'test_${databases++}.sqlite';
 
     push = open();
-    await push.activeMessageNotificationsDao.getAllByConversation(21);
+    await push.activeMessageNotificationsDao.getAllByConversation(ConversationKindEnum.chat, 21);
 
     app = open();
   });
@@ -102,7 +103,7 @@ void main() {
     });
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    final appWrite = app.activeMessageNotificationsDao.deleteByConversation(21);
+    final appWrite = app.activeMessageNotificationsDao.deleteByConversation(ConversationKindEnum.chat, 21);
     Object? failure;
     unawaited(appWrite.then<void>((_) {}, onError: (Object e) => failure = e));
 
@@ -112,6 +113,6 @@ void main() {
     await appWrite.catchError((_) => 0);
 
     expect(failure, isNull);
-    expect(await app.activeMessageNotificationsDao.getAllByConversation(21), isEmpty);
+    expect(await app.activeMessageNotificationsDao.getAllByConversation(ConversationKindEnum.chat, 21), isEmpty);
   }, timeout: const Timeout(Duration(seconds: 20)));
 }

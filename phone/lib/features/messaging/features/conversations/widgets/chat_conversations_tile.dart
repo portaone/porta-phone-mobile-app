@@ -8,6 +8,7 @@ import 'package:webtrit_phone/data/app_time.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
@@ -59,8 +60,14 @@ class _ChatConversationsTileState extends State<ChatConversationsTile> {
     if (confirmed != true) return false;
     if (!mounted) return false;
 
-    final cubit = context.read<ChatConversationsCubit>();
-    return leaving ? cubit.leaveGroup(conversation.id) : cubit.deleteConversation(conversation.id);
+    // Queued: the chat is out of the list at once, the core is told when it
+    // can be.
+    await context.read<ConversationOutboxRepository>().enqueue(
+      ConversationKind.chat,
+      conversation.id,
+      leaving ? ConversationOutboxActionType.leave : ConversationOutboxActionType.delete,
+    );
+    return true;
   }
 
   @override
