@@ -10,15 +10,15 @@
       "background": {
         "type": "gradient",
         "colors": [
-          "#5CACE3",
-          "#123752"
+          "#589EA3",
+          "#36437A"
         ],
         "stops": [
           0.0,
           1.0
         ],
         "beginX": 0.0,
-        "beginY": 0.0,
+        "beginY": -1.0,
         "endX": 0.0,
         "endY": 1.0
       },
@@ -30,7 +30,7 @@
       "mainLogo": {
         "uri": "asset://assets/images/primary_onboarding_logo.svg",
         "render": {
-          "scale": 0.42,
+          "scale": 0.48,
           "alignment": "center",
           "padding": {
             "left": 0.0,
@@ -40,8 +40,8 @@
           }
         }
       },
-      "buttonLoginStyleType": "neutralOnDark",
-      "buttonSignupStyleType": "neutralOnDark",
+      "buttonLoginStyleType": "primary",
+      "buttonSignupStyleType": "primary",
       "__appBarStyle": "Page-level app bar override; unset fields fall back to the global bar config.",
       "appBarStyle": {
         "backgroundColor": "#00000000"
@@ -75,9 +75,9 @@
           "scale": 0.25,
           "padding": {
             "left": 0,
-            "top": 80,
+            "top": 96,
             "right": 0,
-            "bottom": 24
+            "bottom": 16
           }
         }
       },
@@ -171,15 +171,15 @@
     "background": {
       "type": "gradient",
       "colors": [
-        "#5CACE3",
-        "#123752"
+        "#589EA3",
+        "#36437A"
       ],
       "stops": [
         0.0,
         1.0
       ],
       "beginX": 0.0,
-      "beginY": 0.0,
+      "beginY": -1.0,
       "endX": 0.0,
       "endY": 1.0
     },
@@ -361,6 +361,11 @@
     }
   },
   "keypad": {
+    "keypad": {
+      "textStyle": {
+        "color": "#123752"
+      }
+    },
     "appBarBlurredSurface": {
       "color": "#96EEF5FA",
       "sigmaX": 10,
@@ -370,22 +375,6 @@
     "_themeOverride": {
       "mode": "light",
       "applyToAppBar": false
-    },
-    "__background": "Defines the visual background of the screen. Supports 'solid', 'gradient', or 'image' types. Controls the underlying container decoration.",
-    "background": {
-      "type": "gradient",
-      "colors": [
-        "#E1F5FE",
-        "#FFFFFF"
-      ],
-      "stops": [
-        0.0,
-        1.0
-      ],
-      "beginX": 0.0,
-      "beginY": 0.0,
-      "endX": 0.0,
-      "endY": 1.0
     }
   },
   "contacts": {

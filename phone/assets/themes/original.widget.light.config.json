@@ -5,7 +5,7 @@
   "button": {
     "__primaryElevatedButton": "Styling for the primary elevated button used across the app. Supports textStyle, colors, shape, elevation, padding, and more.",
     "primaryElevatedButton": {
-      "backgroundColor": "#5CACE3",
+      "backgroundColor": "#F5841F",
       "foregroundColor": "#FFFFFF",
       "disabledBackgroundColor": "#DDE0E3",
       "disabledForegroundColor": "#848581",
@@ -38,7 +38,7 @@
     "__bottomNavigationBar": "Bottom navigation bar styling.",
     "bottomNavigationBar": {
       "backgroundColor": "#FFFFFF",
-      "selectedItemColor": "#5CACE3",
+      "selectedItemColor": "#F5841F",
       "unSelectedItemColor": "#848581"
     },
     "__appBarConfig": "Top app bar configuration. Supports colors, elevation, title styling, icon themes, and system overlay style.",
@@ -64,7 +64,7 @@
     },
     "__tabBarConfig": "Tab bar styling including indicator, labels, alignment, and animation.",
     "tabBarConfig": {
-      "indicatorColor": "#5CACE3",
+      "indicatorColor": "#F5841F",
       "labelColor": "#FFFFFF",
       "unselectedLabelColor": "#848581",
       "dividerColor": "#00000000",
@@ -140,7 +140,7 @@
           "errorColor": "#E74C3C"
         },
         "focused": {
-          "typicalColor": "#5CACE3",
+          "typicalColor": "#F5841F",
           "errorColor": "#E74C3C"
         },
         "any": {
@@ -153,19 +153,19 @@
   "text": {
     "__selection": "Text selection styling: cursor, selection highlight, and drag handles.",
     "selection": {
-      "cursorColor": "#5CACE3",
-      "selectionColor": "#B9E3F9",
-      "selectionHandleColor": "#5CACE3"
+      "cursorColor": "#F5841F",
+      "selectionColor": "#FDE3CC",
+      "selectionHandleColor": "#F5841F"
     },
     "__linkify": "Linkify text styling for detected links in messages.",
     "linkify": {
       "styleColor": "#30302F",
-      "linkifyStyleColor": "#5CACE3"
+      "linkifyStyleColor": "#F5841F"
     }
   },
   "dialog": {
     "confirmDialog": {
-      "activeButtonColor1": "#5CACE3",
+      "activeButtonColor1": "#F5841F",
       "activeButtonColor2": "#E74C3C",
       "defaultButtonColor": "#848581"
     },
