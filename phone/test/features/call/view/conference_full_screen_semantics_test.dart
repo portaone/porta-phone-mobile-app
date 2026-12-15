@@ -144,6 +144,25 @@ void main() {
     await teardownCallScaffold(tester);
   });
 
+  testWidgets('a tile whose video this phone cannot decode keeps its shape and says so', (tester) async {
+    // Anna (line 0, feed 2) sends video the room forwards in a format this phone cannot decode;
+    // the session leaves such a stream out of the feeds.
+    await openFullScreen(
+      tester,
+      conference: room.copyWith(videoFeeds: const {}, undecodableVideo: const {2}),
+    );
+
+    expect(find.bySemanticsIdentifier(numberedId(conferenceTileVideoUndecodableId, 0)), findsOneWidget);
+    expect(find.bySemanticsIdentifier(numberedId(conferenceTileVideoUndecodableId, 1)), findsNothing);
+    expect(find.text('Video not supported'), findsOneWidget);
+    final video = tester.getRect(find.bySemanticsIdentifier(numberedId(conferenceTileId, 0)));
+    final avatar = tester.getRect(find.bySemanticsIdentifier(numberedId(conferenceTileId, 1)));
+    expect(video.height, greaterThan(avatar.height * 2), reason: 'still a big tile: nothing moves on the page');
+    // Her video is the only one in the room, and the full screen that shows the notice is offered.
+
+    await teardownCallScaffold(tester);
+  });
+
   testWidgets('Hold says on a long press why it cannot be chosen', (tester) async {
     await openFullScreen(tester);
 

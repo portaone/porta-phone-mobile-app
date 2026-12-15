@@ -497,6 +497,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get call_ConferenceFullScreen_holdUnavailable => 'Hold is not available in a conference';
 
   @override
+  String get call_ConferenceFullScreen_videoNotSupported => 'Video not supported';
+
+  @override
   String get call_ConferenceFullScreen_showLarge => 'Show large';
 
   @override

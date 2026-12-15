@@ -542,6 +542,10 @@
   "@call_ConferenceFullScreen_holdUnavailable": {
     "description": "Hint on a long press of Hold in the conference full screen menu: a leg of the room cannot be held."
   },
+  "call_ConferenceFullScreen_videoNotSupported": "Video not supported",
+  "@call_ConferenceFullScreen_videoNotSupported": {
+    "description": "Line under a participant's picture on a conference tile when his video comes in a format this device cannot decode."
+  },
   "call_ConferenceFullScreen_showLarge": "Show large",
   "@call_ConferenceFullScreen_showLarge": {
     "description": "Entry of a participant's menu on the conference full screen: shows the participant alone, large."

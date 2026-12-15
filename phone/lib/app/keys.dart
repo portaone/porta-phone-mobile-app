@@ -194,6 +194,10 @@ const String conferenceTileMoreId = 'conferenceTileMore';
 /// The sign on a participant's tile that his microphone is off for the room.
 const String conferenceTileMutedId = 'conferenceTileMuted';
 
+/// The notice on a participant's tile that his video comes in a format this phone cannot decode:
+/// his picture is shown with it, not a camera; numbered as his tile.
+const String conferenceTileVideoUndecodableId = 'conferenceTileVideoUndecodable';
+
 /// The frame round a participant's tile on the conference full screen while the room shows him as
 /// speaking - a big tile, a thumbnail or his shared screen; numbered as his tile.
 const String conferenceTileSpeakingId = 'conferenceTileSpeaking';
@@ -237,6 +241,10 @@ const String conferenceFullScreenNoticeId = 'conferenceFullScreenNotice';
 /// The camera of a participant on their row of the conference, numbered as
 /// the row's other parts are.
 const String conferenceParticipantCameraId = 'conferenceParticipantCamera';
+
+/// The badge on a participant's picture on their row of the conference that their video comes
+/// in a format this phone cannot decode, numbered as the row's other parts are.
+const String conferenceParticipantVideoUndecodableId = 'conferenceParticipantVideoUndecodable';
 
 // Bottom navigation of the main screen: which tabs are there and what they are
 // called both come from the server-side menu configuration, so the entry is
