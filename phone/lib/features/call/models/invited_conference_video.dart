@@ -104,7 +104,8 @@ class InvitedConferenceVideo {
   final MediaStream? selfVideo;
 
   /// Whether the room carries any video at all, this client's own included.
-  bool get hasVideo => feeds.isNotEmpty || selfVideo != null;
+  /// Video this phone cannot decode counts: its tiles say so, and only the full screen shows them.
+  bool get hasVideo => feeds.isNotEmpty || selfVideo != null || undecodable.isNotEmpty;
 
   /// [invited] while the screen is about it: this client holds no room of its
   /// own ([hosts]), the focused call ([focusedLine]) is the one it takes part

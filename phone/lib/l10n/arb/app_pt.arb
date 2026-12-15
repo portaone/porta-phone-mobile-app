@@ -534,6 +534,8 @@
   "@call_conferenceWithoutVideo_hint": {},
   "call_ConferenceFullScreen_holdUnavailable": "A espera não está disponível em uma conferência",
   "@call_ConferenceFullScreen_holdUnavailable": {},
+  "call_ConferenceFullScreen_videoNotSupported": "Vídeo não suportado",
+  "@call_ConferenceFullScreen_videoNotSupported": {},
   "call_ConferenceFullScreen_showLarge": "Mostrar em tamanho grande",
   "@call_ConferenceFullScreen_showLarge": {},
   "call_SemanticsLabel_conferenceParticipantMenu": "Mais opções para {name}",

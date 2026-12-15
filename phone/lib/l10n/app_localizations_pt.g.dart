@@ -500,6 +500,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get call_ConferenceFullScreen_holdUnavailable => 'A espera não está disponível em uma conferência';
 
   @override
+  String get call_ConferenceFullScreen_videoNotSupported => 'Vídeo não suportado';
+
+  @override
   String get call_ConferenceFullScreen_showLarge => 'Mostrar em tamanho grande';
 
   @override

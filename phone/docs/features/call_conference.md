@@ -758,9 +758,22 @@ the bloc has no part of the video of its own (see "In the room" below).
   section the offer carried) is its participant's; after `subscription_rejected` it is
   everyone whose video the refused subscription carried, while they still publish, until
   the next offer is answered. Somebody who starts publishing after the refusal is not
-  among them: the room lists him before it offers his video. It reaches
-  the state as `ConferenceState.undecodableVideo` in the host's room and
-  `InvitedConferenceVideo.undecodable` in somebody else's.
+  among them: the room lists him before it offers his video. A declined stream is not
+  reported as a feed, though the platform gives it a track that never carries a picture
+  (a renderer of it, the main place of a shared screen among them, would stay black). It
+  reaches the state as `ConferenceState.undecodableVideo` in the host's room and
+  `InvitedConferenceVideo.undecodable` in somebody else's, and counts as the room's video
+  (`hasVideo`): the full screen, where the tiles say so, is offered for it.
+- The tile of such a participant on the full screen draws his picture, not a camera, with a
+  camera-off badge at its lower right (`VideoNotSupportedBadge`, scaled with the picture) and
+  one line under it: "Video not supported" (smaller on a thumbnail), when no video of his is
+  shown - a camera that is decoded while only his screen is not needs neither. He counts as
+  sending video, so his tile keeps its size and nothing on the page moves; without them the
+  picture alone read as a camera that is off. The tile says it under the id
+  `conferenceTileVideoUndecodable` (numbered as the tile), on a node beside the tile's.
+- His row in the room's panel, the host's and an invited participant's alike, carries the same
+  badge on his picture, read as "Video not supported" under `conferenceParticipantVideoUndecodable<N>`;
+  the status line (role, time, muted) stays as it is.
 - A refusal says what to do (protocol section 10): `not_subscribed` subscribes again,
   `attach_failed` asks again once after a short delay, anything else
   (`not_in_conference`, `video_disabled`, ...) ends that connection - a publication
@@ -887,7 +900,7 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   tile shows the participant large, and the control bar's microphone, hold and end are the
   call's own, its camera this client's in the room. The tiles close when the call is held or
   another call is focused. The rows and tiles carry the host's identifiers
-  (`conferenceParticipantRow<N>`, `conferenceParticipantCamera<N>`, `conferenceTile<N>`), numbered
+  (`conferenceParticipantRow<N>`, `conferenceParticipantCamera<N>`, `conferenceParticipantVideoUndecodable<N>`, `conferenceTile<N>`), numbered
   in the room's order. What stands of the call itself and no row says - held, being transferred,
   muted by the host, the host away - is a line under the header (`conferenceCallNote`, the words
   of `callDescription`); the panel takes the scrolling slot a host's has
@@ -930,6 +943,8 @@ lifecycle (`onAppLifecycleChanged`), a session that came back (`onSessionBack`;
   `a=msid:janus janus<N>`), and a stream id alone would show the first participant's
   camera on every row. A leg whose call is not known yet shows no picture and no
   camera. The camera is `conferenceParticipantCamera<N>` for a case while it is seen.
+  Video this phone cannot decode puts a camera-off badge on the picture
+  (`conferenceParticipantVideoUndecodable<N>`) while no camera of the participant is shown.
 
 ### The screen in the room
 

@@ -52,6 +52,7 @@ import 'popup_menu.dart';
 import 'screen_share_mark.dart';
 import 'speaking_frame.dart';
 import 'thumbnail_overlay_manager.dart';
+import 'video_not_supported_badge.dart';
 
 class ConferenceFullScreen extends StatefulWidget {
   const ConferenceFullScreen({
@@ -183,7 +184,10 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
       callId: leg.key,
       call: params.activeCalls.firstWhereOrNull((call) => call.callId == leg.key),
       video: covered ? null : conference.videoOfLine(leg.value),
-      sendsVideo: conference.videoOfLine(leg.value) != null,
+      // He sends video even when this phone cannot show it: his tile keeps its shape.
+      sendsVideo: conference.videoOfLine(leg.value) != null || conference.videoUndecodableOfLine(leg.value),
+      // A camera it does show (only his screen declined) needs no notice.
+      videoUndecodable: conference.videoUndecodableOfLine(leg.value) && conference.videoOfLine(leg.value) == null,
       muted: conference.participantMuted(leg.key),
       ready: conference.isReady(leg.key),
       speaking: conference.speaks(leg.value),
@@ -198,7 +202,8 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
           roomName: participant.nameWith(params.focusedCall),
           contact: participant.contact,
           video: covered ? null : room.feeds[participant.feed],
-          sendsVideo: room.feeds.containsKey(participant.feed),
+          sendsVideo: room.feeds.containsKey(participant.feed) || room.undecodable.contains(participant.feed),
+          videoUndecodable: room.undecodable.contains(participant.feed) && !room.feeds.containsKey(participant.feed),
           muted: participant.muted,
           ready: false,
           speaking: room.speaker == participant.feed,
@@ -608,6 +613,7 @@ class _RoomPageParticipant {
     this.contact,
     required this.video,
     required this.sendsVideo,
+    this.videoUndecodable = false,
     required this.muted,
     required this.ready,
     required this.speaking,
@@ -638,6 +644,10 @@ class _RoomPageParticipant {
 
   /// Whether the room sends his video, held here or not.
   final bool sendsVideo;
+
+  /// Whether his video comes in a format this phone cannot decode: his tile says so over his
+  /// picture, where it would otherwise look like a camera that is off.
+  final bool videoUndecodable;
   final bool muted;
   final bool ready;
 
@@ -651,6 +661,14 @@ class _RoomPageParticipant {
   Widget? avatar(ContactResolver? contactResolver) {
     if (call == null && roomName == null) return null;
     return RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver, contact: contact);
+  }
+
+  /// [avatar] with the badge of video this phone cannot decode while [videoUndecodable], the same
+  /// as on the participant's row; the tile reads it out through [_UndecodableMark].
+  Widget? badgedAvatar(ContactResolver? contactResolver) {
+    final avatar = this.avatar(contactResolver);
+    if (avatar == null || !videoUndecodable) return avatar;
+    return VideoNotSupportedBadge(child: avatar);
   }
 
   /// The same participant once he has left: nothing of him can be acted on,
@@ -773,6 +791,7 @@ class _ParticipantTileState extends State<_ParticipantTile> {
             Positioned.fill(
               child: SpeakingFrame(identifier: numberedId(conferenceTileSpeakingId, index), radius: widget.radius),
             ),
+          if (participant.videoUndecodable) Positioned.fill(child: _UndecodableMark(index: index)),
         ],
       );
     }
@@ -826,6 +845,7 @@ class _ParticipantTileState extends State<_ParticipantTile> {
           Positioned.fill(
             child: SpeakingFrame(identifier: numberedId(conferenceTileSpeakingId, index), radius: widget.radius),
           ),
+        if (participant.videoUndecodable) Positioned.fill(child: _UndecodableMark(index: index)),
         if (_dotsCovered)
           // Clear of the muted sign at the top left (8 + 28 dp), under it.
           Positioned(top: muted ? 36 : 0, left: 0, child: dots)
@@ -919,6 +939,54 @@ class _NameStrip extends StatelessWidget {
   }
 }
 
+/// The node that says a participant's video cannot be decoded here, beside his tile's node so that
+/// it keeps an id of its own (the tile merges what is under it); it draws nothing and takes no tap.
+class _UndecodableMark extends StatelessWidget {
+  const _UndecodableMark({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: SemanticId(
+        identifier: numberedId(conferenceTileVideoUndecodableId, index),
+        child: Semantics(
+          container: true,
+          label: context.l10n.call_ConferenceFullScreen_videoNotSupported,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a tile says under a participant's picture when his video comes in a format this phone
+/// cannot decode, beside the badge on the picture ([VideoNotSupportedBadge]): without it the
+/// picture alone reads as a camera that is off. One line, and not a control; on a small tile a
+/// smaller one.
+class _UndecodableNotice extends StatelessWidget {
+  const _UndecodableNotice({required this.look, this.compact = false});
+
+  final _Look look;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.l10n.call_ConferenceFullScreen_videoNotSupported;
+    // Read by the tile's own node beside it ([_UndecodableMark]): the tile merges what is under it.
+    return ExcludeSemantics(
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: look.textStyle?.copyWith(color: look.foreground, fontSize: compact ? 10 : null),
+      ),
+    );
+  }
+}
+
 /// The small sign that a participant's microphone is off for the room: only
 /// while it is, and not a control.
 class _MutedBadge extends StatelessWidget {
@@ -964,7 +1032,7 @@ class _BigTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = participant.avatar(params.contactResolver);
+    final avatar = participant.badgedAvatar(params.contactResolver);
     return ClipRRect(
       borderRadius: BorderRadius.circular(_tileRadius),
       child: ColoredBox(
@@ -990,6 +1058,8 @@ class _BigTile extends StatelessWidget {
               bottom: 0,
               child: _NameStrip(name: participant.name, look: look),
             ),
+            if (participant.videoUndecodable)
+              Positioned(left: 12, right: 12, bottom: 64, child: _UndecodableNotice(look: look)),
             if (participant.muted)
               Positioned(
                 left: 8,
@@ -1027,7 +1097,7 @@ class _SmallTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = participant.avatar(params.contactResolver);
+    final avatar = participant.badgedAvatar(params.contactResolver);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: ColoredBox(
@@ -1054,6 +1124,9 @@ class _SmallTile extends StatelessWidget {
               bottom: 0,
               child: _NameStrip(name: participant.name, look: look, compact: true),
             ),
+            // Between the avatar and the name, on the ground both leave free.
+            if (participant.videoUndecodable)
+              Positioned(left: 6, right: 6, bottom: 40, child: _UndecodableNotice(look: look, compact: true)),
             if (participant.muted)
               Positioned(
                 left: 6,

@@ -181,6 +181,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'call_conferenceWithoutVideo_hint' => call_conferenceWithoutVideo_hint,
       'call_ConferenceFullScreen_holdUnavailable' =>
         call_ConferenceFullScreen_holdUnavailable,
+      'call_ConferenceFullScreen_videoNotSupported' =>
+        call_ConferenceFullScreen_videoNotSupported,
       'call_ConferenceFullScreen_showLarge' =>
         call_ConferenceFullScreen_showLarge,
       'call_SemanticsLabel_conferenceFullScreen' =>

@@ -15,6 +15,7 @@ import 'call_row_frame.dart';
 import 'conference_participant_camera.dart';
 import 'popup_menu.dart';
 import 'speaking_frame.dart';
+import 'video_not_supported_badge.dart';
 
 /// The conference room: who is in it, who is muted for everyone, and the way
 /// out of it.
@@ -109,6 +110,7 @@ class ConferencePanel extends StatelessWidget {
             call: calls.firstWhereOrNull((call) => call.callId == leg.key),
             callId: leg.key,
             camera: conference.videoOfLine(leg.value),
+            videoUndecodable: conference.videoUndecodableOfLine(leg.value) && conference.videoOfLine(leg.value) == null,
             // Core answers a mute for a participant it has not finished
             // wiring with line_not_ready, so the control waits for the
             // participant to appear in a list of its own.
@@ -146,6 +148,7 @@ class _LegRow extends StatelessWidget {
     required this.call,
     required this.callId,
     required this.camera,
+    this.videoUndecodable = false,
     required this.ready,
     required this.muted,
     required this.speaking,
@@ -169,6 +172,10 @@ class _LegRow extends StatelessWidget {
 
   /// The participant's camera as the video room sends it; `null` without one.
   final ParticipantCamera? camera;
+
+  /// Whether the participant sends video this phone cannot decode, and nothing of it is shown:
+  /// a badge on the picture says so ([VideoNotSupportedBadge]).
+  final bool videoUndecodable;
   final bool ready;
   final bool muted;
 
@@ -218,7 +225,14 @@ class _LegRow extends StatelessWidget {
       // camera either, which would otherwise make a picture of its own.
       leading: call == null
           ? null
-          : _ParticipantPicture(index: index, call: call, name: name, camera: camera, contactResolver: contactResolver),
+          : _ParticipantPicture(
+              index: index,
+              call: call,
+              name: name,
+              camera: camera,
+              videoUndecodable: videoUndecodable,
+              contactResolver: contactResolver,
+            ),
       // The duration stands with the status rather than beside the controls:
       // past an hour it grows to HH:MM:SS, and on a narrow screen at a large
       // text scale a trailing group of that width has nowhere to go.
@@ -374,6 +388,7 @@ class InvitedConferencePanel extends StatelessWidget {
             // This client is on a call with the host and with nobody else of the room.
             call: participant.host ? hostCall : null,
             camera: room.feeds[participant.feed],
+            videoUndecodable: room.undecodable.contains(participant.feed) && !room.feeds.containsKey(participant.feed),
             speaking: room.speaker == participant.feed,
             onTap: onFullScreen,
             contactResolver: contactResolver,
@@ -420,6 +435,7 @@ class _InvitedParticipantRow extends StatelessWidget {
     required this.name,
     required this.call,
     required this.camera,
+    this.videoUndecodable = false,
     required this.speaking,
     required this.onTap,
     required this.contactResolver,
@@ -432,6 +448,7 @@ class _InvitedParticipantRow extends StatelessWidget {
   final String name;
   final ActiveCall? call;
   final ParticipantCamera? camera;
+  final bool videoUndecodable;
   final bool speaking;
   final VoidCallback? onTap;
   final ContactResolver? contactResolver;
@@ -454,6 +471,7 @@ class _InvitedParticipantRow extends StatelessWidget {
         call: call,
         name: name,
         camera: camera,
+        videoUndecodable: videoUndecodable,
         contactResolver: contactResolver,
         contact: participant.contact,
       ),
@@ -484,6 +502,7 @@ class _ParticipantPicture extends StatelessWidget {
     required this.call,
     required this.name,
     required this.camera,
+    this.videoUndecodable = false,
     required this.contactResolver,
     this.contact,
   });
@@ -495,6 +514,9 @@ class _ParticipantPicture extends StatelessWidget {
   final ActiveCall? call;
   final String name;
   final ParticipantCamera? camera;
+
+  /// Whether the badge of video this phone cannot decode sits on the picture.
+  final bool videoUndecodable;
   final ContactResolver? contactResolver;
 
   /// This client's contact for a participant of somebody else's room.
@@ -502,10 +524,16 @@ class _ParticipantPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatar = RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver, contact: contact);
     return ConferenceParticipantCamera(
       camera: camera,
       diameter: CallRowAvatar.radius * 2,
-      avatar: RoomParticipantAvatar(call: call, name: name, contactResolver: contactResolver, contact: contact),
+      avatar: videoUndecodable
+          ? VideoNotSupportedBadge(
+              identifier: numberedId(conferenceParticipantVideoUndecodableId, index),
+              child: avatar,
+            )
+          : avatar,
       identifier: numberedId(conferenceParticipantCameraId, index),
     );
   }

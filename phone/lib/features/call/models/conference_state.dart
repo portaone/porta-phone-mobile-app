@@ -114,11 +114,16 @@ class ConferenceState with _$ConferenceState {
   ParticipantCamera? get mainScreen => screens[mainScreenFeed];
 
   /// Whether the room carries any video at all, the host's own included.
-  bool get hasVideo => videoFeeds.isNotEmpty || selfVideo != null || screens.isNotEmpty;
+  /// Video this phone cannot decode counts: its tiles say so, and only the full screen shows them.
+  bool get hasVideo => videoFeeds.isNotEmpty || selfVideo != null || screens.isNotEmpty || undecodableVideo.isNotEmpty;
 
   /// The camera of the far end of [line], when the room sends one: the far
   /// end of the host's line N is feed N + 2.
   ParticipantCamera? videoOfLine(int line) => videoFeeds[line + 2];
+
+  /// Whether the room sends the far end of [line] video in a format this phone cannot decode
+  /// ([undecodableVideo]).
+  bool videoUndecodableOfLine(int line) => undecodableVideo.contains(line + 2);
 
   /// A room exists, whether still assembling or already active.
   bool get isPresent => phase != ConferencePhase.none;
