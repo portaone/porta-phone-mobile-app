@@ -769,6 +769,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_ChooseContact_cancel' => messaging_ChooseContact_cancel,
       'messaging_ChooseContact_empty' => messaging_ChooseContact_empty,
       'messaging_ChooseContact_title' => messaging_ChooseContact_title,
+      'messaging_ConversationBuilders_add' =>
+        messaging_ConversationBuilders_add,
       'messaging_ConversationBuilders_back' =>
         messaging_ConversationBuilders_back,
       'messaging_ConversationBuilders_cancel' =>
@@ -813,6 +815,10 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_ConversationBuilders_numberSearch_errorError,
       'messaging_ConversationBuilders_numberSearch_errorHint' =>
         messaging_ConversationBuilders_numberSearch_errorHint,
+      'messaging_ConversationBuilders_groupFull' =>
+        messaging_ConversationBuilders_groupFull,
+      'messaging_ConversationBuilders_numbers_heading' =>
+        messaging_ConversationBuilders_numbers_heading,
       'messaging_ConversationBuilders_title_group' =>
         messaging_ConversationBuilders_title_group,
       'messaging_ConversationBuilders_title_new' =>
@@ -880,6 +886,40 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_GroupInfo_title' => messaging_GroupInfo_title,
       'messaging_GroupInfo_unmakeModeratorBtnText' =>
         messaging_GroupInfo_unmakeModeratorBtnText,
+      'messaging_Conversation_actionFailed' =>
+        messaging_Conversation_actionFailed,
+      'messaging_GroupMmsInfo_deleteAsk' => messaging_GroupMmsInfo_deleteAsk,
+      'messaging_GroupMmsInfo_deleteAskContent' =>
+        messaging_GroupMmsInfo_deleteAskContent,
+      'messaging_GroupMmsInfo_deleteForMe' =>
+        messaging_GroupMmsInfo_deleteForMe,
+      'messaging_MessageListView_groupMmsNotMember' =>
+        messaging_MessageListView_groupMmsNotMember,
+      'messaging_MessageView_notSentGroupMmsNotSupported' =>
+        messaging_MessageView_notSentGroupMmsNotSupported,
+      'messaging_MessageView_notSentGroupMmsTollFree' =>
+        messaging_MessageView_notSentGroupMmsTollFree,
+      'messaging_MessageView_deliveryDetails' =>
+        messaging_MessageView_deliveryDetails,
+      'messaging_GroupMmsDeliverySheet_title' =>
+        messaging_GroupMmsDeliverySheet_title,
+      'messaging_MessageView_failureCannotReceiveSms' =>
+        messaging_MessageView_failureCannotReceiveSms,
+      'messaging_MessageView_failureCannotReceiveGroup' =>
+        messaging_MessageView_failureCannotReceiveGroup,
+      'messaging_MessageView_failureOptedOut' =>
+        messaging_MessageView_failureOptedOut,
+      'messaging_MessageView_failureBlocked' =>
+        messaging_MessageView_failureBlocked,
+      'messaging_MessageView_failureSenderNotAllowed' =>
+        messaging_MessageView_failureSenderNotAllowed,
+      'messaging_GroupMmsInfo_oneToOneRepliesNote' =>
+        messaging_GroupMmsInfo_oneToOneRepliesNote,
+      'messaging_GroupMmsInfo_participantsHeadline' =>
+        messaging_GroupMmsInfo_participantsHeadline,
+      'messaging_MessageListView_groupMmsReadOnly' =>
+        messaging_MessageListView_groupMmsReadOnly,
+      'messaging_GroupMmsInfo_yourNumber' => messaging_GroupMmsInfo_yourNumber,
       'messaging_MessageField_hint' => messaging_MessageField_hint,
       'messaging_MessageListView_typingTrail' =>
         messaging_MessageListView_typingTrail,
@@ -915,12 +955,10 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_NotificationMute_unmute' => messaging_NotificationMute_unmute,
       'messaging_ParticipantName_unknown' => messaging_ParticipantName_unknown,
       'messaging_ParticipantName_you' => messaging_ParticipantName_you,
-      'messaging_SmsSendingStatus_delivered' =>
-        messaging_SmsSendingStatus_delivered,
-      'messaging_SmsSendingStatus_failed' => messaging_SmsSendingStatus_failed,
-      'messaging_SmsSendingStatus_sent' => messaging_SmsSendingStatus_sent,
-      'messaging_SmsSendingStatus_waiting' =>
-        messaging_SmsSendingStatus_waiting,
+      'messaging_SendingStatus_delivered' => messaging_SendingStatus_delivered,
+      'messaging_SendingStatus_failed' => messaging_SendingStatus_failed,
+      'messaging_SendingStatus_sent' => messaging_SendingStatus_sent,
+      'messaging_SendingStatus_waiting' => messaging_SendingStatus_waiting,
       'messaging_StateBar_connecting' => messaging_StateBar_connecting,
       'messaging_Watch_search' => messaging_Watch_search,
       'messaging_Watch_searchSms' => messaging_Watch_searchSms,
@@ -2119,6 +2157,7 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_SemanticsLabel_editing' => messaging_SemanticsLabel_editing,
       'messaging_SemanticsLabel_forwarding' =>
         messaging_SemanticsLabel_forwarding,
+      'messaging_SemanticsLabel_groupMms' => messaging_SemanticsLabel_groupMms,
       'messaging_SemanticsLabel_stopReplying' =>
         messaging_SemanticsLabel_stopReplying,
       'messaging_SemanticsLabel_stopEditing' =>
@@ -2547,10 +2586,47 @@ extension AppLocalizationsExtension on AppLocalizations {
           'messaging_ConversationBuilders_contactExtension requires 1 arguments',
         ),
       },
+      'messaging_ConversationBuilders_addNumber' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_addNumber(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_addNumber requires 1 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_recipientsLimit' => switch (args) {
+        [final int count, final int max] =>
+          messaging_ConversationBuilders_recipientsLimit(count, max),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_recipientsLimit requires 2 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_removeRecipient' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_removeRecipient(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_removeRecipient requires 1 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_writeToNumber' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_writeToNumber(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_writeToNumber requires 1 arguments',
+        ),
+      },
       'messaging_GroupInfo_titlePrefix' => switch (args) {
         [final int id] => messaging_GroupInfo_titlePrefix(id),
         _ => throw ArgumentError(
           'messaging_GroupInfo_titlePrefix requires 1 arguments',
+        ),
+      },
+      'messaging_MessageView_notDeliveredTo' => switch (args) {
+        [final int count] => messaging_MessageView_notDeliveredTo(count),
+        _ => throw ArgumentError(
+          'messaging_MessageView_notDeliveredTo requires 1 arguments',
         ),
       },
       'messaging_NotificationMute_mutedUntil' => switch (args) {

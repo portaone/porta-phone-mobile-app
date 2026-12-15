@@ -1,5 +1,10 @@
 export 'active_message_push.dart';
 export 'chat_conversation/chats.dart';
+export 'conversation_kind.dart';
+export 'conversation_outbox_action.dart';
 export 'conversation_user_settings.dart';
+export 'group_mms/group_mms.dart';
 export 'notification_mute.dart';
+export 'outbox_thread.dart';
+export 'sending.dart';
 export 'sms_conversation/sms.dart';

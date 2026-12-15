@@ -3,6 +3,8 @@ import 'package:drift/drift.dart';
 
 enum GroupAuthoritiesEnum { moderator, owner }
 
+/// The list reads every chat with its members on every change.
+@TableIndex(name: 'chat_members_chat', columns: {#chatId})
 @DataClassName('ChatMemberData')
 class ChatMembersTable extends Table {
   @override

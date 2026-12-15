@@ -1,4 +1,5 @@
 export 'message_list_view/chat_message_list_view.dart';
+export 'message_list_view/group_mms_message_list_view.dart';
 export 'message_list_view/sms_message_list_view.dart';
 export 'main_flavor_overlay.dart';
 export 'participant_name.dart';

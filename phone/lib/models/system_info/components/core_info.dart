@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:pub_semver/pub_semver.dart';
 
+import 'group_mms_info.dart';
 import 'mobile_remote_logging_info.dart';
 
 class CoreInfo with Equatable {
@@ -11,6 +12,7 @@ class CoreInfo with Equatable {
     this.mobileRemoteLogging,
     this.conferenceVideo = false,
     this.declineUpdate = false,
+    this.groupMms = GroupMmsInfo.none,
   });
 
   final Version version;
@@ -47,6 +49,11 @@ class CoreInfo with Equatable {
   /// signaling on it, so the app must not send it there.
   final bool declineUpdate;
 
+  /// Whether new group MMS conversations can be started, and with how many
+  /// recipients (`core.group_mms`). [GroupMmsInfo.none] for a core that does
+  /// not report it: such a core has no group topics, so the app joins none.
+  final GroupMmsInfo groupMms;
+
   @override
   List<Object?> get props => [
     version,
@@ -55,6 +62,7 @@ class CoreInfo with Equatable {
     mobileRemoteLogging,
     conferenceVideo,
     declineUpdate,
+    groupMms,
   ];
 
   @override

@@ -1,0 +1,172 @@
+import 'dart:async';
+
+import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/mappers/mappers.dart';
+import 'package:webtrit_phone/models/models.dart';
+
+/// The stored group MMS conversations, and the bus that tells who shows them
+/// what changed. Separate from [SmsRepository] as the two are on the core:
+/// different tables, topics and events; only the list on screen is shared.
+class GroupMmsRepository with GroupMmsDriftMapper {
+  GroupMmsRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
+
+  final AppDatabase _appDatabase;
+  GroupMmsDao get _dao => _appDatabase.groupMmsDao;
+
+  final StreamController<GroupMmsEvent> _eventBus = StreamController.broadcast();
+  Stream<GroupMmsEvent> get eventBus => _eventBus.stream;
+  void _addEvent(GroupMmsEvent event) => _eventBus.add(event);
+
+  Future<GroupMmsConversation?> getConversation(int conversationId) async {
+    final data = await _dao.getConversationById(conversationId);
+    return data != null ? groupMmsConversationFromDrift(data) : null;
+  }
+
+  /// Every stored conversation with its newest message left, again on every
+  /// change to either.
+  Stream<List<(GroupMmsConversation, GroupMmsMessage?)>> watchConversationsWithLastMessages() {
+    return _dao.watchConversationsWithLastMessage().map(
+      (rows) => [
+        for (final (conversation, lastMessage) in rows)
+          (
+            groupMmsConversationFromDrift(conversation),
+            lastMessage != null ? groupMmsMessageFromDrift(lastMessage) : null,
+          ),
+      ],
+    );
+  }
+
+  Future<List<int>> getConversationIds() => _dao.getConversationIds();
+
+  /// The conversation of exactly [phoneNumbers], ours included, in any order.
+  Future<GroupMmsConversation?> findConversationByPhoneNumbers(Iterable<String> phoneNumbers) async {
+    final data = await _dao.findConversationByPhoneNumbers(GroupMmsConversation.numbersKey(phoneNumbers));
+    return data != null ? groupMmsConversationFromDrift(data) : null;
+  }
+
+  Future<void> upsertConversation(GroupMmsConversation conversation) async {
+    await _dao.upsertConversation(groupMmsConversationToDrift(conversation));
+    _addEvent(GroupMmsConversationUpdate(conversation));
+  }
+
+  Future<void> deleteConversationById(int conversationId) async {
+    await _dao.deleteConversationById(conversationId);
+    _addEvent(GroupMmsConversationRemove(conversationId));
+  }
+
+  /// Hides the history up to [clearedBefore] on this device, as the core does
+  /// for the user; skipped for a conversation not stored yet.
+  ///
+  /// [deleted] says the user deleted the group just now, here or on another
+  /// device. Otherwise the mark comes with a read of the group - a sync, a
+  /// reconnect - and is news only when it took away messages this device
+  /// held: a delete made elsewhere while this one was away. A mark that took
+  /// nothing - a group read for the first time, or one that came back with a
+  /// newer message - would only close the screen just opened on it and
+  /// dismiss the notification that brought it back.
+  Future<void> clearConversation(int conversationId, DateTime clearedBefore, {bool deleted = false}) async {
+    if (!await _dao.conversationExists(conversationId)) return;
+    final (:changed, :removed) = await _dao.clearConversation(conversationId, clearedBefore.microsecondsSinceEpoch);
+    if (changed && (deleted || removed > 0)) _addEvent(GroupMmsConversationCleared(conversationId, clearedBefore));
+  }
+
+  /// The newest message of the conversation still stored, if any.
+  Future<GroupMmsMessage?> getLastMessage(int conversationId) async {
+    final rows = await _dao.getMessageHistory(conversationId, limit: 1, skipDeleted: true);
+    return rows.isEmpty ? null : groupMmsMessageFromDrift(rows.first);
+  }
+
+  Future<ConversationUserSettings> getConversationUserSettings(int conversationId) async {
+    final data = await _dao.getConversationUserSettings(conversationId);
+    return data != null ? groupMmsUserSettingsFromDrift(data) : ConversationUserSettings.none;
+  }
+
+  Stream<Map<int, ConversationUserSettings>> watchConversationUserSettings() {
+    return _dao.watchConversationUserSettings().map((rows) {
+      return {for (final row in rows) row.conversationId: groupMmsUserSettingsFromDrift(row)};
+    });
+  }
+
+  /// Stores the mute the core reported, off the bus and skipped for a
+  /// conversation not stored yet, as [SmsRepository.upsertConversationMute].
+  Future<void> upsertConversationMute(int conversationId, NotificationMute mute) {
+    return _dao.transaction(() async {
+      if (!await _dao.conversationExists(conversationId)) return;
+
+      await _dao.upsertConversationNotificationMute(
+        conversationId,
+        muted: mute.muted,
+        mutedUntilUsec: mute.mutedUntil?.microsecondsSinceEpoch,
+      );
+    });
+  }
+
+  Future<List<GroupMmsMessage>> getMessageHistory(
+    int conversationId, {
+    DateTime? from,
+    DateTime? to,
+    int limit = 100,
+  }) async {
+    final rows = await _dao.getMessageHistory(conversationId, from: from, to: to, limit: limit);
+    return rows.map(groupMmsMessageFromDrift).toList();
+  }
+
+  Future<void> upsertMessage(GroupMmsMessage message) => upsertMessages([message]);
+
+  /// Stores [messages] but those the user cleared away, and tells of the ones stored.
+  Future<List<GroupMmsMessage>> upsertMessages(Iterable<GroupMmsMessage> messages, {bool silent = false}) async {
+    final stored = (await _dao.upsertMessages(messages.map(groupMmsMessageToDrift))).map((m) => m.id).toSet();
+    final kept = messages.where((m) => stored.contains(m.id)).toList();
+    if (!silent) {
+      for (final message in kept) {
+        _addEvent(GroupMmsMessageUpdate(message));
+      }
+    }
+    return kept;
+  }
+
+  Future<DateTime?> getSyncCursor(int conversationId, SmsSyncCursorType type) async {
+    final data = await _dao.getSyncCursor(conversationId, SmsSyncCursorTypeEnum.values.byName(type.name));
+    return data != null ? DateTime.fromMicrosecondsSinceEpoch(data.timestampUsec) : null;
+  }
+
+  Future<void> upsertSyncCursor(int conversationId, SmsSyncCursorType type, DateTime time) async {
+    await _dao.upsertSyncCursor(
+      GroupMmsMessageSyncCursorData(
+        conversationId: conversationId,
+        cursorType: SmsSyncCursorTypeEnum.values.byName(type.name),
+        timestampUsec: time.microsecondsSinceEpoch,
+      ),
+    );
+  }
+
+  Stream<List<GroupMmsMessageReadCursor>> watchMessageReadCursors(int conversationId) {
+    return _dao.watchMessageReadCursors(conversationId).map((rows) => rows.map(groupMmsReadCursorFromDrift).toList());
+  }
+
+  Future<void> upsertMessageReadCursor(GroupMmsMessageReadCursor cursor) async {
+    final inserted = await _dao.upsertMessageReadCursor(
+      GroupMmsMessageReadCursorData(
+        conversationId: cursor.conversationId,
+        tenantId: cursor.tenantId,
+        userId: cursor.userId,
+        timestampUsec: cursor.time.microsecondsSinceEpoch,
+      ),
+    );
+    if (inserted != null) _addEvent(GroupMmsReadCursorUpdate(cursor));
+  }
+
+  /// Unread messages per conversation, counted from the user's own cursor of
+  /// each (see [GroupMmsMessageReadCursorListExtension.userReadUntil]).
+  Future<Map<int, int>> unreadCountPerConversation(String tenantId, String userId) async {
+    final cursors = (await _dao.getReadCursorsOfUser(userId)).map(groupMmsReadCursorFromDrift);
+    final readUntilUsec = <int, int>{};
+    for (final conversationId in cursors.map((c) => c.conversationId).toSet()) {
+      final readUntil = cursors.where((c) => c.conversationId == conversationId).userReadUntil(tenantId, userId);
+      if (readUntil != null) readUntilUsec[conversationId] = readUntil.microsecondsSinceEpoch;
+    }
+    return _dao.unreadCountPerConversation(readUntilUsec);
+  }
+
+  Future<void> wipeData() => _dao.wipeData();
+}

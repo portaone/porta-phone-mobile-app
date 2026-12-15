@@ -28,6 +28,7 @@ import 'package:webtrit_phone/widgets/screen_shape_query.dart';
 import 'package:webtrit_phone/push_notification/push_notifications.dart';
 import 'package:webtrit_phone/features/system_notifications/services/services.dart';
 
+import 'package:webtrit_phone/features/messaging/extensions/message_push.dart';
 import 'package:webtrit_phone/features/call/call.dart'
     show
         DefaultScreenCapturer,
@@ -644,6 +645,7 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
   if (appPush is MessagePush) {
     final activeMessagePush = ActiveMessagePush(
       notificationId: appPush.id,
+      kind: appPush.kind,
       messageId: appPush.messageId,
       conversationId: appPush.conversationId,
       title: appPush.title ?? '',

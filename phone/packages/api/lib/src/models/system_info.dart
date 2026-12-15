@@ -57,6 +57,7 @@ class CoreInfo with _$CoreInfo {
     this.mobileRemoteLogging,
     this.conferenceVideo,
     this.declineUpdate,
+    this.groupMms,
   });
 
   @VersionConverter()
@@ -93,6 +94,12 @@ class CoreInfo with _$CoreInfo {
   /// core predates the request, and closes the signaling on it.
   final bool? declineUpdate;
 
+  /// Whether the SMS provider sends group MMS, and to how many recipients
+  /// (JSON key `group_mms`). `null` = the core predates group MMS, or sent a
+  /// block that cannot be read; the app offers no groups for either.
+  @JsonKey(fromJson: _groupMmsFromJson)
+  final GroupMmsInfo? groupMms;
+
   factory CoreInfo.fromJson(Map<String, Object?> json) => _$CoreInfoFromJson(json);
 
   Map<String, Object?> toJson() => _$CoreInfoToJson(this);
@@ -108,6 +115,44 @@ MobileRemoteLoggingInfo? _mobileRemoteLoggingFromJson(Object? json) {
   } catch (_) {
     return null;
   }
+}
+
+/// Reads `group_mms` the way [_mobileRemoteLoggingFromJson] reads its block:
+/// a block that cannot be read turns groups off and leaves the rest working.
+GroupMmsInfo? _groupMmsFromJson(Object? json) {
+  if (json is! Map<String, Object?>) return null;
+  try {
+    return GroupMmsInfo.fromJson(json);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// What the core says about group MMS conversations.
+@JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
+class GroupMmsInfo {
+  const GroupMmsInfo({this.available, this.maxRecipients});
+
+  /// Whether the SMS provider sends groups at all.
+  final bool? available;
+
+  /// The most recipients a new group may have; null when groups are not available.
+  final int? maxRecipients;
+
+  factory GroupMmsInfo.fromJson(Map<String, Object?> json) => _$GroupMmsInfoFromJson(json);
+
+  Map<String, Object?> toJson() => _$GroupMmsInfoToJson(this);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GroupMmsInfo && other.available == available && other.maxRecipients == maxRecipients;
+
+  @override
+  int get hashCode => Object.hash(available, maxRecipients);
+
+  @override
+  String toString() => 'GroupMmsInfo(available: $available, maxRecipients: $maxRecipients)';
 }
 
 /// The remote logging settings the core hands out to the app.

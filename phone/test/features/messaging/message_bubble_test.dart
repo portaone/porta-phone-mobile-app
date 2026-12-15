@@ -35,7 +35,7 @@ void main() {
     conversationId: 3,
     fromPhoneNumber: from,
     toPhoneNumber: from == '111' ? '222' : '111',
-    sendingStatus: SmsSendingStatus.delivered,
+    sendingStatus: SendingStatus.delivered,
     content: content,
     createdAt: created,
     updatedAt: created,
@@ -60,8 +60,14 @@ void main() {
     handleDiscardFailed: (_) {},
   );
 
-  Widget smsRow(SmsMessage message) =>
-      SmsMessageView(userNumber: '111', timeFormat: DateFormat('HH:mm'), message: message, handleDelete: (_) {});
+  Widget smsRow(SmsMessage message) => SmsMessageView(
+    userNumber: '111',
+    timeFormat: DateFormat('HH:mm'),
+    message: message,
+    handleDelete: (_) {},
+    handleRetryFailed: (_) {},
+    handleDiscardFailed: (_) {},
+  );
 
   /// The one node a screen reader lands on for the bubble: the node that
   /// offers the long press, taken from the traversal a reader would make.

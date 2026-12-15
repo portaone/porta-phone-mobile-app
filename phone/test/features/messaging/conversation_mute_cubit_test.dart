@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:phoenix_socket/phoenix_socket.dart';
 
+import 'package:webtrit_phone/app/notifications/models/notification.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -21,6 +22,8 @@ class _MockChatsRepository extends Mock implements ChatsRepository {}
 class _MockChatsOutboxRepository extends Mock implements ChatsOutboxRepository {}
 
 class _MockSmsOutboxRepository extends Mock implements SmsOutboxRepository {}
+
+class _MockConversationOutboxRepository extends Mock implements ConversationOutboxRepository {}
 
 void main() {
   setUpAll(() {
@@ -61,6 +64,7 @@ void main() {
   group('a chat', () {
     late _MockChatsRepository chatsRepository;
     late ConversationCubit cubit;
+    late List<Notification> notified;
 
     setUp(() async {
       chatsRepository = _MockChatsRepository();
@@ -77,11 +81,27 @@ void main() {
       // getChatChannel is an extension over the socket's channel map.
       when(() => socket.channels).thenReturn({'chat:42': channel});
 
-      cubit = ConversationCubit((chatId: 42, participantId: null), socket, chatsRepository, outbox);
+      notified = [];
+      cubit = ConversationCubit(
+        (chatId: 42, participantId: null),
+        socket,
+        chatsRepository,
+        outbox,
+        _MockConversationOutboxRepository(),
+        submitNotification: notified.add,
+      );
       await cubit.init();
     });
 
     tearDown(() => cubit.close());
+
+    test('a mute that cannot go now is said to the user', () async {
+      when(() => channel.state).thenReturn(PhoenixChannelState.closed);
+
+      await cubit.muteFor(null);
+
+      expect(notified, [const ConversationActionFailedNotification()]);
+    });
 
     // The core refuses a moment with no offset rather than guess at the zone,
     // and "forever" is the absence of the field, not a far-off date.
@@ -185,6 +205,7 @@ void main() {
         socket,
         smsRepository,
         outbox,
+        _MockConversationOutboxRepository(),
       );
       // The cubit prepares itself from the constructor; let that settle.
       await cubit.stream.firstWhere((state) => state is SCSReady);

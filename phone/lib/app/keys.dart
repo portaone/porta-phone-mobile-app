@@ -303,6 +303,39 @@ const String loginSignupRequestScreenId = 'loginSignupRequestScreen';
 const String loginSignupVerifyScreenId = 'loginSignupVerifyScreen';
 const String smsConversationScreenId = 'smsConversationScreen';
 
+/// A group MMS conversation and its info sheet. The notice in place of the
+/// reply field of a group too big to reply to carries an id of its own, so a
+/// flow can tell such a group from one it can write to.
+const String groupMmsConversationScreenId = 'groupMmsConversationScreen';
+const String groupMmsInfoScreenId = 'groupMmsInfoScreen';
+const String groupMmsReadOnlyNoticeId = 'groupMmsReadOnlyNotice';
+const String groupMmsInfoOpenId = 'groupMmsInfoOpen';
+const String groupMmsInfoDeleteId = 'groupMmsInfoDelete';
+
+/// The retry of a group conversation that could not be opened.
+const String groupMmsConversationRetryId = 'groupMmsConversationRetry';
+
+/// The new SMS sheet where several recipients may be picked: the button that
+/// adds the typed number, the one that goes on to the conversation, and one
+/// chip per recipient, named by its number - the number is what a flow knows.
+const String smsBuilderCreateGroupId = 'smsBuilderCreateGroup';
+const String smsBuilderBackId = 'smsBuilderBack';
+const String smsBuilderAddRecipientId = 'smsBuilderAddRecipient';
+const String smsBuilderWriteToNumberId = 'smsBuilderWriteToNumber';
+const String smsBuilderNextId = 'smsBuilderNext';
+const String smsBuilderRecipientIdPrefix = 'smsBuilderRecipient';
+
+String smsBuilderRecipientId(String number) => '$smsBuilderRecipientIdPrefix-$number';
+
+// The rows of the conversation lists the app added with group MMS: a first
+// message not sent yet, by its idempotency key, and a group, by its id.
+const String conversationsDraftIdPrefix = 'conversationsDraft';
+const String conversationsGroupMmsIdPrefix = 'conversationsGroupMms';
+
+String conversationsDraftId(String idKey) => '$conversationsDraftIdPrefix-$idKey';
+
+String conversationsGroupMmsId(int id) => '$conversationsGroupMmsIdPrefix-$id';
+
 // The bottom of a conversation: the field a message is written in, the arrow
 // that sends it, and the bar that appears above them while a message is being
 // replied to, changed or passed on. The bar carries the id of what it is for,
@@ -336,6 +369,9 @@ const String chatMessageMenuEditId = 'chatMessageMenuEdit';
 const String chatMessageMenuRetryId = 'chatMessageMenuRetry';
 const String chatMessageMenuDiscardId = 'chatMessageMenuDiscard';
 const String chatMessageMenuDeleteId = 'chatMessageMenuDelete';
+
+/// The entry of the user's own group message that lists who got it and who did not.
+const String groupMmsMessageMenuDeliveryId = 'groupMmsMessageMenuDelivery';
 
 // Identifier-only entries: controls that have no widget-test key.
 const String aboutBackendCapabilitiesButtonId = 'aboutBackendCapabilitiesButton';

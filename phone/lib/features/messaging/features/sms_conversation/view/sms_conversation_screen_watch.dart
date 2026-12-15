@@ -56,37 +56,48 @@ class SmsConversationScreenWatch extends StatelessWidget {
 
   /// Newest first, as the thread draws them: what is still going out, then
   /// what the server has; a message the network refused says so under it.
+  /// A send the outbox gave up on says so too, as on the phone ("Not sent",
+  /// "Not deleted"), and stays at the time it was sent, among the stored
+  /// ones. Sending it again or discarding it stays on the phone.
   List<ConversationWatchMessage> _messages(BuildContext context, SCSReady state) {
-    final outgoing = {for (final entry in state.outboxMessages) entry.idKey};
-    final deletes = {for (final entry in state.outboxMessageDeletes) entry.idKey};
+    final deletes = {for (final entry in state.outboxMessageDeletes) entry.idKey: entry};
+
+    ConversationWatchMessage sending(SmsOutboxMessageEntry entry) => ConversationWatchMessage(
+      key: entry.idKey,
+      text: entry.content,
+      mine: true,
+      time: entry.isFailed ? entry.createdAt : null,
+      mark: entry.isFailed ? null : ConversationWatchMark.pending,
+      note: SmsOutboxFailure.of(message: entry)?.nameL10n(context),
+    );
+
+    ConversationWatchMessage stored(SmsMessage message) => ConversationWatchMessage(
+      key: message.idKey,
+      text: message.deletedAt != null || deletes[message.idKey]?.isFailed == false
+          ? context.l10n.messaging_MessageView_deleted
+          : message.content,
+      mine: message.fromPhoneNumber == userNumber,
+      time: message.createdAt,
+      mark: message.fromPhoneNumber != userNumber
+          ? null
+          : switch (message.sendingStatus) {
+              // A stored message is past the outbox.
+              SendingStatus.pending || SendingStatus.notSent => null,
+              SendingStatus.waiting => ConversationWatchMark.pending,
+              SendingStatus.sent => ConversationWatchMark.sent,
+              // Not sent: the note says so, and no mark says otherwise.
+              SendingStatus.notDelivered => null,
+              SendingStatus.delivered => ConversationWatchMark.delivered,
+            },
+      note: message.sendingStatus == SendingStatus.notDelivered
+          ? message.sendingStatus.nameL10n(context)
+          : SmsOutboxFailure.of(delete: deletes[message.idKey])?.nameL10n(context),
+    );
+
+    final thread = OutboxThread.of(messages: state.messages, outbox: state.outboxMessages);
     return [
-      for (final entry in state.outboxMessages.reversed)
-        ConversationWatchMessage(
-          key: entry.idKey,
-          text: entry.content,
-          mine: true,
-          mark: ConversationWatchMark.pending,
-        ),
-      for (final message in state.messages)
-        if (!outgoing.contains(message.idKey))
-          ConversationWatchMessage(
-            key: message.idKey,
-            text: message.deletedAt != null || deletes.contains(message.idKey)
-                ? context.l10n.messaging_MessageView_deleted
-                : message.content,
-            mine: message.fromPhoneNumber == userNumber,
-            time: message.createdAt,
-            mark: message.fromPhoneNumber != userNumber
-                ? null
-                : switch (message.sendingStatus) {
-                    SmsSendingStatus.waiting => ConversationWatchMark.pending,
-                    SmsSendingStatus.sent => ConversationWatchMark.sent,
-                    // Not sent: the note says so, and no mark says otherwise.
-                    SmsSendingStatus.failed => null,
-                    SmsSendingStatus.delivered => ConversationWatchMark.delivered,
-                  },
-            note: message.sendingStatus == SmsSendingStatus.failed ? message.sendingStatus.nameL10n(context) : null,
-          ),
+      for (final entry in thread.sending) sending(entry),
+      for (final row in thread.rows) row.outbox != null ? sending(row.outbox!) : stored(row.message!),
     ];
   }
 }
