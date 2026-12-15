@@ -146,13 +146,15 @@ output paths are in `@ConfigurePigeon`).
 | `WebtritSignalingServicePlugin.kt` | `FlutterPlugin`; hosts `PSignalingServiceHostApi`; starts and stops the service; stores handles, credentials and certificates through `StorageDelegate` |
 | `SignalingForegroundService.kt` | The `specialUse` foreground service and its notification; holds a partial wake lock; creates the engine; delivers `PSignalingServiceStatus` with `synchronizeIsolate()` (up to 6 attempts, 500 ms x attempt apart); returns `START_STICKY`; `onDestroy` and `onTaskRemoved` enqueue `SignalingRestartWorker` while credentials are stored; `onFgsEngineReady` / `onFgsEngineDestroyed` let the app register other plugins on the background engine |
 | `FlutterEngineHelper.kt` | Spawns the background `FlutterEngine` (`automaticallyRegisterPlugins=false`) and runs `signalingServiceCallbackDispatcher` |
+| `SignalingBootReceiver.kt` | Starts the service after a boot or an app update when connection settings are stored |
 | `SignalingRestartWorker.kt` | WorkManager worker that restarts the service; exponential backoff from 15 s |
 | `StorageDelegate.kt` | `SharedPreferences`: dispatcher and sync handles, connection config, trusted certificates, module factory and call-event handler handles |
 
 Manifest: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `WAKE_LOCK`,
 `POST_NOTIFICATIONS`; the service is `foregroundServiceType="specialUse"` with the
-`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` Play reviews, not exported; no boot
-receiver. What happens when Android refuses to start it:
+`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` Play reviews, not exported; `RECEIVE_BOOT_COMPLETED` and
+`SignalingBootReceiver` (BOOT_COMPLETED, MY_PACKAGE_REPLACED) start it again when connection
+settings are stored. What happens when Android refuses to start it:
 [ARCHITECTURE.md, The persistent service and a refused start](../ARCHITECTURE.md#the-persistent-service-and-a-refused-start).
 `minSdkVersion 24`, `compileSdkVersion 36`, JVM 17 (`android/build.gradle`).
 

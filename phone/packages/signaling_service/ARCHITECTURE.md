@@ -120,7 +120,7 @@ stateDiagram-v2
 |---|---|---|
 | Who owns the socket | the foreground service's background isolate | each isolate that connects |
 | Survives app close | Yes | No - there is no service |
-| Restart after a kill | `START_STICKY` and `SignalingRestartWorker`; no boot receiver | No |
+| Restart after a kill | `START_STICKY` and `SignalingRestartWorker`; `SignalingBootReceiver` after a boot or an app update | No |
 | Incoming calls | WebSocket always live -> `IncomingCallEvent` in the background isolate | Server sends an FCM push (no live socket) |
 | When the Activity opens | `connect()` - `HubConnectionManager` attaches to the running hub | `connect()` - opens its own WebSocket |
 | Events reach consumers | encoded as JSON across the isolate boundary (hub codec) | as objects, no serialization |
@@ -141,9 +141,9 @@ The service is `foregroundServiceType="specialUse"` (it keeps a connection, not 
 the callkeep services as `phoneCall`) and holds a partial `WAKE_LOCK`. A start
 from the background is restricted for apps targeting API 31+ unless an exemption applies (a
 high-priority FCM message, a notification interaction, ...), and for apps targeting API 35+
-Android 15 forbids starting a `phoneCall` service from `BOOT_COMPLETED`; there is no boot
-receiver. A refused start (`ForegroundServiceStartNotAllowedException`) is handled where it
-happens:
+Android 15 forbids starting a `phoneCall` service from `BOOT_COMPLETED`, which is why the
+listener is `specialUse`: `SignalingBootReceiver` starts it at boot and after an app update.
+A refused start (`ForegroundServiceStartNotAllowedException`) is handled where it happens:
 
 - in `startForeground()` inside the service: the service stops itself and `onDestroy` enqueues
   `SignalingRestartWorker` in 15 s (only while credentials are stored);
