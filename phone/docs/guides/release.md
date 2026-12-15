@@ -5,7 +5,7 @@ to a version already cut is in [Patching a released version](hotfix_builds.md); 
 store uploads are in [Build](build.md); how callkeep is declared on `master` and on release
 branches is in [The callkeep dependency](../reference/callkeep_dependency.md). The push form used
 below is in [Pushing to Gerrit](../../../docs/gerrit_push.md).
-Last reviewed: 2026-12-14.
+Last reviewed: 2026-12-15.
 
 ## The release ticket
 
@@ -43,8 +43,8 @@ the app's: the app takes only the ticket id from it and ships as described here.
      [Patching a released version](hotfix_builds.md#the-shape-of-a-patch)).
      `flutter pub get` afterwards leaves the lock unchanged;
    - then `WT-1234 Release X.Y.Z`: `app_version: X.Y.Z+0` in `phone/pubspec.yaml`, one line,
-     nothing else. A canary version there (`X.Y.Z-canary.N`) is simply replaced
-     ([Canary builds](canary_builds.md)).
+     nothing else. `master` never holds a canary version: a canary lives on `dev/canary` and
+     its tag ([Canary builds](canary_builds.md)).
 
    Push both as WIP under the ticket's topic (`scripts/gerrit-push.sh --topic WT-1234`); the release
    owner publishes and submits them.
@@ -69,7 +69,7 @@ the app's: the app takes only the ticket id from it and ships as described here.
    ```
 
    `master`, the branch and the tag now agree. `master` keeps `app_version: X.Y.Z+0` until the
-   next release or the next canary; patch rounds raise `+N` on the branch only.
+   next release; patch rounds raise `+N` on the branch only.
 5. **After the tag**: the mirror, the configurator and the build ([After the tag](#after-the-tag)).
 
 Bump on `master` first, then branch. When the bumps went onto the release branch only, `master`
