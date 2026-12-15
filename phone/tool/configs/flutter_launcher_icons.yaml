@@ -2,17 +2,18 @@ flutter_launcher_icons:
   android: true
   image_path_android: "tool/assets/launcher_icons/android.png"
   min_sdk_android: 23
-  adaptive_icon_background: "#123752"
+  adaptive_icon_background: "#F5841F"
   adaptive_icon_foreground: "tool/assets/launcher_icons/ic_foreground.png"
   # The configurator export already bakes the adaptive safe-zone padding into
   # the foreground PNG; the package default inset of 16% would shrink the logo
   # twice.
   adaptive_icon_foreground_inset: 0
   ios: true
+  background_color_ios: "#F5841F"
   remove_alpha_ios: true
   image_path_ios: "tool/assets/launcher_icons/ios.png"
   web:
     generate: true
     image_path: "tool/assets/launcher_icons/web.png"
-    background_color: "#FFFFFF"
-    theme_color: "#F3F5F6"
+    background_color: "#F5841F"
+    theme_color: "#F5841F"
