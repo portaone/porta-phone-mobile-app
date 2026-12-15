@@ -26,6 +26,17 @@ void main() {
     expect(conversation.otherNumbers(userNumbers), hasLength(3));
   });
 
+  test('a reply goes from the first of the user numbers that may send, else from the first', () {
+    const numbers = ['+12125550101', '+18005550100', '+19404060052'];
+    const mine = ['+18005550100', '+19404060052'];
+    bool notTollFree(String number) => number != '+18005550100';
+
+    expect(GroupMmsConversation.senderNumber(numbers, mine), '+18005550100');
+    expect(GroupMmsConversation.senderNumber(numbers, mine, canSend: notTollFree), '+19404060052');
+    expect(GroupMmsConversation.senderNumber(numbers, mine, canSend: (_) => false), '+18005550100');
+    expect(GroupMmsConversation.senderNumber(numbers, const ['+10000000000'], canSend: notTollFree), isNull);
+  });
+
   test('a set of numbers has one key whatever the order and repeats', () {
     final key = GroupMmsConversation.numbersKey(const ['+3', '+1', '+2', '+1']);
     expect(key, '+1,+2,+3');

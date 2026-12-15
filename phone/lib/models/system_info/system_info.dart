@@ -18,6 +18,7 @@ export 'components/plugins.dart';
 export 'components/transports.dart';
 export 'components/websocket.dart';
 export 'components/sip_version.dart';
+export 'components/sms_info.dart';
 
 class WebtritSystemInfo with Equatable {
   WebtritSystemInfo({

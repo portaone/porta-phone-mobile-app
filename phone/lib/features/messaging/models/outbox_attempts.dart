@@ -23,6 +23,7 @@ class OutboxAttempts {
     'group_mms_toll_free',
     'group_mms_too_small',
     'group_mms_too_large',
+    'sms_toll_free',
     'invalid_phone_number',
     'empty_content',
     'idempotency_key_reused',

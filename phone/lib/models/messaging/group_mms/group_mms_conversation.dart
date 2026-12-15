@@ -40,12 +40,25 @@ class GroupMmsConversation extends Equatable {
   }
 
   /// The user's number in this group, which a reply is sent from; null when the
-  /// user holds none of them any more.
-  String? userNumber(Iterable<String> userNumbers) {
-    for (final number in phoneNumbers) {
-      if (userNumbers.contains(number)) return number;
-    }
-    return null;
+  /// user holds none of them any more. See [senderNumber] for [canSend].
+  String? userNumber(Iterable<String> userNumbers, {bool Function(String number)? canSend}) {
+    return senderNumber(phoneNumbers, userNumbers, canSend: canSend);
+  }
+
+  /// The number of the user's in a group of [phoneNumbers] a reply goes from:
+  /// the first of them [canSend] allows, so that a group holding the user's
+  /// toll-free and local numbers takes a reply from the local one where the
+  /// core keeps toll-free numbers from groups. Where none is allowed it is the
+  /// first of them still, which the screen shows as unable to send; null when
+  /// the user holds none of the group's numbers.
+  static String? senderNumber(
+    Iterable<String> phoneNumbers,
+    Iterable<String> userNumbers, {
+    bool Function(String number)? canSend,
+  }) {
+    final own = phoneNumbers.where(userNumbers.contains);
+    if (canSend == null) return own.firstOrNull;
+    return own.where(canSend).firstOrNull ?? own.firstOrNull;
   }
 
   /// The key a set of numbers is stored and found by: sorted, so that the same

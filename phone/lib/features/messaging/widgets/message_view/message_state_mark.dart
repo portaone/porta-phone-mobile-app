@@ -39,6 +39,7 @@ String? sendingFailureText(AppLocalizations l10n, SendingFailure? failure, {requ
     null => null,
     ServerRefusal(:final code) => switch (code) {
       'group_mms_toll_free' => l10n.messaging_MessageView_notSentGroupMmsTollFree,
+      'sms_toll_free' => l10n.messaging_MessageView_notSentSmsTollFree,
       'group_mms_too_large' => l10n.messaging_MessageListView_groupMmsReadOnly,
       'group_mms_not_supported' => l10n.messaging_MessageView_notSentGroupMmsNotSupported,
       _ => null,

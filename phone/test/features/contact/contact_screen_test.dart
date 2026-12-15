@@ -108,6 +108,28 @@ void main() {
       expect(find.byType(SmsSenderNumberSheet), findsNothing);
       verifyNever(() => harness.router.navigate(any()));
     });
+
+    testWidgets('does not take the only number when the core keeps it from texts, and says why', (tester) async {
+      // A toll-free number the core does not let send would open a
+      // conversation that refuses every reply.
+      harness.withUserSmsNumbers(['+18005550100']);
+
+      await harness.pump(
+        tester,
+        contact: buildContact(number: '16042000002', label: 'sms'),
+        smsSenderRules: const SmsSenderRules(smsTollFree: false),
+      );
+      await openPhoneMenu(tester);
+      await tester.tap(find.text('Send sms message'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SmsSenderNumberSheet), findsOneWidget);
+      expect(find.text('This number cannot send texts'), findsOneWidget);
+      await tester.tap(find.text('+18005550100'));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => harness.router.navigate(any()));
+    });
   });
 
   group('presence section of the contact card', () {

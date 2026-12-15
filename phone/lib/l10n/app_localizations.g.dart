@@ -3352,6 +3352,12 @@ abstract class AppLocalizations {
   /// **'Create group'**
   String get messaging_ConversationBuilders_createGroup;
 
+  /// Under the disabled "Create group" of a new SMS when none of the user's own numbers may start a group: the server does not let toll-free numbers send group messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Group messages cannot be sent from toll-free numbers'**
+  String get messaging_ConversationBuilders_createGroupTollFree;
+
   /// No description provided for @messaging_ConversationBuilders_externalContacts_heading.
   ///
   /// In en, this message translates to:
@@ -3766,6 +3772,12 @@ abstract class AppLocalizations {
   /// **'This number cannot send group messages'**
   String get messaging_MessageView_notSentGroupMmsTollFree;
 
+  /// Under a number the user cannot send a new SMS from, in the choice of the sender number, and under "Not sent" on an SMS the server refused from this sender number (toll-free numbers cannot send texts).
+  ///
+  /// In en, this message translates to:
+  /// **'This number cannot send texts'**
+  String get messaging_MessageView_notSentSmsTollFree;
+
   /// Under one of the user's own group messages when it did not reach some recipients; tap the message for details.
   ///
   /// In en, this message translates to:
@@ -3831,6 +3843,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This group is too big to reply to.'**
   String get messaging_MessageListView_groupMmsReadOnly;
+
+  /// Shown in place of the message field of a group MMS conversation whose number of the user's is toll-free and may not send group messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Group messages cannot be sent from your toll-free number.'**
+  String get messaging_MessageListView_groupMmsTollFree;
+
+  /// Shown in place of the message field of an SMS conversation whose number of the user's is toll-free and may not send texts.
+  ///
+  /// In en, this message translates to:
+  /// **'Texts cannot be sent from your toll-free number.'**
+  String get messaging_MessageListView_smsTollFree;
 
   /// Under the user's own number in the list of a group MMS info.
   ///

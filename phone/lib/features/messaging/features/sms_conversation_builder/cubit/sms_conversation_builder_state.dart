@@ -45,6 +45,7 @@ class SmsCBCommon extends SmsCBState {
     this.parsedNumber = '',
     this.recipients = const [],
     this.groupMode = false,
+    this.groupStartBlocked = false,
   });
 
   /// The list of contacts that able to involve in the SMS conversation.
@@ -64,6 +65,10 @@ class SmsCBCommon extends SmsCBState {
   /// "Create group" was chosen: a tap adds a recipient instead of opening an SMS,
   /// as the new chat sheet does for group chats.
   final bool groupMode;
+
+  /// None of the user's numbers may start a group (toll-free ones, where the
+  /// core says so): "Create group" is shown disabled with the reason.
+  final bool groupStartBlocked;
 
   /// Whether [searchFilter] is digits long enough to be read as a number being
   /// typed rather than a name.
@@ -92,8 +97,15 @@ class SmsCBCommon extends SmsCBState {
     RecipientCreds recipientCreds,
     List<String> userNumbers, {
     List<String> groupRecipients = const [],
+    List<String> blockedUserNumbers = const [],
   }) {
-    return SmsCBUserNumberConfirmationNeeded(this, recipientCreds, userNumbers, groupRecipients: groupRecipients);
+    return SmsCBUserNumberConfirmationNeeded(
+      this,
+      recipientCreds,
+      userNumbers,
+      groupRecipients: groupRecipients,
+      blockedUserNumbers: blockedUserNumbers,
+    );
   }
 
   SmsCBCommon copyWith({
@@ -102,6 +114,7 @@ class SmsCBCommon extends SmsCBState {
     String? parsedNumber,
     List<RecipientCreds>? recipients,
     bool? groupMode,
+    bool? groupStartBlocked,
   }) {
     return SmsCBCommon(
       contacts ?? this.contacts,
@@ -109,11 +122,12 @@ class SmsCBCommon extends SmsCBState {
       parsedNumber: parsedNumber ?? this.parsedNumber,
       recipients: recipients ?? this.recipients,
       groupMode: groupMode ?? this.groupMode,
+      groupStartBlocked: groupStartBlocked ?? this.groupStartBlocked,
     );
   }
 
   @override
-  List<Object?> get props => [contacts, searchFilter, parsedNumber, recipients, groupMode];
+  List<Object?> get props => [contacts, searchFilter, parsedNumber, recipients, groupMode, groupStartBlocked];
 
   @override
   bool get stringify => true;
@@ -129,6 +143,7 @@ final class SmsCBWrongNumberSelected extends SmsCBCommon {
         parsedNumber: state.parsedNumber,
         recipients: state.recipients,
         groupMode: state.groupMode,
+        groupStartBlocked: state.groupStartBlocked,
       );
 
   /// The number that user selected to send the message to.
@@ -142,11 +157,20 @@ final class SmsCBWrongNumberSelected extends SmsCBCommon {
       parsedNumber: parsedNumber,
       recipients: recipients,
       groupMode: groupMode,
+      groupStartBlocked: groupStartBlocked,
     );
   }
 
   @override
-  List<Object?> get props => [recipientNumber, contacts, searchFilter, parsedNumber, recipients, groupMode];
+  List<Object?> get props => [
+    recipientNumber,
+    contacts,
+    searchFilter,
+    parsedNumber,
+    recipients,
+    groupMode,
+    groupStartBlocked,
+  ];
 
   @override
   bool get stringify => true;
@@ -161,12 +185,14 @@ final class SmsCBUserNumberConfirmationNeeded extends SmsCBCommon {
     this.recipientCreds,
     this.userNumbers, {
     this.groupRecipients = const [],
+    this.blockedUserNumbers = const [],
   }) : super(
          state.contacts,
          searchFilter: state.searchFilter,
          parsedNumber: state.parsedNumber,
          recipients: state.recipients,
          groupMode: state.groupMode,
+         groupStartBlocked: state.groupStartBlocked,
        );
 
   /// The number that user selected to send the message to.
@@ -178,6 +204,10 @@ final class SmsCBUserNumberConfirmationNeeded extends SmsCBCommon {
   /// The recipients of a group the number is picked for; empty for an SMS.
   final List<String> groupRecipients;
 
+  /// The [userNumbers] that may not send what is being started - an SMS, or a
+  /// group when [groupRecipients] are given - offered disabled with the reason.
+  final List<String> blockedUserNumbers;
+
   /// Restore previous [SmsCBCommon] stage from this state.
   SmsCBCommon toCommon() {
     return SmsCBCommon(
@@ -186,6 +216,7 @@ final class SmsCBUserNumberConfirmationNeeded extends SmsCBCommon {
       parsedNumber: parsedNumber,
       recipients: recipients,
       groupMode: groupMode,
+      groupStartBlocked: groupStartBlocked,
     );
   }
 
@@ -194,11 +225,13 @@ final class SmsCBUserNumberConfirmationNeeded extends SmsCBCommon {
     recipientCreds,
     userNumbers,
     groupRecipients,
+    blockedUserNumbers,
     contacts,
     searchFilter,
     parsedNumber,
     recipients,
     groupMode,
+    groupStartBlocked,
   ];
 
   @override

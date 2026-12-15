@@ -21,6 +21,19 @@ extension PhoneUtilExtension on String {
     }
   }
 
+  /// Whether this E.164 number is a toll-free one (libphonenumber's TOLL_FREE
+  /// type, such as +1 800 in North America). Not a number, or one whose type
+  /// is unknown, is not toll-free.
+  bool get isTollFreePhone {
+    final u = PhoneNumberUtil.instance;
+    try {
+      final parsed = u.parse(startsWith('+') ? this : '+$this', '');
+      return u.getNumberType(parsed) == PhoneNumberType.tollFree;
+    } catch (_) {
+      return false;
+    }
+  }
+
   bool comparePhoneNSN(String number) {
     final u = PhoneNumberUtil.instance;
     try {

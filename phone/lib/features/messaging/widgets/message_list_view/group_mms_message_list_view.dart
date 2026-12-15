@@ -8,6 +8,7 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/conversation_layout.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/message_text_field.dart';
+import 'package:webtrit_phone/features/messaging/widgets/message_list_view/read_only_notice.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -23,6 +24,7 @@ class GroupMmsMessageListView extends StatefulWidget {
     required this.userNumbers,
     required this.userNumber,
     required this.readOnly,
+    required this.senderAllowed,
     required this.messages,
     required this.outboxMessages,
     required this.readCursors,
@@ -43,10 +45,16 @@ class GroupMmsMessageListView extends StatefulWidget {
   /// whichever of the group's numbers the user writes from.
   final List<String> userNumbers;
 
-  /// The user's number in the group, which replies go from; null when the
-  /// user holds none of the group's numbers any more.
+  /// The user's number in the group, which replies go from - the first of
+  /// them that may send group messages, where one may; null when the user
+  /// holds none of the group's numbers any more.
   final String? userNumber;
   final bool readOnly;
+
+  /// Whether [userNumber] may write to a group; false for a toll-free number
+  /// where the core does not let such numbers send group messages. The field
+  /// then gives way to a notice, and a failed message offers no Retry.
+  final bool senderAllowed;
   final List<GroupMmsMessage> messages;
   final List<GroupMmsOutboxMessageEntry> outboxMessages;
   final List<GroupMmsMessageReadCursor> readCursors;
@@ -140,6 +148,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
           outboxEntry: entry,
           onRetry: widget.onRetry,
           onDiscard: widget.onDiscard,
+          senderAllowed: widget.senderAllowed,
         ),
       for (var i = 0; i < rows.length; i++) ...[
         if (rows[i] case OutboxThreadRow(:final message?))
@@ -162,6 +171,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
             outboxEntry: rows[i].outbox,
             onRetry: widget.onRetry,
             onDiscard: widget.onDiscard,
+            senderAllowed: widget.senderAllowed,
           ),
         if (i == rows.length - 1 || !rows[i + 1].time.toLocal().isSameDay(rows[i].time.toLocal()))
           _DateLabel(dateFormat.format(rows[i].time.toLocal())),
@@ -182,6 +192,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
       bar: _GroupMmsBar(
         readOnly: widget.readOnly,
         member: widget.userNumber != null,
+        senderAllowed: widget.senderAllowed,
         controller: inputController,
         onSend: _send,
       ),
@@ -194,12 +205,21 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
 /// What is under a group's messages: the field a reply is written in, or,
 /// where no reply can go, why not.
 class _GroupMmsBar extends StatelessWidget {
-  const _GroupMmsBar({required this.readOnly, required this.member, required this.controller, required this.onSend});
+  const _GroupMmsBar({
+    required this.readOnly,
+    required this.member,
+    required this.senderAllowed,
+    required this.controller,
+    required this.onSend,
+  });
 
   final bool readOnly;
 
   /// Whether the user still holds one of the group's numbers.
   final bool member;
+
+  /// Whether the user's number in the group may send group messages.
+  final bool senderAllowed;
 
   final TextEditingController controller;
   final VoidCallback onSend;
@@ -207,8 +227,10 @@ class _GroupMmsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    if (readOnly) return GroupMmsReadOnlyNotice(text: l10n.messaging_MessageListView_groupMmsReadOnly);
-    if (!member) return GroupMmsReadOnlyNotice(text: l10n.messaging_MessageListView_groupMmsNotMember);
+    Widget notice(String text) => ConversationReadOnlyNotice(text: text, identifier: groupMmsReadOnlyNoticeId);
+    if (readOnly) return notice(l10n.messaging_MessageListView_groupMmsReadOnly);
+    if (!member) return notice(l10n.messaging_MessageListView_groupMmsNotMember);
+    if (!senderAllowed) return notice(l10n.messaging_MessageListView_groupMmsTollFree);
     return MessageTextField(controller: controller, onSend: onSend, maxLength: kSmsMessagingMaxLength);
   }
 }
@@ -225,36 +247,6 @@ class _DateLabel extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Center(
         child: Text(text, style: theme.textTheme.labelSmall?.copyWith(color: theme.hintColor)),
-      ),
-    );
-  }
-}
-
-/// Where the reply field would be, for a group no reply can go to: one with
-/// more recipients than the provider takes, or one whose numbers the user
-/// holds none of any more. The messages can still be read.
-class GroupMmsReadOnlyNotice extends StatelessWidget {
-  const GroupMmsReadOnlyNotice({required this.text, super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return SemanticId(
-      identifier: groupMmsReadOnlyNoticeId,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline, size: 18, color: theme.hintColor),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
-            ),
-          ],
-        ),
       ),
     );
   }

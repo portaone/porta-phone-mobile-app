@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/app/constants.dart';
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/messaging/features/chat_conversation_builder/chat_conversation_builder.dart';
 import 'package:webtrit_phone/features/messaging/features/sms_conversation_builder/sms_conversation_builder.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -136,7 +137,8 @@ void main() {
         SmsCBUserNumberConfirmationNeeded(
           common,
           (number: '+12025550143', id: 'c2'),
-          ['+380441111111', '+380442222222'],
+          ['+18005550100', '+380442222222'],
+          blockedUserNumbers: const ['+18005550100'],
         ),
       ),
       initialState: common,
@@ -144,7 +146,19 @@ void main() {
     await tester.pumpWidget(app(const SmsConversationBuilderWatch()));
     await tester.pumpAndSettle();
 
-    await tapViaSemantics(tester, _control('+380442222222'));
+    // Each row carries the id the phone's sheet gives it; one that may not
+    // send is there, with why, and takes no tap.
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(smsSenderNumberId('+18005550100'))),
+      isSemantics(
+        label: '+18005550100, This number cannot send texts',
+        identifier: smsSenderNumberId('+18005550100'),
+        hasTapAction: false,
+      ),
+    );
+    final allowed = find.bySemanticsIdentifier(smsSenderNumberId('+380442222222'));
+    expectTapTargetSemantics(tester, allowed, label: '+380442222222', identifier: smsSenderNumberId('+380442222222'));
+    await tapViaSemantics(tester, allowed);
     await tester.pumpAndSettle();
     verify(() => sms.onConfirmUserNumber('+380442222222')).called(1);
     semantics.dispose();

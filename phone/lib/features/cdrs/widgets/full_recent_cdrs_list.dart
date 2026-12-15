@@ -22,6 +22,7 @@ class FullRecentCdrsList extends StatefulWidget {
     required this.videoEnabled,
     required this.chatsEnabled,
     required this.smssEnabled,
+    this.smsSenderRules = SmsSenderRules.any,
     super.key,
   });
 
@@ -29,6 +30,10 @@ class FullRecentCdrsList extends StatefulWidget {
   final bool videoEnabled;
   final bool chatsEnabled;
   final bool smssEnabled;
+
+  /// Which of the user's numbers a new SMS may go from; one that may not is
+  /// offered disabled, never taken by itself.
+  final SmsSenderRules smsSenderRules;
 
   final Widget? title;
 
@@ -90,9 +95,7 @@ class _FullRecentCdrsListState extends State<FullRecentCdrsList> {
     required String contactPhoneNumber,
     required String? contactSourceId,
   }) async {
-    final firstNumber = userSmsNumbers.length == 1
-        ? userSmsNumbers.first
-        : await SmsSenderNumberSheet.show(context, numbers: userSmsNumbers);
+    final firstNumber = await SmsSenderNumberSheet.pick(context, numbers: userSmsNumbers, rules: widget.smsSenderRules);
     if (firstNumber == null || !mounted) return;
 
     final route = SmsConversationScreenPageRoute(

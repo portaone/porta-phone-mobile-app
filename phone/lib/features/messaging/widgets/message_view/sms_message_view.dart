@@ -34,6 +34,7 @@ class SmsMessageView extends StatefulWidget {
     required this.handleDelete,
     required this.handleRetryFailed,
     required this.handleDiscardFailed,
+    this.senderAllowed = true,
     this.onRendered,
   });
 
@@ -66,6 +67,12 @@ class SmsMessageView extends StatefulWidget {
   /// A send the outbox gave up on, sent again or thrown away from its bubble.
   final Function(SmsOutboxFailure failure) handleRetryFailed;
   final Function(SmsOutboxFailure failure) handleDiscardFailed;
+
+  /// Whether the user's number of the thread may send texts. Where it may not,
+  /// the thread takes no reply, and a send that failed is not offered again:
+  /// the core would refuse it. It can still be deleted, and a failed delete
+  /// retried, which sends no text.
+  final bool senderAllowed;
 
   /// Callback function that is called when the message is mounted by flutter framework
   /// using [PostFrameCallback] to ensure that the message is rendered before calling the function
@@ -107,7 +114,8 @@ class _SmsMessageViewState extends State<SmsMessageView> {
     // A refusal of the message itself can say why, and one a retry would only
     // repeat offers no Retry, as for group messages.
     final failureCode = failure is SmsOutboxMessageFailure ? outboxMessage?.failureCode : null;
-    final canRetry = OutboxAttempts.canRetry(failureCode);
+    final canRetry =
+        OutboxAttempts.canRetry(failureCode) && (failure is! SmsOutboxMessageFailure || widget.senderAllowed);
     // Where the user's own message stands: the server's word once it has it,
     // the outbox's before.
     final sendingStatus = isMine ? message?.sendingStatus ?? outboxMessage?.sendingStatus : null;

@@ -118,6 +118,7 @@ class ContactScreenHarness {
     bool enableTileSms = true,
     bool enableTileEmail = true,
     bool enableTileTransfer = false,
+    SmsSenderRules smsSenderRules = SmsSenderRules.any,
   }) async {
     whenListen(
       contactBloc,
@@ -162,6 +163,7 @@ class ContactScreenHarness {
                         enableTileCallLog: true,
                         enableTileEmail: enableTileEmail,
                         useCdrsForHistory: false,
+                        smsSenderRules: smsSenderRules,
                       ),
                     ),
                   ),

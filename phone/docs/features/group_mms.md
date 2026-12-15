@@ -11,14 +11,21 @@ another set is another conversation, and a group has no name.
 
 ## When it is offered
 
-`core.group_mms` of `system-info` (`GroupMmsInfo`) gives `available` and `max_recipients`.
+`core.group_mms` of `system-info` (`GroupMmsInfo`) gives `available`, `max_recipients` and
+`toll_free_senders` (see [Toll-free senders](#toll-free-senders)).
 `MessagingConfig.groupMmsPresent` is true when the SMS tab is present and Core can start groups
-(available, and a limit of at least two recipients). Without it the app joins no group topic,
-shows no group and "New SMS" takes one recipient, as before. `MessagingBloc` then empties the
-group tables and their outbox on connect, so groups stored while the core offered them do not
-linger in the SMS tab; the core keeps them, and a sync brings them back if groups return. It
-does the same for chats and for SMS when the core does not support them, by the core's
-support, not by whether the tab is shown.
+(available, and a limit of at least two recipients). Without it `MessagingBloc` starts no
+group sync or outbox worker, so the app joins no group topic, groups are left out of the unread
+count, and "New SMS" takes one recipient, as before.
+
+That alone does not empty what is stored. `MessagingBloc` empties the group tables and their
+outbox on connect (`_wipeWhatTheCoreDoesNotOffer`) only when the core does not support SMS or
+`group_mms.available` is not true, absent included, so groups stored while the core offered them
+do not linger in the SMS tab; the core keeps them, and a sync brings them back if groups return.
+A limit too small to start a group, or a messaging tab switched off, stops the group sync but
+keeps the stored groups, listed without sync wherever the SMS tab is shown. The same wipe covers
+chats and SMS when the core does not support them, by the core's support, not by whether the tab
+is shown.
 
 ## Where groups show
 
@@ -59,10 +66,12 @@ support, not by whether the tab is shown.
   as chips on top (numbers, not names, as the group shows them), a typed number added with
   "Add <number>" under the field or the done key, up to `max_recipients`. Next, from two
   recipients on, opens the group (`GroupMmsConversationScreenPage` by its numbers). The watch
-  picks one recipient.
+  picks one recipient. Which of the user's numbers it goes from is asked when the user has
+  several, or when the only one may not send it (below).
 - **Conversation:** messages with the sender's number over others' bubbles. A group with more
-  recipients than the provider takes (`read_only`) and a group whose numbers the user holds none
-  of show a notice in place of the field.
+  recipients than the provider takes (`read_only`), a group whose numbers the user holds none
+  of and a group whose number of the user's may not send group messages show a notice in place
+  of the field (`ConversationReadOnlyNotice`, id `groupMmsReadOnlyNotice`).
 - **Info sheet:** the numbers, the mute, the note that participants whose phones have group
   messaging off reply one-to-one (their reply lands in the one-to-one conversation), and
   "Delete for me", which a swipe of the group's row in the list does too.
@@ -93,8 +102,49 @@ it: the first message to a new set on the user topic with `to_phone_numbers`, a 
 group's topic. Failures follow the rule of every outbox (`OutboxAttempts`, see "Not sent"
 above); the group refusals are `group_mms_toll_free`, `group_mms_too_large`,
 `group_mms_too_small`, `group_mms_not_supported`, `invalid_phone_number`, `empty_content`,
-`idempotency_key_reused`. An entry whose group is removed from this device keeps its text and
+`idempotency_key_reused`, and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
+"This number cannot send group messages" / "This number cannot send texts". An entry whose group is removed from this device keeps its text and
 is sent by its numbers.
+
+## Toll-free senders
+
+A provider may refuse texts from the user's toll-free numbers: groups only, or one-to-one SMS
+too. `system-info` says which, and the app stops offering what the core would refuse:
+
+- `core.group_mms.toll_free_senders` (`GroupMmsInfo.tollFreeSenders`) - whether a toll-free
+  number may start a group or write to one;
+- `core.sms.toll_free_senders` (`SmsInfo.tollFreeSenders`, `core.sms` read only for this) -
+  whether it may send a one-to-one SMS.
+
+Absent, as from a core that predates them, both mean allowed; the core still refuses on send
+(`group_mms_toll_free`, `sms_toll_free`), and the message then fails as "Not sent" with the
+reason. Toll-free is libphonenumber's `TOLL_FREE` type (`String.isTollFreePhone` in
+`lib/utils/string_phone_utils.dart`). `MessagingMapper` turns both flags into
+`MessagingConfig.senderRules` (`SmsSenderRules`: `canSendSms`, `canSendGroupMms`), which the new
+SMS sheet and the conversation screens read.
+
+- **New SMS:** a number that may not send what is being started (an SMS, or the group of Next)
+  is never chosen by itself: the user is asked even when it is the only one, and the sender sheet
+  (`SmsSenderNumberSheet`, ids `smsSenderNumber-<number>`) lists it disabled with the reason
+  under it, so a user whose only number may not send sees why and cannot go on. Where groups
+  are restricted, the sheet reads the user's numbers when it opens; when none may start a group,
+  "Create group" is disabled with "Group messages cannot be sent from toll-free numbers" under it.
+  The watch lists such a number without a tap, with the same note.
+- **New SMS from a contact, favorites, recents or the call history:** the same rule, through
+  `SmsSenderNumberSheet.pick`: the only number is taken without asking when it may send texts;
+  otherwise the sheet lists every number, those that may not send disabled with "This number
+  cannot send texts", and nothing opens until one is picked. The pages read the rules from
+  `FeatureAccess.messagingConfig.senderRules` and pass them down as `smsSenderRules`
+  (`ContactScreen`, `FavoritesList`, `RecentsScreen`, `FullRecentCdrsList`, `MissedRecentCdrsList`).
+- **Conversation:** an SMS conversation whose number of the user's may not send texts shows
+  "Texts cannot be sent from your toll-free number." in place of the field (id
+  `smsReadOnlyNotice`), and a group the same for group messages; the messages can be read, and a
+  message that was not sent offers Delete but no Retry. A group replies from the first of the
+  user's numbers in it that may send group messages (`GroupMmsConversation.senderNumber`), so a
+  group holding the user's toll-free and local numbers takes a reply from the local one; the
+  notice shows only when none of them may. On the watch such an SMS conversation has no Reply: the
+  same text sits under the newest message, where Reply would be, or under "No messages yet", with
+  the same id.
 
 ## Delivery
 

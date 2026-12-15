@@ -20,6 +20,7 @@ const _janeHome = '+12025550143';
 const _janeWork = '+12025550144';
 const _bob = '+12025550105';
 const _ann = '+12025550106';
+const _myTollFree = '+18005550100';
 
 final _jane = Contact(
   id: 2,
@@ -73,14 +74,20 @@ void main() {
   });
 
   /// A builder with its contacts loaded; [maxRecipients] is what the screen
-  /// passes from the core's system-info, and [groups] whether it offers groups.
-  Future<SmsConversationBuilderCubit> start({int maxRecipients = 10, bool groups = true}) async {
+  /// passes from the core's system-info, [groups] whether it offers groups and
+  /// [senderRules] which of the user's numbers may send what.
+  Future<SmsConversationBuilderCubit> start({
+    int maxRecipients = 10,
+    bool groups = true,
+    SmsSenderRules senderRules = SmsSenderRules.any,
+  }) async {
     final cubit = SmsConversationBuilderCubit(
       smsRepository,
       contactsRepository,
       openSmsDialog: (user, recipient, id) => smsOpened.add((user, recipient, id)),
       openGroupDraft: groups ? groupsOpened.add : null,
       maxRecipients: maxRecipients,
+      senderRules: senderRules,
     );
     built.add(cubit);
     contacts.add([_jane]);
@@ -362,6 +369,111 @@ void main() {
       // An emit after close would have thrown here as an uncaught error.
       expect(smsOpened, isEmpty);
       expect(groupsOpened, isEmpty);
+    });
+  });
+
+  group('toll-free senders', () {
+    const noTollFreeSms = SmsSenderRules(smsTollFree: false);
+    const noTollFreeGroups = SmsSenderRules(groupMmsTollFree: false);
+
+    test('a toll-free number may send as before where the core says nothing', () async {
+      when(() => smsRepository.getUserSmsNumbers()).thenAnswer((_) async => [_myTollFree]);
+      final cubit = await start();
+
+      await pick(cubit, _janeHome, 'c2');
+
+      expect(smsOpened, [(_myTollFree, _janeHome, 'c2')]);
+    });
+
+    test('the only number, when it may not send SMS, is not picked by itself: it is offered disabled', () async {
+      when(() => smsRepository.getUserSmsNumbers()).thenAnswer((_) async => [_myTollFree]);
+      final cubit = await start(senderRules: noTollFreeSms);
+
+      await pick(cubit, _janeHome, 'c2');
+
+      expect(smsOpened, isEmpty);
+      final asking = cubit.state as SmsCBUserNumberConfirmationNeeded;
+      expect(asking.userNumbers, [_myTollFree]);
+      expect(asking.blockedUserNumbers, [_myTollFree]);
+
+      cubit.onConfirmUserNumber(_myTollFree);
+
+      expect(smsOpened, isEmpty);
+      expect(cubit.state.runtimeType, SmsCBCommon);
+    });
+
+    test('with several numbers the one that may not send SMS is offered disabled, another opens', () async {
+      when(() => smsRepository.getUserSmsNumbers()).thenAnswer((_) async => [_myTollFree, _me]);
+      final cubit = await start(senderRules: noTollFreeSms);
+
+      await pick(cubit, _janeHome, 'c2');
+      final asking = cubit.state as SmsCBUserNumberConfirmationNeeded;
+      expect(asking.blockedUserNumbers, [_myTollFree]);
+      expect(smsOpened, isEmpty);
+
+      cubit.onConfirmUserNumber(_me);
+
+      expect(smsOpened, [(_me, _janeHome, 'c2')]);
+    });
+
+    test('Create group is blocked when no number of the user may start a group', () async {
+      when(() => smsRepository.getUserSmsNumbers()).thenAnswer((_) async => [_myTollFree]);
+      final cubit = await start(senderRules: noTollFreeGroups);
+
+      expect(common(cubit).groupStartBlocked, isTrue);
+      cubit.onCreateGroupChosen();
+
+      expect(common(cubit).groupMode, isFalse);
+    });
+
+    test('a number kept from groups may still send SMS', () async {
+      when(() => smsRepository.getUserSmsNumbers()).thenAnswer((_) async => [_myTollFree]);
+      final cubit = await start(senderRules: noTollFreeGroups);
+
+      await pick(cubit, _janeHome, 'c2');
+
+      expect(smsOpened, [(_myTollFree, _janeHome, 'c2')]);
+    });
+
+    test('Create group stays where one number may start a group, and Next offers the other disabled', () async {
+      when(() => smsRepository.getUserSmsNumbers()).thenAnswer((_) async => [_myTollFree, _me]);
+      final cubit = await start(senderRules: noTollFreeGroups);
+      expect(common(cubit).groupStartBlocked, isFalse);
+
+      cubit.onCreateGroupChosen();
+      await pick(cubit, _janeHome, 'c2');
+      await pick(cubit, _bob);
+      await cubit.onConfirmRecipients();
+
+      final asking = cubit.state as SmsCBUserNumberConfirmationNeeded;
+      expect(asking.groupRecipients, [_janeHome, _bob]);
+      expect(asking.blockedUserNumbers, [_myTollFree]);
+      expect(groupsOpened, isEmpty);
+
+      cubit.onConfirmUserNumber(_me);
+
+      expect(groupsOpened, [
+        [_me, _janeHome, _bob],
+      ]);
+    });
+
+    test('a group started before the numbers were read is not opened from a number kept from groups', () async {
+      // The first read, the one at the start, answers only once the group is picked.
+      final first = Completer<List<String>>();
+      var reads = 0;
+      when(() => smsRepository.getUserSmsNumbers())
+          .thenAnswer((_) => reads++ == 0 ? first.future : Future.value([_myTollFree]));
+      final cubit = await start(senderRules: noTollFreeGroups);
+      cubit.onCreateGroupChosen();
+      await pick(cubit, _janeHome, 'c2');
+      await pick(cubit, _bob);
+      first.complete([_myTollFree]);
+      await pumpEventQueue();
+
+      await cubit.onConfirmRecipients();
+
+      expect(groupsOpened, isEmpty);
+      expect((cubit.state as SmsCBUserNumberConfirmationNeeded).blockedUserNumbers, [_myTollFree]);
     });
   });
 }

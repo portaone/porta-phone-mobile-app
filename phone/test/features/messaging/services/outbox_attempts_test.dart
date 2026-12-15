@@ -27,6 +27,16 @@ void main() {
     }
   });
 
+  test('an SMS from a sender the core does not allow fails at once and keeps its code', () {
+    const attempts = OutboxAttempts();
+    final error = MessagingSocketException('refused', details: {'code': 'sms_toll_free'}, topic: 'sms:7');
+
+    expect(attempts.isLast(0, error), isTrue);
+    expect(attempts.refusalCode(error), 'sms_toll_free');
+    // The rules can change on the core, so a retry by the user is offered.
+    expect(OutboxAttempts.canRetry('sms_toll_free'), isTrue);
+  });
+
   test('a server error or a lost answer is retried', () {
     const attempts = OutboxAttempts();
 

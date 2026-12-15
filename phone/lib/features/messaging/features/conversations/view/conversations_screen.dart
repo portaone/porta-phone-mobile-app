@@ -163,6 +163,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
       },
       maxRecipients: withGroups ? config.groupMmsMaxRecipients : 1,
       openGroupDraft: withGroups ? (numbers) => _onGroupDraft(context, numbers) : null,
+      senderRules: config.senderRules,
     );
   }
 

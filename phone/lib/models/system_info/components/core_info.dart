@@ -3,6 +3,7 @@ import 'package:pub_semver/pub_semver.dart';
 
 import 'group_mms_info.dart';
 import 'mobile_remote_logging_info.dart';
+import 'sms_info.dart';
 
 class CoreInfo with Equatable {
   CoreInfo({
@@ -13,6 +14,7 @@ class CoreInfo with Equatable {
     this.conferenceVideo = false,
     this.declineUpdate = false,
     this.groupMms = GroupMmsInfo.none,
+    this.sms = SmsInfo.none,
   });
 
   final Version version;
@@ -54,6 +56,10 @@ class CoreInfo with Equatable {
   /// not report it: such a core has no group topics, so the app joins none.
   final GroupMmsInfo groupMms;
 
+  /// What a one-to-one SMS may be sent from (`core.sms`). [SmsInfo.none] for a
+  /// core that does not report it, which allows every number of the user.
+  final SmsInfo sms;
+
   @override
   List<Object?> get props => [
     version,
@@ -63,6 +69,7 @@ class CoreInfo with Equatable {
     conferenceVideo,
     declineUpdate,
     groupMms,
+    sms,
   ];
 
   @override

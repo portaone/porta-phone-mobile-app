@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:webtrit_phone/app/keys.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../favorites.dart';
@@ -17,6 +18,7 @@ class FavoritesScreen extends StatefulWidget {
     required this.chatsEnabled,
     required this.smssEnabled,
     required this.cdrsEnabled,
+    this.smsSenderRules = SmsSenderRules.any,
     this.style,
   });
 
@@ -33,6 +35,11 @@ class FavoritesScreen extends StatefulWidget {
   final bool chatsEnabled;
   final bool smssEnabled;
   final bool cdrsEnabled;
+
+  /// Which of the user's numbers a new SMS may go from; one that may not is
+  /// offered disabled, never taken by itself.
+  final SmsSenderRules smsSenderRules;
+
   final FavoritesScreenStyle? style;
 
   @override
@@ -90,6 +97,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           videoEnabled: widget.videoEnabled,
           chatsEnabled: widget.chatsEnabled,
           smssEnabled: widget.smssEnabled,
+          smsSenderRules: widget.smsSenderRules,
           cdrsEnabled: widget.cdrsEnabled,
         ),
       ),

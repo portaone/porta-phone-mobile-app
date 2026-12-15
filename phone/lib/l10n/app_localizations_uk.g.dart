@@ -1899,6 +1899,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ConversationBuilders_createGroup => 'Створити групу';
 
   @override
+  String get messaging_ConversationBuilders_createGroupTollFree =>
+      'З безкоштовних номерів не можна надсилати групові повідомлення';
+
+  @override
   String get messaging_ConversationBuilders_externalContacts_heading => 'Контакти хмарної АТС';
 
   @override
@@ -2126,6 +2130,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_MessageView_notSentGroupMmsTollFree => 'З цього номера не можна надсилати групові повідомлення';
 
   @override
+  String get messaging_MessageView_notSentSmsTollFree => 'З цього номера не можна надсилати SMS';
+
+  @override
   String messaging_MessageView_notDeliveredTo(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2169,6 +2176,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messaging_MessageListView_groupMmsReadOnly => 'Ця група завелика, щоб на неї відповісти.';
+
+  @override
+  String get messaging_MessageListView_groupMmsTollFree =>
+      'З вашого безкоштовного номера не можна надсилати групові повідомлення.';
+
+  @override
+  String get messaging_MessageListView_smsTollFree => 'З вашого безкоштовного номера не можна надсилати SMS.';
 
   @override
   String get messaging_GroupMmsInfo_yourNumber => 'Ваш номер';

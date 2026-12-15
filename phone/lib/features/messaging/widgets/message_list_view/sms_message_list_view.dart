@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
+import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
@@ -19,6 +21,7 @@ class SmsMessageListView extends StatefulWidget {
   const SmsMessageListView({
     required this.userId,
     required this.userNumber,
+    required this.senderAllowed,
     required this.messages,
     required this.fetchingHistory,
     required this.outboxMessages,
@@ -35,6 +38,12 @@ class SmsMessageListView extends StatefulWidget {
   });
   final String userId;
   final String? userNumber;
+
+  /// Whether [userNumber] may send texts; false for a toll-free number where
+  /// the core does not let such numbers send SMS. The field then gives way to
+  /// a notice saying why, as in a group no reply can go to, and a failed send
+  /// offers no Retry.
+  final bool senderAllowed;
   final List<SmsMessage> messages;
   final List<SmsOutboxMessageEntry> outboxMessages;
   final List<SmsOutboxMessageDeleteEntry> outboxMessageDeletes;
@@ -132,12 +141,17 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   Widget build(BuildContext context) {
     return ConversationLayout(
       list: list(),
-      bar: MessageTextField(
-        controller: inputController,
-        onSend: handleSend,
-        onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
-        maxLength: kSmsMessagingMaxLength,
-      ),
+      bar: widget.senderAllowed
+          ? MessageTextField(
+              controller: inputController,
+              onSend: handleSend,
+              onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
+              maxLength: kSmsMessagingMaxLength,
+            )
+          : ConversationReadOnlyNotice(
+              text: context.l10n.messaging_MessageListView_smsTollFree,
+              identifier: smsReadOnlyNoticeId,
+            ),
       scrolledAway: scrolledAway,
       onScrollToBottom: scrollToBottom,
     );
@@ -182,6 +196,7 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
                   handleDelete: handleDelete,
                   handleRetryFailed: widget.onRetryFailed,
                   handleDiscardFailed: widget.onDiscardFailed,
+                  senderAllowed: widget.senderAllowed,
                   onRendered: () {
                     final message = entry.message;
                     if (message == null) return;

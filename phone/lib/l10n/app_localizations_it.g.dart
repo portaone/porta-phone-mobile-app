@@ -1887,6 +1887,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get messaging_ConversationBuilders_createGroup => 'Crea gruppo';
 
   @override
+  String get messaging_ConversationBuilders_createGroupTollFree =>
+      'I messaggi di gruppo non possono essere inviati da numeri verdi';
+
+  @override
   String get messaging_ConversationBuilders_externalContacts_heading => 'Contatti Cloud PBX';
 
   @override
@@ -2113,6 +2117,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get messaging_MessageView_notSentGroupMmsTollFree => 'Questo numero non può inviare messaggi di gruppo';
 
   @override
+  String get messaging_MessageView_notSentSmsTollFree => 'Questo numero non può inviare SMS';
+
+  @override
   String messaging_MessageView_notDeliveredTo(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2154,6 +2161,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get messaging_MessageListView_groupMmsReadOnly => 'Questo gruppo è troppo grande per rispondere.';
+
+  @override
+  String get messaging_MessageListView_groupMmsTollFree =>
+      'Non è possibile inviare messaggi di gruppo dal tuo numero verde.';
+
+  @override
+  String get messaging_MessageListView_smsTollFree => 'Non è possibile inviare SMS dal tuo numero verde.';
 
   @override
   String get messaging_GroupMmsInfo_yourNumber => 'Il tuo numero';

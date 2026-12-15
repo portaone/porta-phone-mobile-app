@@ -1720,6 +1720,10 @@
   "@messaging_ConversationBuilders_create": {},
   "messaging_ConversationBuilders_createGroup": "Crea gruppo",
   "@messaging_ConversationBuilders_createGroup": {},
+  "messaging_ConversationBuilders_createGroupTollFree": "I messaggi di gruppo non possono essere inviati da numeri verdi",
+  "@messaging_ConversationBuilders_createGroupTollFree": {
+    "description": "Under the disabled \"Create group\" of a new SMS when none of the user's own numbers may start a group: the server does not let toll-free numbers send group messages."
+  },
   "messaging_ConversationBuilders_externalContacts_heading": "Contatti Cloud PBX",
   "@messaging_ConversationBuilders_externalContacts_heading": {},
   "messaging_ConversationBuilders_invalidNumber_message1": "Il tsontact ha un numero di telefono non valido. Dovrebbe essere nel formato ",
@@ -1936,6 +1940,10 @@
   "@messaging_MessageView_notSentGroupMmsTollFree": {
     "description": "Under \"Not sent\" on a group message the SMS provider refused from this sender number (toll-free numbers cannot send group messages)."
   },
+  "messaging_MessageView_notSentSmsTollFree": "Questo numero non può inviare SMS",
+  "@messaging_MessageView_notSentSmsTollFree": {
+    "description": "Under a number the user cannot send a new SMS from, in the choice of the sender number, and under \"Not sent\" on an SMS the server refused from this sender number (toll-free numbers cannot send texts)."
+  },
   "messaging_MessageView_notDeliveredTo": "{count, plural, one{non consegnato a {count} destinatario} other{non consegnato a {count} destinatari}}",
   "@messaging_MessageView_notDeliveredTo": {
     "description": "Under one of the user's own group messages when it did not reach some recipients; tap the message for details.",
@@ -1984,6 +1992,14 @@
   "messaging_MessageListView_groupMmsReadOnly": "Questo gruppo è troppo grande per rispondere.",
   "@messaging_MessageListView_groupMmsReadOnly": {
     "description": "Shown in place of the message field of a group MMS conversation with more recipients than the SMS provider takes."
+  },
+  "messaging_MessageListView_groupMmsTollFree": "Non è possibile inviare messaggi di gruppo dal tuo numero verde.",
+  "@messaging_MessageListView_groupMmsTollFree": {
+    "description": "Shown in place of the message field of a group MMS conversation whose number of the user's is toll-free and may not send group messages."
+  },
+  "messaging_MessageListView_smsTollFree": "Non è possibile inviare SMS dal tuo numero verde.",
+  "@messaging_MessageListView_smsTollFree": {
+    "description": "Shown in place of the message field of an SMS conversation whose number of the user's is toll-free and may not send texts."
   },
   "messaging_GroupMmsInfo_yourNumber": "Il tuo numero",
   "@messaging_GroupMmsInfo_yourNumber": {

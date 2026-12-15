@@ -49,6 +49,7 @@ mixin SystemInfoJsonMapper {
       conferenceVideo: map['conference_video'] == true,
       declineUpdate: map['decline_update'] == true,
       groupMms: map['group_mms'] is Map<String, dynamic> ? groupMmsInfoFromMap(map['group_mms']) : GroupMmsInfo.none,
+      sms: map['sms'] is Map<String, dynamic> ? smsInfoFromMap(map['sms']) : SmsInfo.none,
     );
   }
 
@@ -57,11 +58,25 @@ mixin SystemInfoJsonMapper {
     return GroupMmsInfo(
       available: map['available'] == true,
       maxRecipients: maxRecipients is int ? maxRecipients : null,
+      // Only an explicit false restricts: a copy stored before the flag existed allows.
+      tollFreeSenders: map['toll_free_senders'] != false,
     );
   }
 
   Map<String, dynamic> groupMmsInfoToMap(GroupMmsInfo info) {
-    return {'available': info.available, 'max_recipients': info.maxRecipients};
+    return {
+      'available': info.available,
+      'max_recipients': info.maxRecipients,
+      'toll_free_senders': info.tollFreeSenders,
+    };
+  }
+
+  SmsInfo smsInfoFromMap(Map<String, dynamic> map) {
+    return SmsInfo(tollFreeSenders: map['toll_free_senders'] != false);
+  }
+
+  Map<String, dynamic> smsInfoToMap(SmsInfo info) {
+    return {'toll_free_senders': info.tollFreeSenders};
   }
 
   Map<String, dynamic> coreInfoToMap(CoreInfo coreInfo) {
@@ -75,6 +90,7 @@ mixin SystemInfoJsonMapper {
       'conference_video': coreInfo.conferenceVideo,
       'decline_update': coreInfo.declineUpdate,
       'group_mms': groupMmsInfoToMap(coreInfo.groupMms),
+      'sms': smsInfoToMap(coreInfo.sms),
     };
   }
 
