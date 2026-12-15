@@ -41,6 +41,16 @@ object StorageDelegate {
             .apply()
     }
 
+    /// Whether the settings the listener needs to connect are stored: the Core URL, the token
+    /// and the callback dispatcher. They are cleared on logout and when the app leaves
+    /// persistent mode, so a stored set also means the listener is wanted. The tenant id is not
+    /// part of it: a single-tenant server leaves it empty, and requiring it kept every restart
+    /// path (connect, the restart worker, the boot receiver) from starting the listener there.
+    fun hasConnectionConfig(context: Context): Boolean =
+        getCoreUrl(context).isNotEmpty() &&
+            getToken(context).isNotEmpty() &&
+            getCallbackDispatcher(context) != 0L
+
     fun getCoreUrl(context: Context): String = prefs(context).getString(KEY_CORE_URL, "") ?: ""
     fun getTenantId(context: Context): String = prefs(context).getString(KEY_TENANT_ID, "") ?: ""
     fun getToken(context: Context): String = prefs(context).getString(KEY_TOKEN, "") ?: ""
