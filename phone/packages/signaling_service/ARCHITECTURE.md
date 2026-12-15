@@ -137,7 +137,8 @@ and starts the new one, so one account never holds two sockets. On iOS and web i
 
 ### The persistent service and a refused start
 
-The service is `foregroundServiceType="phoneCall"` and holds a partial `WAKE_LOCK`. A start
+The service is `foregroundServiceType="specialUse"` (it keeps a connection, not a call; calls run in
+the callkeep services as `phoneCall`) and holds a partial `WAKE_LOCK`. A start
 from the background is restricted for apps targeting API 31+ unless an exemption applies (a
 high-priority FCM message, a notification interaction, ...), and for apps targeting API 35+
 Android 15 forbids starting a `phoneCall` service from `BOOT_COMPLETED`; there is no boot
@@ -161,7 +162,7 @@ happens:
 ```mermaid
 graph TD
     subgraph "Kotlin"
-        FS["SignalingForegroundService\n(phoneCall)"]
+        FS["SignalingForegroundService\n(specialUse)"]
         RW["SignalingRestartWorker\n(WorkManager)"]
         FEH["FlutterEngineHelper"]
     end
