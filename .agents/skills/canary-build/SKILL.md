@@ -7,8 +7,9 @@ description: Prepare a canary build of master ahead of the next release - the ap
 
 When: the team wants `master` built for the canary brand, to see the build and store flow of a
 coming version work. It is not a QA step and not part of a release: the build may never be
-released, and the cut does not wait for it. Not for a version already released: a fix
-there is a patch round (`release-cut`). The process is
+released, and the cut does not wait for it. A canary of a version already released (a branch
+off its release tag) has no settled version yet: stop and ask before tagging one. A fix for
+customers is a patch round (`release-cut`), never a canary. The process is
 [canary_builds.md](../../../phone/docs/guides/canary_builds.md); the push form is
 [gerrit_push.md](../../../docs/gerrit_push.md). `WT-1234` below is the canary ticket.
 
