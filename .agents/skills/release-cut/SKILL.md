@@ -35,8 +35,8 @@ submits it.
    behaviour or a raised platform floor, patch for fixes only, build number back to `+0`; the
    body says which.
    `(cd phone && flutter pub get) && git status --short` stays clean.
-6. Commit `WT-1234 Release X.Y.Z`: `app_version: X.Y.Z+0` in `phone/pubspec.yaml`, over a canary
-   version if `master` holds one. Leave `version: 0.0.0+0` as it is.
+6. Commit `WT-1234 Release X.Y.Z`: `app_version: X.Y.Z+0` in `phone/pubspec.yaml`. Leave
+   `version: 0.0.0+0` as it is.
 7. Confirm callkeep is still a path dependency:
    `grep -A4 '^  webtrit_callkeep:' phone/pubspec.yaml` shows `path:` and no `git:`.
 8. Show the push: `scripts/gerrit-push.sh --dry-run --topic WT-1234`. Run it without `--dry-run`
