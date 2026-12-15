@@ -70,8 +70,8 @@ const permissionTipsButtonKey = Key(permissionTipsButtonId);
 const String permissionTipsSettingsButtonId = 'permissionTipsSettingsButton';
 const permissionTipsSettingsButtonKey = Key(permissionTipsSettingsButtonId);
 
-const String mainAppBarId = 'mainAppBar';
-const mainAppBarKey = Key(mainAppBarId);
+const String accountButtonId = 'mainAppBar';
+const accountButtonKey = Key(accountButtonId);
 
 /// Whether the session is up, on every main tab: exactly one of the two is on
 /// screen - connected once the session is ready, connecting before that - so

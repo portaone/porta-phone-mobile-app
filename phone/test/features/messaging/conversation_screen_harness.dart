@@ -11,6 +11,8 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
+import '../../helpers/stack_router.dart';
+
 class MockMessagingBloc extends MockBloc<MessagingEvent, MessagingState> implements MessagingBloc {}
 
 class MockConversationUserSettingsCubit extends MockCubit<ConversationUserSettingsState>
@@ -184,20 +186,22 @@ class ConversationScreenHarness {
         theme: theme,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: MultiRepositoryProvider(
-          providers: [
-            RepositoryProvider<SmsRepository>.value(value: smsRepository),
-            RepositoryProvider<ContactsRepository>.value(value: contactsRepository),
-            RepositoryProvider<FeatureAccess>.value(value: featureAccess),
-          ],
-          child: MultiBlocProvider(
+        home: withRootStackRouter(
+          MultiRepositoryProvider(
             providers: [
-              BlocProvider<MessagingBloc>.value(value: messagingBloc),
-              BlocProvider<ConversationCubit>.value(value: conversationCubit),
-              BlocProvider<SmsConversationCubit>.value(value: smsConversationCubit),
-              BlocProvider<ConversationUserSettingsCubit>.value(value: userSettingsCubit),
+              RepositoryProvider<SmsRepository>.value(value: smsRepository),
+              RepositoryProvider<ContactsRepository>.value(value: contactsRepository),
+              RepositoryProvider<FeatureAccess>.value(value: featureAccess),
             ],
-            child: screen,
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider<MessagingBloc>.value(value: messagingBloc),
+                BlocProvider<ConversationCubit>.value(value: conversationCubit),
+                BlocProvider<SmsConversationCubit>.value(value: smsConversationCubit),
+                BlocProvider<ConversationUserSettingsCubit>.value(value: userSettingsCubit),
+              ],
+              child: screen,
+            ),
           ),
         ),
       ),

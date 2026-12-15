@@ -16,7 +16,7 @@ class CallCenterScreen extends StatelessWidget {
 
   Widget _handset(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.callCenter_AppBarTitle), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(context.l10n.callCenter_AppBarTitle)),
       body: const CallCenterBody(),
     );
   }

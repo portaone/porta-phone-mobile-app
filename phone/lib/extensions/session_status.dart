@@ -25,7 +25,7 @@ extension SessionStatusL10n on SessionStatus {
     };
   }
 
-  // Only called from MainAppBar when isEstablishing is true, so hasPushTokenError
+  // Only called from TabAppBar when isEstablishing is true, so hasPushTokenError
   // is always false at call site — no push token branch needed here.
   String appBarl10n(BuildContext context) {
     return switch (signalingStatus) {

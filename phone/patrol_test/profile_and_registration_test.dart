@@ -32,7 +32,7 @@ void main() {
     }
 
     // Open profile screen and check if the profile data is correct.
-    await $(mainAppBarKey).tap();
+    await $(accountButtonKey).tap();
     await pumpFor(const Duration(seconds: 2), $);
     expect($(UserInfoListTile).$(accountName), findsOneWidget, reason: 'Verify account name');
     expect($(UserInfoListTile).$(accountMainNumber), findsOneWidget, reason: 'Verify account main number');

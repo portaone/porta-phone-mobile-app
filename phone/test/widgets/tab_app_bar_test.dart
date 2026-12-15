@@ -39,6 +39,7 @@ void main() {
   Future<void> pumpBar(
     WidgetTester tester, {
     Widget? title,
+    double? themeHeight,
     AppBarLeadingStyle? global,
     AppBarLeadingStyle? page,
     ThemeMode pageThemeMode = ThemeMode.system,
@@ -64,14 +65,15 @@ void main() {
               pullableCallDialogs: const [],
               child: Builder(
                 builder: (context) => Theme(
-                  data: global == null
-                      ? Theme.of(context)
-                      : Theme.of(context).copyWith(extensions: [...Theme.of(context).extensions.values, global]),
+                  data: Theme.of(context).copyWith(
+                    appBarTheme: themeHeight == null ? null : AppBarTheme(toolbarHeight: themeHeight),
+                    extensions: global == null ? null : [...Theme.of(context).extensions.values, global],
+                  ),
                   child: Builder(
                     builder: (context) => ThemedScaffold(
                       contentThemeOverride: pageThemeMode,
                       appBarLeading: page,
-                      appBar: MainAppBar(context: context, title: title),
+                      appBar: TabAppBar(title: title),
                       body: const SizedBox.shrink(),
                     ),
                   ),
@@ -92,12 +94,25 @@ void main() {
     // The bar is given the height of one touch target; a toolbar left at the
     // framework's taller default does not fit in it, and the button, centred
     // in the toolbar, loses its lower edge to the bar's.
-    final rect = tester.getSemantics(find.bySemanticsIdentifier(mainAppBarId)).rect;
+    final rect = tester.getSemantics(find.bySemanticsIdentifier(accountButtonId)).rect;
     expect(rect.height, greaterThanOrEqualTo(kMinInteractiveDimension));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
     handle.dispose();
   });
+
+  for (final themeHeight in [40.0, 64.0]) {
+    testWidgets('the bar and its account button are one touch target tall with a theme height of $themeHeight', (
+      tester,
+    ) async {
+      await pumpBar(tester, themeHeight: themeHeight);
+
+      // A lower title row of the theme once drew the account button under the
+      // touch target, with an empty strip below it.
+      expect(tester.getSize(find.byType(AppBar)).height, kMinInteractiveDimension);
+      expect(tester.getSize(find.byKey(accountButtonKey)).height, kMinInteractiveDimension);
+    });
+  }
 
   testWidgets('the bar says connected once the session is up, and nothing out loud', (tester) async {
     final handle = tester.ensureSemantics();

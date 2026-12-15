@@ -140,7 +140,7 @@ class _GroupChatInfoState extends State<GroupChatInfo> {
           return Stack(
             children: [
               Scaffold(
-                appBar: AppBar(
+                appBar: PageAppBar(
                   title: Text(context.l10n.messaging_GroupInfo_title),
                   actions: [
                     PopupMenuButton(

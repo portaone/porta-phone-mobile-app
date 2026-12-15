@@ -45,21 +45,6 @@ const kDefaultCountdownRepeatIntervalSeconds = Duration(seconds: 30);
 
 const kInset = kMinInteractiveDimension / 2;
 
-const kMainAppBarBottomPaddingGap = 6.0;
-
-/// Height of a control the app bar carries in its bottom rows - a tab, the
-/// search field, the button that clears it.
-///
-/// Every one of them is a tap target, so this is the floor: pass it to the
-/// control directly. Deriving a control's height from the row that holds it
-/// is what leaves it short, because the row also carries the gap below.
-const kMainAppBarBottomControlHeight = kMinInteractiveDimension;
-
-/// What the app bar reserves for such a row: the control plus the gap that
-/// separates it from what follows.
-const kMainAppBarBottomTabHeight = kMainAppBarBottomControlHeight + kMainAppBarBottomPaddingGap;
-const kMainAppBarBottomSearchHeight = kMainAppBarBottomControlHeight + kMainAppBarBottomPaddingGap;
-
 /// Standard vertical padding (in logical pixels) used around Material list items.
 ///
 /// Prefer this value when constructing edge insets to keep list spacing consistent

@@ -128,7 +128,7 @@ void main() {
         expect(find.bySemanticsIdentifier(tab.navBarId), findsOneWidget, reason: tab.titleL10n);
       }
       expect(find.text('3'), findsOneWidget);
-      expect(find.bySemanticsIdentifier(mainAppBarId), findsOneWidget);
+      expect(find.bySemanticsIdentifier(accountButtonId), findsOneWidget);
       expect(find.bySemanticsIdentifier(mainAppBarConnectionStatusConnectingId), findsOneWidget);
       expect(find.text('Brand Phone').hitTestable(), findsOneWidget, reason: 'headed by the name it is given');
 

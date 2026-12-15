@@ -43,7 +43,9 @@ void main() {
     localizationsDelegates: appLocalizationsDelegates,
     builder: (context, child) => LegacyMaterialBridge(child: child!),
     supportedLocales: AppLocalizations.supportedLocales,
-    home: BlocProvider<CallerIdSettingsCubit>.value(value: cubit, child: const CallerIdSettingsScreen()),
+    home: withRootStackRouter(
+      BlocProvider<CallerIdSettingsCubit>.value(value: cubit, child: const CallerIdSettingsScreen()),
+    ),
   );
 
   testWidgets('an existing rule reads as the sentence it states; the screen names itself and every press target', (

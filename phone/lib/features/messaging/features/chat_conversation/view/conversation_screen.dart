@@ -107,7 +107,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Widget _handset(BuildContext context, ConversationState state) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: PageAppBar(
         // A thread is part of the conversations section, so its bar is
         // frosted the way the conversations list is.
         flexibleSpace: BlurredSurface.fromStyle(

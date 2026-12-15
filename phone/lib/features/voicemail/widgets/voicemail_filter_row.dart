@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../bloc/bloc.dart';
 import '../cubits/cubits.dart';
@@ -25,15 +25,8 @@ const _pickerMenuGap = 12.0;
 /// runs its body behind a transparent bar, so a row placed with the list would
 /// sit underneath that bar; and a filter belongs with the title it qualifies,
 /// not with the first item of what it selected.
-class VoicemailFilterRow extends StatelessWidget implements PreferredSizeWidget {
+class VoicemailFilterRow extends StatelessWidget {
   const VoicemailFilterRow({super.key});
-
-  /// What the app bar reserves for this row: the control plus the gap that
-  /// separates it from the list below.
-  static const height = kMainAppBarBottomControlHeight + kMainAppBarBottomPaddingGap;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +47,9 @@ class VoicemailFilterRow extends StatelessWidget implements PreferredSizeWidget 
     if (filters.length < 2) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, bottom: kMainAppBarBottomPaddingGap),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
-        height: kMainAppBarBottomControlHeight,
+        height: SessionAppBar.rowHeight,
         child: Row(
           children: [
             VoicemailFilterPicker(
@@ -140,7 +133,7 @@ class VoicemailFilterPicker extends StatelessWidget {
           // tap action sits above this, so excluding the drawing costs nothing.
           child: ExcludeSemantics(
             child: SizedBox(
-              height: kMainAppBarBottomControlHeight,
+              height: SessionAppBar.rowHeight,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: _pickerGap,

@@ -24,7 +24,7 @@ class VoicemailScreen extends StatelessWidget {
 
   Widget _handset(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(context.l10n.voicemail_Widget_screenTitle),
         actions: [
           if (context.read<AppCacheManager>().sections.isNotEmpty)
@@ -36,7 +36,7 @@ class VoicemailScreen extends StatelessWidget {
           const VoicemailRestoreAction(),
           const VoicemailDeleteAction(offersDeleteAll: true),
         ],
-        bottom: const VoicemailFilterRow(),
+        rows: const [VoicemailFilterRow()],
       ),
       // A forward comes back through the root, and the page has to return to
       // the settings list when it is closed.

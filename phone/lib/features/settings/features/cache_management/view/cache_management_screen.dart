@@ -23,7 +23,7 @@ class CacheManagementScreen extends StatelessWidget {
 
   Widget _handset(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.cacheManagement_Widget_screenTitle), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(context.l10n.cacheManagement_Widget_screenTitle)),
       body: BlocBuilder<CacheManagementCubit, CacheManagementState>(
         builder: (context, state) {
           if (state.sections.isEmpty) {

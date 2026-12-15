@@ -156,7 +156,7 @@ void main() {
                         .copyWith(appBarTheme: theme.appBarTheme.copyWith(toolbarHeight: toolbarHeight)),
                     child: Builder(
                       builder: (context) => Scaffold(
-                        appBar: MainAppBar(context: context, title: const Text('PortaPhone')),
+                        appBar: TabAppBar(title: const Text('PortaPhone')),
                         body: const ColoredBox(color: Color(0x11000000), child: SizedBox.expand()),
                       ),
                     ),

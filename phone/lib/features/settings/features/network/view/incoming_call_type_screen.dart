@@ -36,7 +36,7 @@ class IncomingCallTypeScreen extends StatelessWidget {
     return SemanticId(
       identifier: settingsOptionId(settingsIncomingCallTypeScreenIdPrefix, typeName),
       child: Scaffold(
-        appBar: AppBar(title: Text(type.titleL10n(context)), leading: const ExtBackButton()),
+        appBar: PageAppBar(title: Text(type.titleL10n(context))),
         body: BlocBuilder<NetworkCubit, NetworkState>(
           builder: (context, state) {
             final model = state.incomingCallTypeModels.firstWhereOrNull((model) => model.incomingCallType == type);

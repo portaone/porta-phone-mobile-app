@@ -26,6 +26,7 @@ import 'package:webtrit_phone/models/voicemail/voicemail_filter.dart';
 import 'package:webtrit_phone/utils/view_params/presence_view_params.dart';
 
 import '../../../mocks/fake_app_lifecycle.dart';
+import '../../../helpers/stack_router.dart';
 
 class _MockVoicemailCubit extends MockCubit<VoicemailState> implements VoicemailCubit {}
 
@@ -95,26 +96,28 @@ void main() {
     return MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: MultiProvider(
-        providers: [
-          BlocProvider<VoicemailCubit>.value(value: cubit),
-          BlocProvider<VoicemailSessionCubit>.value(value: session),
-          Provider<AppCacheManager>(create: (_) => AppCacheManager(sections: const [])),
-          Provider<VoicemailScreenContext>(
-            create: (_) => VoicemailScreenContext(
-              mediaCacheBasePath: '/tmp/vm-cache',
-              dateFormat: DateFormat('yyyy-MM-dd HH:mm'),
-              mediaHeaders: const {},
+      home: withRootStackRouter(
+        MultiProvider(
+          providers: [
+            BlocProvider<VoicemailCubit>.value(value: cubit),
+            BlocProvider<VoicemailSessionCubit>.value(value: session),
+            Provider<AppCacheManager>(create: (_) => AppCacheManager(sections: const [])),
+            Provider<VoicemailScreenContext>(
+              create: (_) => VoicemailScreenContext(
+                mediaCacheBasePath: '/tmp/vm-cache',
+                dateFormat: DateFormat('yyyy-MM-dd HH:mm'),
+                mediaHeaders: const {},
+              ),
             ),
+            Provider<AppLifecycle>.value(value: appLifecycle),
+            ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+          ],
+          child: PresenceViewParams(
+            hybridPresenceSupport: false,
+            blfViaSipSupport: false,
+            presenceViaSipSupport: false,
+            child: screen,
           ),
-          Provider<AppLifecycle>.value(value: appLifecycle),
-          ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
-        ],
-        child: PresenceViewParams(
-          hybridPresenceSupport: false,
-          blfViaSipSupport: false,
-          presenceViaSipSupport: false,
-          child: screen,
         ),
       ),
     );
