@@ -1873,6 +1873,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ChooseContact_title => 'Виберіть контакт:';
 
   @override
+  String get messaging_ConversationBuilders_add => 'Додати';
+
+  @override
   String get messaging_ConversationBuilders_back => 'Назад';
 
   @override
@@ -1946,6 +1949,32 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Формат номера телефону: ';
+
+  @override
+  String messaging_ConversationBuilders_addNumber(String number) {
+    return 'Додати $number';
+  }
+
+  @override
+  String get messaging_ConversationBuilders_groupFull => 'Група заповнена';
+
+  @override
+  String get messaging_ConversationBuilders_numbers_heading => 'Номери:';
+
+  @override
+  String messaging_ConversationBuilders_recipientsLimit(int count, int max) {
+    return 'Одержувачів: $count з $max';
+  }
+
+  @override
+  String messaging_ConversationBuilders_removeRecipient(String number) {
+    return 'Вилучити $number';
+  }
+
+  @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'Написати на $number';
+  }
 
   @override
   String get messaging_ConversationBuilders_title_group => 'Створити групу';
@@ -2073,6 +2102,41 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'Забрати права модератора';
+
+  @override
+  String get messaging_Conversation_actionFailed => 'Зараз це не вдалося. Спробуйте ще раз, коли буде з’єднання.';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAsk => 'Видалити цю групову розмову?';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAskContent =>
+      'Повідомлення буде видалено лише для вас, інші учасники їх збережуть. Нове повідомлення поверне розмову.';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteForMe => 'Видалити для мене';
+
+  @override
+  String get messaging_MessageListView_groupMmsNotMember => 'Ви більше не в цій групі';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsNotSupported => 'Групові повідомлення недоступні';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsTollFree => 'З цього номера не можна надсилати групові повідомлення';
+
+  @override
+  String get messaging_GroupMmsInfo_oneToOneRepliesNote =>
+      'Учасники, у яких на телефоні вимкнено групові повідомлення, відповідають вам в особистій розмові.';
+
+  @override
+  String get messaging_GroupMmsInfo_participantsHeadline => 'Учасники';
+
+  @override
+  String get messaging_MessageListView_groupMmsReadOnly => 'Ця група завелика, щоб на неї відповісти.';
+
+  @override
+  String get messaging_GroupMmsInfo_yourNumber => 'Ваш номер';
 
   @override
   String get messaging_MessageField_hint => 'Введіть повідомлення';
@@ -4875,6 +4939,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_forwarding => 'Пересилання';
+
+  @override
+  String get messaging_SemanticsLabel_groupMms => 'Група';
 
   @override
   String get messaging_SemanticsLabel_stopReplying => 'Скасувати відповідь';

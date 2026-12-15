@@ -3,6 +3,9 @@ import 'package:drift/drift.dart';
 
 enum SmsSendingStatusEnum { waiting, sent, failed, delivered }
 
+/// A conversation's messages are read by time - its history, its newest
+/// message for the list - and without this every such read scans the table.
+@TableIndex(name: 'sms_messages_conversation_created', columns: {#conversationId, #createdAtRemoteUsec})
 @DataClassName('SmsMessageData')
 class SmsMessagesTable extends Table {
   @override

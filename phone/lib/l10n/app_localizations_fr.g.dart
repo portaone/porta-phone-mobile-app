@@ -1870,6 +1870,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messaging_ChooseContact_title => 'Choisir le contact :';
 
   @override
+  String get messaging_ConversationBuilders_add => 'Ajouter';
+
+  @override
   String get messaging_ConversationBuilders_back => 'Retour';
 
   @override
@@ -1942,6 +1945,32 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Format du numéro de téléphone : ';
+
+  @override
+  String messaging_ConversationBuilders_addNumber(String number) {
+    return 'Ajouter $number';
+  }
+
+  @override
+  String get messaging_ConversationBuilders_groupFull => 'Le groupe est complet';
+
+  @override
+  String get messaging_ConversationBuilders_numbers_heading => 'Numéros :';
+
+  @override
+  String messaging_ConversationBuilders_recipientsLimit(int count, int max) {
+    return '$count destinataires sur $max';
+  }
+
+  @override
+  String messaging_ConversationBuilders_removeRecipient(String number) {
+    return 'Retirer $number';
+  }
+
+  @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'Écrire au $number';
+  }
 
   @override
   String get messaging_ConversationBuilders_title_group => 'Créer un groupe';
@@ -2068,6 +2097,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'Retirer le statut de modérateur';
+
+  @override
+  String get messaging_Conversation_actionFailed => 'Impossible pour le moment. Réessayez une fois connecté.';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAsk => 'Supprimer cette conversation de groupe ?';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAskContent =>
+      'Les messages sont supprimés pour vous seulement ; les autres participants gardent les leurs. Un nouveau message fera revenir la conversation.';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteForMe => 'Supprimer pour moi';
+
+  @override
+  String get messaging_MessageListView_groupMmsNotMember => 'Vous ne faites plus partie de ce groupe';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsNotSupported => 'Les messages de groupe ne sont pas disponibles';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsTollFree => 'Ce numéro ne peut pas envoyer de messages de groupe';
+
+  @override
+  String get messaging_GroupMmsInfo_oneToOneRepliesNote =>
+      'Les participants dont le téléphone a la messagerie de groupe désactivée vous répondent en tête-à-tête.';
+
+  @override
+  String get messaging_GroupMmsInfo_participantsHeadline => 'Participants';
+
+  @override
+  String get messaging_MessageListView_groupMmsReadOnly => 'Ce groupe est trop grand pour y répondre.';
+
+  @override
+  String get messaging_GroupMmsInfo_yourNumber => 'Votre numéro';
 
   @override
   String get messaging_MessageField_hint => 'Saisissez un message';
@@ -4855,6 +4919,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_forwarding => 'Transfert en cours';
+
+  @override
+  String get messaging_SemanticsLabel_groupMms => 'Groupe';
 
   @override
   String get messaging_SemanticsLabel_stopReplying => 'Arrêter la réponse';

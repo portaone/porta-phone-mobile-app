@@ -5,7 +5,7 @@ import 'package:webtrit_phone/models/models.dart';
 
 abstract class ActiveMessagePushsRepository {
   /// Get all active message notifications for given conversation
-  Future<List<ActiveMessagePush>> getAllByConversation(int conversationId);
+  Future<List<ActiveMessagePush>> getAllByConversation(ConversationKind kind, int conversationId);
 
   /// Set active message notification
   Future<void> set(ActiveMessagePush notification);
@@ -14,10 +14,10 @@ abstract class ActiveMessagePushsRepository {
   Future<void> deleteByNotification(String notificationId);
 
   /// Delete active message notifications by conversation id
-  Future<void> deleteByConversation(int conversationId);
+  Future<void> deleteByConversation(ConversationKind kind, int conversationId);
 
   /// Delete active message notifications by conversation message id
-  Future<void> deleteByMessage(int messageId);
+  Future<void> deleteByMessage(ConversationKind kind, int messageId);
 }
 
 /// Active message notifications repository implementation using Drift database
@@ -28,8 +28,8 @@ class ActiveMessagePushsRepositoryDriftImpl with ActiveMessagePushDriftMapper im
   ActiveMessageNotificationsDao get _dao => _appDatabase.activeMessageNotificationsDao;
 
   @override
-  Future<List<ActiveMessagePush>> getAllByConversation(int conversationId) async {
-    final notificationsData = await _dao.getAllByConversation(conversationId);
+  Future<List<ActiveMessagePush>> getAllByConversation(ConversationKind kind, int conversationId) async {
+    final notificationsData = await _dao.getAllByConversation(_kind(kind), conversationId);
     return notificationsData.map(notificationFromDrift).toList();
   }
 
@@ -44,12 +44,14 @@ class ActiveMessagePushsRepositoryDriftImpl with ActiveMessagePushDriftMapper im
   }
 
   @override
-  Future<void> deleteByConversation(int conversationId) async {
-    await _dao.deleteByConversation(conversationId);
+  Future<void> deleteByConversation(ConversationKind kind, int conversationId) async {
+    await _dao.deleteByConversation(_kind(kind), conversationId);
   }
 
   @override
-  Future<void> deleteByMessage(int messageId) async {
-    await _dao.deleteByMessage(messageId);
+  Future<void> deleteByMessage(ConversationKind kind, int messageId) async {
+    await _dao.deleteByMessage(_kind(kind), messageId);
   }
+
+  static ConversationKindEnum _kind(ConversationKind kind) => ConversationKindEnum.values.byName(kind.name);
 }

@@ -1,9 +1,12 @@
 import 'package:equatable/equatable.dart';
 
+import '../outbox_thread.dart';
+
 enum SmsSendingStatus { waiting, sent, failed, delivered }
 
-class SmsMessage extends Equatable {
+class SmsMessage extends Equatable implements ThreadMessage {
   final int id;
+  @override
   final String idKey;
   final String? externalId;
   final int conversationId;
@@ -11,6 +14,7 @@ class SmsMessage extends Equatable {
   final String toPhoneNumber;
   final SmsSendingStatus sendingStatus;
   final String content;
+  @override
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;

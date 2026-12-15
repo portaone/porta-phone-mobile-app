@@ -2,14 +2,11 @@ import 'dart:async';
 
 import 'package:logging/logging.dart';
 import 'package:phoenix_socket/phoenix_socket.dart';
-import 'package:stream_transform/stream_transform.dart';
 
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
-
-import 'chat_outbox_attempts.dart';
 
 final _logger = Logger('ChatsOutboxWorker');
 
@@ -17,14 +14,14 @@ final _logger = Logger('ChatsOutboxWorker');
 ///
 /// This class manages the sending of messages that are queued in the outbox,
 /// ensuring that they are delivered to their intended recipients. It retries a
-/// failed send on later passes, and once [ChatOutboxAttempts] says it is the
+/// failed send on later passes, and once [OutboxAttempts] says it is the
 /// last one, marks the entry failed and leaves it to the user.
 class ChatsOutboxWorker {
   ChatsOutboxWorker(
     this._client,
     this._chatsRepository,
     this._outboxRepository, {
-    ChatOutboxAttempts attempts = const ChatOutboxAttempts(),
+    OutboxAttempts attempts = const OutboxAttempts(),
     Duration pause = const Duration(seconds: 1),
   }) : _attempts = attempts,
        _pause = pause;
@@ -32,36 +29,38 @@ class ChatsOutboxWorker {
   final PhoenixSocket _client;
   final ChatsRepository _chatsRepository;
   final ChatsOutboxRepository _outboxRepository;
-  final ChatOutboxAttempts _attempts;
+  final OutboxAttempts _attempts;
 
   /// The wait between two passes over the outbox.
   final Duration _pause;
 
   bool _disposed = false;
 
-  StreamSubscription<ChatMessageUpdate>? _storedSub;
-
   void init() {
     _logger.fine('Initialising...');
-
-    _storedSub = _chatsRepository.eventBus.whereType<ChatMessageUpdate>().listen(_onMessageStored);
 
     /// Continuously processes messages, edits, deletes, and read cursors from the outbox repository
     /// until the worker is disposed. The loop waits [_pause] between passes.
     Future.doWhile(() async {
       if (_disposed) return false;
 
-      final messages = await _outboxRepository.getChatOutboxMessages();
-      await Future.forEach(messages, (entry) => _processNewMessage(entry));
+      // A pass that throws must not end the loop: the outbox would stop for
+      // the rest of the session with nothing to say so.
+      try {
+        final messages = await _outboxRepository.getChatOutboxMessages();
+        await Future.forEach(messages, (entry) => _processNewMessage(entry));
 
-      final edits = await _outboxRepository.getChatOutboxMessageEdits();
-      await Future.forEach(edits, (entry) => _processMessageEdit(entry));
+        final edits = await _outboxRepository.getChatOutboxMessageEdits();
+        await Future.forEach(edits, (entry) => _processMessageEdit(entry));
 
-      final deletes = await _outboxRepository.getChatOutboxMessageDeletes();
-      await Future.forEach(deletes, (entry) => _processMessageDelete(entry));
+        final deletes = await _outboxRepository.getChatOutboxMessageDeletes();
+        await Future.forEach(deletes, (entry) => _processMessageDelete(entry));
 
-      final cursors = await _outboxRepository.getOutboxReadCursors();
-      await Future.forEach(cursors, (entry) => _processReadCursor(entry));
+        final cursors = await _outboxRepository.getOutboxReadCursors();
+        await Future.forEach(cursors, (entry) => _processReadCursor(entry));
+      } catch (e, s) {
+        _handleError(e, s, 'pass');
+      }
 
       await Future.delayed(_pause);
       return true;
@@ -71,14 +70,6 @@ class ChatsOutboxWorker {
   void dispose() {
     _logger.fine('Disposing...');
     _disposed = true;
-    _storedSub?.cancel();
-  }
-
-  /// Drops the outbox entries a message stored from the server shows to be
-  /// carried out already, whichever path it came by ([ChatsOutboxRepository.dropSettledBy]).
-  void _onMessageStored(ChatMessageUpdate event) {
-    if (_disposed) return;
-    _outboxRepository.dropSettledBy([event.message]);
   }
 
   /// Processes a new message from the chat outbox.
@@ -123,7 +114,8 @@ class ChatsOutboxWorker {
         s,
         context: '_processNewMessage',
         retryLater: () => _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt()),
-        giveUp: () => _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt().toFailed()),
+        giveUp: () =>
+            _outboxRepository.updateOutboxMessageSending(outboxEntry.incAttempt().toFailed(_attempts.refusalCode(e))),
       );
     }
   }
@@ -219,7 +211,7 @@ class ChatsOutboxWorker {
         e,
         s,
         context: '_processReadCursor',
-        retryLater: () => _outboxRepository.upsertOutboxReadCursor(readCursor.incAttempts()),
+        retryLater: () => _outboxRepository.updateOutboxReadCursorAttempts(readCursor.incAttempts()),
         giveUp: () => _outboxRepository.deleteOutboxReadCursor(readCursor.chatId),
       );
     }
@@ -245,15 +237,13 @@ class ChatsOutboxWorker {
     required Future<Object?> Function() retryLater,
     required Future<Object?> Function() giveUp,
   }) async {
-    // The entry waits for the next connection as is, as it does offline.
-    if (_attempts.isLost(error)) return;
-
-    if (_attempts.isLast(failedBefore, error)) {
-      await giveUp();
-      _handleError(error, stack, '$context.afterAttemptsExceeded');
-    } else {
-      await retryLater();
-    }
+    await _attempts.afterFailure(
+      failedBefore,
+      error,
+      retryLater: retryLater,
+      giveUp: giveUp,
+      reportGiveUp: () => _handleError(error, stack, '$context.afterAttemptsExceeded'),
+    );
   }
 
   void _handleError(Object error, StackTrace stack, String context) {

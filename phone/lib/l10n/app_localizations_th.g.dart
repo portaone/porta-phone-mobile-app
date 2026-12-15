@@ -1827,6 +1827,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ChooseContact_title => 'เลือกรายชื่อติดต่อ:';
 
   @override
+  String get messaging_ConversationBuilders_add => 'เพิ่ม';
+
+  @override
   String get messaging_ConversationBuilders_back => 'ย้อนกลับ';
 
   @override
@@ -1899,6 +1902,32 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'รูปแบบหมายเลขโทรศัพท์: ';
+
+  @override
+  String messaging_ConversationBuilders_addNumber(String number) {
+    return 'เพิ่ม $number';
+  }
+
+  @override
+  String get messaging_ConversationBuilders_groupFull => 'กลุ่มเต็มแล้ว';
+
+  @override
+  String get messaging_ConversationBuilders_numbers_heading => 'หมายเลข:';
+
+  @override
+  String messaging_ConversationBuilders_recipientsLimit(int count, int max) {
+    return 'ผู้รับ $count จาก $max';
+  }
+
+  @override
+  String messaging_ConversationBuilders_removeRecipient(String number) {
+    return 'นำ $number ออก';
+  }
+
+  @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'เขียนถึง $number';
+  }
 
   @override
   String get messaging_ConversationBuilders_title_group => 'สร้างกลุ่ม';
@@ -2024,6 +2053,41 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'ยกเลิกการเป็นผู้ดูแล';
+
+  @override
+  String get messaging_Conversation_actionFailed => 'ไม่สามารถทำได้ในขณะนี้ ลองอีกครั้งเมื่อเชื่อมต่อแล้ว';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAsk => 'ลบการสนทนากลุ่มนี้หรือไม่';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAskContent =>
+      'ข้อความจะถูกลบสำหรับคุณเท่านั้น ผู้เข้าร่วมคนอื่นยังคงเห็นข้อความของตน ข้อความใหม่จะทำให้การสนทนากลับมา';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteForMe => 'ลบสำหรับฉัน';
+
+  @override
+  String get messaging_MessageListView_groupMmsNotMember => 'คุณไม่ได้อยู่ในกลุ่มนี้แล้ว';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsNotSupported => 'ไม่สามารถใช้ข้อความกลุ่มได้';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsTollFree => 'หมายเลขนี้ไม่สามารถส่งข้อความกลุ่มได้';
+
+  @override
+  String get messaging_GroupMmsInfo_oneToOneRepliesNote =>
+      'ผู้เข้าร่วมที่ปิดการส่งข้อความกลุ่มในโทรศัพท์จะตอบกลับคุณแบบตัวต่อตัว';
+
+  @override
+  String get messaging_GroupMmsInfo_participantsHeadline => 'ผู้เข้าร่วม';
+
+  @override
+  String get messaging_MessageListView_groupMmsReadOnly => 'กลุ่มนี้ใหญ่เกินกว่าจะตอบกลับได้';
+
+  @override
+  String get messaging_GroupMmsInfo_yourNumber => 'หมายเลขของคุณ';
 
   @override
   String get messaging_MessageField_hint => 'พิมพ์ข้อความ';
@@ -4719,6 +4783,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_forwarding => 'กำลังส่งต่อ';
+
+  @override
+  String get messaging_SemanticsLabel_groupMms => 'กลุ่ม';
 
   @override
   String get messaging_SemanticsLabel_stopReplying => 'ยกเลิกการตอบกลับ';

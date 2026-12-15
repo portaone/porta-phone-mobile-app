@@ -39,7 +39,13 @@ final class SmsCBInitializingError extends SmsCBState {
 /// Represents a common state for the SMS Conversation Builder feature.
 /// were user can select number from a contact, search, or enter a number manually.
 class SmsCBCommon extends SmsCBState {
-  SmsCBCommon(this.contacts, {this.searchFilter = '', this.parsedNumber = ''});
+  SmsCBCommon(
+    this.contacts, {
+    this.searchFilter = '',
+    this.parsedNumber = '',
+    this.recipients = const [],
+    this.groupMode = false,
+  });
 
   /// The list of contacts that able to involve in the SMS conversation.
   final List<Contact> contacts;
@@ -51,6 +57,13 @@ class SmsCBCommon extends SmsCBState {
 
   /// The parsed number from the [searchFilter].
   final String parsedNumber;
+
+  /// The recipients picked so far for a group.
+  final List<RecipientCreds> recipients;
+
+  /// "Create group" was chosen: a tap adds a recipient instead of opening an SMS,
+  /// as the new chat sheet does for group chats.
+  final bool groupMode;
 
   /// Whether [searchFilter] is digits long enough to be read as a number being
   /// typed rather than a name.
@@ -77,21 +90,30 @@ class SmsCBCommon extends SmsCBState {
   /// Create next [SmsCBUserNumberConfirmationNeeded] stage from this state.
   SmsCBUserNumberConfirmationNeeded toUserNumberConfirmationNeeded(
     RecipientCreds recipientCreds,
-    List<String> userNumbers,
-  ) {
-    return SmsCBUserNumberConfirmationNeeded(this, recipientCreds, userNumbers);
+    List<String> userNumbers, {
+    List<String> groupRecipients = const [],
+  }) {
+    return SmsCBUserNumberConfirmationNeeded(this, recipientCreds, userNumbers, groupRecipients: groupRecipients);
   }
 
-  SmsCBCommon copyWith({List<Contact>? contacts, String? searchFilter, String? parsedNumber}) {
+  SmsCBCommon copyWith({
+    List<Contact>? contacts,
+    String? searchFilter,
+    String? parsedNumber,
+    List<RecipientCreds>? recipients,
+    bool? groupMode,
+  }) {
     return SmsCBCommon(
       contacts ?? this.contacts,
       searchFilter: searchFilter ?? this.searchFilter,
       parsedNumber: parsedNumber ?? this.parsedNumber,
+      recipients: recipients ?? this.recipients,
+      groupMode: groupMode ?? this.groupMode,
     );
   }
 
   @override
-  List<Object?> get props => [contacts, searchFilter, parsedNumber];
+  List<Object?> get props => [contacts, searchFilter, parsedNumber, recipients, groupMode];
 
   @override
   bool get stringify => true;
@@ -101,18 +123,30 @@ class SmsCBCommon extends SmsCBState {
 /// eg. non-e164 number, or himself.
 final class SmsCBWrongNumberSelected extends SmsCBCommon {
   SmsCBWrongNumberSelected(SmsCBCommon state, this.recipientNumber)
-    : super(state.contacts, searchFilter: state.searchFilter, parsedNumber: state.parsedNumber);
+    : super(
+        state.contacts,
+        searchFilter: state.searchFilter,
+        parsedNumber: state.parsedNumber,
+        recipients: state.recipients,
+        groupMode: state.groupMode,
+      );
 
   /// The number that user selected to send the message to.
   final String recipientNumber;
 
   /// Restore previous [SmsCBCommon] stage from this state.
   SmsCBCommon toCommon() {
-    return SmsCBCommon(contacts, searchFilter: searchFilter, parsedNumber: parsedNumber);
+    return SmsCBCommon(
+      contacts,
+      searchFilter: searchFilter,
+      parsedNumber: parsedNumber,
+      recipients: recipients,
+      groupMode: groupMode,
+    );
   }
 
   @override
-  List<Object?> get props => [recipientNumber, contacts, searchFilter, parsedNumber];
+  List<Object?> get props => [recipientNumber, contacts, searchFilter, parsedNumber, recipients];
 
   @override
   bool get stringify => true;
@@ -122,8 +156,18 @@ final class SmsCBWrongNumberSelected extends SmsCBCommon {
 /// eg. user has multiple numbers linked with him account and should select one
 /// or has no numbers associated with him account.
 final class SmsCBUserNumberConfirmationNeeded extends SmsCBCommon {
-  SmsCBUserNumberConfirmationNeeded(SmsCBCommon state, this.recipientCreds, this.userNumbers)
-    : super(state.contacts, searchFilter: state.searchFilter, parsedNumber: state.parsedNumber);
+  SmsCBUserNumberConfirmationNeeded(
+    SmsCBCommon state,
+    this.recipientCreds,
+    this.userNumbers, {
+    this.groupRecipients = const [],
+  }) : super(
+         state.contacts,
+         searchFilter: state.searchFilter,
+         parsedNumber: state.parsedNumber,
+         recipients: state.recipients,
+         groupMode: state.groupMode,
+       );
 
   /// The number that user selected to send the message to.
   final RecipientCreds recipientCreds;
@@ -131,13 +175,30 @@ final class SmsCBUserNumberConfirmationNeeded extends SmsCBCommon {
   /// The list of numbers that user has associated with him account.
   final List<String> userNumbers;
 
+  /// The recipients of a group the number is picked for; empty for an SMS.
+  final List<String> groupRecipients;
+
   /// Restore previous [SmsCBCommon] stage from this state.
   SmsCBCommon toCommon() {
-    return SmsCBCommon(contacts, searchFilter: searchFilter, parsedNumber: parsedNumber);
+    return SmsCBCommon(
+      contacts,
+      searchFilter: searchFilter,
+      parsedNumber: parsedNumber,
+      recipients: recipients,
+      groupMode: groupMode,
+    );
   }
 
   @override
-  List<Object?> get props => [recipientCreds, userNumbers, contacts, searchFilter, parsedNumber];
+  List<Object?> get props => [
+    recipientCreds,
+    userNumbers,
+    groupRecipients,
+    contacts,
+    searchFilter,
+    parsedNumber,
+    recipients,
+  ];
 
   @override
   bool get stringify => true;

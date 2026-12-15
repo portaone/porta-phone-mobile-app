@@ -8,7 +8,9 @@ import 'package:phoenix_socket/phoenix_socket.dart';
 import 'package:stream_transform/stream_transform.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:webtrit_phone/app/notifications/models/notification.dart';
 import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
+import 'package:webtrit_phone/features/messaging/models/notifications.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
@@ -18,12 +20,23 @@ part 'conversation_state.dart';
 final _logger = Logger('ConversationCubit');
 
 class ConversationCubit extends Cubit<ConversationState> {
-  ConversationCubit(ChatCredentials credentials, this._client, this._chatsRepository, this._outboxRepository)
-    : super(ConversationState.init(credentials));
+  ConversationCubit(
+    ChatCredentials credentials,
+    this._client,
+    this._chatsRepository,
+    this._outboxRepository,
+    this._conversationOutbox, {
+    void Function(Notification notification)? submitNotification,
+  }) : _submitNotification = submitNotification,
+       super(ConversationState.init(credentials));
 
   final PhoenixSocket _client;
   final ChatsRepository _chatsRepository;
   final ChatsOutboxRepository _outboxRepository;
+  final ConversationOutboxRepository _conversationOutbox;
+
+  /// Says to the user what did not go through; absent where nothing shows it.
+  final void Function(Notification notification)? _submitNotification;
 
   StreamSubscription? _chatUpdateSub;
   StreamSubscription? _chatRemoveSub;
@@ -125,40 +138,17 @@ class ConversationCubit extends Cubit<ConversationState> {
     _outboxRepository.upsertOutboxReadCursor(outboxEntry);
   }
 
-  Future deleteChat() async {
-    final channel = _getChannel();
-    if (channel == null) return;
+  Future deleteChat() => _leaveBy(ConversationOutboxActionType.delete);
 
-    final busy = _acquireBusy();
-    if (busy == false) return;
+  Future leaveGroup() => _leaveBy(ConversationOutboxActionType.leave);
 
-    try {
-      await channel.deleteChatConversation();
-      emit(ConversationState.left(state.credentials));
-    } catch (e, s) {
-      _logger.warning('deleteChat failed', e, s);
-
-      CrashlyticsUtils.recordError(e, stack: s, reason: 'ConversationCubit.deleteChat');
-      _releaseBusy();
-    }
-  }
-
-  Future leaveGroup() async {
-    final channel = _getChannel();
-    if (channel == null) return;
-
-    final busy = _acquireBusy();
-    if (busy == false) return;
-
-    try {
-      await channel.leaveGroup();
-      emit(ConversationState.left(state.credentials));
-    } catch (e, s) {
-      _logger.warning('leaveGroup failed', e, s);
-
-      CrashlyticsUtils.recordError(e, stack: s, reason: 'ConversationCubit.leaveGroup');
-      _releaseBusy();
-    }
+  /// Queues the delete or the leave and closes the chat at once; the core is
+  /// told when it can be, and the list does not show the chat meanwhile.
+  Future<void> _leaveBy(ConversationOutboxActionType action) async {
+    final chatId = state.credentials.chatId;
+    if (chatId == null) return;
+    await _conversationOutbox.enqueue(ConversationKind.chat, chatId, action);
+    if (!isClosed) emit(ConversationState.left(state.credentials));
   }
 
   Future addGroupMember(String userId) async {
@@ -250,7 +240,12 @@ class ConversationCubit extends Cubit<ConversationState> {
   Future<void> _setMute(String reason, Future<NotificationMute> Function(PhoenixChannel channel) request) async {
     final channel = _getChannel();
     final chatId = state.credentials.chatId;
-    if (channel == null || chatId == null) return;
+    if (chatId == null) return;
+    if (channel == null) {
+      _logger.info('$reason: the chat is not connected');
+      _submitNotification?.call(const ConversationActionFailedNotification());
+      return;
+    }
 
     final busy = _acquireBusy();
     if (busy == false) return;
@@ -260,6 +255,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       await _chatsRepository.upsertChatMute(chatId, mute);
     } catch (e, s) {
       _logger.warning('$reason failed', e, s);
+      _submitNotification?.call(const ConversationActionFailedNotification());
 
       CrashlyticsUtils.recordError(e, stack: s, reason: 'ConversationCubit.$reason');
     } finally {
@@ -291,11 +287,9 @@ class ConversationCubit extends Cubit<ConversationState> {
         _logger.info('fetchHistory: remote messages ${newMessages.length}');
 
         if (newMessages.isNotEmpty) {
+          // Storing settles the outbox entries these show carried out - an
+          // edit or delete the server made but never answered - silent or not.
           await _chatsRepository.upsertMessages(newMessages, silent: true);
-          // Stored silently, so the outbox worker does not hear of them: an
-          // edit or delete of an older message that the server made but never
-          // answered is settled here instead.
-          await _outboxRepository.dropSettledBy(newMessages);
           final newSyncCursor = ChatMessageSyncCursor(
             chatId: chatId,
             cursorType: MessageSyncCursorType.oldest,
