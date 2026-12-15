@@ -871,6 +871,12 @@ abstract class AppLocalizations {
   /// **'Hold is not available in a conference'**
   String get call_ConferenceFullScreen_holdUnavailable;
 
+  /// Line under a participant's picture on a conference tile when his video comes in a format this device cannot decode.
+  ///
+  /// In en, this message translates to:
+  /// **'Video not supported'**
+  String get call_ConferenceFullScreen_videoNotSupported;
+
   /// Entry of a participant's menu on the conference full screen: shows the participant alone, large.
   ///
   /// In en, this message translates to:

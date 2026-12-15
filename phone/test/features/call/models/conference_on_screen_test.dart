@@ -33,6 +33,12 @@ void main() {
       expect(hosted(voices, share: ScreenShareStatus.starting).offersFullScreen, isTrue);
     });
 
+    test('video this phone cannot decode offers the full screen: only its tiles say why there is no picture', () {
+      expect(hosted(voices.copyWith(undecodableVideo: const {2})).offersFullScreen, isTrue);
+      final invitedRoom = InvitedConferenceVideo(line: 0, undecodable: const {1});
+      expect(invitedRoom.hasVideo, isTrue);
+    });
+
     test('a call outside the room or a ringing one keeps the picture but does not apply', () {
       for (final focused in [outside, ringing]) {
         final room = hosted(cameras, focused: focused);
