@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -171,18 +170,12 @@ class _ContactsFilterScreenState extends State<ContactsFilterScreen> {
                     bottomPadding: mediaQueryData.padding.bottom,
                     hidden: context.isPickingDestination,
                   ),
-            appBar: MainAppBar(
+            appBar: TabAppBar(
               title: widget.title,
-              context: context,
               flexibleSpace: BlurredSurface.fromStyle(effectiveStyle?.appBarBlurredSurface),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(ContactsSearchRow.height),
-                child: ContactsSearchRow(
+              rows: [
+                ContactsSearchRow(
                   inset: titleInset,
-                  // Half the gap above, half below: the row is the whole
-                  // header here, and its controls would otherwise sit against
-                  // the avatar in the title row above them.
-                  gapAbove: kMainAppBarBottomPaddingGap / 2,
                   searching: _searching,
                   // The favourites section has never offered a search, and a
                   // box that takes text and changes nothing is worse than none.
@@ -195,14 +188,14 @@ class _ContactsFilterScreenState extends State<ContactsFilterScreen> {
                       ? null
                       : ContactsSourcePicker(selections: widget.selections, selected: shown, onSelected: _onSelected),
                 ),
-              ),
+              ],
             ),
             // No inset of its own: the body runs behind the bar, and Scaffold
             // already hands it a MediaQuery whose top padding is the bar plus
             // the status bar. A list with no padding of its own takes that
             // figure, and so does the refresh indicator. Computing it here a
             // second time is what let the two disagree - it read kToolbarHeight
-            // where MainAppBar is built from kMinInteractiveDimension, eight
+            // where TabAppBar is built from kMinInteractiveDimension, eight
             // points apart.
             //
             // Favourites are not this screen's list narrowed down - they are

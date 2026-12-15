@@ -124,9 +124,8 @@ class EmbeddedTabPage extends StatelessWidget {
 
   PreferredSizeWidget _buildAppBar(BuildContext context, String titleL10n) {
     final style = Theme.of(context).extension<EmbeddedScreenStyles>()?.primary;
-    return MainAppBar(
+    return TabAppBar(
       title: Text(context.parseL10n(titleL10n)),
-      context: context,
       flexibleSpace: BlurredSurface.fromStyle(style?.appBarBlurredSurface),
     );
   }

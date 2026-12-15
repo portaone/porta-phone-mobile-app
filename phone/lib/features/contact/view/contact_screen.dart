@@ -147,7 +147,7 @@ class _ContactScreenState extends State<ContactScreen> {
 
         return BlocBuilder<CallRoutingCubit, CallRoutingState?>(
           builder: (context, callRoutingState) => Scaffold(
-            appBar: AppBar(
+            appBar: PageAppBar(
               actions: [
                 if (widget.enableAppBarChat && contact.canMessage)
                   SemanticAction(

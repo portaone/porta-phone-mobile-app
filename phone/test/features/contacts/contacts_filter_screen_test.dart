@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/features/contacts/contacts.dart';
@@ -396,7 +395,7 @@ void main() {
       final bar = tester.getRect(find.byType(AppBar));
       final title = tester.getRect(find.byType(NavigationToolbar));
 
-      expect(bar.bottom - title.bottom, kMainAppBarBottomTabHeight);
+      expect(bar.bottom - title.bottom, SessionAppBar.rowHeight + SessionAppBar.rowGap);
     });
 
     testWidgets('keeps the room the shell reserves for its bar', (tester) async {
@@ -427,7 +426,7 @@ void main() {
       final title = tester.getRect(find.byType(NavigationToolbar));
       final search = tester.getRect(find.byKey(contactsSearchInputKey));
 
-      expect(search.top - title.bottom, greaterThanOrEqualTo(kMainAppBarBottomPaddingGap / 2));
+      expect(search.top - title.bottom, greaterThanOrEqualTo(SessionAppBar.rowGap / 2));
     });
 
     testWidgets('and keeps the chooser off the button beside it', (tester) async {

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
@@ -237,54 +236,47 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
 
     final tabBar = _tabs.length <= 1
         ? null
-        : Padding(
-            padding: const EdgeInsets.only(bottom: kMainAppBarBottomPaddingGap),
-            child: BlocBuilder<UnreadCountCubit, UnreadCountState>(
-              builder: (context, unreadCountState) {
-                return ExtTabBar(
-                  controller: _tabController,
-                  width: mediaQueryData.size.width * 0.75,
-                  height: kMainAppBarBottomControlHeight,
-                  tabs: _tabs.map((tab) {
-                    final count = tab.unreadCount(unreadCountState);
-                    final isActive = _currentIndex == _tabs.indexOf(tab);
+        : BlocBuilder<UnreadCountCubit, UnreadCountState>(
+            builder: (context, unreadCountState) {
+              return ExtTabBar(
+                controller: _tabController,
+                width: mediaQueryData.size.width * 0.75,
+                height: SessionAppBar.rowHeight,
+                tabs: _tabs.map((tab) {
+                  final count = tab.unreadCount(unreadCountState);
+                  final isActive = _currentIndex == _tabs.indexOf(tab);
 
-                    return ExtTab.child(
-                      key: tab.tabKey,
-                      identifier: tab.tabId,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // The strip is a fixed share of the screen width, so
-                          // a long caption next to a badge has to give way
-                          // rather than overflow the tab it sits in.
-                          Flexible(child: Text(tab.l10n(context.l10n), overflow: TextOverflow.ellipsis)),
-                          if (count > 0) ...[
-                            const SizedBox(width: 4),
-                            // The badge says nothing of its own; what it counts
-                            // is said here, on the node drawn after the caption,
-                            // so the tab is named before its count is given.
-                            Semantics(
-                              label: context.l10n.common_SemanticsValue_unreadCount(count),
-                              child: CountBadge(count: count, size: 14, onAccent: isActive),
-                            ),
-                          ],
+                  return ExtTab.child(
+                    key: tab.tabKey,
+                    identifier: tab.tabId,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // The strip is a fixed share of the screen width, so
+                        // a long caption next to a badge has to give way
+                        // rather than overflow the tab it sits in.
+                        Flexible(child: Text(tab.l10n(context.l10n), overflow: TextOverflow.ellipsis)),
+                        if (count > 0) ...[
+                          const SizedBox(width: 4),
+                          // The badge says nothing of its own; what it counts
+                          // is said here, on the node drawn after the caption,
+                          // so the tab is named before its count is given.
+                          Semantics(
+                            label: context.l10n.common_SemanticsValue_unreadCount(count),
+                            child: CountBadge(count: count, size: 14, onAccent: isActive),
+                          ),
                         ],
-                      ),
-                    );
-                  }).toList(),
-                );
-              },
-            ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           );
 
     final search = Padding(
-      padding: const EdgeInsets.only(
-        left: kMainAppBarBottomPaddingGap,
-        right: kMainAppBarBottomPaddingGap,
-        bottom: kMainAppBarBottomPaddingGap,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: SessionAppBar.rowGap),
       child: IgnoreUnfocuser(
         child: ClearedTextField(
           key: conversationsSearchInputKey,
@@ -295,10 +287,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
           initialValue: _query,
           onChanged: _searchOnPhone,
           onSubmitted: (value) => {},
-          iconConstraints: const BoxConstraints.expand(
-            width: kMainAppBarBottomControlHeight,
-            height: kMainAppBarBottomControlHeight,
-          ),
+          iconConstraints: const BoxConstraints.expand(width: SessionAppBar.rowHeight, height: SessionAppBar.rowHeight),
         ),
       ),
     );
@@ -310,16 +299,10 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
         applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
         appBarTheme: effectiveStyle?.appBarTheme,
         extendBodyBehindAppBar: true,
-        appBar: MainAppBar(
+        appBar: TabAppBar(
           title: widget.title,
-          context: context,
           flexibleSpace: BlurredSurface.fromStyle(effectiveStyle?.appBarBlurredSurface),
-          bottom: PreferredSize(
-            preferredSize: Size.fromHeight(
-              (tabBar != null ? kMainAppBarBottomTabHeight : 0) + kMainAppBarBottomSearchHeight,
-            ),
-            child: Column(children: [?tabBar, search]),
-          ),
+          rows: [?tabBar, search],
         ),
         body: Stack(
           children: [

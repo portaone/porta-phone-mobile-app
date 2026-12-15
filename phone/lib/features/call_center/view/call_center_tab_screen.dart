@@ -30,9 +30,8 @@ class CallCenterTabScreen extends StatelessWidget {
       // The configured bar is transparent; the tint that keeps it from reading
       // as part of the background comes from this section's page style.
       extendBodyBehindAppBar: true,
-      appBar: MainAppBar(
+      appBar: TabAppBar(
         title: title,
-        context: context,
         flexibleSpace: BlurredSurface.fromStyle(
           Theme.of(context).extension<CallCenterScreenStyles>()?.primary?.appBarBlurredSurface,
         ),

@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:auto_route/auto_route.dart';
 import 'package:provider/provider.dart';
 
 import 'package:signaling_service/signaling_service.dart' show WebtritSignalingService;
@@ -27,7 +26,7 @@ class DevToolsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(leading: const AutoLeadingButton(), title: Text(context.l10n.devTools_AppBarTitle)),
+      appBar: PageAppBar(title: Text(context.l10n.devTools_AppBarTitle)),
       body: ListView(
         children: [
           GroupTitleListTile(titleData: context.l10n.devTools_signalingService_groupTitle),

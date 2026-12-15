@@ -8,6 +8,7 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/theme/theme.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
 
 class _RememberedSourceType implements ActiveContactsListRepository {
   ContactSourceType _value = ContactSourceType.external;
@@ -109,12 +110,10 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('asks the app bar for the height the screen reserves', (tester) async {
+    testWidgets('fits the row the app bar gives it', (tester) async {
       await pumpRow(tester);
 
-      // The bar is sized from this number while the body is inset by it; the
-      // two drifting apart is how a list ends up under the search field.
-      expect(tester.getSize(find.byType(ContactsSearchRow)).height, ContactsSearchRow.height);
+      expect(tester.getSize(find.byType(ContactsSearchRow)).height, lessThanOrEqualTo(SessionAppBar.rowHeight));
     });
   });
 }

@@ -17,6 +17,8 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
+import '../../helpers/stack_router.dart';
+
 class MockContactBloc extends MockBloc<ContactEvent, ContactState> implements ContactBloc {}
 
 class MockSmsRepository extends Mock implements SmsRepository {}
@@ -76,6 +78,7 @@ class ContactScreenHarness {
     when(() => callBloc.state).thenReturn(const CallState());
     when(() => callRoutingCubit.state).thenReturn(null);
     when(() => router.navigate(any())).thenAnswer((_) async {});
+    stubNoWayBack(router);
   }
 
   final contactBloc = MockContactBloc();
@@ -126,10 +129,9 @@ class ContactScreenHarness {
     );
 
     await tester.pumpWidget(
-      StackRouterScope(
-        controller: router,
-        stateHash: 0,
-        child: RepositoryProvider<AppTime>.value(
+      withStackRouter(
+        router,
+        RepositoryProvider<AppTime>.value(
           value: AppTime(is24HourFormat: true),
           child: MaterialApp(
             locale: const Locale('en'),

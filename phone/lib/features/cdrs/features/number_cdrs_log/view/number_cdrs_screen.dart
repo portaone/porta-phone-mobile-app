@@ -96,7 +96,7 @@ class _NumberCdrsScreenState extends State<NumberCdrsScreen> {
       background: style?.background,
       appBarTheme: style?.appBarTheme,
       extendBodyBehindAppBar: true,
-      appBar: AppBar(flexibleSpace: BlurredSurface.fromStyle(style?.appBarBlurredSurface)),
+      appBar: PageAppBar(flexibleSpace: BlurredSurface.fromStyle(style?.appBarBlurredSurface)),
       body: Stack(
         children: [
           BlocBuilder<NumberCdrsLogCubit, CdrsListState>(

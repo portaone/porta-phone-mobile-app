@@ -37,14 +37,13 @@ class VoicemailTabScreen extends StatelessWidget {
       // The configured bar is transparent; the tint that keeps it from reading
       // as part of the background comes from this section's page style.
       extendBodyBehindAppBar: true,
-      appBar: MainAppBar(
+      appBar: TabAppBar(
         title: title,
-        context: context,
         flexibleSpace: BlurredSurface.fromStyle(
           Theme.of(context).extension<VoicemailScreenStyles>()?.primary?.appBarBlurredSurface,
         ),
         actions: const [VoicemailRestoreAction(), VoicemailDeleteAction(offersDeleteAll: false)],
-        bottom: const VoicemailFilterRow(),
+        rows: const [VoicemailFilterRow()],
       ),
       // No inset of its own: the body runs behind the bar and Scaffold already
       // hands it a MediaQuery whose top padding is the bar plus the status bar,

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -24,10 +23,8 @@ class RecentsUnifiedHeader extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.actions,
-    this.inset = kMainAppBarBottomPaddingGap,
+    this.inset = SessionAppBar.rowGap,
   });
-
-  static const height = kMainAppBarBottomSearchHeight;
 
   final List<RecentsVisibilityFilter> filters;
   final RecentsVisibilityFilter selected;
@@ -41,12 +38,7 @@ class RecentsUnifiedHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(
-        left: inset,
-        right: inset,
-        top: kMainAppBarBottomPaddingGap / 2,
-        bottom: kMainAppBarBottomPaddingGap / 2,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: inset),
       child: Row(
         spacing: _controlGap,
         children: [
@@ -84,7 +76,7 @@ class _RecentsActionsButton extends StatelessWidget {
       label: context.l10n.recents_ActionsButton_label,
       identifier: recentsActionsId,
       child: SizedBox.square(
-        dimension: kMainAppBarBottomControlHeight,
+        dimension: SessionAppBar.rowHeight,
         child: Material(
           type: MaterialType.transparency,
           // The menu is placed by the button's own box, so it is opened from
@@ -152,7 +144,7 @@ class RecentsFilterPicker extends StatelessWidget {
               ),
           ],
           child: SizedBox(
-            height: kMainAppBarBottomControlHeight,
+            height: SessionAppBar.rowHeight,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: _pickerGap,

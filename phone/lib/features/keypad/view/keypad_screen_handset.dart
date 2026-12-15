@@ -32,11 +32,7 @@ class KeypadScreenHandset extends StatelessWidget {
       applyToAppBar: style?.applyToAppBar ?? true,
       appBarTheme: style?.appBarTheme,
       extendBodyBehindAppBar: true,
-      appBar: MainAppBar(
-        title: title,
-        context: context,
-        flexibleSpace: BlurredSurface.fromStyle(style?.appBarBlurredSurface),
-      ),
+      appBar: TabAppBar(title: title, flexibleSpace: BlurredSurface.fromStyle(style?.appBarBlurredSurface)),
       body: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
         child: KeypadView(

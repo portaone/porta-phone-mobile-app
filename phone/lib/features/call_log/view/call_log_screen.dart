@@ -30,7 +30,7 @@ class CallLogScreen extends StatelessWidget {
 
   Widget _handset(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PageAppBar(),
       body: BlocBuilder<CallLogBloc, CallLogState>(
         builder: (context, state) {
           final number = state.number;

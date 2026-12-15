@@ -36,7 +36,7 @@ class _NetworkScreenState extends State<NetworkScreen> {
 
   Widget _handset(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settings_ListViewTileTitle_network), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(context.l10n.settings_ListViewTileTitle_network)),
       body: BlocConsumer<NetworkCubit, NetworkState>(
         listenWhen: (previous, current) {
           return previous.incomingCallType != current.incomingCallType;

@@ -7,7 +7,7 @@ import 'package:webtrit_phone/features/settings/view/settings_screen.dart';
 import 'package:webtrit_phone/widgets/confirm_dialog.dart';
 
 Future<void> logout(PatrolIntegrationTester $) async {
-  final appBar = $(mainAppBarKey);
+  final appBar = $(accountButtonKey);
   final logoutButton = $(settingsLogoutButtonKey);
   final confirmButton = $(confirmDialogYesButtonKey);
   final settingsScreen = $(SettingsScreen);

@@ -23,7 +23,7 @@ class ThemeModeScreen extends StatelessWidget {
     final themeSettings = context.watch<ThemeSettings>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settings_ListViewTileTitle_themeMode), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(context.l10n.settings_ListViewTileTitle_themeMode)),
       body: BlocBuilder<AppBloc, AppState>(
         builder: (context, state) {
           return RadioGroup<ThemeMode>(

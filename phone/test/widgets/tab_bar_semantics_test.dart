@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
@@ -15,12 +14,12 @@ void main() {
       home: Scaffold(
         appBar: AppBar(
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(kMainAppBarBottomTabHeight),
+            preferredSize: const Size.fromHeight(SessionAppBar.rowHeight + SessionAppBar.rowGap),
             child: Padding(
-              padding: const EdgeInsets.only(bottom: kMainAppBarBottomPaddingGap),
+              padding: const EdgeInsets.only(bottom: SessionAppBar.rowGap),
               child: ExtTabBar(
                 controller: controller,
-                height: kMainAppBarBottomControlHeight,
+                height: SessionAppBar.rowHeight,
                 tabs:
                     tabs ??
                     const [

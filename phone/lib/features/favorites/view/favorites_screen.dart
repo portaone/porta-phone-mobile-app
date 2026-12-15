@@ -61,7 +61,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final themeData = Theme.of(context);
     final effectiveStyle = widget.style ?? themeData.extension<FavoritesScreenStyles>()?.primary;
     final mediaQueryData = MediaQuery.of(context);
-    final topPadding = kToolbarHeight + mediaQueryData.padding.top;
 
     return ThemedScaffold(
       background: effectiveStyle?.background,
@@ -69,9 +68,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
       appBarTheme: effectiveStyle?.appBarTheme,
       extendBodyBehindAppBar: true,
-      appBar: MainAppBar(
+      appBar: TabAppBar(
         title: widget.title,
-        context: context,
         flexibleSpace: BlurredSurface.fromStyle(effectiveStyle?.appBarBlurredSurface),
       ),
       floatingActionButton: FavoritesReorderButton(
@@ -85,7 +83,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           reorderMode: _reorder.active,
           onReorderStart: _reorder.dragStarted,
           onReorderEnd: _reorder.dragEnded,
-          topPadding: topPadding,
+          // The list runs under the translucent bar: Scaffold hands the body
+          // the height the bar takes as its top padding. Added up here from
+          // the bar's parts, the two disagreed by the eight points the tab
+          // bar's title row is shorter than kToolbarHeight.
+          topPadding: MediaQuery.paddingOf(context).top,
           transferEnabled: widget.transferEnabled,
           videoEnabled: widget.videoEnabled,
           chatsEnabled: widget.chatsEnabled,

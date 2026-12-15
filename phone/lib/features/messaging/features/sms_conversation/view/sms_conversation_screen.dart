@@ -85,7 +85,7 @@ class _SmsConversationScreenState extends State<SmsConversationScreen> {
               return AdaptiveLayout(
                 handset: (context) => Scaffold(
                   extendBodyBehindAppBar: true,
-                  appBar: AppBar(
+                  appBar: PageAppBar(
                     centerTitle: true,
                     // A thread is part of the conversations section, so its bar is
                     // frosted the way the conversations list is.

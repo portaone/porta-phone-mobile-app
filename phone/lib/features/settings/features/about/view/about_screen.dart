@@ -61,14 +61,13 @@ class _AboutScreenState extends State<AboutScreen> {
     final localStyle = widget.style ?? themeData.extension<AboutScreenStyles>()?.primary;
     final delimiterHeight = themeData.textTheme.titleLarge!.fontSize!;
     final mediaQuery = MediaQuery.of(context);
-    final topPadding = kToolbarHeight + mediaQuery.padding.top;
     final bottomPadding = mediaQuery.padding.bottom;
 
     return ThemedScaffold(
       appBarTheme: localStyle?.appBarTheme,
       background: localStyle?.background,
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(context.l10n.settings_ListViewTileTitle_about),
         flexibleSpace: BlurredSurface.fromStyle(localStyle?.appBarBlurredSurface),
       ),
@@ -76,7 +75,9 @@ class _AboutScreenState extends State<AboutScreen> {
         builder: (context, state) {
           return Column(
             children: [
-              SizedBox(height: topPadding),
+              // Under the translucent bar: Scaffold hands the body the height
+              // the bar takes as its top padding.
+              SizedBox(height: MediaQuery.paddingOf(context).top),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {

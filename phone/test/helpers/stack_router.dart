@@ -6,8 +6,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockStackRouter extends Mock implements StackRouter {}
 
 /// Puts [child] under a router that has nowhere to go back to, which is what a
-/// screen with an `ExtBackButton` (auto_route's leading button) needs to build
-/// in a widget test: the button asks the router whether it can pop.
+/// screen bar needs to build in a widget test: its back button is auto_route's,
+/// and asks the router whether it can pop.
 ///
 /// Each route the screen pushes goes to [pushed], so a test can tell where a
 /// tap leads without a route table.
@@ -18,6 +18,13 @@ Widget withRootStackRouter(Widget child, {List<PageRouteInfo>? pushed}) {
     pushed?.add(invocation.positionalArguments.first as PageRouteInfo);
     return null;
   });
+  stubNoWayBack(router);
+  return withStackRouter(router, child);
+}
+
+/// Answers for a test's own mock [router] what the back button of a screen
+/// bar asks: there is nowhere to go back to.
+void stubNoWayBack(StackRouter router) {
   when(
     () => router.canPop(
       ignoreChildRoutes: any(named: 'ignoreChildRoutes'),
@@ -27,7 +34,11 @@ Widget withRootStackRouter(Widget child, {List<PageRouteInfo>? pushed}) {
   ).thenReturn(false);
   when(() => router.topPage).thenReturn(null);
   when(() => router.pagelessRoutesObserver).thenReturn(PagelessRoutesObserver());
+}
 
+/// Puts [child] under [router] the way an auto_route router puts its pages:
+/// both the scope the back button reads and the one `context.router` does.
+Widget withStackRouter(StackRouter router, Widget child) {
   return RouterScope(
     controller: router,
     inheritableObserversBuilder: () => const [],

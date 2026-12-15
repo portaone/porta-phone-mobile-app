@@ -78,7 +78,7 @@ class _DialogChatInfoState extends State<DialogChatInfo> {
           return Stack(
             children: [
               Scaffold(
-                appBar: AppBar(
+                appBar: PageAppBar(
                   title: Text(context.l10n.messaging_DialogInfo_title),
                   centerTitle: true,
                   actions: [

@@ -16,6 +16,7 @@ import 'package:webtrit_phone/theme/theme.dart';
 
 import '../../../../helpers/feature_access_factories.dart';
 import '../../../../helpers/semantics.dart';
+import '../../../../helpers/stack_router.dart';
 
 class _MockAboutBloc extends MockBloc<AboutEvent, AboutState> implements AboutBloc {}
 
@@ -66,7 +67,7 @@ void main() {
             locale: const Locale('en'),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: BlocProvider<AboutBloc>.value(value: bloc, child: const AboutScreen()),
+            home: withRootStackRouter(BlocProvider<AboutBloc>.value(value: bloc, child: const AboutScreen())),
           ),
         ),
       ),

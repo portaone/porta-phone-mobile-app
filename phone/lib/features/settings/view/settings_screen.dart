@@ -57,7 +57,6 @@ class SettingsScreen extends StatelessWidget {
     final showSeparators = effectiveStyle?.showSeparators ?? true;
 
     final mediaQuery = MediaQuery.of(context);
-    final topPadding = kToolbarHeight + mediaQuery.padding.top;
 
     return ThemedScaffold(
       background: effectiveStyle?.background,
@@ -65,8 +64,7 @@ class SettingsScreen extends StatelessWidget {
       applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
       appBarTheme: effectiveStyle?.appBarTheme,
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        leading: const AutoLeadingButton(),
+      appBar: PageAppBar(
         title: Text(context.l10n.settings_AppBarTitle_myAccount),
         flexibleSpace: BlurredSurface.fromStyle(effectiveStyle?.appBarBlurredSurface),
         actions: [
@@ -98,6 +96,9 @@ class SettingsScreen extends StatelessWidget {
       ),
       body: BlocBuilder<SettingsBloc, SettingsState>(
         builder: (context, state) {
+          // The list runs under the translucent bar: Scaffold hands the body
+          // the height the bar takes as its top padding.
+          final topPadding = MediaQuery.paddingOf(context).top;
           return Stack(
             children: [
               SafeArea(

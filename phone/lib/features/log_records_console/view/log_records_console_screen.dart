@@ -36,7 +36,7 @@ class LogRecordsConsoleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(context.l10n.logRecordsConsole_AppBarTitle),
         actions: [
           BlocBuilder<LogRecordsConsoleCubit, LogRecordsConsoleState>(

@@ -106,8 +106,7 @@ class EmbeddedScreenPage extends StatelessWidget {
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     final title = data.titleL10n;
     final style = Theme.of(context).extension<EmbeddedScreenStyles>()?.primary;
-    return AppBar(
-      leading: const AutoLeadingButton(),
+    return PageAppBar(
       title: title != null ? Text(context.parseL10n(title)) : null,
       flexibleSpace: BlurredSurface.fromStyle(style?.appBarBlurredSurface),
     );

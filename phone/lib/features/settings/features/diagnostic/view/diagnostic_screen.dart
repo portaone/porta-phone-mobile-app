@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:auto_route/auto_route.dart';
 
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
@@ -54,7 +53,7 @@ class _DiagnosticScreenState extends State<DiagnosticScreen> with AppLifecycleAw
     return BlocBuilder<DiagnosticCubit, DiagnosticState>(
       builder: (context, state) {
         return Scaffold(
-          appBar: AppBar(leading: const AutoLeadingButton(), title: Text(context.l10n.diagnostic_AppBar_title)),
+          appBar: PageAppBar(title: Text(context.l10n.diagnostic_AppBar_title)),
           body: SingleChildScrollView(
             padding: EdgeInsets.only(bottom: bottomInset),
             child: Column(

@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
 
 /// Picks which list is drawn, as a compact control that opens the line under
 /// the title: one address book, or the favourites a person has kept.
@@ -72,7 +72,7 @@ class ContactsSourcePicker extends StatelessWidget {
           // control. A filled shape here would read as a second search box
           // beside the real one, and the line already carries enough of them.
           child: SizedBox(
-            height: kMainAppBarBottomControlHeight,
+            height: SessionAppBar.rowHeight,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: _pickerGap,

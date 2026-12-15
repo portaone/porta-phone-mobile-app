@@ -6,6 +6,7 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/recents/recents.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -28,7 +29,7 @@ void main() {
       home: Scaffold(
         appBar: AppBar(
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(RecentsUnifiedHeader.height),
+            preferredSize: const Size.fromHeight(SessionAppBar.rowHeight + SessionAppBar.rowGap),
             child: RecentsUnifiedHeader(
               filters: only ?? filters,
               selected: selected,

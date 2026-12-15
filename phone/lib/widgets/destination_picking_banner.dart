@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
+import 'package:webtrit_phone/widgets/session_app_bar.dart';
 import 'package:adaptive_kit/adaptive_kit.dart';
 
 /// Says, across every section the person walks through, that somebody is being
@@ -31,7 +31,7 @@ class DestinationPickingBanner extends StatelessWidget {
       liveRegion: true,
       container: true,
       child: Container(
-        padding: const EdgeInsets.all(kMainAppBarBottomPaddingGap),
+        padding: const EdgeInsets.all(SessionAppBar.rowGap),
         // Translucent so the blur behind it shows: opaque, the banner reads as
         // a strip pasted on the glass rather than part of it.
         color: themeData.colorScheme.secondary.withAlpha(200),

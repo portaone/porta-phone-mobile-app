@@ -43,7 +43,9 @@ void main() {
     localizationsDelegates: appLocalizationsDelegates,
     builder: (context, child) => LegacyMaterialBridge(child: child!),
     supportedLocales: AppLocalizations.supportedLocales,
-    home: BlocProvider<CallerIdSettingsCubit>.value(value: cubit, child: const CallerIdSettingsScreen()),
+    home: withRootStackRouter(
+      BlocProvider<CallerIdSettingsCubit>.value(value: cubit, child: const CallerIdSettingsScreen()),
+    ),
   );
 
   testWidgets('the screen says which one it is before anything on it is touched', (tester) async {

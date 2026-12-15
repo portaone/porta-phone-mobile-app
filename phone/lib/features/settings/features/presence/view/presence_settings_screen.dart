@@ -73,7 +73,7 @@ class _PresenceSettingsScreenState extends State<PresenceSettingsScreen> {
     final contentStyle = Theme.of(context).textTheme.bodyMedium;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings_ListViewTileTitle_presence), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(l10n.settings_ListViewTileTitle_presence)),
       body: BlocBuilder<PresenceSettingsCubit, PresenceSettings>(
         builder: (context, state) {
           final selectedPreset = matchingPresenceSettingsPreset(presets, state);

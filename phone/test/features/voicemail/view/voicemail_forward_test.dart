@@ -26,6 +26,8 @@ import 'package:webtrit_phone/utils/view_params/presence_view_params.dart';
 
 import '../../../mocks/fake_app_lifecycle.dart';
 
+import '../../../helpers/stack_router.dart';
+
 class _MockVoicemailCubit extends MockCubit<VoicemailState> implements VoicemailCubit {}
 
 class _MockVoicemailSessionCubit extends MockCubit<VoicemailSessionState> implements VoicemailSessionCubit {}
@@ -112,6 +114,7 @@ void main() {
     when(() => player.duration).thenReturn(const Duration(seconds: 10));
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => router.navigate(any())).thenAnswer((_) async {});
+    stubNoWayBack(router);
 
     appLifecycle = FakeAppLifecycle();
     controller = VoicemailPlaybackController(
@@ -161,10 +164,9 @@ void main() {
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
-      StackRouterScope(
-        controller: router,
-        stateHash: 0,
-        child: MaterialApp(
+      withStackRouter(
+        router,
+        MaterialApp(
           locale: const Locale('en'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

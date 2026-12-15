@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/widgets/app_lifecycle_aware.dart';
+import 'package:webtrit_phone/widgets/page_app_bar.dart';
 
 class CallToActionsWebScreen extends StatefulWidget {
   const CallToActionsWebScreen({super.key, required this.initialUrl});
@@ -138,7 +139,7 @@ class _CallToActionsWebScreenState extends State<CallToActionsWebScreen> with Ap
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PageAppBar(),
       body: Stack(
         children: [
           WebViewWidget(controller: _webViewController),

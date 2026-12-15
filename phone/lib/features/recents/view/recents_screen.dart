@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
@@ -170,16 +169,12 @@ class _RecentsScreenState extends State<RecentsScreen> with SingleTickerProvider
     final mediaQueryData = MediaQuery.of(context);
     final unified = widget.layout == RecentsLayout.unified;
 
-    // The bar states its own height; deriving the inset from anything else is
-    // how the body ends up sitting eight points below where the bar ends.
-    final appBar = MainAppBar(
+    final appBar = TabAppBar(
       title: widget.title,
-      context: context,
       flexibleSpace: BlurredSurface.fromStyle(effectiveStyle?.appBarBlurredSurface),
-      bottom: unified
-          ? PreferredSize(
-              preferredSize: const Size.fromHeight(RecentsUnifiedHeader.height),
-              child: _RecentsActionsBuilder(
+      rows: [
+        unified
+            ? _RecentsActionsBuilder(
                 builder: (context, actions) => RecentsUnifiedHeader(
                   filters: _filters,
                   selected: context.select<RecentsBloc, RecentsVisibilityFilter>((bloc) => bloc.state.filter),
@@ -189,29 +184,22 @@ class _RecentsScreenState extends State<RecentsScreen> with SingleTickerProvider
                   actions: actions,
                   inset: themeData.appBarTheme.titleSpacing ?? NavigationToolbar.kMiddleSpacing,
                 ),
+              )
+            : ExtTabBar(
+                width: mediaQueryData.size.width * 0.75,
+                height: SessionAppBar.rowHeight,
+                tabs: [
+                  for (final recentsFilter in _filters)
+                    ExtTab(
+                      key: recentsFilter.tabKey,
+                      identifier: recentsFilter.tabId,
+                      text: recentsFilter.l10n(context),
+                    ),
+                ],
+                controller: _tabController,
               ),
-            )
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(kMainAppBarBottomTabHeight),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: kMainAppBarBottomPaddingGap),
-                child: ExtTabBar(
-                  width: mediaQueryData.size.width * 0.75,
-                  height: kMainAppBarBottomControlHeight,
-                  tabs: [
-                    for (final recentsFilter in _filters)
-                      ExtTab(
-                        key: recentsFilter.tabKey,
-                        identifier: recentsFilter.tabId,
-                        text: recentsFilter.l10n(context),
-                      ),
-                  ],
-                  controller: _tabController,
-                ),
-              ),
-            ),
+      ],
     );
-    final topPadding = mediaQueryData.padding.top + appBar.preferredSize.height;
 
     return ThemedScaffold(
       background: effectiveStyle?.background,
@@ -233,7 +221,10 @@ class _RecentsScreenState extends State<RecentsScreen> with SingleTickerProvider
           final recents = state.recents;
           // The body runs behind the bar, so everything it shows - not just
           // the list - starts below it, or it centres under the bar instead
-          // of under the screen.
+          // of under the screen. Scaffold hands the body the height the bar
+          // takes now, which its preferred size, the most it may grow to, is
+          // not.
+          final topPadding = MediaQuery.paddingOf(context).top;
           if (recents == null) {
             return Padding(
               padding: EdgeInsets.only(top: topPadding),
