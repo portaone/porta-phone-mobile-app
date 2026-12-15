@@ -194,6 +194,8 @@ class _SmsConversationScreenState extends State<SmsConversationScreen> {
                             historyEndReached: state.historyEndReached,
                             onSendMessage: (content) => conversationCubit.sendMessage(content),
                             onDelete: (refMessage) => conversationCubit.deleteMessage(refMessage),
+                            onRetryFailed: conversationCubit.retryFailed,
+                            onDiscardFailed: conversationCubit.discardFailed,
                             userReadedUntilUpdate: (date) => conversationCubit.userReadedUntilUpdate(date),
                             onFetchHistory: conversationCubit.fetchHistory,
                           );

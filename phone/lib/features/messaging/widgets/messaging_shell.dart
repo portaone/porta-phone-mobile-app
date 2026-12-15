@@ -50,6 +50,7 @@ class _MessagingShellState extends State<MessagingShell> {
         messagingBloc.state.userId,
         context.read<ChatsRepository>(),
         context.read<SmsRepository>(),
+        context.read<GroupMmsRepository>(),
         context.read<ContactsRepository>(),
         context.read<RemotePushRepository>(),
         context.read<LocalPushRepository>(),
@@ -60,6 +61,7 @@ class _MessagingShellState extends State<MessagingShell> {
         onOpenChat,
         onOpenConversation,
         onOpenSmsConversation,
+        onOpenGroupMmsConversation,
       )..init();
     }
 
@@ -88,6 +90,10 @@ class _MessagingShellState extends State<MessagingShell> {
 
   void onOpenSmsConversation(String firstNumber, String secondNumber) {
     context.router.navigate(SmsConversationScreenPageRoute(firstNumber: firstNumber, secondNumber: secondNumber));
+  }
+
+  void onOpenGroupMmsConversation(int conversationId) {
+    context.router.navigate(GroupMmsConversationScreenPageRoute(conversationId: conversationId));
   }
 
   void onOpenChatList() {

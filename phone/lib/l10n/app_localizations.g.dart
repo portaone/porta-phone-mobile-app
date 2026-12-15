@@ -3304,6 +3304,12 @@ abstract class AppLocalizations {
   /// **'Choose contact:'**
   String get messaging_ChooseContact_title;
 
+  /// Button of the new SMS sheet that adds the typed number to the recipients.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get messaging_ConversationBuilders_add;
+
   /// No description provided for @messaging_ConversationBuilders_back.
   ///
   /// In en, this message translates to:
@@ -3441,6 +3447,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone number format: '**
   String get messaging_ConversationBuilders_numberSearch_errorHint;
+
+  /// Under the number field of a new group SMS: adds the typed number to the recipients.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {number}'**
+  String messaging_ConversationBuilders_addNumber(String number);
+
+  /// Under the number field of a new group SMS, in place of the add button, once the group has the most recipients it may have.
+  ///
+  /// In en, this message translates to:
+  /// **'The group is full'**
+  String get messaging_ConversationBuilders_groupFull;
+
+  /// Heading before the picked recipient numbers of a new group SMS.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers:'**
+  String get messaging_ConversationBuilders_numbers_heading;
+
+  /// Under the recipient chips of the new SMS sheet: how many are picked and the most a group may have.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} recipients'**
+  String messaging_ConversationBuilders_recipientsLimit(int count, int max);
+
+  /// Spoken name of a recipient chip of the new SMS sheet; a tap takes the recipient back. {number} is the phone number.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {number}'**
+  String messaging_ConversationBuilders_removeRecipient(String number);
+
+  /// Under the number field of a new SMS: opens the conversation with the typed number.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to {number}'**
+  String messaging_ConversationBuilders_writeToNumber(String number);
 
   /// No description provided for @messaging_ConversationBuilders_title_group.
   ///
@@ -3682,6 +3724,120 @@ abstract class AppLocalizations {
   /// **'Unmake moderator'**
   String get messaging_GroupInfo_unmakeModeratorBtnText;
 
+  /// Snack bar when an action on a conversation - muting or unmuting a chat, an SMS or a group MMS conversation - did not go through: no messaging connection, or the server did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be done now. Try again when you are connected.'**
+  String get messaging_Conversation_actionFailed;
+
+  /// Title of the confirmation before deleting a group MMS conversation for the user.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this group conversation?'**
+  String get messaging_GroupMmsInfo_deleteAsk;
+
+  /// Body of the confirmation before deleting a group MMS conversation: the delete is for this user alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages are deleted for you only; the other participants keep theirs. A new message brings the conversation back.'**
+  String get messaging_GroupMmsInfo_deleteAskContent;
+
+  /// Button of the group MMS info that deletes the conversation for this user only.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for me'**
+  String get messaging_GroupMmsInfo_deleteForMe;
+
+  /// Shown in place of the message field of a group MMS conversation when the user holds none of its numbers any more.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not in this group any more'**
+  String get messaging_MessageListView_groupMmsNotMember;
+
+  /// Under "Not sent" on a group message when the server no longer offers group messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Group messages are not available'**
+  String get messaging_MessageView_notSentGroupMmsNotSupported;
+
+  /// Under "Not sent" on a group message the SMS provider refused from this sender number (toll-free numbers cannot send group messages).
+  ///
+  /// In en, this message translates to:
+  /// **'This number cannot send group messages'**
+  String get messaging_MessageView_notSentGroupMmsTollFree;
+
+  /// Under one of the user's own group messages when it did not reach some recipients; tap the message for details.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{not delivered to {count}} other{not delivered to {count}}}'**
+  String messaging_MessageView_notDeliveredTo(int count);
+
+  /// Menu item of the user's own group message: who got it and who did not.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery details'**
+  String get messaging_MessageView_deliveryDetails;
+
+  /// Title of the sheet listing each recipient of a group message with its delivery status.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get messaging_GroupMmsDeliverySheet_title;
+
+  /// Why an SMS was not delivered: the number is a landline, invalid or deactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'This number cannot receive texts'**
+  String get messaging_MessageView_failureCannotReceiveSms;
+
+  /// Why a group message did not reach a recipient: the number cannot get group messages (a landline, a phone without MMS).
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot receive group messages'**
+  String get messaging_MessageView_failureCannotReceiveGroup;
+
+  /// Why a message was not delivered: the recipient asked not to get messages from the user's number.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsubscribed from your number'**
+  String get messaging_MessageView_failureOptedOut;
+
+  /// Why a message was not delivered: a spam filter or block list of the carrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by the carrier'**
+  String get messaging_MessageView_failureBlocked;
+
+  /// Why a message was not delivered: the user's number is not registered or allowed to send texts; only the administrator can fix it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is not allowed to send texts. Contact your administrator.'**
+  String get messaging_MessageView_failureSenderNotAllowed;
+
+  /// Note on the group MMS info: a reply from a phone without group messaging lands in the one-to-one conversation with that number.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants whose phones have group messaging off reply to you one-to-one.'**
+  String get messaging_GroupMmsInfo_oneToOneRepliesNote;
+
+  /// Heading of the list of numbers on the group MMS info.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants'**
+  String get messaging_GroupMmsInfo_participantsHeadline;
+
+  /// Shown in place of the message field of a group MMS conversation with more recipients than the SMS provider takes.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is too big to reply to.'**
+  String get messaging_MessageListView_groupMmsReadOnly;
+
+  /// Under the user's own number in the list of a group MMS info.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number'**
+  String get messaging_GroupMmsInfo_yourNumber;
+
   /// No description provided for @messaging_MessageField_hint.
   ///
   /// In en, this message translates to:
@@ -3862,10 +4018,10 @@ abstract class AppLocalizations {
   /// **'delivered'**
   String get messaging_SmsSendingStatus_delivered;
 
-  /// Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues.
+  /// Status of the user's own SMS or group message the server sent but the SMS provider or the carrier did not deliver. Not the same as "Not sent", which means the message never reached the server.
   ///
   /// In en, this message translates to:
-  /// **'failed'**
+  /// **'not delivered'**
   String get messaging_SmsSendingStatus_failed;
 
   /// No description provided for @messaging_SmsSendingStatus_sent.
@@ -8613,6 +8769,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forwarding'**
   String get messaging_SemanticsLabel_forwarding;
+
+  /// Spoken for the group icon of a group MMS conversation in the list, so it is told from a one-to-one conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get messaging_SemanticsLabel_groupMms;
 
   /// Accessibility name of the cross that drops the message being replied to.
   ///

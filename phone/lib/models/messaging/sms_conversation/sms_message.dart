@@ -1,16 +1,22 @@
 import 'package:equatable/equatable.dart';
 
-enum SmsSendingStatus { waiting, sent, failed, delivered }
+import '../outbox_thread.dart';
+import '../sending.dart';
 
-class SmsMessage extends Equatable {
+class SmsMessage extends Equatable implements ThreadMessage {
   final int id;
+  @override
   final String idKey;
   final String? externalId;
   final int conversationId;
   final String fromPhoneNumber;
   final String toPhoneNumber;
-  final SmsSendingStatus sendingStatus;
+  final SendingStatus sendingStatus;
+
+  /// Why a message was not delivered; null when the core does not know.
+  final DeliveryFailure? sendingFailure;
   final String content;
+  @override
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -27,6 +33,7 @@ class SmsMessage extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     required this.deletedAt,
+    this.sendingFailure,
   });
 
   @override
@@ -38,6 +45,7 @@ class SmsMessage extends Equatable {
     fromPhoneNumber,
     toPhoneNumber,
     sendingStatus,
+    sendingFailure,
     content,
     createdAt,
     updatedAt,
@@ -46,7 +54,7 @@ class SmsMessage extends Equatable {
 
   @override
   String toString() {
-    return 'SmsMessage(id: $id, idKey: $idKey, externalId: $externalId, conversationId: $conversationId, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, sendingStatus: $sendingStatus, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
+    return 'SmsMessage(id: $id, idKey: $idKey, externalId: $externalId, conversationId: $conversationId, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, sendingStatus: $sendingStatus, sendingFailure: $sendingFailure, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
   }
 }
 

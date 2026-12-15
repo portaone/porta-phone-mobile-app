@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'package:app_database/app_database.dart';
+
 import 'package:webtrit_phone/common/db/db.dart';
 
 const _dbName = 'locked_file_test.sqlite';
@@ -40,7 +42,7 @@ void main() {
     final db = IsolateDatabase.open(directoryPath: directory.path, dbName: _dbName, tempDirectoryPath: directory.path);
     addTearDown(db.close);
 
-    expect(await db.activeMessageNotificationsDao.getAllByConversation(21), isEmpty);
+    expect(await db.activeMessageNotificationsDao.getAllByConversation(ConversationKindEnum.chat, 21), isEmpty);
     await released.first;
     // The SQLite that package:sqlite3 bundles (3.54.1 on Linux) waits about
     // 1/80 of the busy timeout it is given: 64 ms for 5000, 225 ms for 20000.

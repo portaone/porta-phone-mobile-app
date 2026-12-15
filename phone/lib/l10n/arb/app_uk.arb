@@ -1694,6 +1694,10 @@
   "@messaging_ChooseContact_empty": {},
   "messaging_ChooseContact_title": "Виберіть контакт:",
   "@messaging_ChooseContact_title": {},
+  "messaging_ConversationBuilders_add": "Додати",
+  "@messaging_ConversationBuilders_add": {
+    "description": "Button of the new SMS sheet that adds the typed number to the recipients."
+  },
   "messaging_ConversationBuilders_back": "Назад",
   "@messaging_ConversationBuilders_back": {},
   "messaging_ConversationBuilders_cancel": "Скасувати",
@@ -1758,6 +1762,53 @@
   },
   "messaging_ConversationBuilders_numberSearch_errorHint": "Формат номера телефону: ",
   "@messaging_ConversationBuilders_numberSearch_errorHint": {},
+  "messaging_ConversationBuilders_addNumber": "Додати {number}",
+  "@messaging_ConversationBuilders_addNumber": {
+    "description": "Under the number field of a new group SMS: adds the typed number to the recipients.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "messaging_ConversationBuilders_groupFull": "Група заповнена",
+  "@messaging_ConversationBuilders_groupFull": {
+    "description": "Under the number field of a new group SMS, in place of the add button, once the group has the most recipients it may have."
+  },
+  "messaging_ConversationBuilders_numbers_heading": "Номери:",
+  "@messaging_ConversationBuilders_numbers_heading": {
+    "description": "Heading before the picked recipient numbers of a new group SMS."
+  },
+  "messaging_ConversationBuilders_recipientsLimit": "Одержувачів: {count} з {max}",
+  "@messaging_ConversationBuilders_recipientsLimit": {
+    "description": "Under the recipient chips of the new SMS sheet: how many are picked and the most a group may have.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "messaging_ConversationBuilders_removeRecipient": "Вилучити {number}",
+  "@messaging_ConversationBuilders_removeRecipient": {
+    "description": "Spoken name of a recipient chip of the new SMS sheet; a tap takes the recipient back. {number} is the phone number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "messaging_ConversationBuilders_writeToNumber": "Написати на {number}",
+  "@messaging_ConversationBuilders_writeToNumber": {
+    "description": "Under the number field of a new SMS: opens the conversation with the typed number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "messaging_ConversationBuilders_title_group": "Створити групу",
   "@messaging_ConversationBuilders_title_group": {},
   "messaging_ConversationBuilders_title_new": "Новий чат",
@@ -1857,6 +1908,87 @@
   "@messaging_GroupInfo_unmakeModeratorBtnText": {
     "description": "Button text shown when removing moderator status from a user in a group chat. Condition: user is currently a moderator and can be demoted to a regular member."
   },
+  "messaging_Conversation_actionFailed": "Зараз це не вдалося. Спробуйте ще раз, коли буде з’єднання.",
+  "@messaging_Conversation_actionFailed": {
+    "description": "Snack bar when an action on a conversation - muting or unmuting a chat, an SMS or a group MMS conversation - did not go through: no messaging connection, or the server did not answer."
+  },
+  "messaging_GroupMmsInfo_deleteAsk": "Видалити цю групову розмову?",
+  "@messaging_GroupMmsInfo_deleteAsk": {
+    "description": "Title of the confirmation before deleting a group MMS conversation for the user."
+  },
+  "messaging_GroupMmsInfo_deleteAskContent": "Повідомлення буде видалено лише для вас, інші учасники їх збережуть. Нове повідомлення поверне розмову.",
+  "@messaging_GroupMmsInfo_deleteAskContent": {
+    "description": "Body of the confirmation before deleting a group MMS conversation: the delete is for this user alone."
+  },
+  "messaging_GroupMmsInfo_deleteForMe": "Видалити для мене",
+  "@messaging_GroupMmsInfo_deleteForMe": {
+    "description": "Button of the group MMS info that deletes the conversation for this user only."
+  },
+  "messaging_MessageListView_groupMmsNotMember": "Ви більше не в цій групі",
+  "@messaging_MessageListView_groupMmsNotMember": {
+    "description": "Shown in place of the message field of a group MMS conversation when the user holds none of its numbers any more."
+  },
+  "messaging_MessageView_notSentGroupMmsNotSupported": "Групові повідомлення недоступні",
+  "@messaging_MessageView_notSentGroupMmsNotSupported": {
+    "description": "Under \"Not sent\" on a group message when the server no longer offers group messages."
+  },
+  "messaging_MessageView_notSentGroupMmsTollFree": "З цього номера не можна надсилати групові повідомлення",
+  "@messaging_MessageView_notSentGroupMmsTollFree": {
+    "description": "Under \"Not sent\" on a group message the SMS provider refused from this sender number (toll-free numbers cannot send group messages)."
+  },
+  "messaging_MessageView_notDeliveredTo": "{count, plural, one{не доставлено {count} отримувачу} few{не доставлено {count} отримувачам} many{не доставлено {count} отримувачам} other{не доставлено {count} отримувачам}}",
+  "@messaging_MessageView_notDeliveredTo": {
+    "description": "Under one of the user's own group messages when it did not reach some recipients; tap the message for details.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messaging_MessageView_deliveryDetails": "Деталі доставки",
+  "@messaging_MessageView_deliveryDetails": {
+    "description": "Menu item of the user's own group message: who got it and who did not."
+  },
+  "messaging_GroupMmsDeliverySheet_title": "Доставка",
+  "@messaging_GroupMmsDeliverySheet_title": {
+    "description": "Title of the sheet listing each recipient of a group message with its delivery status."
+  },
+  "messaging_MessageView_failureCannotReceiveSms": "Цей номер не може отримувати SMS",
+  "@messaging_MessageView_failureCannotReceiveSms": {
+    "description": "Why an SMS was not delivered: the number is a landline, invalid or deactivated."
+  },
+  "messaging_MessageView_failureCannotReceiveGroup": "Не може отримувати групові повідомлення",
+  "@messaging_MessageView_failureCannotReceiveGroup": {
+    "description": "Why a group message did not reach a recipient: the number cannot get group messages (a landline, a phone without MMS)."
+  },
+  "messaging_MessageView_failureOptedOut": "Відписався від вашого номера",
+  "@messaging_MessageView_failureOptedOut": {
+    "description": "Why a message was not delivered: the recipient asked not to get messages from the user's number."
+  },
+  "messaging_MessageView_failureBlocked": "Заблоковано оператором",
+  "@messaging_MessageView_failureBlocked": {
+    "description": "Why a message was not delivered: a spam filter or block list of the carrier."
+  },
+  "messaging_MessageView_failureSenderNotAllowed": "Вашому номеру не дозволено надсилати SMS. Зверніться до адміністратора.",
+  "@messaging_MessageView_failureSenderNotAllowed": {
+    "description": "Why a message was not delivered: the user's number is not registered or allowed to send texts; only the administrator can fix it."
+  },
+  "messaging_GroupMmsInfo_oneToOneRepliesNote": "Учасники, у яких на телефоні вимкнено групові повідомлення, відповідають вам в особистій розмові.",
+  "@messaging_GroupMmsInfo_oneToOneRepliesNote": {
+    "description": "Note on the group MMS info: a reply from a phone without group messaging lands in the one-to-one conversation with that number."
+  },
+  "messaging_GroupMmsInfo_participantsHeadline": "Учасники",
+  "@messaging_GroupMmsInfo_participantsHeadline": {
+    "description": "Heading of the list of numbers on the group MMS info."
+  },
+  "messaging_MessageListView_groupMmsReadOnly": "Ця група завелика, щоб на неї відповісти.",
+  "@messaging_MessageListView_groupMmsReadOnly": {
+    "description": "Shown in place of the message field of a group MMS conversation with more recipients than the SMS provider takes."
+  },
+  "messaging_GroupMmsInfo_yourNumber": "Ваш номер",
+  "@messaging_GroupMmsInfo_yourNumber": {
+    "description": "Under the user's own number in the list of a group MMS info."
+  },
   "messaging_MessageField_hint": "Введіть повідомлення",
   "@messaging_MessageField_hint": {},
   "messaging_MessageListView_typingTrail": "друкує...",
@@ -1930,9 +2062,9 @@
   "@messaging_ParticipantName_you": {},
   "messaging_SmsSendingStatus_delivered": "доставлено",
   "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "помилка",
+  "messaging_SmsSendingStatus_failed": "не доставлено",
   "@messaging_SmsSendingStatus_failed": {
-    "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
+    "description": "Status of the user's own SMS or group message the server sent but the SMS provider or the carrier did not deliver. Not the same as \"Not sent\", which means the message never reached the server."
   },
   "messaging_SmsSendingStatus_sent": "надіслано",
   "@messaging_SmsSendingStatus_sent": {},
@@ -4030,6 +4162,10 @@
   "messaging_SemanticsLabel_forwarding": "Пересилання",
   "@messaging_SemanticsLabel_forwarding": {
     "description": "Read before the quoted message in the bar above the field, when a message is being passed on to someone else."
+  },
+  "messaging_SemanticsLabel_groupMms": "Група",
+  "@messaging_SemanticsLabel_groupMms": {
+    "description": "Spoken for the group icon of a group MMS conversation in the list, so it is told from a one-to-one conversation."
   },
   "messaging_SemanticsLabel_stopReplying": "Скасувати відповідь",
   "@messaging_SemanticsLabel_stopReplying": {

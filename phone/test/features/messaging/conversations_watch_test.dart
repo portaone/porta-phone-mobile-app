@@ -22,6 +22,8 @@ import '../../helpers/semantics.dart';
 
 class _MockChatConversationsCubit extends MockCubit<ChatConversationsState> implements ChatConversationsCubit {}
 
+class _MockConversationsSearchCubit extends MockCubit<ConversationsSearchState> implements ConversationsSearchCubit {}
+
 class _MockMessagingBloc extends MockBloc<MessagingEvent, MessagingState> implements MessagingBloc {}
 
 class _MockUnreadCountCubit extends MockCubit<UnreadCountState> implements UnreadCountCubit {}
@@ -63,6 +65,7 @@ ChatMessage _message(int chatId, String content) => ChatMessage(
 
 void main() {
   late _MockChatConversationsCubit chats;
+  late _MockConversationsSearchCubit search;
   late _MockMessagingBloc messaging;
   late _MockUnreadCountCubit unread;
   late _MockContactsRepository contacts;
@@ -90,6 +93,8 @@ void main() {
 
   setUp(() {
     chats = _MockChatConversationsCubit();
+    search = _MockConversationsSearchCubit();
+    whenListen(search, const Stream<ConversationsSearchState>.empty(), initialState: ConversationsSearchState.none);
     messaging = _MockMessagingBloc();
     unread = _MockUnreadCountCubit();
     contacts = _MockContactsRepository();
@@ -103,21 +108,25 @@ void main() {
     connection(ConnectionStatus.connected);
   });
 
-  void shown(
-    List<ChatWithMessageAndMemebers> list, {
-    List<ChatWithMessageAndMemebers>? toShow,
-    bool initialising = false,
-  }) {
+  void shown(List<ChatConversationEntry> list, {List<ChatConversationEntry>? toShow, bool initialising = false}) {
     whenListen(
       chats,
       const Stream<ChatConversationsState>.empty(),
-      initialState: ChatConversationsState(list, toShow ?? list, initialising),
+      initialState: ChatConversationsState(conversations: list, initialising: initialising),
     );
+    // An empty toShow is the lists narrowed by a query that finds nothing.
+    if (toShow != null && toShow.isEmpty) {
+      whenListen(
+        search,
+        const Stream<ConversationsSearchState>.empty(),
+        initialState: ConversationsSearchState(query: 'nothing matches this'),
+      );
+    }
   }
 
-  final list = <ChatWithMessageAndMemebers>[
-    (chat: _chat(1, type: ChatType.group, name: 'Team'), message: _message(1, 'See you at five'), contacts: const []),
-    (chat: _chat(2), message: null, contacts: const []),
+  final list = <ChatConversationEntry>[
+    (chat: _chat(1, type: ChatType.group, name: 'Team'), message: _message(1, 'See you at five')),
+    (chat: _chat(2), message: null),
   ];
 
   Widget app({
@@ -151,6 +160,7 @@ void main() {
                 child: MultiBlocProvider(
                   providers: [
                     BlocProvider<ChatConversationsCubit>.value(value: chats),
+                    BlocProvider<ConversationsSearchCubit>.value(value: search),
                     BlocProvider<MessagingBloc>.value(value: messaging),
                     BlocProvider<UnreadCountCubit>.value(value: unread),
                   ],

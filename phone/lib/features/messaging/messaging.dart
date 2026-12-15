@@ -1,8 +1,10 @@
 export 'extensions/extensions.dart';
+export 'models/models.dart';
 export 'bloc/messaging_bloc.dart';
 export 'features/conversations/conversations.dart';
 export 'features/chat_conversation/chat_conversation.dart';
 export 'features/chat_conversation_builder/chat_conversation_builder.dart';
+export 'features/group_mms_conversation/group_mms_conversation.dart';
 export 'features/sms_conversation/sms_conversation.dart';
 export 'features/sms_conversation_builder/sms_conversation_builder.dart';
 export 'cubits/cubits.dart';

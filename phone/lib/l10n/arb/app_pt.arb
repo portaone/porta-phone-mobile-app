@@ -1866,6 +1866,10 @@
   "@messaging_ChooseContact_empty": {},
   "messaging_ChooseContact_title": "Escolha o contato:",
   "@messaging_ChooseContact_title": {},
+  "messaging_ConversationBuilders_add": "Adicionar",
+  "@messaging_ConversationBuilders_add": {
+    "description": "Button of the new SMS sheet that adds the typed number to the recipients."
+  },
   "messaging_ConversationBuilders_back": "Voltar",
   "@messaging_ConversationBuilders_back": {},
   "messaging_ConversationBuilders_cancel": "Cancelar",
@@ -1930,6 +1934,53 @@
   },
   "messaging_ConversationBuilders_numberSearch_errorHint": "Formato do número de telefone: ",
   "@messaging_ConversationBuilders_numberSearch_errorHint": {},
+  "messaging_ConversationBuilders_addNumber": "Adicionar {number}",
+  "@messaging_ConversationBuilders_addNumber": {
+    "description": "Under the number field of a new group SMS: adds the typed number to the recipients.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "messaging_ConversationBuilders_groupFull": "O grupo está cheio",
+  "@messaging_ConversationBuilders_groupFull": {
+    "description": "Under the number field of a new group SMS, in place of the add button, once the group has the most recipients it may have."
+  },
+  "messaging_ConversationBuilders_numbers_heading": "Números:",
+  "@messaging_ConversationBuilders_numbers_heading": {
+    "description": "Heading before the picked recipient numbers of a new group SMS."
+  },
+  "messaging_ConversationBuilders_recipientsLimit": "{count} de {max} destinatários",
+  "@messaging_ConversationBuilders_recipientsLimit": {
+    "description": "Under the recipient chips of the new SMS sheet: how many are picked and the most a group may have.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "messaging_ConversationBuilders_removeRecipient": "Remover {number}",
+  "@messaging_ConversationBuilders_removeRecipient": {
+    "description": "Spoken name of a recipient chip of the new SMS sheet; a tap takes the recipient back. {number} is the phone number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "messaging_ConversationBuilders_writeToNumber": "Escrever para {number}",
+  "@messaging_ConversationBuilders_writeToNumber": {
+    "description": "Under the number field of a new SMS: opens the conversation with the typed number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "messaging_ConversationBuilders_title_group": "Criar grupo",
   "@messaging_ConversationBuilders_title_group": {},
   "messaging_ConversationBuilders_title_new": "Nova conversa",
@@ -2029,6 +2080,87 @@
   "@messaging_GroupInfo_unmakeModeratorBtnText": {
     "description": "Button text shown when removing moderator status from a user in a group chat. Condition: user is currently a moderator and can be demoted to a regular member."
   },
+  "messaging_Conversation_actionFailed": "Não foi possível fazê-lo agora. Tente novamente quando tiver ligação.",
+  "@messaging_Conversation_actionFailed": {
+    "description": "Snack bar when an action on a conversation - muting or unmuting a chat, an SMS or a group MMS conversation - did not go through: no messaging connection, or the server did not answer."
+  },
+  "messaging_GroupMmsInfo_deleteAsk": "Eliminar esta conversa de grupo?",
+  "@messaging_GroupMmsInfo_deleteAsk": {
+    "description": "Title of the confirmation before deleting a group MMS conversation for the user."
+  },
+  "messaging_GroupMmsInfo_deleteAskContent": "As mensagens são eliminadas apenas para si; os outros participantes mantêm as suas. Uma nova mensagem traz a conversa de volta.",
+  "@messaging_GroupMmsInfo_deleteAskContent": {
+    "description": "Body of the confirmation before deleting a group MMS conversation: the delete is for this user alone."
+  },
+  "messaging_GroupMmsInfo_deleteForMe": "Eliminar para mim",
+  "@messaging_GroupMmsInfo_deleteForMe": {
+    "description": "Button of the group MMS info that deletes the conversation for this user only."
+  },
+  "messaging_MessageListView_groupMmsNotMember": "Já não faz parte deste grupo",
+  "@messaging_MessageListView_groupMmsNotMember": {
+    "description": "Shown in place of the message field of a group MMS conversation when the user holds none of its numbers any more."
+  },
+  "messaging_MessageView_notSentGroupMmsNotSupported": "As mensagens de grupo não estão disponíveis",
+  "@messaging_MessageView_notSentGroupMmsNotSupported": {
+    "description": "Under \"Not sent\" on a group message when the server no longer offers group messages."
+  },
+  "messaging_MessageView_notSentGroupMmsTollFree": "Este número não pode enviar mensagens de grupo",
+  "@messaging_MessageView_notSentGroupMmsTollFree": {
+    "description": "Under \"Not sent\" on a group message the SMS provider refused from this sender number (toll-free numbers cannot send group messages)."
+  },
+  "messaging_MessageView_notDeliveredTo": "{count, plural, one{não entregue a {count} destinatário} other{não entregue a {count} destinatários}}",
+  "@messaging_MessageView_notDeliveredTo": {
+    "description": "Under one of the user's own group messages when it did not reach some recipients; tap the message for details.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messaging_MessageView_deliveryDetails": "Detalhes de entrega",
+  "@messaging_MessageView_deliveryDetails": {
+    "description": "Menu item of the user's own group message: who got it and who did not."
+  },
+  "messaging_GroupMmsDeliverySheet_title": "Entrega",
+  "@messaging_GroupMmsDeliverySheet_title": {
+    "description": "Title of the sheet listing each recipient of a group message with its delivery status."
+  },
+  "messaging_MessageView_failureCannotReceiveSms": "Este número não pode receber SMS",
+  "@messaging_MessageView_failureCannotReceiveSms": {
+    "description": "Why an SMS was not delivered: the number is a landline, invalid or deactivated."
+  },
+  "messaging_MessageView_failureCannotReceiveGroup": "Não pode receber mensagens de grupo",
+  "@messaging_MessageView_failureCannotReceiveGroup": {
+    "description": "Why a group message did not reach a recipient: the number cannot get group messages (a landline, a phone without MMS)."
+  },
+  "messaging_MessageView_failureOptedOut": "Cancelou a inscrição do seu número",
+  "@messaging_MessageView_failureOptedOut": {
+    "description": "Why a message was not delivered: the recipient asked not to get messages from the user's number."
+  },
+  "messaging_MessageView_failureBlocked": "Bloqueado pela operadora",
+  "@messaging_MessageView_failureBlocked": {
+    "description": "Why a message was not delivered: a spam filter or block list of the carrier."
+  },
+  "messaging_MessageView_failureSenderNotAllowed": "Seu número não tem permissão para enviar SMS. Contate o administrador.",
+  "@messaging_MessageView_failureSenderNotAllowed": {
+    "description": "Why a message was not delivered: the user's number is not registered or allowed to send texts; only the administrator can fix it."
+  },
+  "messaging_GroupMmsInfo_oneToOneRepliesNote": "Os participantes com as mensagens de grupo desativadas no telefone respondem-lhe numa conversa individual.",
+  "@messaging_GroupMmsInfo_oneToOneRepliesNote": {
+    "description": "Note on the group MMS info: a reply from a phone without group messaging lands in the one-to-one conversation with that number."
+  },
+  "messaging_GroupMmsInfo_participantsHeadline": "Participantes",
+  "@messaging_GroupMmsInfo_participantsHeadline": {
+    "description": "Heading of the list of numbers on the group MMS info."
+  },
+  "messaging_MessageListView_groupMmsReadOnly": "Este grupo é demasiado grande para responder.",
+  "@messaging_MessageListView_groupMmsReadOnly": {
+    "description": "Shown in place of the message field of a group MMS conversation with more recipients than the SMS provider takes."
+  },
+  "messaging_GroupMmsInfo_yourNumber": "O seu número",
+  "@messaging_GroupMmsInfo_yourNumber": {
+    "description": "Under the user's own number in the list of a group MMS info."
+  },
   "messaging_MessageField_hint": "Digite uma mensagem",
   "@messaging_MessageField_hint": {},
   "messaging_MessageListView_typingTrail": "está digitando...",
@@ -2104,9 +2236,9 @@
   "@messaging_ParticipantName_you": {},
   "messaging_SmsSendingStatus_delivered": "entregue",
   "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "falhou",
+  "messaging_SmsSendingStatus_failed": "não entregue",
   "@messaging_SmsSendingStatus_failed": {
-    "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
+    "description": "Status of the user's own SMS or group message the server sent but the SMS provider or the carrier did not deliver. Not the same as \"Not sent\", which means the message never reached the server."
   },
   "messaging_SmsSendingStatus_sent": "enviada",
   "@messaging_SmsSendingStatus_sent": {},
@@ -4411,6 +4543,10 @@
   "messaging_SemanticsLabel_forwarding": "Encaminhando",
   "@messaging_SemanticsLabel_forwarding": {
     "description": "Read before the quoted message in the bar above the field, when a message is being passed on to someone else."
+  },
+  "messaging_SemanticsLabel_groupMms": "Grupo",
+  "@messaging_SemanticsLabel_groupMms": {
+    "description": "Spoken for the group icon of a group MMS conversation in the list, so it is told from a one-to-one conversation."
   },
   "messaging_SemanticsLabel_stopReplying": "Cancelar resposta",
   "@messaging_SemanticsLabel_stopReplying": {

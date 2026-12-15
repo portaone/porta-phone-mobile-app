@@ -9,6 +9,7 @@ import 'package:phoenix_socket/phoenix_socket.dart';
 import 'package:stream_transform/stream_transform.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:webtrit_phone/app/notifications/models/notification.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -19,8 +20,15 @@ part 'sms_conversation_state.dart';
 final _logger = Logger('SmsConversationCubit');
 
 class SmsConversationCubit extends Cubit<SmsConversationState> {
-  SmsConversationCubit(this._creds, this._client, this._repository, this._outboxRepository)
-    : super(SmsConversationState.init(_creds)) {
+  SmsConversationCubit(
+    this._creds,
+    this._client,
+    this._repository,
+    this._outboxRepository,
+    this._conversationOutbox, {
+    void Function(Notification notification)? submitNotification,
+  }) : _submitNotification = submitNotification,
+       super(SmsConversationState.init(_creds)) {
     _init();
   }
 
@@ -29,6 +37,10 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
   final PhoenixSocket _client;
   final SmsRepository _repository;
   final SmsOutboxRepository _outboxRepository;
+  final ConversationOutboxRepository _conversationOutbox;
+
+  /// Says to the user what did not go through; absent where nothing shows it.
+  final void Function(Notification notification)? _submitNotification;
 
   StreamSubscription? _chatUpdateSub;
   StreamSubscription? _chatRemoveSub;
@@ -56,6 +68,7 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
       toPhoneNumber: recipientNumber,
       recepientId: _creds.recipientId,
       content: content,
+      createdAt: DateTime.now(),
     );
     _outboxRepository.upsertOutboxMessage(outboxEntry);
   }
@@ -73,6 +86,25 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
       conversationId: conversationId,
     );
     _outboxRepository.upsertOutboxMessageDelete(outboxEntry);
+  }
+
+  /// Hands a failed send back to the outbox worker, with a fresh set of
+  /// attempts. A new message keeps its idempotency key, so a copy the server
+  /// already stored is answered back instead of stored twice.
+  Future retryFailed(SmsOutboxFailure failure) {
+    return switch (failure) {
+      SmsOutboxMessageFailure(:final entry) => _outboxRepository.upsertOutboxMessage(entry.retry()),
+      SmsOutboxDeleteFailure(:final entry) => _outboxRepository.upsertOutboxMessageDelete(entry.retry()),
+    };
+  }
+
+  /// Throws a failed send away: an unsent message is gone, a failed delete
+  /// leaves the message as the server has it.
+  Future discardFailed(SmsOutboxFailure failure) {
+    return switch (failure) {
+      SmsOutboxMessageFailure(:final entry) => _outboxRepository.deleteOutboxMessage(entry.idKey),
+      SmsOutboxDeleteFailure(:final entry) => _outboxRepository.deleteOutboxMessageDelete(entry.id),
+    };
   }
 
   Future userReadedUntilUpdate(DateTime time) async {
@@ -93,21 +125,10 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
     final conversationId = state.conversation?.id;
     if (conversationId == null) return false;
 
-    final channel = _client.getSmsConversationChannel(conversationId);
-    if (channel == null || channel.state != PhoenixChannelState.joined) return false;
-
-    final busy = _acquireBusy();
-    if (busy == false) return;
-
-    try {
-      await channel.deleteSmsConversation();
-      emit(SmsConversationState.left(_creds));
-    } catch (e, s) {
-      _logger.warning('deleteConversation failed', e, s);
-
-      CrashlyticsUtils.recordError(e, stack: s, reason: 'SmsConversationCubit.deleteConversation');
-      _releaseBusy();
-    }
+    // Queued: the conversation closes at once and is out of the list; the
+    // core is told when it can be.
+    await _conversationOutbox.enqueue(ConversationKind.sms, conversationId, ConversationOutboxActionType.delete);
+    if (!isClosed) emit(SmsConversationState.left(_creds));
   }
 
   /// Mutes this conversation's notifications for [duration], or for good
@@ -127,7 +148,11 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
     if (conversationId == null) return;
 
     final channel = _client.getSmsConversationChannel(conversationId);
-    if (channel == null || channel.state != PhoenixChannelState.joined) return;
+    if (channel == null || channel.state != PhoenixChannelState.joined) {
+      _logger.info('$reason: the conversation is not connected');
+      _submitNotification?.call(const ConversationActionFailedNotification());
+      return;
+    }
 
     final busy = _acquireBusy();
     if (busy == false) return;
@@ -137,6 +162,7 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
       await _repository.upsertConversationMute(conversationId, mute);
     } catch (e, s) {
       _logger.warning('$reason failed', e, s);
+      _submitNotification?.call(const ConversationActionFailedNotification());
 
       CrashlyticsUtils.recordError(e, stack: s, reason: 'SmsConversationCubit.$reason');
     } finally {

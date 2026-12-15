@@ -1,7 +1,10 @@
 import 'package:equatable/equatable.dart';
 
-class ChatMessage extends Equatable {
+import '../outbox_thread.dart';
+
+class ChatMessage extends Equatable implements ThreadMessage {
   final int id;
+  @override
   final String idKey;
   final String senderId;
   final int chatId;
@@ -9,6 +12,7 @@ class ChatMessage extends Equatable {
   final int? forwardFromId;
   final String? authorId;
   final String content;
+  @override
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? editedAt;
