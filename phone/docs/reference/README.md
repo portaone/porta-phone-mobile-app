@@ -9,6 +9,7 @@ What exists, named exactly: configuration keys, variables, scripts, test coverag
 | [callkeep_dependency.md](callkeep_dependency.md) | How webtrit_callkeep is declared: always a path, never a git ref |
 | [color_scheme.md](color_scheme.md) | The Material 3 color scheme and its theme files |
 | [custom_login.md](custom_login.md) | A custom login or sign-up page in a WebView |
+| [design_index.md](design_index.md) | Every screen, by the code of its artboard on the design canvas |
 | [environment.md](environment.md) | Environment and Dart define variables |
 | [integration_test_coverage.md](integration_test_coverage.md) | What the Patrol scenarios cover |
 | [integration_test_variables.md](integration_test_variables.md) | Variables the integration tests read |

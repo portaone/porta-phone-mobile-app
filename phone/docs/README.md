@@ -19,7 +19,7 @@ has its own `README.md` saying what belongs there; this page lists everything at
 [guides/release.md](guides/release.md) -> [guides/hotfix_builds.md](guides/hotfix_builds.md)
 
 **Drawing or touching a screen**
-[guides/accessibility.md](guides/accessibility.md) -> [architecture/adaptive_layout.md](architecture/adaptive_layout.md) -> [guides/localization.md](guides/localization.md)
+[guides/design.md](guides/design.md) -> [reference/design_index.md](reference/design_index.md) -> [guides/accessibility.md](guides/accessibility.md) -> [architecture/adaptive_layout.md](architecture/adaptive_layout.md) -> [guides/localization.md](guides/localization.md)
 
 **Working on calls**
 [features/call_arch.md](features/call_arch.md) -> [architecture/incoming_call_scenarios.md](architecture/incoming_call_scenarios.md) -> [architecture/signaling_architecture_target.md](architecture/signaling_architecture_target.md)
@@ -68,6 +68,7 @@ has its own `README.md` saying what belongs there; this page lists everything at
 | [build.md](guides/build.md) | Building, running, signing and shipping the app |
 | [build_verification.md](guides/build_verification.md) | Which check to run for a change, what it costs, the flags a build needs |
 | [certificates.md](guides/certificates.md) | Trusted SSL certificates bundled with a brand |
+| [design.md](guides/design.md) | Where the screens are drawn, and how a change to a screen reaches the design canvas |
 | [development.md](guides/development.md) | Git hooks and the development setup |
 | [format_and_codegen.md](guides/format_and_codegen.md) | Formatter and generator traps: pinned SDK, directory formatting, stray `build_runner` outputs |
 | [fresh_checkout.md](guides/fresh_checkout.md) | What a new clone or worktree lacks for building, linting and formatting |
@@ -89,6 +90,7 @@ has its own `README.md` saying what belongs there; this page lists everything at
 | [callkeep_dependency.md](reference/callkeep_dependency.md) | How webtrit_callkeep is declared: always a path, never a git ref |
 | [color_scheme.md](reference/color_scheme.md) | The Material 3 color scheme and its theme files |
 | [custom_login.md](reference/custom_login.md) | A custom login or sign-up page in a WebView |
+| [design_index.md](reference/design_index.md) | Every screen, by the code of its artboard on the design canvas |
 | [environment.md](reference/environment.md) | Environment and Dart define variables |
 | [integration_test_coverage.md](reference/integration_test_coverage.md) | What the Patrol scenarios cover |
 | [integration_test_variables.md](reference/integration_test_variables.md) | Variables the integration tests read |

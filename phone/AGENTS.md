@@ -136,6 +136,7 @@ UI (a control shipped without this is a defect):
 | add or change a string, run a generator or the formatter | [localization.md](docs/guides/localization.md), [format_and_codegen.md](docs/guides/format_and_codegen.md) | `codegen-l10n` |
 | use a Material widget, write a dialog or a widget test | [material_ui.md](docs/guides/material_ui.md) | |
 | lay a screen out for a watch, a tablet or landscape | [adaptive_layout.md](docs/architecture/adaptive_layout.md) | |
+| add or change a screen, a dialog, a visible state or a shared widget | [design.md](docs/guides/design.md), [design_index.md](docs/reference/design_index.md) | `design-sync` |
 | refactor without changing behaviour | [refactor_equivalence.md](docs/guides/refactor_equivalence.md) | |
 | raise a minimum OS or SDK version | [platform_versions.md](docs/reference/platform_versions.md) | |
 | change the call plugin | `../callkeep/AGENTS.md` | `callkeep-android-change`, `callkeep-ios-change` |
@@ -155,6 +156,11 @@ UI (a control shipped without this is a defect):
     have, so it prints "skipping" and checks nothing - check the semantics rules yourself;
   - `patrol_test/` is not analysed.
 - The doc of a feature changes in the same change as the feature.
+- A change that alters what the user sees brings the design canvas along before its first push
+  to Gerrit, WIP included (`design-sync`): the screens drawn or changed, or, when the canvas link
+  or the tools are missing, a line saying which screens are left to draw. A branch that is never
+  pushed - a prototype, a probe - leaves the canvas alone unless someone asks for a design. The
+  canvas link comes only from `tool/scripts/design_url.sh`, never written into the repository.
 
 ## Writing docs
 

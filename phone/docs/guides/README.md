@@ -10,6 +10,7 @@ How to do a thing: build, test, ship, translate, make a control accessible.
 | [build_verification.md](build_verification.md) | Which check to run for a change, what it costs, the flags a build needs |
 | [canary_builds.md](canary_builds.md) | Canary builds of `master` ahead of a release: version, tag, configurator |
 | [certificates.md](certificates.md) | Trusted SSL certificates bundled with a brand |
+| [design.md](design.md) | Where the screens are drawn, and how a change to a screen reaches the design canvas |
 | [development.md](development.md) | Git hooks and the development setup |
 | [format_and_codegen.md](format_and_codegen.md) | Formatter and generator traps: pinned SDK, directory formatting, stray `build_runner` outputs |
 | [fresh_checkout.md](fresh_checkout.md) | What a new clone or worktree lacks for building, linting and formatting |
