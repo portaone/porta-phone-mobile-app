@@ -10,15 +10,15 @@
       "background": {
         "type": "gradient",
         "colors": [
-          "#0A1929",
-          "#1F618F"
+          "#589EA3",
+          "#36437A"
         ],
         "stops": [
           0.0,
           1.0
         ],
         "beginX": 0.0,
-        "beginY": 0.0,
+        "beginY": -1.0,
         "endX": 0.0,
         "endY": 1.0
       },
@@ -30,7 +30,7 @@
       "mainLogo": {
         "uri": "asset://assets/images/primary_onboarding_logo.svg",
         "render": {
-          "scale": 0.42,
+          "scale": 0.48,
           "alignment": "center",
           "padding": {
             "left": 0.0,
@@ -46,8 +46,8 @@
           "weight": 600
         }
       },
-      "buttonLoginStyleType": "neutralOnDark",
-      "buttonSignupStyleType": "neutralOnDark",
+      "buttonLoginStyleType": "primary",
+      "buttonSignupStyleType": "primary",
       "__appBarStyle": "Page-level app bar override; unset fields fall back to the global bar config.",
       "appBarStyle": {
         "backgroundColor": "#00000000"
@@ -81,9 +81,9 @@
           "scale": 0.25,
           "padding": {
             "left": 0,
-            "top": 80,
+            "top": 96,
             "right": 0,
-            "bottom": 24
+            "bottom": 16
           }
         }
       },
@@ -177,15 +177,15 @@
     "background": {
       "type": "gradient",
       "colors": [
-        "#1F618F",
-        "#000000"
+        "#589EA3",
+        "#36437A"
       ],
       "stops": [
         0.0,
         1.0
       ],
       "beginX": 0.0,
-      "beginY": 0.0,
+      "beginY": -1.0,
       "endX": 0.0,
       "endY": 1.0
     },
@@ -247,9 +247,9 @@
         "disabledIconColor": "#8E918F"
       },
       "transfer": {
-        "backgroundColor": "#A5C6E4",
-        "foregroundColor": "#092D4A",
-        "iconColor": "#092D4A",
+        "backgroundColor": "#FFB77A",
+        "foregroundColor": "#3A1A00",
+        "iconColor": "#3A1A00",
         "disabledBackgroundColor": "#1F1F1F",
         "disabledForegroundColor": "#8E918F",
         "disabledIconColor": "#8E918F"

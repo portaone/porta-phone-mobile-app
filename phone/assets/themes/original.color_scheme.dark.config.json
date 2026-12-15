@@ -1,14 +1,14 @@
 {
   "seedColor": "#F95A14",
   "colorSchemeOverride": {
-    "primary": "#A5C6E4",
-    "onPrimary": "#092D4A",
-    "primaryContainer": "#1F618F",
-    "onPrimaryContainer": "#D1E4F5",
-    "primaryFixed": "#A5C6E4",
-    "primaryFixedDim": "#75A1C5",
-    "onPrimaryFixed": "#092D4A",
-    "onPrimaryFixedVariant": "#264864",
+    "primary": "#FFB77A",
+    "onPrimary": "#3A1A00",
+    "primaryContainer": "#5A2A00",
+    "onPrimaryContainer": "#FDE3CC",
+    "primaryFixed": "#FDD0A8",
+    "primaryFixedDim": "#F7A660",
+    "onPrimaryFixed": "#3A1A00",
+    "onPrimaryFixedVariant": "#5A2A00",
     "secondary": "#BCC7D1",
     "onSecondary": "#263038",
     "secondaryContainer": "#3C4750",
@@ -43,9 +43,9 @@
     "onSurfaceVariant": "#C2C7CF",
     "inverseSurface": "#E2E2E2",
     "onInverseSurface": "#2F3133",
-    "inversePrimary": "#5CACE3",
+    "inversePrimary": "#F5841F",
     "shadow": "#000000",
     "scrim": "#000000",
-    "surfaceTint": "#A5C6E4"
+    "surfaceTint": "#FFB77A"
   }
 }
