@@ -146,6 +146,20 @@ app_version: 1.16.5+3
     expect(request.header('x-phone-version'), '1.16.5');
   });
 
+  test('a canary build names its canary version, not the release it leads to', () async {
+    writePubspec('''
+name: webtrit_phone
+version: 0.0.0+0000000
+app_version: 1.23.0-canary.2
+''');
+    backend.serveJson(bundlePath(), bundle());
+
+    await runResources();
+
+    final request = backend.requestFor(bundlePath());
+    expect(request!.header('x-phone-version'), '1.23.0-canary.2');
+  });
+
   test('a minted build key travels in its own header, not as a bearer', () async {
     // The reason a machine can run this at all. A key presented as a bearer is
     // not refused with an explanation - it is simply not recognised.
