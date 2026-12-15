@@ -452,6 +452,8 @@
   "@call_conferenceWithoutVideo_hint": {},
   "call_ConferenceFullScreen_holdUnavailable": "พักสายไม่ได้ในการประชุมสาย",
   "@call_ConferenceFullScreen_holdUnavailable": {},
+  "call_ConferenceFullScreen_videoNotSupported": "ไม่รองรับวิดีโอ",
+  "@call_ConferenceFullScreen_videoNotSupported": {},
   "call_ConferenceFullScreen_showLarge": "แสดงขนาดใหญ่",
   "@call_ConferenceFullScreen_showLarge": {},
   "call_SemanticsLabel_conferenceParticipantMenu": "เพิ่มเติมสำหรับ {name}",

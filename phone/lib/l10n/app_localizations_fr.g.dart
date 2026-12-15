@@ -508,6 +508,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'La mise en attente n\'est pas disponible dans une conférence';
 
   @override
+  String get call_ConferenceFullScreen_videoNotSupported => 'Vidéo non prise en charge';
+
+  @override
   String get call_ConferenceFullScreen_showLarge => 'Afficher en grand';
 
   @override
