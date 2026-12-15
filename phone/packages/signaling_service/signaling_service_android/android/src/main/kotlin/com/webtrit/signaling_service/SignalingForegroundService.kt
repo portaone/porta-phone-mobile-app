@@ -230,11 +230,7 @@ class SignalingForegroundService : Service() {
         // Enqueue restart before any teardown so the job is queued while the process is still valid.
         // Credentials guard: stopService() calls clearConnectionConfig() before stopping the service,
         // so after explicit logout coreUrl is already empty here and no job is scheduled.
-        if (StorageDelegate.getCoreUrl(applicationContext).isNotEmpty() &&
-            StorageDelegate.getTenantId(applicationContext).isNotEmpty() &&
-            StorageDelegate.getToken(applicationContext).isNotEmpty() &&
-            StorageDelegate.getCallbackDispatcher(applicationContext) != 0L
-        ) {
+        if (StorageDelegate.hasConnectionConfig(applicationContext)) {
             SignalingRestartWorker.enqueue(applicationContext, delayMillis = 15_000)
         }
         Log.d(TAG, "SignalingForegroundService onDestroy")
@@ -262,10 +258,7 @@ class SignalingForegroundService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         Log.d(TAG, "onTaskRemoved")
-        if (StorageDelegate.getCoreUrl(applicationContext).isNotEmpty() &&
-                   StorageDelegate.getTenantId(applicationContext).isNotEmpty() &&
-                   StorageDelegate.getToken(applicationContext).isNotEmpty() &&
-                   StorageDelegate.getCallbackDispatcher(applicationContext) != 0L) {
+        if (StorageDelegate.hasConnectionConfig(applicationContext)) {
             // Enqueue a fast restart in case the OS doesn't honour START_STICKY.
             // REPLACE resets any accumulated backoff: task removal is a UI action, not a
             // connection failure, so an immediate retry is appropriate.

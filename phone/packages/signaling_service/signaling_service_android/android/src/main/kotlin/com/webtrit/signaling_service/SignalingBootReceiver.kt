@@ -23,11 +23,7 @@ class SignalingBootReceiver : BroadcastReceiver() {
         if (action != Intent.ACTION_BOOT_COMPLETED &&
             action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) return
-        // The tenant id is not checked: it is empty on a single-tenant server.
-        if (StorageDelegate.getCallbackDispatcher(context) == 0L ||
-            StorageDelegate.getCoreUrl(context).isEmpty() ||
-            StorageDelegate.getToken(context).isEmpty()
-        ) {
+        if (!StorageDelegate.hasConnectionConfig(context)) {
             Log.d(TAG, "no stored connection settings - not starting the listener")
             return
         }

@@ -35,11 +35,7 @@ class SignalingRestartWorker(
             return Result.success()
         }
         return try {
-            if (StorageDelegate.getCoreUrl(applicationContext).isNotEmpty() &&
-                StorageDelegate.getTenantId(applicationContext).isNotEmpty() &&
-                StorageDelegate.getToken(applicationContext).isNotEmpty() &&
-                StorageDelegate.getCallbackDispatcher(applicationContext) != 0L
-            ) {
+            if (StorageDelegate.hasConnectionConfig(applicationContext)) {
                 Log.w(TAG, "SignalingRestartWorker: restarting persistent FGS (attempt ${runAttemptCount + 1})")
                 SignalingForegroundService.start(applicationContext)
                 // Return retry so WorkManager applies exponential backoff for the next check.
