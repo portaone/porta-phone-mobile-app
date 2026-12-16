@@ -17,7 +17,7 @@ import com.webtrit.signaling_service.SignalingForegroundService
 /// [WebtritCallkeep.attachToEngine], which performs callkeep's engine-scoped setup. The app stays
 /// unaware of callkeep's internal Pigeon channels and context handling; the signaling library
 /// stays unaware of callkeep entirely.
-class WebtritApplication : Application() {
+class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         SignalingForegroundService.onFgsEngineReady = WebtritCallkeep::attachToEngine

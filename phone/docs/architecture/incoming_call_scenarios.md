@@ -50,7 +50,7 @@ flowchart TB
 
   subgraph B["CASE B - PERSISTENT / SOCKET (signaling OWNS the engine)"]
     direction TB
-    B_WApp["WebtritApplication.onCreate<br/>wires onFgsEngineReady / onFgsEngineDestroyed"]:::app
+    B_WApp["MainApplication.onCreate<br/>wires onFgsEngineReady / onFgsEngineDestroyed"]:::app
     B_ATT["WebtritCallkeep.attachToEngine / detach<br/>callkeep channels on FGS engine (no own isolate)"]:::ck
     B_SFGS["SignalingForegroundService (signaling)<br/>OWNS FGS engine (autoRegister = false)<br/>persistent WebSocket"]:::sig
     B_SISO["push isolate (app code on the FGS engine)<br/>background_isolate_callbacks.dart : onSignalingBackgroundCallEvent"]:::app
@@ -151,7 +151,7 @@ flowchart TB
   classDef ext fill:#f5f5f5,stroke:#999999,color:#000
 
   TITLE["CASE B - PERSISTENT / SOCKET: signaling OWNS the engine, app is the seam"]:::ext
-  WApp["WebtritApplication.onCreate<br/>onFgsEngineReady = WebtritCallkeep.attachToEngine<br/>onFgsEngineDestroyed = WebtritCallkeep.detachFromEngine"]:::app
+  WApp["MainApplication.onCreate<br/>onFgsEngineReady = WebtritCallkeep.attachToEngine<br/>onFgsEngineDestroyed = WebtritCallkeep.detachFromEngine"]:::app
   SFGS["SignalingForegroundService (signaling)<br/>OWNS the FGS FlutterEngine<br/>automaticallyRegisterPlugins = false<br/>persistent WebSocket"]:::sig
   ATT["WebtritCallkeep.attachToEngine<br/>registers callkeep channels on the FGS engine<br/>callkeep does NOT spawn its own isolate"]:::ck
   SISO["push isolate (APP code on the FGS engine)<br/>background_isolate_callbacks.dart : onSignalingBackgroundCallEvent<br/>IncomingCallEvent -> reportNewIncomingCall, HangupEvent -> releaseCall"]:::app
@@ -335,7 +335,7 @@ sequenceDiagram
     autonumber
     actor User
     participant WS as Signaling server (WS)
-    participant APP as WebtritApplication (app glue)
+    participant APP as MainApplication (app glue)
     participant SFGS as SignalingForegroundService (FGS engine)
     participant CORE as CallkeepCore
     participant PCS as PhoneConnectionService (Telecom)
