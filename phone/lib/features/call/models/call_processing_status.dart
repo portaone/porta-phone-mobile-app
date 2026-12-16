@@ -27,6 +27,16 @@ enum CallProcessingStatus {
     CallProcessingStatus.outgoingOfferPreparing,
   }.contains(this);
 
+  /// An incoming call ringing, or with its answer submitted to the platform: an answer the
+  /// platform performed for it is taken up. At any later step it is a repeat of one taken up
+  /// already - the platform's own answer and the one a registration that found the call answered
+  /// passes on can both arrive.
+  bool get takesPerformedAnswer => const {
+    CallProcessingStatus.incomingFromPush,
+    CallProcessingStatus.incomingFromOffer,
+    CallProcessingStatus.incomingSubmittedAnswer,
+  }.contains(this);
+
   bool get hasPeerConnectionReady => const {
     CallProcessingStatus.outgoingOfferSent,
     CallProcessingStatus.outgoingRinging,
