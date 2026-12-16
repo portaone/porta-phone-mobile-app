@@ -26,7 +26,7 @@ class LogFiles {
   /// The files the export attaches beside the records, in the order they are attached,
   /// each with the label its attachment is named by.
   Future<List<({String path, String label})>> attachments() async => [
-    for (final (path, label) in [(nativePath, 'callkeep')])
+    for (final (path, label) in [(nativePath, 'callkeep'), ('$nativePath.1', 'callkeep.1')])
       if (await File(path).exists()) (path: path, label: label),
   ];
 
