@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'semantic_action.dart';
+import '../core/semantic_action.dart';
 
-import 'screen_shape.dart';
+import '../core/screen_shape.dart';
 
 /// How a [WatchRoundButton] stands out from the ones beside it.
 enum WatchRoundEmphasis {
