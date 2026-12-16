@@ -2461,10 +2461,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permission_Text_title => 'Permissions';
 
   @override
-  String get persistentConnectionReminderContent =>
-      'You have to manually launch the app after your phone restarted at least once to re-establish the persistent connection and receive incoming calls.';
-
-  @override
   String get persistentConnectionReminderTitle => 'Important Reminder';
 
   @override
@@ -3687,6 +3683,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settings_network_incomingCallType_socket_description =>
       'The app continues running in the background and always maintains an active connection to the server. This increases the chances of receiving an incoming call but may drain the battery more quickly.';
+
+  @override
+  String get settings_network_incomingCallType_socket_reminder =>
+      'The app reconnects on its own after your phone restarts. Some phones keep apps from starting on their own after a restart: if incoming calls stop arriving after a restart, allow the app to start automatically in your phone\'s battery or app launch settings, or open the app once.';
 
   @override
   String get settings_network_incomingCallType_socket_summary => 'Keeps its own connection to the server.';

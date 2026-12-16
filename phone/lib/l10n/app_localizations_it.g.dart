@@ -2488,10 +2488,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get permission_Text_title => 'Autorizzazioni';
 
   @override
-  String get persistentConnectionReminderContent =>
-      'Devi avviare manualmente l\'app almeno una volta dopo il riavvio del telefono per ristabilire la connessione persistente e ricevere le chiamate in arrivo.';
-
-  @override
   String get persistentConnectionReminderTitle => 'Promemoria importante';
 
   @override
@@ -3722,6 +3718,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get settings_network_incomingCallType_socket_description =>
       'L\'app continua a funzionare in background e mantiene sempre una connessione attiva al server. Questo aumenta le probabilità di ricevere una chiamata in arrivo, ma potrebbe scaricare la batteria più rapidamente.';
+
+  @override
+  String get settings_network_incomingCallType_socket_reminder =>
+      'L\'app ristabilisce la connessione da sola dopo il riavvio del telefono. Alcuni telefoni impediscono alle app di avviarsi da sole dopo un riavvio: se dopo un riavvio non ricevi più chiamate in arrivo, consenti l\'avvio automatico dell\'app nelle impostazioni della batteria o di avvio delle app del telefono, oppure apri l\'app una volta.';
 
   @override
   String get settings_network_incomingCallType_socket_summary => 'Mantiene una propria connessione al server.';

@@ -2442,10 +2442,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get permission_Text_title => 'สิทธิ์';
 
   @override
-  String get persistentConnectionReminderContent =>
-      'คุณต้องเปิดแอปด้วยตนเองอย่างน้อยหนึ่งครั้งหลังจากที่โทรศัพท์รีสตาร์ท เพื่อสร้างการเชื่อมต่อถาวรขึ้นใหม่และรับสายเรียกเข้า';
-
-  @override
   String get persistentConnectionReminderTitle => 'การแจ้งเตือนสำคัญ';
 
   @override
@@ -3662,6 +3658,10 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get settings_network_incomingCallType_socket_description =>
       'แอปจะทำงานต่อในเบื้องหลังและรักษาการเชื่อมต่อกับเซิร์ฟเวอร์ไว้เสมอ ซึ่งจะเพิ่มโอกาสในการรับสายเรียกเข้า แต่อาจทำให้แบตเตอรี่หมดเร็วขึ้น';
+
+  @override
+  String get settings_network_incomingCallType_socket_reminder =>
+      'แอปจะเชื่อมต่อใหม่เองหลังจากโทรศัพท์รีสตาร์ท โทรศัพท์บางรุ่นไม่อนุญาตให้แอปเริ่มทำงานเองหลังรีสตาร์ท หากคุณไม่ได้รับสายเรียกเข้าหลังรีสตาร์ท ให้อนุญาตให้แอปเริ่มทำงานอัตโนมัติในการตั้งค่าแบตเตอรี่หรือการเปิดแอปของโทรศัพท์ หรือเปิดแอปหนึ่งครั้ง';
 
   @override
   String get settings_network_incomingCallType_socket_summary => 'คงการเชื่อมต่อกับเซิร์ฟเวอร์ไว้เอง';

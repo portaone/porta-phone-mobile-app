@@ -2235,11 +2235,6 @@
   "@permission_Text_description": {},
   "permission_Text_title": "Дозволи",
   "@permission_Text_title": {},
-  "persistentConnectionReminderContent": "Потрібно вручну запустити застосунок щонайменше один раз після перезавантаження телефону, щоб відновити постійне з'єднання й отримувати вхідні дзвінки.",
-  "@persistentConnectionReminderContent": {
-    "type": "text",
-    "description": "Content of a dialog explaining that the app must be manually opened after reboot to keep receiving calls using persistent connection."
-  },
   "persistentConnectionReminderTitle": "Важливе нагадування",
   "@persistentConnectionReminderTitle": {
     "type": "text",
@@ -3082,6 +3077,11 @@
   "@settings_network_incomingCallType_pushNotification_title": {},
   "settings_network_incomingCallType_socket_description": "Застосунок продовжує працювати у фоновому режимі та завжди підтримує активне підключення до сервера. Це збільшує шанси отримати вхідний дзвінок, але може швидше розряджати батарею.",
   "@settings_network_incomingCallType_socket_description": {},
+  "settings_network_incomingCallType_socket_reminder": "Після перезавантаження телефону застосунок відновлює з'єднання сам. Деякі телефони не дають застосункам запускатися самостійно після перезавантаження: якщо після нього вхідні дзвінки не надходять, дозвольте застосунку автозапуск у налаштуваннях батареї або запуску застосунків чи відкрийте застосунок один раз.",
+  "@settings_network_incomingCallType_socket_reminder": {
+    "type": "text",
+    "description": "Content of the dialog shown when the user selects the persistent connection: the app reconnects after a restart by itself, unless the phone keeps apps from starting on their own."
+  },
   "settings_network_incomingCallType_socket_summary": "Тримає власне з'єднання із сервером.",
   "@settings_network_incomingCallType_socket_summary": {},
   "settings_network_incomingCallType_socket_title": "Постійне підключення до сервера",

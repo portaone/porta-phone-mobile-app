@@ -2235,11 +2235,6 @@
   "@permission_Text_description": {},
   "permission_Text_title": "Autorizzazioni",
   "@permission_Text_title": {},
-  "persistentConnectionReminderContent": "Devi avviare manualmente l'app almeno una volta dopo il riavvio del telefono per ristabilire la connessione persistente e ricevere le chiamate in arrivo.",
-  "@persistentConnectionReminderContent": {
-    "type": "text",
-    "description": "Content of a dialog explaining that the app must be manually opened after reboot to keep receiving calls using persistent connection."
-  },
   "persistentConnectionReminderTitle": "Promemoria importante",
   "@persistentConnectionReminderTitle": {
     "type": "text",
@@ -3082,6 +3077,11 @@
   "@settings_network_incomingCallType_pushNotification_title": {},
   "settings_network_incomingCallType_socket_description": "L'app continua a funzionare in background e mantiene sempre una connessione attiva al server. Questo aumenta le probabilità di ricevere una chiamata in arrivo, ma potrebbe scaricare la batteria più rapidamente.",
   "@settings_network_incomingCallType_socket_description": {},
+  "settings_network_incomingCallType_socket_reminder": "L'app ristabilisce la connessione da sola dopo il riavvio del telefono. Alcuni telefoni impediscono alle app di avviarsi da sole dopo un riavvio: se dopo un riavvio non ricevi più chiamate in arrivo, consenti l'avvio automatico dell'app nelle impostazioni della batteria o di avvio delle app del telefono, oppure apri l'app una volta.",
+  "@settings_network_incomingCallType_socket_reminder": {
+    "type": "text",
+    "description": "Content of the dialog shown when the user selects the persistent connection: the app reconnects after a restart by itself, unless the phone keeps apps from starting on their own."
+  },
   "settings_network_incomingCallType_socket_summary": "Mantiene una propria connessione al server.",
   "@settings_network_incomingCallType_socket_summary": {},
   "settings_network_incomingCallType_socket_title": "Connessione Persistente al Server",

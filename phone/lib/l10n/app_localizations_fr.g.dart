@@ -2496,10 +2496,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get permission_Text_title => 'Autorisations';
 
   @override
-  String get persistentConnectionReminderContent =>
-      'Vous devez lancer manuellement l\'application au moins une fois après le redémarrage de votre téléphone pour rétablir la connexion permanente et recevoir les appels entrants.';
-
-  @override
   String get persistentConnectionReminderTitle => 'Rappel important';
 
   @override
@@ -3731,6 +3727,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settings_network_incomingCallType_socket_description =>
       'L\'application continue de fonctionner en arrière-plan et maintient toujours une connexion active au serveur. Cela augmente les chances de recevoir un appel entrant, mais peut vider la batterie plus rapidement.';
+
+  @override
+  String get settings_network_incomingCallType_socket_reminder =>
+      'L\'application rétablit la connexion d\'elle-même après le redémarrage de votre téléphone. Certains téléphones empêchent les applications de démarrer seules après un redémarrage : si vous ne recevez plus d\'appels entrants après un redémarrage, autorisez le lancement automatique de l\'application dans les paramètres de batterie ou de lancement des applications de votre téléphone, ou ouvrez l\'application une fois.';
 
   @override
   String get settings_network_incomingCallType_socket_summary => 'Garde sa propre connexion au serveur.';

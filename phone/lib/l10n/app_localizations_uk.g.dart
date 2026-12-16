@@ -2495,10 +2495,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get permission_Text_title => 'Дозволи';
 
   @override
-  String get persistentConnectionReminderContent =>
-      'Потрібно вручну запустити застосунок щонайменше один раз після перезавантаження телефону, щоб відновити постійне з\'єднання й отримувати вхідні дзвінки.';
-
-  @override
   String get persistentConnectionReminderTitle => 'Важливе нагадування';
 
   @override
@@ -3741,6 +3737,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get settings_network_incomingCallType_socket_description =>
       'Застосунок продовжує працювати у фоновому режимі та завжди підтримує активне підключення до сервера. Це збільшує шанси отримати вхідний дзвінок, але може швидше розряджати батарею.';
+
+  @override
+  String get settings_network_incomingCallType_socket_reminder =>
+      'Після перезавантаження телефону застосунок відновлює з\'єднання сам. Деякі телефони не дають застосункам запускатися самостійно після перезавантаження: якщо після нього вхідні дзвінки не надходять, дозвольте застосунку автозапуск у налаштуваннях батареї або запуску застосунків чи відкрийте застосунок один раз.';
 
   @override
   String get settings_network_incomingCallType_socket_summary => 'Тримає власне з\'єднання із сервером.';

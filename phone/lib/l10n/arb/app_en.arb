@@ -2471,11 +2471,6 @@
   "@permission_Text_title": {
     "description": "The title of the permissions screen where its icon does not fit (a watch face)."
   },
-  "persistentConnectionReminderContent": "You have to manually launch the app after your phone restarted at least once to re-establish the persistent connection and receive incoming calls.",
-  "@persistentConnectionReminderContent": {
-    "type": "text",
-    "description": "Content of a dialog explaining that the app must be manually opened after reboot to keep receiving calls using persistent connection."
-  },
   "persistentConnectionReminderTitle": "Important Reminder",
   "@persistentConnectionReminderTitle": {
     "type": "text",
@@ -3431,6 +3426,11 @@
   "@settings_network_incomingCallType_pushNotification_title": {},
   "settings_network_incomingCallType_socket_description": "The app continues running in the background and always maintains an active connection to the server. This increases the chances of receiving an incoming call but may drain the battery more quickly.",
   "@settings_network_incomingCallType_socket_description": {},
+  "settings_network_incomingCallType_socket_reminder": "The app reconnects on its own after your phone restarts. Some phones keep apps from starting on their own after a restart: if incoming calls stop arriving after a restart, allow the app to start automatically in your phone's battery or app launch settings, or open the app once.",
+  "@settings_network_incomingCallType_socket_reminder": {
+    "type": "text",
+    "description": "Content of the dialog shown when the user selects the persistent connection: the app reconnects after a restart by itself, unless the phone keeps apps from starting on their own."
+  },
   "settings_network_incomingCallType_socket_summary": "Keeps its own connection to the server.",
   "@settings_network_incomingCallType_socket_summary": {},
   "settings_network_incomingCallType_socket_title": "Persistent Connection to the Server",

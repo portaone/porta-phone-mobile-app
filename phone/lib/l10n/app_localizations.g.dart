@@ -4438,12 +4438,6 @@ abstract class AppLocalizations {
   /// **'Permissions'**
   String get permission_Text_title;
 
-  /// Content of a dialog explaining that the app must be manually opened after reboot to keep receiving calls using persistent connection.
-  ///
-  /// In en, this message translates to:
-  /// **'You have to manually launch the app after your phone restarted at least once to re-establish the persistent connection and receive incoming calls.'**
-  String get persistentConnectionReminderContent;
-
   /// Title of a dialog shown when the user selects persistent connection on Android 14+
   ///
   /// In en, this message translates to:
@@ -6723,6 +6717,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app continues running in the background and always maintains an active connection to the server. This increases the chances of receiving an incoming call but may drain the battery more quickly.'**
   String get settings_network_incomingCallType_socket_description;
+
+  /// Content of the dialog shown when the user selects the persistent connection: the app reconnects after a restart by itself, unless the phone keeps apps from starting on their own.
+  ///
+  /// In en, this message translates to:
+  /// **'The app reconnects on its own after your phone restarts. Some phones keep apps from starting on their own after a restart: if incoming calls stop arriving after a restart, allow the app to start automatically in your phone\'s battery or app launch settings, or open the app once.'**
+  String get settings_network_incomingCallType_socket_reminder;
 
   /// No description provided for @settings_network_incomingCallType_socket_summary.
   ///
