@@ -624,6 +624,12 @@ class CallState with DiagnosticableTreeMixin, _$CallState {
     return call != null && call.wasAccepted ? call : null;
   }
 
+  /// The call [callId] while it is held here; `null` while it is live or when it is gone.
+  ActiveCall? retrieveHeldCall(String callId) {
+    final call = retrieveActiveCall(callId);
+    return call != null && call.held ? call : null;
+  }
+
   FutureOr<T>? performOnActiveCall<T>(String callId, FutureOr<T>? Function(ActiveCall element) perform) {
     for (var activeCall in activeCalls) {
       if (activeCall.callId == callId) {
