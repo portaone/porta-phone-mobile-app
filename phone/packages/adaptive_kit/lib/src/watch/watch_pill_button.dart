@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screen_shape.dart';
-import 'semantic_action.dart';
+import '../core/screen_shape.dart';
+import '../core/semantic_action.dart';
 import 'watch_pill.dart';
 
 /// A tonal pill of a watch list's controls - a filter, an address book, an

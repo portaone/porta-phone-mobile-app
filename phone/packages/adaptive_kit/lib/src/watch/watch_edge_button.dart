@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'screen_shape.dart';
+import '../core/screen_shape.dart';
 
 /// The primary action of a watch screen, filling the bottom of the face.
 ///

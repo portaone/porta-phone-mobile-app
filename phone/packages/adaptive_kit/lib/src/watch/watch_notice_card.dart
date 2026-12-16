@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'semantic_action.dart';
+import '../core/semantic_action.dart';
 
 /// A notice in a watch list - a message from the service: a mark and a title,
 /// a few lines of its text under them and the time at the end; [unread]

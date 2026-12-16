@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'semantic_action.dart';
+import '../core/semantic_action.dart';
 
 import 'watch_pill.dart';
 

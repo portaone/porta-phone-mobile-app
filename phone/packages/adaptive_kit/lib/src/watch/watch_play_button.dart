@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screen_shape.dart';
-import 'semantic_action.dart';
+import '../core/screen_shape.dart';
+import '../core/semantic_action.dart';
 
 /// Play and pause of a recording on a watch: one round button, the ring
 /// around it filling as the recording plays, and [time] under it - a face has
