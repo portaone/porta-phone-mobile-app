@@ -280,7 +280,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get call_CallActionsTooltip_accept => 'Aceitar';
+  String get call_CallActionsTooltip_accept => 'Atender';
 
   @override
   String get call_CallActionsTooltip_accept_inviteToAttendedTransfer => 'Aceitar transferência';
@@ -706,7 +706,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get call_settings_additional_options => 'Opções adicionais';
 
   @override
-  String get callStatus_appUnregistered => 'Sem registro';
+  String get callStatus_appUnregistered => 'Desconectado';
 
   @override
   String get callStatus_connectError => 'Erro de conexão';
@@ -909,7 +909,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get contacts_LocalTabText_contactsAgreementFailure =>
-      'Para sincronizar seus contatos locais, você precisa aceitar o acordo nas Configurações.';
+      'Para sincronizar seus contatos, você precisa aceitar o termo de uso nas Configurações.';
 
   @override
   String get contacts_LocalTabText_empty => 'Nenhum contato';
@@ -1680,20 +1680,20 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get login_Text_qrSigninScanHint => 'Escaneie o código QR para entrar.';
+  String get login_Text_qrSigninScanHint => 'Aponte a câmera para o QR Code para entrar.';
 
   @override
   String get login_Text_qrSigninVerifyingTitle => 'Entrando...';
 
   @override
-  String get login_Text_qrSigninVerifyingDescription => 'Código QR escaneado. Verificando com o servidor.';
+  String get login_Text_qrSigninVerifyingDescription => 'QR Code lido. Verificando com o servidor.';
 
   @override
   String get login_Text_qrSigninCameraPermissionTitle => 'O acesso à câmera está desativado';
 
   @override
   String get login_Text_qrSigninCameraPermissionDescription =>
-      'O acesso à câmera é necessário para escanear um código QR. Ative-o para continuar.';
+      'O acesso à câmera é necessário para ler o QR Code. Ative-o para continuar.';
 
   @override
   String get login_Button_qrSigninAllowCameraAccess => 'Continuar';
@@ -1702,10 +1702,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get login_Button_qrSigninOpenSettings => 'Abrir configurações';
 
   @override
-  String get login_Text_qrSigninInvalidCodeError => 'Este código QR não pode ser usado para entrar.';
+  String get login_Text_qrSigninInvalidCodeError => 'Este QR Code não pode ser usado para entrar.';
 
   @override
-  String get loginType_otpSigninShort => 'OTP';
+  String get loginType_otpSigninShort => 'Código';
 
   @override
   String get loginType_passwordSigninShort => 'Senha';
@@ -1714,13 +1714,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get loginType_signupShort => 'Cadastro';
 
   @override
-  String get loginType_otpSignin => 'Login com OTP';
+  String get loginType_otpSignin => 'Entrar com código';
 
   @override
-  String get loginType_passwordSignin => 'Login com senha';
+  String get loginType_passwordSignin => 'Entrar com senha';
 
   @override
-  String get loginType_qrSignin => 'Código QR';
+  String get loginType_qrSignin => 'QR Code';
 
   @override
   String get loginType_signup => 'Cadastro';
@@ -1773,7 +1773,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get main_Button_cancelPicking => 'Cancelar';
 
   @override
-  String get main_BottomNavigationBarItemLabel_callCenter => 'Call center';
+  String get main_BottomNavigationBarItemLabel_callCenter => 'Filas de atendimento';
 
   @override
   String get main_BottomNavigationBarItemLabel_chats => 'Conversas';
@@ -2276,7 +2276,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get notifications_errorSnackBar_appUnregistered =>
-      'Seu aplicativo está desconectado dos servidores centrais no momento e, por isso, não pode fazer chamadas agora. Vá até a página de configurações e desative e ative novamente a chave de status online para restabelecer a conexão';
+      'Seu aplicativo está desconectado dos servidores centrais no momento e, por isso, não pode fazer chamadas agora. Vá até Configurações e desligue e ligue novamente a opção Receber chamadas para restabelecer a conexão';
 
   @override
   String get notifications_errorSnackBar_callConnect => 'Falha ao conectar ao servidor central, tentando reconectar';
@@ -2865,7 +2865,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get request_StatusName => 'Nome do status';
 
   @override
-  String get pushDelivery_action_check => 'Verificar';
+  String get pushDelivery_action_check => 'Verificar agora';
 
   @override
   String get pushDelivery_action_dismiss => 'Não avisar nesta rede';
@@ -2927,7 +2927,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pushDelivery_verdict_offline =>
-      'Sem conexão com o servidor. A verificação é possível quando o telefone estiver online.';
+      'Sem conexão com o servidor. A verificação será feita quando o telefone estiver online.';
 
   @override
   String get pushDelivery_verdict_running => 'Verificando...';
@@ -2969,10 +2969,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sessionStatus_subtitle_inProgress => 'Conectando ao servidor...';
 
   @override
-  String get sessionStatus_subtitle_ready => 'As chamadas chegam a esta conta';
+  String get sessionStatus_subtitle_ready => 'Pronto para receber chamadas';
 
   @override
-  String get sessionStatus_subtitle_registrationOff => 'O registro está desativado';
+  String get sessionStatus_subtitle_registrationOff => 'Recebimento de chamadas desligado';
 
   @override
   String get sessionStatus_subtitle_serviceUnavailable => 'Sua conexão está normal, toque para ver os detalhes';
@@ -3592,10 +3592,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_ListViewTileSubtitle_registeredNeedsConnection => 'Requer conexão';
 
   @override
-  String get settings_ListViewTileSubtitle_registeredOff => 'As chamadas recebidas são rejeitadas';
+  String get settings_ListViewTileSubtitle_registeredOff => 'Você não está recebendo chamadas';
 
   @override
-  String get settings_ListViewTileSubtitle_registeredOn => 'A conta pode receber chamadas';
+  String get settings_ListViewTileSubtitle_registeredOn => 'Pronto para receber chamadas';
 
   @override
   String get settings_ListViewTileSubtitle_registeredUpdating => 'Atualizando...';
@@ -3646,13 +3646,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_ListViewTileTitle_presence => 'Presença SIP';
 
   @override
-  String get settings_ListViewTileTitle_registered => 'Online';
+  String get settings_ListViewTileTitle_registered => 'Receber chamadas';
 
   @override
   String get settings_ListViewTileTitle_self_config => 'Página de autoconfiguração';
 
   @override
-  String get settings_ListViewTileTitle_callCenter => 'Call center';
+  String get settings_ListViewTileTitle_callCenter => 'Filas de atendimento';
 
   @override
   String get settings_ListViewTileTitle_sessions => 'Sessões';
@@ -3673,7 +3673,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_ListViewTileTitle_voicemail => 'Correio de voz';
 
   @override
-  String get settings_LogoutConfirmDialog_content => 'Tem certeza de que deseja sair?';
+  String get settings_LogoutConfirmDialog_content =>
+      'Tem certeza de que deseja sair? Para entrar de novo, será preciso ler o QR Code ou informar o código.';
 
   @override
   String get settings_LogoutConfirmDialog_title => 'Confirmar saída';
@@ -4037,7 +4038,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get undefined_stackScreenNotSupported_title => 'Recurso não suportado';
 
   @override
-  String get user_agreement_agrement_link => 'Os termos e condições do acordo';
+  String get user_agreement_agrement_link => 'os termos e condições de uso';
 
   @override
   String get user_agreement_button_text => 'Continuar';

@@ -311,7 +311,7 @@
       }
     }
   },
-  "call_CallActionsTooltip_accept": "Aceitar",
+  "call_CallActionsTooltip_accept": "Atender",
   "@call_CallActionsTooltip_accept": {},
   "call_CallActionsTooltip_accept_inviteToAttendedTransfer": "Aceitar transferência",
   "@call_CallActionsTooltip_accept_inviteToAttendedTransfer": {},
@@ -763,7 +763,7 @@
   "@callPullBadge_pickupButtonTitle": {},
   "call_settings_additional_options": "Opções adicionais",
   "@call_settings_additional_options": {},
-  "callStatus_appUnregistered": "Sem registro",
+  "callStatus_appUnregistered": "Desconectado",
   "@callStatus_appUnregistered": {
     "description": "Shown when the application is not registered with the signaling/core servers (for example due to network connectivity problems, session/authentication issues, or server-side unavailability). Suggest the user check their internet connection, retry the action, toggle the app's online status in settings, restart the app, and contact their administrator or support if the problem persists."
   },
@@ -986,7 +986,7 @@
   "@contacts_LocalTabButton_openAppSettings": {},
   "contacts_LocalTabButton_refresh": "Atualizar",
   "@contacts_LocalTabButton_refresh": {},
-  "contacts_LocalTabText_contactsAgreementFailure": "Para sincronizar seus contatos locais, você precisa aceitar o acordo nas Configurações.",
+  "contacts_LocalTabText_contactsAgreementFailure": "Para sincronizar seus contatos, você precisa aceitar o termo de uso nas Configurações.",
   "@contacts_LocalTabText_contactsAgreementFailure": {},
   "contacts_LocalTabText_empty": "Nenhum contato",
   "@contacts_LocalTabText_empty": {},
@@ -1697,23 +1697,23 @@
       }
     }
   },
-  "login_Text_qrSigninScanHint": "Escaneie o código QR para entrar.",
+  "login_Text_qrSigninScanHint": "Aponte a câmera para o QR Code para entrar.",
   "@login_Text_qrSigninScanHint": {},
   "login_Text_qrSigninVerifyingTitle": "Entrando...",
   "@login_Text_qrSigninVerifyingTitle": {},
-  "login_Text_qrSigninVerifyingDescription": "Código QR escaneado. Verificando com o servidor.",
+  "login_Text_qrSigninVerifyingDescription": "QR Code lido. Verificando com o servidor.",
   "@login_Text_qrSigninVerifyingDescription": {},
   "login_Text_qrSigninCameraPermissionTitle": "O acesso à câmera está desativado",
   "@login_Text_qrSigninCameraPermissionTitle": {},
-  "login_Text_qrSigninCameraPermissionDescription": "O acesso à câmera é necessário para escanear um código QR. Ative-o para continuar.",
+  "login_Text_qrSigninCameraPermissionDescription": "O acesso à câmera é necessário para ler o QR Code. Ative-o para continuar.",
   "@login_Text_qrSigninCameraPermissionDescription": {},
   "login_Button_qrSigninAllowCameraAccess": "Continuar",
   "@login_Button_qrSigninAllowCameraAccess": {},
   "login_Button_qrSigninOpenSettings": "Abrir configurações",
   "@login_Button_qrSigninOpenSettings": {},
-  "login_Text_qrSigninInvalidCodeError": "Este código QR não pode ser usado para entrar.",
+  "login_Text_qrSigninInvalidCodeError": "Este QR Code não pode ser usado para entrar.",
   "@login_Text_qrSigninInvalidCodeError": {},
-  "loginType_otpSigninShort": "OTP",
+  "loginType_otpSigninShort": "Código",
   "@loginType_otpSigninShort": {
     "description": "The way in on a watch, under its round button: a word or two."
   },
@@ -1725,11 +1725,11 @@
   "@loginType_signupShort": {
     "description": "The way in on a watch, under its round button: a word or two."
   },
-  "loginType_otpSignin": "Login com OTP",
+  "loginType_otpSignin": "Entrar com código",
   "@loginType_otpSignin": {},
-  "loginType_passwordSignin": "Login com senha",
+  "loginType_passwordSignin": "Entrar com senha",
   "@loginType_passwordSignin": {},
-  "loginType_qrSignin": "Código QR",
+  "loginType_qrSignin": "QR Code",
   "@loginType_qrSignin": {},
   "loginType_signup": "Cadastro",
   "@loginType_signup": {},
@@ -1780,7 +1780,7 @@
   "@main_Button_cancelPicking": {
     "description": "Leaves the banner asking the person to choose somebody, giving up on whatever asked for one."
   },
-  "main_BottomNavigationBarItemLabel_callCenter": "Call center",
+  "main_BottomNavigationBarItemLabel_callCenter": "Filas de atendimento",
   "@main_BottomNavigationBarItemLabel_callCenter": {
     "description": "Caption of the bottom menu section that opens the call center queues."
   },
@@ -2258,7 +2258,7 @@
   "@notifications_errorSnackBar_appOnline": {
     "description": "Shown in a notification or snackbar when the application successfully reconnects and is online. Condition: the app transitions from offline/disconnected to an online state."
   },
-  "notifications_errorSnackBar_appUnregistered": "Seu aplicativo está desconectado dos servidores centrais no momento e, por isso, não pode fazer chamadas agora. Vá até a página de configurações e desative e ative novamente a chave de status online para restabelecer a conexão",
+  "notifications_errorSnackBar_appUnregistered": "Seu aplicativo está desconectado dos servidores centrais no momento e, por isso, não pode fazer chamadas agora. Vá até Configurações e desligue e ligue novamente a opção Receber chamadas para restabelecer a conexão",
   "@notifications_errorSnackBar_appUnregistered": {
     "description": "Shown in a notification or snackbar (call screen or global) when the app is disconnected from the core servers and cannot place calls. Condition: registration with the core is lost due to network/connectivity issues, authentication failure (e.g. SIP 401 Unauthorized), signaling timeout (e.g. SIP 408 Request Timeout) or server-side errors (e.g. SIP 503 Service Unavailable); user may need to reauthenticate or toggle the online status in settings."
   },
@@ -2728,7 +2728,7 @@
   "@request_StatusCode": {},
   "request_StatusName": "Nome do status",
   "@request_StatusName": {},
-  "pushDelivery_action_check": "Verificar",
+  "pushDelivery_action_check": "Verificar agora",
   "@pushDelivery_action_check": {},
   "pushDelivery_action_dismiss": "Não avisar nesta rede",
   "@pushDelivery_action_dismiss": {},
@@ -2766,7 +2766,7 @@
   "@pushDelivery_verdict_delivered": {},
   "pushDelivery_verdict_notDelivered": "As notificações push não chegam a este telefone nesta rede. Chamadas recebidas podem ser perdidas enquanto o app está fechado.",
   "@pushDelivery_verdict_notDelivered": {},
-  "pushDelivery_verdict_offline": "Sem conexão com o servidor. A verificação é possível quando o telefone estiver online.",
+  "pushDelivery_verdict_offline": "Sem conexão com o servidor. A verificação será feita quando o telefone estiver online.",
   "@pushDelivery_verdict_offline": {},
   "pushDelivery_verdict_running": "Verificando...",
   "@pushDelivery_verdict_running": {},
@@ -2810,11 +2810,11 @@
   "@sessionStatus_subtitle_inProgress": {
     "description": "Subtitle of the connection status row while the app is establishing a connection to the server."
   },
-  "sessionStatus_subtitle_ready": "As chamadas chegam a esta conta",
+  "sessionStatus_subtitle_ready": "Pronto para receber chamadas",
   "@sessionStatus_subtitle_ready": {
     "description": "Subtitle of the connection status row when the app is connected and the account can be called."
   },
-  "sessionStatus_subtitle_registrationOff": "O registro está desativado",
+  "sessionStatus_subtitle_registrationOff": "Recebimento de chamadas desligado",
   "@sessionStatus_subtitle_registrationOff": {
     "description": "Subtitle of the connection status row when the account is unregistered because the user turned the registration setting off, as opposed to a connection problem."
   },
@@ -3319,11 +3319,11 @@
   "@settings_ListViewTileSubtitle_registeredNeedsConnection": {
     "description": "Subtitle of the account registration toggle while the server is out of reach, so the setting cannot be read or changed."
   },
-  "settings_ListViewTileSubtitle_registeredOff": "As chamadas recebidas são rejeitadas",
+  "settings_ListViewTileSubtitle_registeredOff": "Você não está recebendo chamadas",
   "@settings_ListViewTileSubtitle_registeredOff": {
     "description": "Subtitle of the account registration toggle when it is switched off, explaining that incoming calls are rejected."
   },
-  "settings_ListViewTileSubtitle_registeredOn": "A conta pode receber chamadas",
+  "settings_ListViewTileSubtitle_registeredOn": "Pronto para receber chamadas",
   "@settings_ListViewTileSubtitle_registeredOn": {
     "description": "Subtitle of the account registration toggle when it is switched on, explaining that the account can receive calls."
   },
@@ -3363,11 +3363,11 @@
   "@settings_ListViewTileTitle_network": {},
   "settings_ListViewTileTitle_presence": "Presença SIP",
   "@settings_ListViewTileTitle_presence": {},
-  "settings_ListViewTileTitle_registered": "Online",
+  "settings_ListViewTileTitle_registered": "Receber chamadas",
   "@settings_ListViewTileTitle_registered": {},
   "settings_ListViewTileTitle_self_config": "Página de autoconfiguração",
   "@settings_ListViewTileTitle_self_config": {},
-  "settings_ListViewTileTitle_callCenter": "Call center",
+  "settings_ListViewTileTitle_callCenter": "Filas de atendimento",
   "@settings_ListViewTileTitle_callCenter": {
     "description": "Title of the settings row that opens the call center queues."
   },
@@ -3383,7 +3383,7 @@
   "@settings_ListViewTileTitle_toolbox": {},
   "settings_ListViewTileTitle_voicemail": "Correio de voz",
   "@settings_ListViewTileTitle_voicemail": {},
-  "settings_LogoutConfirmDialog_content": "Tem certeza de que deseja sair?",
+  "settings_LogoutConfirmDialog_content": "Tem certeza de que deseja sair? Para entrar de novo, será preciso ler o QR Code ou informar o código.",
   "@settings_LogoutConfirmDialog_content": {},
   "settings_LogoutConfirmDialog_title": "Confirmar saída",
   "@settings_LogoutConfirmDialog_title": {},
@@ -3764,7 +3764,7 @@
   "@undefined_stackScreenNotSupported_title": {
     "description": "Dialog title displayed when a requested feature or stack screen is not supported in the current app configuration."
   },
-  "user_agreement_agrement_link": "Os termos e condições do acordo",
+  "user_agreement_agrement_link": "os termos e condições de uso",
   "@user_agreement_agrement_link": {
     "description": "Using in agreement checkbox as a mask for the URL"
   },
