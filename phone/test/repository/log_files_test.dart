@@ -1,7 +1,11 @@
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 
+import 'package:webtrit_phone/common/logging/background_log_file.dart';
 import 'package:webtrit_phone/repositories/log_records/log_files.dart';
 import 'package:webtrit_phone/repositories/log_records/log_records_repository.dart';
 
@@ -95,6 +99,69 @@ void main() {
         '[push] 2026-12-01 10:00:02.000000 SEVERE p - two',
         '2026-12-01 10:00:01.000000 INFO ui - one',
       ]);
+    });
+  });
+
+  group('BackgroundLogFile', () {
+    final previousLevel = Logger.root.level;
+    setUp(() => Logger.root.level = Level.ALL);
+    tearDown(() => Logger.root.level = previousLevel);
+
+    test('writes each record at once, marked with its role', () async {
+      final file = (await BackgroundLogFile.attach(files, 'fcm'))!;
+      addTearDown(file.dispose);
+
+      Logger('Handler').info('onBackgroundMessage: x');
+
+      final lines = File(files.backgroundPath('fcm', 0)).readAsLinesSync();
+      expect(lines, hasLength(1));
+      expect(
+        lines.single,
+        matches(RegExp(r'^\[fcm\] \d{4}-\d{2}-\d{2} [\d:.]+ INFO Handler - onBackgroundMessage: x$')),
+      );
+    });
+
+    test('a second writer of the same role gets a file of its own', () async {
+      final first = (await BackgroundLogFile.attach(files, 'push'))!;
+      final second = (await BackgroundLogFile.attach(files, 'push'))!;
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+
+      expect(first.path, files.backgroundPath('push', 0));
+      expect(second.path, files.backgroundPath('push', 1));
+    });
+
+    test('goes on writing the file after Clear deleted it', () async {
+      final file = (await BackgroundLogFile.attach(files, 'fcm'))!;
+      addTearDown(file.dispose);
+
+      Logger('Handler').info('first push');
+      File(file.path).deleteSync();
+      Logger('Handler').info('second push');
+
+      expect(File(file.path).readAsLinesSync(), [endsWith('Handler - second push')]);
+    });
+
+    test('a file given up goes to the next writer of the role', () async {
+      final first = (await BackgroundLogFile.attach(files, 'push'))!;
+      await first.dispose();
+      final next = (await BackgroundLogFile.attach(files, 'push'))!;
+      addTearDown(next.dispose);
+
+      expect(next.path, files.backgroundPath('push', 0));
+    });
+
+    test('a slot its holder never gave up is passed over without probing it', () async {
+      final dead = ReceivePort()..close();
+      IsolateNameServer.registerPortWithName(dead.sendPort, 'webtrit_log_file_push_0');
+      addTearDown(() => IsolateNameServer.removePortNameMapping('webtrit_log_file_push_0'));
+
+      final watch = Stopwatch()..start();
+      final file = (await BackgroundLogFile.attach(files, 'push'))!;
+      addTearDown(file.dispose);
+
+      expect(file.path, files.backgroundPath('push', 1));
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 100)));
     });
   });
 

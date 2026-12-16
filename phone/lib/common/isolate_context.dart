@@ -38,6 +38,7 @@ class IsolateContext {
     this.appLabelsProvider,
     this.nativeLogForwarder,
     this.appPath,
+    this.logFile,
   });
 
   /// Required - credentials for signaling auth. Throws on failure.
@@ -56,7 +57,41 @@ class IsolateContext {
   /// Nullable - best-effort. Null when filesystem path is unavailable.
   final AppPath? appPath;
 
-  static Future<IsolateContext> init() async {
+  /// Nullable - best-effort. This isolate's own log file, which the Logs screen and
+  /// its export merge into the main log; null when no path is available or every
+  /// file of the role is taken.
+  final BackgroundLogFile? logFile;
+
+  /// [role] names the isolate's log file ([LogFiles.backgroundPath]) and marks its lines.
+  static Future<IsolateContext> init({required String role}) async {
+    // The file first: it needs only the documents path, and a step below may throw.
+    // A context that fails to start then leaves its error in the log the user exports.
+    final appPath = await _tryInit(AppPath.init, 'AppPath');
+    final logFile = appPath != null
+        ? await _tryInit(() => BackgroundLogFile.attach(appPath.logFiles, role), 'BackgroundLogFile')
+        : null;
+    return _releasingOnFailure(role, () => _init(role, appPath, logFile), logFile: logFile);
+  }
+
+  /// Runs [step] of the context's start; when it throws, logs why and gives up what the
+  /// start has taken so far, so the next isolate of the role gets the log file.
+  static Future<T> _releasingOnFailure<T>(
+    String role,
+    Future<T> Function() step, {
+    BackgroundLogFile? logFile,
+    NativeLogForwarder? nativeLogForwarder,
+  }) async {
+    try {
+      return await step();
+    } catch (e, st) {
+      Logger.root.severe('IsolateContext[$role]: init failed', e, st);
+      await nativeLogForwarder?.dispose();
+      await logFile?.dispose();
+      rethrow;
+    }
+  }
+
+  static Future<IsolateContext> _init(String role, AppPath? appPath, BackgroundLogFile? logFile) async {
     final secureStorage = await SecureStorageImpl.init();
 
     final remoteConfigService = await _tryInit(DefaultRemoteCacheConfigService.init, 'RemoteConfigService');
@@ -98,7 +133,6 @@ class IsolateContext {
       Logger.root.warning('IsolateContext: AppLogger init failed, continuing without remote logging', e, st);
     }
 
-    final appPath = await _tryInit(AppPath.init, 'AppPath');
     final nativeLogForwarder = appPath != null
         ? (NativeLogForwarder(nativeLogFilePath: appPath.nativeLogFilePath, logger: Logger('callkeep'))..start())
         : null;
@@ -112,6 +146,7 @@ class IsolateContext {
       appLabelsProvider: appLabelsProvider,
       nativeLogForwarder: nativeLogForwarder,
       appPath: appPath,
+      logFile: logFile,
     );
   }
 }
@@ -137,6 +172,7 @@ class PushIsolateContext extends IsolateContext {
     required this.locale,
     super.nativeLogForwarder,
     super.appPath,
+    super.logFile,
     super.remoteConfigService,
     super.appInfo,
     super.deviceInfo,
@@ -166,9 +202,13 @@ class PushIsolateContext extends IsolateContext {
 
   static Future<PushIsolateContext> init() async {
     // Phase 1 - critical: abort if these fail.
-    final base = await IsolateContext.init();
-    final appPreferences = await AppPreferencesImpl.init();
-    final appCertificates = await AppCertificates.init();
+    final base = await IsolateContext.init(role: 'push');
+    final (appPreferences, appCertificates) = await IsolateContext._releasingOnFailure(
+      'push',
+      () async => (await AppPreferencesImpl.init(), await AppCertificates.init()),
+      logFile: base.logFile,
+      nativeLogForwarder: base.nativeLogForwarder,
+    );
 
     // Phase 2 - best-effort: failures are isolated, flow continues with nulls.
     AppDatabase? appDatabase;
@@ -210,6 +250,7 @@ class PushIsolateContext extends IsolateContext {
       incomingCallTypeRepository: IncomingCallTypeRepositoryPrefsImpl(appPreferences),
       appCertificates: appCertificates,
       appPath: base.appPath,
+      logFile: base.logFile,
       appDatabase: appDatabase,
       localPushRepository: localPushRepository,
       callLogsRepository: callLogsRepository,
@@ -220,5 +261,7 @@ class PushIsolateContext extends IsolateContext {
   Future<void> dispose() async {
     await nativeLogForwarder?.dispose();
     await appDatabase?.close();
+    // The log file is not given up here: the callback logs after this and releases
+    // it after its last record.
   }
 }
