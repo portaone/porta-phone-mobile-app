@@ -5047,6 +5047,20 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     emit(state.copyWithMappedActiveCall(event.callId, (call) => call.copyWith(networkQuality: null)));
   }
 
+  /// The platform refused to take the restored call back. On iOS (now and then after a cold restart:
+  /// `invalidAction`, "user intent could not be validated") a call outside CallKit gets no audio
+  /// session, so it is ended the way the user's End ends it: the far end gets the hangup and is not
+  /// left talking to nobody. Elsewhere the call goes on without the system's call UI, as before.
+  /// The call is one the server holds as answered ([acceptedTime]), so it is marked answered first:
+  /// its end then goes as a hangup, not as the decline of a ringing call, which leaves the far end
+  /// in the call. Returns whether the call was ended.
+  bool _endRefusedRestore(String callId, DateTime acceptedTime, Emitter<CallState> emit) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    emit(state.copyWithMappedActiveCall(callId, (call) => call.copyWith(acceptedTime: acceptedTime)));
+    add(CallControlEvent.ended(callId));
+    return true;
+  }
+
   Future<void> __onMutationRestoreCall(_CallMutationEventRestoreCall event, Emitter<CallState> emit) async {
     final activeCall = state.retrieveActiveCall(event.callId);
     if (activeCall == null) return;
@@ -5092,8 +5106,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       if (reportError == null || reportError == CallkeepIncomingCallError.callIdAlreadyExists) {
         final answerError = await callkeep.answerCall(event.callId);
         if (answerError != null) {
-          _logger.warning('__onMutationRestoreCall: answerCall error: $answerError, aborting');
-          add(_ResetStateEvent.completeCall(event.callId));
+          _logger.warning('__onMutationRestoreCall: answerCall error: $answerError');
+          if (!_endRefusedRestore(event.callId, event.acceptedTime, emit)) {
+            add(_ResetStateEvent.completeCall(event.callId));
+          }
           return;
         }
       }
@@ -5105,8 +5121,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         hasVideo: video,
         proximityEnabled: !video,
       );
-      if (startCallError != null) {
+      // Already in CallKit: the call goes on there.
+      if (startCallError != null && startCallError != CallkeepCallRequestError.callUuidAlreadyExists) {
         _logger.warning('__onMutationRestoreCall: startCall error: $startCallError');
+        if (_endRefusedRestore(event.callId, event.acceptedTime, emit)) return;
       }
     }
 
