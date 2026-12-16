@@ -517,6 +517,10 @@ CallKit is told of the hold, and a hold sends nothing while `heldByOffer()`. A r
 microphone back first (`resumeFromOfferHold()`, which renegotiates the call) and sends the unhold
 only once that offer is answered (`OfferHolds.takeUnhold`): the gateway refuses an update during the
 re-INVITE of an unhold, and the app would retry it seconds later.
+On iOS a restore CallKit refuses to take back (`invalidAction` on the start or the answer, now and
+then after a cold restart) is ended: outside CallKit the call would get no audio session. It is
+marked answered first, as the server holds it, so its end goes as a hangup. On Android such a call
+goes on without the system's call UI.
 
 **ICE restart over a lost signaling connection** — `RenegotiationCoordinator`
 (`features/call/utils/renegotiation_coordinator.dart`) owns the per-call restart and retry
