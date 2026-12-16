@@ -29,13 +29,14 @@ Each call is an `ActiveCall` with the flags the UI reads:
 - `held` - on hold. The holding side tells the far end app that no video goes on (`media_state`,
   `video: false`) and, on resume, the camera's state (a share of the call stops before the hold);
   the far end shows the avatar instead of the last frame it got. A camera turned on while held is
-  announced only with the resume. A call the server takes off hold as it joins a room announces
-  the camera's state again, so the call that carries on after the room shows its picture. A held
-  call handed over (connected to another call from the transfer menu) withdraws the word
-  (`video: true`) once the transfer is sent: its far end goes on with somebody else, who never
-  takes it back, and goes by that party's media. The far end of an answered call, whichever side
-  dialled, takes the word as `remoteCameraEnabled`. This is the one rule for the held side, and it
-  holds whatever the switch does with the hold:
+  announced only with the resume. A call the server takes off hold as it joins a room announces the
+  camera's state again, so the call that carries on after the room shows its picture. A held call
+  handed over - blindly, or connected to another call from the transfer menu - withdraws the word
+  (`video: true`) once the transfer is sent: its far end goes on with somebody else, who never takes
+  it back, and goes by that party's media. A blind transfer lost with the signaling (no connection,
+  no answer in time) withdraws nothing: the call stays held here. The far end of an answered call,
+  whichever side dialled, takes the word as `remoteCameraEnabled`. This is the one rule for the held
+  side, and it holds whatever the switch does with the hold:
   - **Music on hold on (PortaSIP).** The switch ends the hold at itself and re-INVITEs the held
     party to its own media server: the SDP keeps the holder's `a=msid`, codecs and extensions,
     only the connection address, the ports and the direction (`sendrecv`) change, and the SIP
