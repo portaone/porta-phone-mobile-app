@@ -1,6 +1,6 @@
 name: adaptive_kit
 resolution: workspace
-description: Device classes, watch screen shapes and watch parts for building one app across watch, phone and larger screens.
+description: Device classes, watch screen shapes, watch parts and the audio clip parts for building one app across watch, phone and larger screens.
 publish_to: none
 version: 0.0.1
 
