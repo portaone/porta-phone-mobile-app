@@ -28,7 +28,9 @@ patchset after an amend, a push to `release/X.Y.Z`, or a release tag.
    ```
 
 3. Show the person who asked the commit list, `Target:` and `Topic:` (the topic defaults to the
-   branch's ticket id) and wait for an explicit yes. Every time, also after "push it".
+   branch's ticket id) and, when the commits change what the user sees, the design line: the
+   boards drawn with the `design-sync` skill, or the screens left to draw and why. Then wait for
+   an explicit yes. Every time, also after "push it".
 4. Push with the mark chosen below (same `--target` / `--topic` as the dry run):
 
    ```sh
