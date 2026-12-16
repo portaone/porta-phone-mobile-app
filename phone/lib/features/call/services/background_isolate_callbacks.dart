@@ -156,23 +156,7 @@ Future<void> onPushNotificationSyncCallback(CallkeepIncomingCallMetadata? metada
 
   if (incomingCallType == IncomingCallType.socket) {
     await context.dispose();
-    if (!_kPersistentPushFallbackEnabled) {
-      _logger.warning(
-        'onPushNotificationSyncCallback: push fallback received on persistent-session device '
-        '(callId=${metadata?.callId}) - fallback disabled by flag, skipping FGS recovery',
-      );
-      return;
-    }
-    _logger.info(
-      'onPushNotificationSyncCallback: push fallback received on persistent-session device '
-      '(callId=${metadata?.callId}) - FGS was likely frozen or killed by OEM; '
-      'skipping direct WS, attempting FGS recovery via restoreService()',
-    );
-    try {
-      await WebtritSignalingService.restoreService();
-    } catch (e, st) {
-      _logger.warning('onPushNotificationSyncCallback: restoreService() failed', e, st);
-    }
+    await _recoverPersistentSession(metadata);
     return;
   }
 
@@ -203,6 +187,27 @@ Future<void> onPushNotificationSyncCallback(CallkeepIncomingCallMetadata? metada
         (Object e, StackTrace st) => _logger.warning('onPushNotificationSyncCallback: dispose failed', e, st),
       ),
     );
+  }
+}
+
+/// A push on a persistent-session device: restarts the FGS if the OEM killed it.
+Future<void> _recoverPersistentSession(CallkeepIncomingCallMetadata? metadata) async {
+  if (!_kPersistentPushFallbackEnabled) {
+    _logger.warning(
+      'onPushNotificationSyncCallback: push fallback received on persistent-session device '
+      '(callId=${metadata?.callId}) - fallback disabled by flag, skipping FGS recovery',
+    );
+    return;
+  }
+  _logger.info(
+    'onPushNotificationSyncCallback: push fallback received on persistent-session device '
+    '(callId=${metadata?.callId}) - FGS was likely frozen or killed by OEM; '
+    'skipping direct WS, attempting FGS recovery via restoreService()',
+  );
+  try {
+    await WebtritSignalingService.restoreService();
+  } catch (e, st) {
+    _logger.warning('onPushNotificationSyncCallback: restoreService() failed', e, st);
   }
 }
 
