@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screen_shape.dart';
+import '../core/screen_shape.dart';
 import 'watch_edge_button.dart';
 
 /// A watch screen whose content stays put above one main action along the

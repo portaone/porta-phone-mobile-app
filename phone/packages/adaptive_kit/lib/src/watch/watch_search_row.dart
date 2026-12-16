@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screen_shape.dart';
-import 'semantic_action.dart';
+import '../core/screen_shape.dart';
+import '../core/semantic_action.dart';
 import 'watch_keyboard_input.dart';
 import 'watch_pill.dart';
 

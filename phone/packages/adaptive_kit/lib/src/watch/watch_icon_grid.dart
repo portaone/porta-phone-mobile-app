@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'adaptive_metrics.dart';
-import 'screen_shape.dart';
+import '../core/adaptive_metrics.dart';
+import '../core/screen_shape.dart';
 import 'watch_round_button.dart';
 
 /// One cell of a [WatchIconGrid]: a round button and its caption.
