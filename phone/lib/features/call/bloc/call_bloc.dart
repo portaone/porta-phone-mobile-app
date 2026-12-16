@@ -4024,6 +4024,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           return activeCall.copyWith(transfer: transfer);
         });
         emit(newState);
+        // A held call told its far end "no video"; handed over, it goes on with
+        // somebody else, who will not take that word back - as in the attended
+        // transfer, withdraw it.
+        if (state.retrieveHeldCall(e.callId) case final call?) _sendMediaState(call, video: true);
 
       // After request succesfully submitted, transfer flow will continue
       // by TransferringEvent event from anus and handled in [_CallSignalingEventTransferring]
@@ -4092,8 +4096,9 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         // A call held here told its far end "no video"; handed over, it goes
         // on with somebody else, who will not take that word back. Withdraw it,
         // so the far end goes by the media of the party it is connected to.
+        // Either call can be the held one, or both.
         for (final call in [referrerCall, replacedCall]) {
-          if (state.retrieveActiveCall(call.callId)?.held == true) _sendMediaState(call, video: true);
+          if (state.retrieveHeldCall(call.callId) case final held?) _sendMediaState(held, video: true);
         }
         // The hand-over is the linked call's purpose fulfilled: from here the
         // server ends both calls, in either order, and the first of them to go

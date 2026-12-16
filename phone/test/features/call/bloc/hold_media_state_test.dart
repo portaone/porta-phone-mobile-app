@@ -83,30 +83,54 @@ void main() {
   });
 
   group('a hand-over', () {
-    Future<void> handOver(String referrer, String replace) async {
-      final b = call(referrer);
-      final c = call(replace);
-      h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: b, replacedCall: c));
-      await h.settle(() => call(referrer).transfer != null);
+    /// The call `b` goes on with `300`: blindly, or joined to the call with it.
+    Future<void> handOver({required bool attended}) async {
+      if (attended) {
+        h.seedEstablishedCall('c', line: 1, number: '300', video: true);
+        h.bloc.add(CallControlEvent.attendedTransferSubmitted(referrerCall: call('b'), replacedCall: call('c')));
+        await h.settle(() => call('b').transfer != null);
+      } else {
+        h.bloc.add(const CallControlEvent.blindTransferInitiated('b'));
+        await h.settle(() => call('b').transfer != null);
+        h.bloc.add(const CallControlEvent.blindTransferSubmitted(number: '300'));
+        await h.settle(() => h.signaling.requests.whereType<TransferRequest>().isNotEmpty);
+        await h.settle(() => false);
+      }
     }
 
-    test('withdraws the word a held call gave: its far end goes on with somebody else', () async {
-      h.seedEstablishedCall('b', line: 0, held: true, video: true);
-      h.seedEstablishedCall('c', line: 1, number: '300', video: true);
+    for (final attended in [true, false]) {
+      final kind = attended ? 'attended' : 'blind';
+      for (final (held, told) in [
+        (true, [('b', true)]),
+        (false, <(String, bool)>[]),
+      ]) {
+        test(
+          held
+              ? '$kind: a held call has its "no video" withdrawn, its far end goes on with somebody else'
+              : '$kind: a live call, told nothing, is told nothing',
+          () async {
+            h.seedEstablishedCall('b', line: 0, held: held, video: true);
 
-      await handOver('b', 'c');
+            await handOver(attended: attended);
 
-      final told = h.signaling.requests.whereType<MediaStatePeerMessageRequest>().toList();
-      expect(told.map((r) => (r.callId, r.video)), [('b', true)]);
-    });
+            final requests = h.signaling.requests.whereType<MediaStatePeerMessageRequest>();
+            expect(requests.map((r) => (r.callId, r.video)), told);
+          },
+        );
+      }
+    }
 
-    test('the live call, which was told nothing, is told nothing', () async {
-      h.seedEstablishedCall('b', line: 0, video: true);
-      h.seedEstablishedCall('c', line: 1, number: '300', video: true);
+    test('a blind transfer lost with the signaling withdraws nothing: the call stays held here', () async {
+      h.seedEstablishedCall('b', held: true, video: true);
+      h.bloc.add(const CallControlEvent.blindTransferInitiated('b'));
+      await h.settle(() => call('b').transfer != null);
+      h.signaling.failure = NotConnectedException();
 
-      await handOver('b', 'c');
+      h.bloc.add(const CallControlEvent.blindTransferSubmitted(number: '300'));
+      await h.settle(() => call('b').transfer == null);
 
       expect(announced(), isEmpty);
+      expect(call('b').held, isTrue);
     });
   });
 
