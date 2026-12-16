@@ -46,7 +46,7 @@ void main() {
   ).copyWith(line: 1);
   const conferences = CallCapabilitiesConfig(isConferenceEnabled: true, isConferenceVideoEnabled: true);
 
-  InvitedConferenceVideo room({bool video = true, int? speaker}) => InvitedConferenceVideo(
+  InvitedConferenceVideo room({bool video = true, Set<int> speaking = const {}}) => InvitedConferenceVideo(
     line: 0,
     participants: const [
       InvitedParticipant(feed: 1, name: 'Alice Host', host: true),
@@ -59,7 +59,7 @@ void main() {
             3: ParticipantCamera(stream: _Camera('carol'), trackId: 'carol-video'),
           }
         : const {},
-    speaker: speaker,
+    speaking: speaking,
   );
 
   Widget screen({InvitedConferenceVideo? invited, List<ActiveCall>? calls, ActiveCall? focused}) {
@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('the default screen lists who is in the room, as a host\'s panel does', (tester) async {
     final semantics = tester.ensureSemantics();
-    await pumpCallScaffold(tester, screen(invited: room(speaker: 3)));
+    await pumpCallScaffold(tester, screen(invited: room(speaking: {3, 4})));
 
     expect(find.byType(InvitedConferencePanel), findsOneWidget);
     expect(
@@ -100,6 +100,7 @@ void main() {
       expect(byId('$conferenceParticipantRowId$index'), findsOneWidget);
     }
     expect(byId('${conferenceParticipantSpeakingId}2'), findsOneWidget, reason: 'the room says Carol speaks');
+    expect(byId('${conferenceParticipantSpeakingId}3'), findsOneWidget, reason: 'and Dan with her, at once');
     expect(byId(conferenceParticipantSpeakingId), findsNothing);
 
     // Nothing acts on anybody from a participant's screen.

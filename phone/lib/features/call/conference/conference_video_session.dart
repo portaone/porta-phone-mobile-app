@@ -14,7 +14,6 @@ import 'package:webtrit_phone/features/call/utils/user_media_builder.dart';
 import 'package:webtrit_phone/utils/serial_queue.dart';
 
 import 'room_video_codecs.dart';
-import 'speaker_hold.dart';
 
 final _logger = Logger('ConferenceVideoSession');
 
@@ -163,15 +162,15 @@ class ConferenceVideoSession {
     this.callsWantCamera,
     this.callsFrontCamera,
     this.onScreenLost,
-    // Told the feed to show as speaking whenever it changes: the room's
-    // `speaker`, held against flicker by [SpeakerHold].
-    void Function(int? speaker)? onSpeakerChanged,
+    // Told the feeds to show as speaking whenever they change: the room's
+    // `talking` list as it comes.
+    void Function(Set<int> speaking)? onSpeakingChanged,
     this.onPublisherLimit,
     this.retryDelay = const Duration(seconds: 2),
   }) : _factory = factory,
        _userMediaBuilder = userMediaBuilder,
        _send = send,
-       _speaker = SpeakerHold(onChanged: onSpeakerChanged ?? (_) {});
+       _onSpeakingChanged = onSpeakingChanged ?? ((_) {});
 
   final PeerConnectionFactory _factory;
   final UserMediaBuilder _userMediaBuilder;
@@ -267,10 +266,15 @@ class ConferenceVideoSession {
   List<RoomVideoParticipant> get participants => _participants;
   List<RoomVideoParticipant> _participants = const [];
 
-  /// Whoever the room says started talking last, held against flicker
-  /// ([SpeakerHold]): its owner hears the feed to show as speaking, `null`
-  /// while nobody has spoken or the video is left.
-  final SpeakerHold _speaker;
+  /// This client's own feed in the room as it last said; `null` before its
+  /// first list and once the video is left.
+  int? get self => _self;
+  int? _self;
+
+  final void Function(Set<int> speaking) _onSpeakingChanged;
+
+  /// The feeds last told as speaking; empty while nobody is.
+  Set<int> _speaking = const {};
 
   /// The camera stream being published, for the owner's own tile; `null`
   /// while the screen is shared in its place.
@@ -828,14 +832,26 @@ class ConferenceVideoSession {
   Future<void> handleUpdated(ConferenceVideoUpdatedEvent event) => _operations.run(() async {
     _logger.info(
       'handleUpdated: ${event.streams.map((s) => '${s.mid}=${s.feed}/${s.kind.name}').join(' ')}, '
-      'presenter ${event.presenter}, speaker ${event.speaker}',
+      'presenter ${event.presenter}, talking ${event.talking}',
     );
     _roomStreams = event.streams;
     _participants = _participantsOf(event);
     _presenter = event.presenter;
+    _self = event.self;
     _reportFeeds();
-    _speaker.heard(event.speaker);
+    // The list is shown as it comes: Core keeps a person in it for a moment
+    // after they stop, so a pause between sentences does not blink. A Core
+    // that does not send it marks nobody: its `speaker` names whoever started
+    // talking last and never clears in silence, which is no answer to who
+    // talks now.
+    _reportSpeaking(event.talking?.toSet() ?? const {});
   });
+
+  void _reportSpeaking(Set<int> speaking) {
+    if (setEquals(speaking, _speaking)) return;
+    _speaking = Set.unmodifiable(speaking);
+    _onSpeakingChanged(_speaking);
+  }
 
   /// Everyone in the room but this client. A room that lists no participants
   /// (an older server) is known by whoever publishes.
@@ -908,7 +924,8 @@ class ConferenceVideoSession {
     _roomStreams = const [];
     _participants = const [];
     _presenter = null;
-    _speaker.clear();
+    _self = null;
+    _reportSpeaking(const {});
     _publisherFailures = 0;
     _subscriberFailures = 0;
   }
