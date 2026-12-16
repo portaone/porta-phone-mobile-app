@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:webtrit_phone/data/app_path.dart';
+import 'package:webtrit_phone/repositories/log_records/log_files.dart';
 
 /// A fake implementation of [AppPath] for testing purposes.
 ///
@@ -26,6 +27,9 @@ class FakeAppPath implements AppPath {
 
   @override
   String get logFilePath => '${_root.path}/app_logs.log';
+
+  @override
+  LogFiles get logFiles => LogFiles(logFilePath);
 
   @override
   String get nativeLogFilePath => '${_root.path}/app_logs_native.log';

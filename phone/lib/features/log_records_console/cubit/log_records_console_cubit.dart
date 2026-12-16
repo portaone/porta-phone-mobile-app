@@ -17,7 +17,7 @@ class LogRecordsConsoleCubit extends Cubit<LogRecordsConsoleState> {
     required this.appInfo,
     required this.dateFormat,
     required this.exportFilenamePrefix,
-    this.callkeepLogFilePath,
+    this.logFiles,
   }) : super(const LogRecordsConsoleStateInitial());
 
   final LogRecordsRepository logRecordsRepository;
@@ -25,7 +25,10 @@ class LogRecordsConsoleCubit extends Cubit<LogRecordsConsoleState> {
   final AppInfo appInfo;
   final DateFormat dateFormat;
   final String exportFilenamePrefix;
-  final String? callkeepLogFilePath;
+
+  /// The app's log files; null where there are none (web), and the export then
+  /// holds only the records.
+  final LogFiles? logFiles;
 
   /// The records are read and shared while the screen may be left, which
   /// closes this cubit. What comes back then has nowhere to go.
@@ -61,8 +64,10 @@ class LogRecordsConsoleCubit extends Cubit<LogRecordsConsoleState> {
       await shareLogRecords(
         state.logRecords,
         name: name,
-        callkeepLogFilePath: callkeepLogFilePath,
-        callkeepLogName: 'callkeep_$name',
+        attachments: [
+          for (final file in await logFiles?.attachments() ?? const <({String path, String label})>[])
+            (path: file.path, name: '${file.label}_$name'),
+        ],
       );
     } finally {
       emit(state.copyWith(isSharing: false));

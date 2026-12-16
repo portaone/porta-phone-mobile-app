@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'package:webtrit_phone/repositories/log_records/log_files.dart';
+
 class AppPath {
   static Future<AppPath> init() async {
     if (kIsWeb) {
@@ -26,12 +28,15 @@ class AppPath {
 
   String get logFilePath => '$_applicationDocumentsPath/app_logs.log';
 
+  /// Every file of the app's log, named from [logFilePath].
+  LogFiles get logFiles => LogFiles(logFilePath);
+
   /// Absolute path to the native (Kotlin) log buffer written by the callkeep_core process.
   ///
   /// This is the single source of truth for the native log path. Pass it to
   /// [NativeLogForwarder] on startup so Flutter can watch the file and forward
   /// new lines into the shared Flutter log and remote logging service.
-  String get nativeLogFilePath => '$_applicationDocumentsPath/app_logs_native.log';
+  String get nativeLogFilePath => logFiles.nativePath;
 
   String get mediaCacheBasePath => '$temporaryPath/media_cache';
 }
