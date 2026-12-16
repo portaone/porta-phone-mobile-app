@@ -1,15 +1,16 @@
 import 'dart:io';
 
-import 'package:path/path.dart' show basename, join;
+import 'package:path/path.dart' show join;
 import 'package:share_plus/share_plus.dart';
 
 import 'package:webtrit_phone/utils/utils.dart';
 
+/// Shares [logRecords] as the file [name], with [attachments] beside it. The caller
+/// passes only files that exist: [LogFiles.attachments] lists them so.
 Future<ShareResult> shareLogRecords(
   List<String> logRecords, {
   required String name,
-  String? callkeepLogFilePath,
-  String? callkeepLogName,
+  List<({String path, String name})> attachments = const [],
 }) async {
   final temporaryPath = await getTemporaryPath();
   final logRecordsPath = join(temporaryPath, name);
@@ -23,13 +24,8 @@ Future<ShareResult> shareLogRecords(
 
   final files = <XFile>[XFile(logRecordsPath, mimeType: 'text/plain', name: name)];
 
-  if (callkeepLogFilePath != null) {
-    final callkeepFile = File(callkeepLogFilePath);
-    if (await callkeepFile.exists()) {
-      files.add(
-        XFile(callkeepLogFilePath, mimeType: 'text/plain', name: callkeepLogName ?? basename(callkeepLogFilePath)),
-      );
-    }
+  for (final attachment in attachments) {
+    files.add(XFile(attachment.path, mimeType: 'text/plain', name: attachment.name));
   }
 
   try {

@@ -6,8 +6,7 @@ import 'package:share_plus/share_plus.dart';
 Future<ShareResult> shareLogRecords(
   List<String> logRecords, {
   required String name,
-  String? callkeepLogFilePath,
-  String? callkeepLogName,
+  List<({String path, String name})> attachments = const [],
 }) {
   final logRecordsBuffer = StringBuffer();
   for (final logRecord in logRecords) {

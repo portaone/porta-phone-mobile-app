@@ -24,6 +24,7 @@ export 'ice_settings/ice_settings_repository.dart';
 export 'incoming_call_type/incoming_call_type_repository.dart';
 export 'lines_state/lines_state_repository.dart';
 export 'locale/locale_repository.dart';
+export 'log_records/log_files.dart';
 export 'log_records/log_records_repository.dart';
 export 'log_records/native_log_forwarder.dart';
 export 'messaging/messaging.dart';

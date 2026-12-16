@@ -8,6 +8,8 @@ import 'package:logging_appenders/logging_appenders.dart';
 
 import 'package:webtrit_phone/common/disposable.dart';
 
+import 'log_files.dart';
+
 /// Implements [Disposable] so every implementation can be torn down through
 /// [disposeIfDisposable] - the in-memory one (web log storage) included.
 abstract class LogRecordsRepository implements Disposable {
@@ -200,17 +202,6 @@ class ReadableRotatingFileAppender extends RotatingFileAppender {
     return result;
   }
 
-  /// Path to the native (Kotlin) log file written by the callkeep_core process.
-  ///
-  /// Derived from [baseFilePath] by inserting `_native` before the `.log` extension
-  /// (e.g. `app_logs.log` becomes `app_logs_native.log`). Kotlin writes exclusively to
-  /// this file; Flutter reads it via [NativeLogForwarder] and forwards entries into the
-  /// shared [baseFilePath] log, keeping the two processes from contending on one file.
-  String get nativeLogFilePath {
-    final base = baseFilePath;
-    return base.endsWith('.log') ? '${base.substring(0, base.length - 4)}_native.log' : '${base}_native';
-  }
-
   /// Deletes all log files (base file and rotated files) and the native callkeep log.
   Future<void> cleanLogs() async {
     try {
@@ -240,16 +231,10 @@ class ReadableRotatingFileAppender extends RotatingFileAppender {
     }
 
     // Delete the native callkeep log, its single rotated backup, and the cross-process lock file.
-    // LogFileRotator.kt keeps at most one rotation (.1), so .1 is the only backup to clean.
-    for (final path in [nativeLogFilePath, '$nativeLogFilePath.1', '$nativeLogFilePath.lock']) {
-      try {
-        final file = File(path);
-        if (await file.exists()) await file.delete();
-      } catch (e) {
-        if (kDebugMode) {
-          print('Error deleting native log file $path: $e');
-        }
-      }
-    }
+    await LogFiles(baseFilePath).deleteNative(
+      onError: (path, e) {
+        if (kDebugMode) print('Error deleting native log file $path: $e');
+      },
+    );
   }
 }

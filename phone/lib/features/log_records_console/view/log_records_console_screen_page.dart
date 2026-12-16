@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:auto_route/auto_route.dart';
@@ -24,7 +25,7 @@ class LogRecordsConsoleScreenPage extends StatelessWidget {
         appInfo: context.read<AppInfo>(),
         dateFormat: appTime.fileNameDateFormat,
         exportFilenamePrefix: appMetadataProvider.exportFilenamePrefix,
-        callkeepLogFilePath: context.read<AppPath>().nativeLogFilePath,
+        logFiles: kIsWeb ? null : context.read<AppPath>().logFiles,
       )..load(),
       child: LogRecordsConsoleScreen(),
     );
