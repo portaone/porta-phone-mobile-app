@@ -251,6 +251,21 @@ Starting or answering a call sets the call category (`PlayAndRecord`, `VoiceChat
 session is not active. A session already active for another call keeps what that call set: the
 speaker, the video chat mode.
 
+### A start or an answer iOS refuses
+
+After a cold restart iOS can refuse a call the application restores - its start or its answer -
+with `invalidAction`, as if the user had not asked for it, although the application is in front.
+The application goes on with such a call outside CallKit, and CallKit never activates the audio
+session for it. The plugin therefore does it in CallKit's place: it sets the call category,
+activates the session and opens the call audio engine
+(`[Callkeep] start or answer refused (invalidAction) - call audio outside CallKit for ...`). The
+call leaves this state when it ends (`endCall`, a call the plugin forgets) or when the plugin is
+reset or torn down; with the last such call the engine is shut and the session deactivated
+(`[Callkeep] audio session for calls outside CallKit released`). A refused answer of a call CallKit
+already lists as connected - answered from the system's screen in the meantime - leaves nothing
+outside CallKit: that call has its session from CallKit. Dart's `startCall` / `answerCall` still
+completes with the refusal.
+
 ---
 
 ## iOS-only API

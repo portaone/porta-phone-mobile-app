@@ -44,6 +44,12 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
   AVAudioPlayer *_ringback;
   CallWaitingTonePlayer *_callWaitingTone;
   NSMutableSet<NSUUID *> *_ownCallUuids;
+  // Calls of ours whose start or answer iOS refused (`invalidAction`): the application keeps them
+  // going outside CallKit, and the plugin gives them the call audio CallKit would have (see
+  // applyAudioEngineGate). Ending such a call, or the plugin, takes it out.
+  NSMutableSet<NSUUID *> *_outsideCallKitUuids;
+  // The plugin activated the audio session itself, for a call outside CallKit.
+  BOOL _ownsAudioSessionOutsideCallKit;
   NSMutableSet<NSUUID *> *_videoCallUuids;
   NSMutableSet<NSUUID *> *_answeringCallUuids;
   // CallKit UUIDs of calls whose end CallKit asked for and the application has not answered yet.
@@ -145,6 +151,7 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
                                                  name:UIApplicationWillEnterForegroundNotification
                                                object:nil];
     _ownCallUuids = [NSMutableSet set];
+    _outsideCallKitUuids = [NSMutableSet set];
     _videoCallUuids = [NSMutableSet set];
     _answeringCallUuids = [NSMutableSet set];
     _endingCallUuids = [NSMutableSet set];
@@ -309,6 +316,7 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
   }
   [_callWaitingTone stop];
   _audioSessionActive = NO;
+  [_outsideCallKitUuids removeAllObjects];
   [self applyAudioEngineGate:@"reset"];
   [_ownCallUuids removeAllObjects];
   [_answeringCallUuids removeAllObjects];
@@ -632,7 +640,9 @@ displayNameOrContactIdentifier:(NSString *)displayNameOrContactIdentifier
     completion(nil, nil);
     return;
   }
+  [self endOutsideCallKit:uuid];
   uuid = [self presentedUuidFor:uuid];
+  [self endOutsideCallKit:uuid];
   CXEndCallAction *endAction = [[CXEndCallAction alloc] initWithCallUUID:uuid];
   _ownEndActionInitiators[endAction.UUID] = @(endedBy);
   NSMutableArray<CXAction *> *actions = [NSMutableArray arrayWithObject:endAction];
@@ -1801,6 +1811,17 @@ displayNameOrContactIdentifier:(NSString *)displayNameOrContactIdentifier
 
 - (void)requestTransaction:(CXTransaction *)transaction completion:(void (^)(WTPCallRequestError *, FlutterError *))completion {
   [_callController requestTransaction:transaction completion:^(NSError *error) {
+    if (error != nil && [error.domain isEqualToString:CXErrorDomainRequestTransaction] &&
+        error.code == CXErrorCodeRequestTransactionErrorInvalidAction) {
+      // iOS refused to take a start or an answer (a call restored after a cold restart, now and
+      // then): the application goes on with the call outside CallKit, and it still needs audio.
+      NSArray<NSUUID *> *calls = [self callsKeptOutOfCallKitBy:transaction];
+      if (calls.count > 0) {
+        WTPLog(@"[Callkeep] start or answer refused (invalidAction) - call audio outside CallKit for %@", calls);
+        [self->_outsideCallKitUuids addObjectsFromArray:calls];
+        [self applyAudioEngineGate:@"outsideCallKit"];
+      }
+    }
     if (error == nil) {
       completion(nil, nil);
     } else if ([error.domain isEqualToString:CXErrorDomainRequestTransaction]) {
@@ -1811,6 +1832,36 @@ displayNameOrContactIdentifier:(NSString *)displayNameOrContactIdentifier
                                           details:nil]);
     }
   }];
+}
+
+/// The calls a refused [transaction] leaves outside CallKit: those it starts or answers, but not
+/// one CallKit already lists as connected - answered from the system's own screen while the
+/// application's answer was on its way, which iOS refuses in the same way.
+- (NSArray<NSUUID *> *)callsKeptOutOfCallKitBy:(CXTransaction *)transaction {
+  NSMutableSet<NSUUID *> *connected = [NSMutableSet set];
+  for (CXCall *call in _callController.callObserver.calls) {
+    if (!call.hasEnded && call.hasConnected) {
+      [connected addObject:call.UUID];
+    }
+  }
+  NSMutableArray<NSUUID *> *calls = [NSMutableArray array];
+  for (CXAction *action in transaction.actions) {
+    if ([action isKindOfClass:[CXStartCallAction class]] || [action isKindOfClass:[CXAnswerCallAction class]]) {
+      NSUUID *uuid = ((CXCallAction *)action).callUUID;
+      if (![connected containsObject:uuid]) {
+        [calls addObject:uuid];
+      }
+    }
+  }
+  return calls;
+}
+
+/// Takes [uuid] out of the calls outside CallKit, and closes their audio with the last one.
+- (void)endOutsideCallKit:(NSUUID *)uuid {
+  if (uuid != nil && [_outsideCallKitUuids containsObject:uuid]) {
+    [_outsideCallKitUuids removeObject:uuid];
+    [self applyAudioEngineGate:@"outsideCallKitEnded"];
+  }
 }
 
 #pragma mark - WTPHostSoundApi
@@ -2080,11 +2131,35 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
       break;
     }
   }
-  BOOL available = _audioSessionActive && live;
-  if (_audioEngineAvailable == (available ? 1 : 0)) return;
-  _audioEngineAvailable = available ? 1 : 0;
-  WTPLog(@"[Callkeep] call audio engine %@ (%@)", available ? @"open" : @"shut", reason);
-  [gAudioEngineGate callkeepSetAudioEngineAvailable:available];
+  // A call iOS kept out of CallKit gets no activation from CallKit: the plugin activates the
+  // session for it, as CallKit would, and lets it go once no such call is left.
+  BOOL outside = _outsideCallKitUuids.count > 0;
+  if (outside && !_audioSessionActive && !_ownsAudioSessionOutsideCallKit) {
+    gAudioEngineGateOwner = self;
+    [self configureAudioSession];
+    NSError *error = nil;
+    _ownsAudioSessionOutsideCallKit = [[AVAudioSession sharedInstance] setActive:YES error:&error];
+    WTPLog(@"[Callkeep] audio session for a call outside CallKit: %@", _ownsAudioSessionOutsideCallKit ? @"active" : error);
+  }
+  BOOL release = !outside && _ownsAudioSessionOutsideCallKit;
+  if (release) {
+    _ownsAudioSessionOutsideCallKit = NO;
+  }
+  BOOL available = (_audioSessionActive && live) || (outside && _ownsAudioSessionOutsideCallKit);
+  if (_audioEngineAvailable != (available ? 1 : 0)) {
+    _audioEngineAvailable = available ? 1 : 0;
+    WTPLog(@"[Callkeep] call audio engine %@ (%@)", available ? @"open" : @"shut", reason);
+    [gAudioEngineGate callkeepSetAudioEngineAvailable:available];
+  }
+  if (release && !_audioSessionActive) {
+    // The call's media is closed before the call ends, and WebRTC stops the engine with it; an
+    // engine still running (a reset mid-call) is stopped by iOS with the session.
+    NSError *error = nil;
+    BOOL done = [[AVAudioSession sharedInstance] setActive:NO
+                                               withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                                                     error:&error];
+    WTPLog(@"[Callkeep] audio session for calls outside CallKit released: %@", done ? @"yes" : error);
+  }
 }
 
 /// Sets the call category before CallKit activates the session for a call. A session already
@@ -2195,6 +2270,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
 #endif
   [_callWaitingTone stop];
   _audioSessionActive = NO;
+  [_outsideCallKitUuids removeAllObjects];
   [self applyAudioEngineGate:@"reset"];
   [_ownCallUuids removeAllObjects];
   [_videoCallUuids removeAllObjects];
@@ -2579,6 +2655,7 @@ continueUserActivity:(nonnull NSUserActivity *)userActivity
     return;
   }
   [_ownCallUuids removeObject:uuid];
+  [self endOutsideCallKit:uuid];
   [_answeringCallUuids removeObject:uuid];
   [_endingCallUuids removeObject:uuid];
   [_groupMemberUuids removeObject:uuid];
