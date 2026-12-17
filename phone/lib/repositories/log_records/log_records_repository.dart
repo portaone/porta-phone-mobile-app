@@ -149,24 +149,12 @@ class ReadableRotatingFileAppender extends RotatingFileAppender {
 
     for (final file in files) {
       try {
-        // Use readAsLines for simplicity, which is fine for moderately sized logs.
-        // For extremely large logs, a streaming approach (using file.openRead)
-        // would be necessary but is significantly more complex to implement
-        // while respecting the 'newest first' order.
-        final lines = await file.readAsLines();
-
-        // Iterate through lines in reverse (newest line in file first)
-        for (final line in lines.reversed) {
+        // Read whole, which is fine for files rotated at their size; newest line first.
+        for (final line in (await LogFiles.readLines(file)).reversed) {
           if (limit != null && records.length >= limit) {
             return records; // Stop reading once limit is reached
           }
-
-          final trimmedLine = line.trim();
-          if (trimmedLine.isEmpty) continue;
-
-          // Note: The inner try-catch from the original was removed as
-          // adding a String to a List<String> does not throw an error.
-          records.add(trimmedLine);
+          records.add(line);
         }
       } catch (e, st) {
         // Log the file access error itself without adding it to the log records list
