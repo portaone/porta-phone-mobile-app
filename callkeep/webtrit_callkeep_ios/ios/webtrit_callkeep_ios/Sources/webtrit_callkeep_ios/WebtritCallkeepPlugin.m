@@ -341,6 +341,15 @@ static const CFAbsoluteTime kAudioSessionMuteResyncWindow = 1.0;
   callUpdate.supportsHolding = YES;
   callUpdate.supportsDTMF = YES;
   NSUUID *callUuid = [[NSUUID alloc] initWithUUIDString:uuidString];
+  // The person answered this call on CallKit's screen before the application reported it - its
+  // push came first, and the answer action was fulfilled at once. CallKit shows it connected for
+  // as long as it lasts; the application takes that answer up instead of reporting it again.
+  NSUUID *shownUuid = callUuid != nil ? [_presentations callKitUUIDForLogicalUUID:callUuid] : nil;
+  if (shownUuid != nil && [self callKitShowsConnectedCallUUID:shownUuid]) {
+    WTPLog(@"[Callkeep][reportNewIncomingCall] %@ is answered in CallKit already", shownUuid);
+    completion([WTPIncomingCallError makeWithValue:WTPIncomingCallErrorEnumCallUuidAlreadyExistsAndAnswered], nil);
+    return;
+  }
   if ([self shouldQueueIncomingCallUUID:callUuid]) {
     // Another call of ours rings: this one waits outside CallKit. For the caller it is presented -
     // the application has it and shows it - and CallKit learns of it once nothing else rings.
@@ -1008,12 +1017,20 @@ displayNameOrContactIdentifier:(NSString *)displayNameOrContactIdentifier
 /// unless the call observer already shows that very call connected: a second report of a call in
 /// conversation (its push after its signaling event) reserves nothing.
 - (void)admitIncomingCallUUID:(NSUUID *)uuid {
-  for (CXCall *call in _callController.callObserver.calls) {
-    if ([call.UUID isEqual:uuid] && !call.hasEnded && call.hasConnected) {
-      return;
-    }
+  if ([self callKitShowsConnectedCallUUID:uuid]) {
+    return;
   }
   [_admittedIncomingUuids addObject:uuid];
+}
+
+/// Whether the call observer shows [uuid] connected and not ended: answered, or in conversation.
+- (BOOL)callKitShowsConnectedCallUUID:(NSUUID *)uuid {
+  for (CXCall *call in _callController.callObserver.calls) {
+    if ([call.UUID isEqual:uuid] && !call.hasEnded && call.hasConnected) {
+      return YES;
+    }
+  }
+  return NO;
 }
 
 /// What a push is reported behind: an own call that CallKit lists as live, other than

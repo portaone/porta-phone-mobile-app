@@ -109,6 +109,7 @@ enum PIncomingCallErrorEnum {
   filteredByDoNotDisturb,
   filteredByBlockList,
   internal,
+  callUuidAlreadyExistsAndAnswered,
 }
 
 enum PCallRequestErrorEnum {
