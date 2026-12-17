@@ -15,8 +15,7 @@ import '../cubit/cdrs_history_clear_cubit.dart';
 import '../cubit/full_recent_cdrs_cubit.dart';
 import '../cubit/missed_recent_cdrs_cubit.dart';
 import '../widgets/cdrs_refresh_indicator.dart';
-import '../widgets/full_recent_cdrs_list.dart';
-import '../widgets/missed_recent_cdrs_list.dart';
+import '../widgets/recent_cdrs_list.dart';
 import 'recent_cdrs_screen_watch.dart';
 
 class RecentCdrsScreen extends StatefulWidget {
@@ -172,7 +171,8 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
   /// are, so the pairing is by value rather than by position.
   Widget _listOf(RecentsVisibilityFilter filter) {
     final list = switch (filter) {
-      RecentsVisibilityFilter.missed => MissedRecentCdrsList(
+      RecentsVisibilityFilter.missed => RecentCdrsList<MissedRecentCdrsCubit>(
+        emptyMessage: context.l10n.cdrs_noMissedCalls_message,
         transferEnabled: widget.transferEnabled,
         videoEnabled: widget.videoEnabled,
         chatsEnabled: widget.chatsEnabled,
@@ -180,7 +180,8 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
       ),
       // The server answers one list of call records; only the missed filter
       // has a narrowed variant, the rest show them all.
-      _ => FullRecentCdrsList(
+      _ => RecentCdrsList<FullRecentCdrsCubit>(
+        emptyMessage: context.l10n.cdrs_noRecentCalls_message,
         transferEnabled: widget.transferEnabled,
         videoEnabled: widget.videoEnabled,
         chatsEnabled: widget.chatsEnabled,

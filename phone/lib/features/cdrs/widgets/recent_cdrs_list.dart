@@ -7,7 +7,6 @@ import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/features.dart';
-import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/utils/string_phone_utils.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -15,15 +14,22 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import 'cdr_tile.dart';
 import 'cdrs_history_scroll.dart';
 
-class MissedRecentCdrsList extends StatefulWidget {
-  const MissedRecentCdrsList({
+/// One list of Recents from the history the server keeps, read from the cubit
+/// [C] above it: every filter draws its calls the same way and differs only
+/// in which calls the cubit holds.
+class RecentCdrsList<C extends CdrsListCubit> extends StatefulWidget {
+  const RecentCdrsList({
     this.title,
+    required this.emptyMessage,
     required this.transferEnabled,
     required this.videoEnabled,
     required this.chatsEnabled,
     required this.smssEnabled,
     super.key,
   });
+
+  /// What the list says when the cubit holds no calls.
+  final String emptyMessage;
 
   final bool transferEnabled;
   final bool videoEnabled;
@@ -33,11 +39,11 @@ class MissedRecentCdrsList extends StatefulWidget {
   final Widget? title;
 
   @override
-  State<MissedRecentCdrsList> createState() => _MissedRecentCdrsListState();
+  State<RecentCdrsList<C>> createState() => _RecentCdrsListState<C>();
 }
 
-class _MissedRecentCdrsListState extends State<MissedRecentCdrsList> {
-  late final cubit = context.read<MissedRecentCdrsCubit>();
+class _RecentCdrsListState<C extends CdrsListCubit> extends State<RecentCdrsList<C>> {
+  late final cubit = context.read<C>();
   late final _callController = CallControllerScope.of(context);
   late final scrollController = ScrollController();
 
@@ -114,7 +120,7 @@ class _MissedRecentCdrsListState extends State<MissedRecentCdrsList> {
   @override
   Widget build(BuildContext context) {
     final timeOrDateFormat = context.read<AppTime>().timeOrDateFormat(Localizations.localeOf(context));
-    return BlocBuilder<MissedRecentCdrsCubit, CdrsListState>(
+    return BlocBuilder<C, CdrsListState>(
       builder: (context, state) {
         if (state.isLoading) {
           return const Center(child: CircularProgressIndicator());
@@ -122,12 +128,7 @@ class _MissedRecentCdrsListState extends State<MissedRecentCdrsList> {
         if (state.records.isEmpty) {
           return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: Text(context.l10n.cdrs_noMissedCalls_message)),
-              ),
-            ],
+            slivers: [SliverFillRemaining(hasScrollBody: false, child: Center(child: Text(widget.emptyMessage)))],
           );
         }
 
