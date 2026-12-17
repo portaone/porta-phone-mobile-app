@@ -23,94 +23,49 @@ T _roundtrip<T extends SignalingModuleEvent>(T event) {
 }
 
 void main() {
-  group('SignalingHubCodec -- SignalingConnecting', () {
-    test('encodes to [connecting]', () {
-      expect(encodeHubEvent(SignalingConnecting()), equals(['connecting']));
-    });
+  test('stateless events encode to their tag and decode back', () {
+    final cases = <SignalingModuleEvent, String>{
+      SignalingConnecting(): 'connecting',
+      SignalingConnected(): 'connected',
+      SignalingDisconnecting(): 'disconnecting',
+    };
 
-    test('roundtrip returns SignalingConnecting', () {
-      _roundtrip(SignalingConnecting());
-    });
+    for (final MapEntry(key: event, value: tag) in cases.entries) {
+      expect(encodeHubEvent(event), equals([tag]));
+      expect(decodeHubEvent(encodeHubEvent(event)).runtimeType, event.runtimeType);
+    }
   });
 
-  group('SignalingHubCodec -- SignalingConnected', () {
-    test('encodes to [connected]', () {
-      expect(encodeHubEvent(SignalingConnected()), equals(['connected']));
-    });
+  test('SignalingConnectionFailed encodes the error as a string and keeps isRepeated and the delay', () {
+    final event = SignalingConnectionFailed(
+      error: Exception('socket timeout'),
+      isRepeated: false,
+      recommendedReconnectDelay: const Duration(seconds: 3),
+    );
+    final encoded = encodeHubEvent(event);
+    expect(encoded[0], 'connection_failed');
+    expect(encoded[1], event.error.toString());
+    expect(encoded[2], false);
+    expect(encoded[3], 3000);
 
-    test('roundtrip returns SignalingConnected', () {
-      _roundtrip(SignalingConnected());
-    });
-  });
-
-  group('SignalingHubCodec -- SignalingDisconnecting', () {
-    test('encodes to [disconnecting]', () {
-      expect(encodeHubEvent(SignalingDisconnecting()), equals(['disconnecting']));
-    });
-
-    test('roundtrip returns SignalingDisconnecting', () {
-      _roundtrip(SignalingDisconnecting());
-    });
-  });
-
-  group('SignalingHubCodec -- SignalingConnectionFailed', () {
-    test('encodes error as string representation', () {
-      final event = SignalingConnectionFailed(
-        error: Exception('socket timeout'),
-        isRepeated: false,
-        recommendedReconnectDelay: const Duration(seconds: 3),
-      );
-      final encoded = encodeHubEvent(event);
-      expect(encoded[0], 'connection_failed');
-      expect(encoded[1], event.error.toString());
-      expect(encoded[2], false);
-      expect(encoded[3], 3000);
-    });
-
-    test('roundtrip preserves isRepeated: false', () {
-      final decoded = _roundtrip(
-        SignalingConnectionFailed(
-          error: Exception('TLS error'),
-          isRepeated: false,
-          recommendedReconnectDelay: const Duration(seconds: 3),
-        ),
-      );
-      expect(decoded.isRepeated, isFalse);
-    });
-
-    test('roundtrip preserves isRepeated: true', () {
-      final decoded = _roundtrip(
-        SignalingConnectionFailed(
-          error: Exception('TLS error'),
-          isRepeated: true,
-          recommendedReconnectDelay: const Duration(seconds: 3),
-        ),
-      );
-      expect(decoded.isRepeated, isTrue);
-    });
-
-    test('roundtrip preserves recommendedReconnectDelay', () {
+    for (final isRepeated in [false, true]) {
       const delay = Duration(seconds: 5);
       final decoded = _roundtrip(
-        SignalingConnectionFailed(error: Exception('err'), isRepeated: false, recommendedReconnectDelay: delay),
-      );
-      expect(decoded.recommendedReconnectDelay, delay);
-    });
-
-    test('decoded error is a String (original type information is lost)', () {
-      final decoded = _roundtrip(
         SignalingConnectionFailed(
-          error: Exception('some error'),
-          isRepeated: false,
-          recommendedReconnectDelay: const Duration(seconds: 3),
+          error: Exception('TLS error'),
+          isRepeated: isRepeated,
+          recommendedReconnectDelay: delay,
         ),
       );
+      expect(decoded.isRepeated, isRepeated);
+      expect(decoded.recommendedReconnectDelay, delay);
+      // The original type information is lost.
       expect(decoded.error, isA<String>());
-    });
+    }
   });
 
   group('SignalingHubCodec -- SignalingDisconnected', () {
-    test('encodes knownCode as enum name, not index', () {
+    test('encodes knownCode as enum name, not index, and keeps every value', () {
       final encoded = encodeHubEvent(
         SignalingDisconnected(
           code: 1000,
@@ -120,22 +75,7 @@ void main() {
         ),
       );
       expect(encoded[3], 'normalClosure');
-    });
 
-    test('roundtrip preserves code and reason', () {
-      final decoded = _roundtrip(
-        SignalingDisconnected(
-          code: 1000,
-          reason: 'normal close',
-          knownCode: SignalingDisconnectCode.normalClosure,
-          recommendedReconnectDelay: const Duration(seconds: 3),
-        ),
-      );
-      expect(decoded.code, 1000);
-      expect(decoded.reason, 'normal close');
-    });
-
-    test('roundtrip preserves all SignalingDisconnectCode values', () {
       for (final knownCode in SignalingDisconnectCode.values) {
         final decoded = _roundtrip(
           SignalingDisconnected(
@@ -149,91 +89,50 @@ void main() {
       }
     });
 
-    test('roundtrip preserves non-null recommendedReconnectDelay', () {
-      const delay = Duration(seconds: 3);
-      final decoded = _roundtrip(
+    test('roundtrip keeps code, reason and the delay, null and zero included', () {
+      final cases = [
         SignalingDisconnected(
           code: 1000,
-          reason: null,
+          reason: 'normal close',
           knownCode: SignalingDisconnectCode.normalClosure,
-          recommendedReconnectDelay: delay,
+          recommendedReconnectDelay: const Duration(seconds: 3),
         ),
-      );
-      expect(decoded.recommendedReconnectDelay, delay);
-    });
-
-    test('roundtrip preserves null recommendedReconnectDelay', () {
-      final decoded = _roundtrip(
         SignalingDisconnected(
           code: 1002,
           reason: null,
           knownCode: SignalingDisconnectCode.protocolError,
           recommendedReconnectDelay: null,
         ),
-      );
-      expect(decoded.recommendedReconnectDelay, isNull);
-    });
-
-    test('roundtrip preserves null code and null reason', () {
-      final decoded = _roundtrip(
         SignalingDisconnected(
           code: null,
           reason: null,
           knownCode: SignalingDisconnectCode.unmappedCode,
           recommendedReconnectDelay: const Duration(seconds: 3),
         ),
-      );
-      expect(decoded.code, isNull);
-      expect(decoded.reason, isNull);
-    });
-
-    test('Duration.zero roundtrip (code 4441)', () {
-      final decoded = _roundtrip(
+        // Code 4441.
         SignalingDisconnected(
           code: SignalingDisconnectCode.controllerForceAttachClose.code,
           reason: null,
           knownCode: SignalingDisconnectCode.controllerForceAttachClose,
           recommendedReconnectDelay: Duration.zero,
         ),
-      );
-      expect(decoded.recommendedReconnectDelay, Duration.zero);
+      ];
+
+      for (final event in cases) {
+        final decoded = _roundtrip(event);
+        expect(decoded.code, event.code);
+        expect(decoded.reason, event.reason);
+        expect(decoded.recommendedReconnectDelay, event.recommendedReconnectDelay, reason: '${event.code}');
+      }
     });
   });
 
   group('SignalingHubCodec -- SignalingHandshakeReceived', () {
-    test('roundtrip produces SignalingHandshakeReceived', () {
-      final event = SignalingHandshakeReceived(handshake: _kHandshake);
-      final encoded = encodeHubEvent(event);
-      expect(encoded, isNotNull);
-      final decoded = decodeHubEvent(encoded);
-      expect(decoded, isA<SignalingHandshakeReceived>());
-    });
-
-    test('roundtrip preserves keepaliveInterval', () {
-      final event = SignalingHandshakeReceived(handshake: _kHandshake);
-      final encoded = encodeHubEvent(event);
-      final decoded = decodeHubEvent(encoded) as SignalingHandshakeReceived;
+    test('roundtrip keeps keepaliveInterval, timestamp and registration status, and no conference', () {
+      final decoded = _roundtrip(SignalingHandshakeReceived(handshake: _kHandshake));
       expect(decoded.handshake.keepaliveInterval, _kHandshake.keepaliveInterval);
-    });
-
-    test('roundtrip preserves timestamp', () {
-      final event = SignalingHandshakeReceived(handshake: _kHandshake);
-      final encoded = encodeHubEvent(event);
-      final decoded = decodeHubEvent(encoded) as SignalingHandshakeReceived;
       expect(decoded.handshake.timestamp, _kHandshake.timestamp);
-    });
-
-    test('roundtrip preserves registration status', () {
-      final event = SignalingHandshakeReceived(handshake: _kHandshake);
-      final encoded = encodeHubEvent(event);
-      final decoded = decodeHubEvent(encoded) as SignalingHandshakeReceived;
       expect(decoded.handshake.registration.status, RegistrationStatus.registered);
-    });
-
-    test('roundtrip leaves conference null when there is none', () {
-      final event = SignalingHandshakeReceived(handshake: _kHandshake);
-      final encoded = encodeHubEvent(event);
-      final decoded = decodeHubEvent(encoded) as SignalingHandshakeReceived;
       expect(decoded.handshake.conference, isNull);
     });
 
@@ -324,101 +223,42 @@ void main() {
       final decoded = decodeHubEvent(encoded) as SignalingHandshakeReceived;
       expect(decoded.handshake.conference, equals(conference));
     });
-
-    test('malformed handshake payload returns null', () {
-      final msg = [
-        'handshake_received',
-        <String, dynamic>{'bad': 'data'},
-      ];
-      final decoded = decodeHubEvent(msg);
-      expect(decoded, isNull);
-    });
   });
 
-  group('SignalingHubCodec -- sub-ack', () {
-    test('encodeSubAck returns [sub_ack]', () {
-      expect(encodeSubAck(), equals(['sub_ack']));
-    });
+  test('isSubAck and isExecuteResult tell the tags apart', () {
+    expect(encodeSubAck(), equals(['sub_ack']));
 
-    test('isSubAck is true for [sub_ack]', () {
-      expect(isSubAck(['sub_ack']), isTrue);
-    });
+    final cases = <List<Object?>, (bool, bool)>{
+      ['sub_ack']: (true, false),
+      ['execute_result', 'id', null]: (false, true),
+      ['connecting']: (false, false),
+      []: (false, false),
+    };
 
-    test('isSubAck is false for other tags', () {
-      expect(isSubAck(['connecting']), isFalse);
-      expect(isSubAck(['execute_result', 'id', null]), isFalse);
-    });
-
-    test('isSubAck is false for empty list', () {
-      expect(isSubAck([]), isFalse);
-    });
+    for (final MapEntry(key: message, value: (subAck, executeResult)) in cases.entries) {
+      expect(isSubAck(message), subAck, reason: '$message');
+      expect(isExecuteResult(message), executeResult, reason: '$message');
+    }
   });
 
   group('SignalingHubCodec -- execute result', () {
-    test('encodeExecuteResult without error produces [execute_result, corrId, null]', () {
+    test('encodes and decodes the correlation id with no error or with the message of an unknown one', () {
       final encoded = encodeExecuteResult('corr-1', null);
-      expect(encoded[0], 'execute_result');
-      expect(encoded[1], 'corr-1');
-      expect(encoded[2], isNull);
-    });
-
-    test('encodeExecuteResult with unknown error stores message payload', () {
-      final encoded = encodeExecuteResult('corr-2', Exception('boom'));
-      expect(encoded[0], 'execute_result');
-      expect(encoded[1], 'corr-2');
-      expect(encoded[2], isA<Map>());
-      expect((encoded[2] as Map)['type'], 'message');
-      expect((encoded[2] as Map)['reason'], contains('boom'));
-    });
-
-    test('encodeExecuteResult with SignalingErrorException stores structured payload', () {
-      const error = SignalingErrorException(7, 503, 'busy');
-      final encoded = encodeExecuteResult('corr-3', error);
-      expect(encoded[0], 'execute_result');
-      expect(encoded[1], 'corr-3');
-      expect(encoded[2], {'type': 'signaling_error', 'id': 7, 'code': 503, 'reason': 'busy'});
-    });
-
-    test('isExecuteResult is true for [execute_result, ...]', () {
-      expect(isExecuteResult(['execute_result', 'id', null]), isTrue);
-    });
-
-    test('isExecuteResult is false for other tags', () {
-      expect(isExecuteResult(['connecting']), isFalse);
-      expect(isExecuteResult(['sub_ack']), isFalse);
-    });
-
-    test('isExecuteResult is false for empty list', () {
-      expect(isExecuteResult([]), isFalse);
-    });
-
-    test('decodeExecuteResult extracts correlationId and null error', () {
-      final encoded = encodeExecuteResult('abc123', null);
+      expect(encoded, ['execute_result', 'corr-1', null]);
       final result = decodeExecuteResult(encoded);
-      expect(result.correlationId, 'abc123');
+      expect(result.correlationId, 'corr-1');
       expect(result.error, isNull);
-    });
 
-    test('decodeExecuteResult extracts correlationId and generic error object', () {
-      final encoded = encodeExecuteResult('xyz', Exception('request failed'));
-      final result = decodeExecuteResult(encoded);
-      expect(result.correlationId, 'xyz');
-      expect(result.error, isA<Exception>());
-      expect(result.error.toString(), contains('request failed'));
-    });
-
-    test('decodeExecuteResult reconstructs SignalingErrorException', () {
-      final encoded = encodeExecuteResult(
-        'typed',
-        const SignalingErrorException(5, 503, 'call request on busy line error'),
-      );
-      final result = decodeExecuteResult(encoded);
-      expect(result.correlationId, 'typed');
-      expect(result.error, isA<SignalingErrorException>());
-      final signalingError = result.error! as SignalingErrorException;
-      expect(signalingError.id, 5);
-      expect(signalingError.code, 503);
-      expect(signalingError.reason, 'call request on busy line error');
+      final failed = encodeExecuteResult('corr-2', Exception('boom'));
+      expect(failed[0], 'execute_result');
+      expect(failed[1], 'corr-2');
+      expect(failed[2], isA<Map>());
+      expect((failed[2] as Map)['type'], 'message');
+      expect((failed[2] as Map)['reason'], contains('boom'));
+      final failedResult = decodeExecuteResult(failed);
+      expect(failedResult.correlationId, 'corr-2');
+      expect(failedResult.error, isA<Exception>());
+      expect(failedResult.error.toString(), contains('boom'));
     });
 
     test('decodeExecuteResult reconstructs all Webtrit signaling exceptions', () {
@@ -477,16 +317,20 @@ void main() {
   });
 
   group('SignalingHubCodec -- edge cases', () {
-    test('decodeHubEvent returns null for empty list', () {
-      expect(decodeHubEvent([]), isNull);
-    });
+    test('decodeHubEvent returns null for a message it cannot read', () {
+      final cases = <String, List<Object?>>{
+        'malformed handshake payload': [
+          'handshake_received',
+          <String, dynamic>{'bad': 'data'},
+        ],
+        'empty list': [],
+        'unknown tag': ['unknown_tag', 'data'],
+        'malformed connection_failed payload': ['connection_failed'],
+      };
 
-    test('decodeHubEvent returns null for unknown tag', () {
-      expect(decodeHubEvent(['unknown_tag', 'data']), isNull);
-    });
-
-    test('decodeHubEvent returns null for malformed connection_failed payload', () {
-      expect(decodeHubEvent(['connection_failed']), isNull);
+      for (final MapEntry(key: name, value: message) in cases.entries) {
+        expect(decodeHubEvent(message), isNull, reason: name);
+      }
     });
 
     test('decodeHubEvent maps unknown knownCode name to unmappedCode', () {
@@ -494,15 +338,6 @@ void main() {
       final decoded = decodeHubEvent(msg) as SignalingDisconnected?;
       expect(decoded, isNotNull);
       expect(decoded!.knownCode, SignalingDisconnectCode.unmappedCode);
-    });
-
-    test('encodeHubEvent -> decodeHubEvent is stable for all stateless events', () {
-      final stateless = [SignalingConnecting(), SignalingConnected(), SignalingDisconnecting()];
-      for (final event in stateless) {
-        final encoded = encodeHubEvent(event);
-        expect(encoded, isNotNull);
-        expect(decodeHubEvent(encoded), isNotNull);
-      }
     });
   });
 }

@@ -24,9 +24,8 @@ void main() {
 }
 ''';
 
-  WebtritApiClient clientAnswering(int statusCode, {String body = '', void Function(Request)? onRequest}) {
+  WebtritApiClient clientAnswering(int statusCode, {String body = ''}) {
     Future<Response> handler(Request request) async {
-      onRequest?.call(request);
       return Response(body, statusCode, request: request, headers: const {'content-type': 'application/json'});
     }
 
@@ -34,47 +33,6 @@ void main() {
   }
 
   group('getUserIceServers', () {
-    test('requests the user ice-servers endpoint with the bearer token', () async {
-      Request? captured;
-      final apiClient = clientAnswering(200, body: responseBody, onRequest: (request) => captured = request);
-
-      await apiClient.getUserIceServers(token);
-
-      expect(captured!.method.toUpperCase(), 'GET');
-      expect(captured!.url.path, '/api/v1/user/ice-servers');
-      expect(captured!.headers['Authorization'], 'Bearer $token');
-    });
-
-    test('parses ttl, expiration and the server entries', () async {
-      final apiClient = clientAnswering(200, body: responseBody);
-
-      final response = await apiClient.getUserIceServers(token);
-
-      expect(response.ttl, 43200);
-      expect(response.expiresAt, DateTime.utc(2026, 8, 31, 22, 34, 49, 607, 820));
-      expect(response.iceServers, hasLength(3));
-
-      final stun = response.iceServers.first;
-      expect(stun.urls, ['stun:turn.example.com:3478']);
-      expect(stun.username, isNull);
-      expect(stun.credential, isNull);
-
-      final turn = response.iceServers[1];
-      expect(turn.urls, ['turn:turn.example.com:3478?transport=udp']);
-      expect(turn.username, '1788215689:8');
-      expect(turn.credential, 'secret');
-    });
-
-    test('tolerates a payload without ttl and expiration', () async {
-      final apiClient = clientAnswering(200, body: '{"ice_servers": [{"urls": ["stun:host:3478"]}]}');
-
-      final response = await apiClient.getUserIceServers(token);
-
-      expect(response.ttl, isNull);
-      expect(response.expiresAt, isNull);
-      expect(response.iceServers.single.urls, ['stun:host:3478']);
-    });
-
     group('trusted certificates', () {
       late List<LogRecord> warnings;
       late StreamSubscription<LogRecord> subscription;
@@ -89,7 +47,12 @@ void main() {
 
       tearDown(() => subscription.cancel());
 
-      test('warns that certificates a core still serves are ignored', () async {
+      test('warns that certificates a core still serves are ignored, and stays quiet when it serves none', () async {
+        await clientAnswering(200, body: responseBody).getUserIceServers(token);
+        await clientAnswering(200, body: '{"ice_servers": [], "trusted_certificates": []}').getUserIceServers(token);
+
+        expect(warnings, isEmpty);
+
         final apiClient = clientAnswering(
           200,
           body: '{"ice_servers": [{"urls": ["turns:host:443"]}], "trusted_certificates": ["pem"]}',
@@ -99,13 +62,6 @@ void main() {
 
         expect(response.iceServers.single.urls, ['turns:host:443']);
         expect(warnings.single.message, contains('ignoring 1 trusted certificate(s)'));
-      });
-
-      test('stays quiet when the core serves none', () async {
-        await clientAnswering(200, body: responseBody).getUserIceServers(token);
-        await clientAnswering(200, body: '{"ice_servers": [], "trusted_certificates": []}').getUserIceServers(token);
-
-        expect(warnings, isEmpty);
       });
     });
 

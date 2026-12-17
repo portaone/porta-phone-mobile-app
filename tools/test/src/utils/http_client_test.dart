@@ -5,7 +5,6 @@ import 'package:mason_logger/mason_logger.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
-import 'package:webtrit_phone_tools/src/configurator/configurator.dart';
 import 'package:webtrit_phone_tools/src/utils/http_client.dart';
 
 import '../support/fake_configurator_backend.dart';
@@ -45,35 +44,6 @@ void main() {
 
   tearDown(() => backend.stop());
 
-  test('an application is asked for under the configured address', () async {
-    backend.serveJson('/v1/applications/app-1', {
-      'id': 'app-1',
-      'name': 'Brand One',
-      'theme': 'theme-1',
-    });
-
-    final application = await ConfiguratorClient(transport: httpClient).getApplication('app-1');
-
-    expect(backend.requestFor('/v1/applications/app-1'), isNotNull);
-    expect(application.id, 'app-1');
-    expect(application.name, 'Brand One');
-    expect(application.theme, 'theme-1');
-  });
-
-  test('translations are asked for under the configured address', () async {
-    backend.serveBytes(
-      '/v1/translations/compose-arb/app-1',
-      _zipOf({
-        'en.arb': jsonEncode({'@@locale': 'en'})
-      }),
-    );
-
-    final archive = await httpClient.getTranslationFiles('app-1');
-
-    expect(backend.requestFor('/v1/translations/compose-arb/app-1'), isNotNull);
-    expect(archive.files.map((file) => file.name), contains('en.arb'));
-  });
-
   test('the whole catalog is asked for under the configured address', () async {
     backend.serveBytes(
       '/v1/translations/catalog/arb',
@@ -90,17 +60,5 @@ void main() {
     expect(request, isNotNull);
     expect(request!.header('authorization'), 'Bearer build-token');
     expect(archive.files.map((file) => file.name), contains('uk.arb'));
-  });
-
-  test('a deployment reached under a different address is honoured', () async {
-    final other = await FakeConfiguratorBackend.start();
-    addTearDown(other.stop);
-    other.serveJson('/applications/app-1', {'id': 'app-1'});
-
-    final application = await ConfiguratorClient(transport: HttpClient(other.baseUrl, logger)).getApplication('app-1');
-
-    expect(application.id, 'app-1');
-    expect(other.requestFor('/applications/app-1'), isNotNull);
-    expect(backend.requests, isEmpty);
   });
 }

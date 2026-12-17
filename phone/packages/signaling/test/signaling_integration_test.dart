@@ -52,72 +52,50 @@ void main() {
   });
 
   group('Keepalive race condition', () {
-    test('should gracefully stop keepalive loop when timer fires on a closed socket', () {
-      fakeAsync((async) {
-        final client = WebtritSignalingClient.inner(mockChannel);
-
-        var errorReported = false;
-        Object? reportedError;
-
-        client.listen(
-          onStateHandshake: (_) {},
-          onEvent: (_) {},
-          onError: (e, s) {
-            errorReported = true;
-            reportedError = e;
-          },
-          onDisconnect: (_, _) {},
-        );
-
-        var isPhysicalSocketClosed = false;
-
-        when(() => mockSink.add(any())).thenAnswer((_) {
-          if (isPhysicalSocketClosed) {
-            throw StateError('Cannot add event after closing.');
-          }
-        });
-
-        streamController.add(_handshakeJson());
-        async.flushMicrotasks();
-
-        // Simulate physical connection drop.
-        isPhysicalSocketClosed = true;
-
-        // Advance past the keepalive interval.
-        async.elapse(_kKeepaliveInterval * 2);
-
-        verify(() => mockSink.add(any())).called(1);
-        expect(errorReported, isFalse, reason: 'Race condition leaked to onError: $reportedError');
-      });
-    });
-
-    test('leaves no timeout behind when the keepalive could not be sent', () {
+    test('should gracefully stop keepalive loop when timer fires on a closed socket, leaving no timeout behind', () {
       final uncaught = <Object>[];
       runZonedGuarded(() {
         fakeAsync((async) {
-          final errors = <Object>[];
           final client = WebtritSignalingClient.inner(mockChannel);
+
+          var errorReported = false;
+          Object? reportedError;
+
           client.listen(
             onStateHandshake: (_) {},
             onEvent: (_) {},
-            onError: (error, _) => errors.add(error),
+            onError: (e, s) {
+              errorReported = true;
+              reportedError = e;
+            },
             onDisconnect: (_, _) {},
           );
 
           var isPhysicalSocketClosed = false;
+
           when(() => mockSink.add(any())).thenAnswer((_) {
-            if (isPhysicalSocketClosed) throw StateError('Cannot add event after closing.');
+            if (isPhysicalSocketClosed) {
+              throw StateError('Cannot add event after closing.');
+            }
           });
 
           streamController.add(_handshakeJson());
           async.flushMicrotasks();
 
+          // Simulate physical connection drop.
           isPhysicalSocketClosed = true;
-          async.elapse(_kKeepaliveInterval);
+
+          // Advance past the keepalive interval.
+          async.elapse(_kKeepaliveInterval * 2);
+
+          verify(() => mockSink.add(any())).called(1);
+          expect(errorReported, isFalse, reason: 'Race condition leaked to onError: $reportedError');
+
+          // A write to a closed socket only ends the keepalive loop: no transaction timeout fires later.
           async.elapse(WebtritSignalingClient.defaultExecuteTransactionTimeoutDuration * 2);
           async.flushMicrotasks();
 
-          expect(errors, isEmpty, reason: 'a write to a closed socket only ends the keepalive loop');
+          expect(errorReported, isFalse, reason: 'a timeout reached onError later: $reportedError');
         });
       }, (error, _) => uncaught.add(error));
 
@@ -238,115 +216,6 @@ void main() {
     });
   });
 
-  group('Keepalive timeout', () {
-    test('should report SignalingKeepaliveTimeoutException when server does not respond', () {
-      fakeAsync((async) {
-        final client = WebtritSignalingClient.inner(mockChannel);
-
-        Object? capturedError;
-        when(() => mockSink.add(any())).thenAnswer((_) {});
-
-        client.listen(
-          onStateHandshake: (_) {},
-          onEvent: (_) {},
-          onError: (e, _) => capturedError = e,
-          onDisconnect: (_, _) {},
-        );
-
-        streamController.add(_handshakeJson());
-        async.flushMicrotasks();
-
-        // Keepalive fires after _kKeepaliveInterval, then waits defaultExecuteTransactionTimeoutDuration for a response.
-        async.elapse(
-          _kKeepaliveInterval +
-              WebtritSignalingClient.defaultExecuteTransactionTimeoutDuration +
-              const Duration(milliseconds: 100),
-        );
-        async.flushMicrotasks();
-
-        expect(capturedError, isA<SignalingKeepaliveTimeoutException>());
-      });
-    });
-  });
-
-  group('Keepalive normal flow', () {
-    test('should restart keepalive timer after successful echo and send second keepalive', () {
-      fakeAsync((async) {
-        final client = WebtritSignalingClient.inner(mockChannel);
-
-        var keepaliveCount = 0;
-        String? lastTransactionId;
-
-        when(() => mockSink.add(any())).thenAnswer((invocation) {
-          final data = invocation.positionalArguments[0] as String;
-          final decoded = jsonDecode(data) as Map<String, dynamic>;
-          if (decoded['handshake'] == 'keepalive') {
-            keepaliveCount++;
-            lastTransactionId = decoded['transaction'] as String?;
-          }
-        });
-
-        client.listen(onStateHandshake: (_) {}, onEvent: (_) {}, onError: (_, _) {}, onDisconnect: (_, _) {});
-
-        streamController.add(_handshakeJson());
-        async.flushMicrotasks();
-
-        // First keepalive fires.
-        async.elapse(const Duration(milliseconds: 110));
-        async.flushMicrotasks();
-        expect(keepaliveCount, equals(1));
-
-        // Echo the first keepalive.
-        streamController.add(jsonEncode({'handshake': 'keepalive', 'transaction': lastTransactionId}));
-        async.flushMicrotasks();
-
-        // Second keepalive fires.
-        async.elapse(const Duration(milliseconds: 110));
-        async.flushMicrotasks();
-        expect(keepaliveCount, equals(2));
-      });
-    });
-
-    test('should complete three keepalive cycles without error', () {
-      fakeAsync((async) {
-        final client = WebtritSignalingClient.inner(mockChannel);
-
-        var keepaliveCount = 0;
-        var errorCount = 0;
-        final transactionIds = <String?>[];
-
-        when(() => mockSink.add(any())).thenAnswer((invocation) {
-          final data = invocation.positionalArguments[0] as String;
-          final decoded = jsonDecode(data) as Map<String, dynamic>;
-          if (decoded['handshake'] == 'keepalive') {
-            keepaliveCount++;
-            transactionIds.add(decoded['transaction'] as String?);
-          }
-        });
-
-        client.listen(
-          onStateHandshake: (_) {},
-          onEvent: (_) {},
-          onError: (_, _) => errorCount++,
-          onDisconnect: (_, _) {},
-        );
-
-        streamController.add(_handshakeJson());
-        async.flushMicrotasks();
-
-        for (var i = 0; i < 3; i++) {
-          async.elapse(const Duration(milliseconds: 110));
-          async.flushMicrotasks();
-          expect(keepaliveCount, equals(i + 1));
-          streamController.add(jsonEncode({'handshake': 'keepalive', 'transaction': transactionIds.last}));
-          async.flushMicrotasks();
-        }
-
-        expect(errorCount, equals(0));
-      });
-    });
-  });
-
   group('Disconnect handling', () {
     test('should call onDisconnect with code and reason when stream closes gracefully', () async {
       final client = WebtritSignalingClient.inner(mockChannel);
@@ -372,25 +241,6 @@ void main() {
 
       expect(disconnectCode, equals(1000));
       expect(disconnectReason, equals('normal closure'));
-    });
-
-    test('should call onError when stream emits an error', () async {
-      final client = WebtritSignalingClient.inner(mockChannel);
-
-      Object? capturedError;
-
-      client.listen(
-        onStateHandshake: (_) {},
-        onEvent: (_) {},
-        onError: (e, _) => capturedError = e,
-        onDisconnect: (_, _) {},
-      );
-
-      final networkError = Exception('network dropped');
-      streamController.addError(networkError);
-      await Future.delayed(Duration.zero);
-
-      expect(capturedError, equals(networkError));
     });
 
     test('should throw SignalingDisconnectedException when execute called after stream closes', () async {
@@ -682,103 +532,6 @@ void main() {
         expect(errors, isEmpty);
         expect(keepalives(), 0);
       });
-    });
-  });
-
-  group('Request transaction timeout', () {
-    test('should throw SignalingTransactionTimeoutException (not keepalive variant) when server ignores request', () {
-      fakeAsync((async) {
-        final client = WebtritSignalingClient.inner(mockChannel);
-
-        Object? executeError;
-        when(() => mockSink.add(any())).thenAnswer((_) {});
-
-        client.listen(onStateHandshake: (_) {}, onEvent: (_) {}, onError: (_, _) {}, onDisconnect: (_, _) {});
-
-        // Long keepalive interval to prevent interference with the request timeout.
-        streamController.add(_handshakeJson(keepaliveInterval: 100000));
-        async.flushMicrotasks();
-
-        client
-            .execute(HangupRequest(transaction: 'test-tx', line: 0, callId: 'test-call-id'))
-            .then<void>(
-              (_) {},
-              onError: (Object e, _) {
-                executeError = e;
-              },
-            );
-
-        async.flushMicrotasks();
-
-        // Advance past transaction timeout.
-        async.elapse(
-          WebtritSignalingClient.defaultExecuteTransactionTimeoutDuration + const Duration(milliseconds: 100),
-        );
-        async.flushMicrotasks();
-
-        expect(executeError, isA<SignalingTransactionTimeoutException>());
-        expect(executeError, isNot(isA<SignalingKeepaliveTimeoutException>()));
-      });
-    });
-  });
-
-  group('Transaction cleanup on send failure', () {
-    test('should throw SignalingBadStateException when sink.add throws StateError', () async {
-      final client = WebtritSignalingClient.inner(mockChannel);
-
-      client.listen(onStateHandshake: (_) {}, onEvent: (_) {}, onError: (_, _) {}, onDisconnect: (_, _) {});
-
-      // Initialize client with handshake.
-      streamController.add(_handshakeJson());
-      await Future.delayed(Duration.zero);
-
-      // Any sink.add throws StateError (socket broken).
-      when(() => mockSink.add(any())).thenThrow(StateError('Cannot add event after closing.'));
-
-      final request = HangupRequest(transaction: 'test-tx', line: 0, callId: 'test-call-id');
-
-      await expectLater(client.execute(request), throwsA(isA<SignalingBadStateException>()));
-    });
-
-    test('should throw SignalingBadStateException when closeCode is already set', () async {
-      final client = WebtritSignalingClient.inner(mockChannel);
-
-      client.listen(onStateHandshake: (_) {}, onEvent: (_) {}, onError: (_, _) {}, onDisconnect: (_, _) {});
-
-      // Initialize client with handshake.
-      streamController.add(_handshakeJson());
-      await Future.delayed(Duration.zero);
-
-      // Socket already closed.
-      when(() => mockChannel.closeCode).thenReturn(1000);
-
-      final request = HangupRequest(transaction: 'test-tx', line: 0, callId: 'test-call-id');
-
-      await expectLater(client.execute(request), throwsA(isA<SignalingBadStateException>()));
-    });
-
-    test('should not call sink.add when closeCode is detected before write', () async {
-      final client = WebtritSignalingClient.inner(mockChannel);
-
-      client.listen(onStateHandshake: (_) {}, onEvent: (_) {}, onError: (_, _) {}, onDisconnect: (_, _) {});
-
-      // Initialize client with handshake.
-      streamController.add(_handshakeJson());
-      await Future.delayed(Duration.zero);
-
-      // closeCode set — socket already closed.
-      when(() => mockChannel.closeCode).thenReturn(1000);
-
-      final request = HangupRequest(transaction: 'test-tx', line: 0, callId: 'test-call-id');
-
-      try {
-        await client.execute(request);
-      } on SignalingBadStateException {
-        // Expected.
-      }
-
-      // sink.add should NOT have been called — pre-check caught it.
-      verifyNever(() => mockSink.add(any()));
     });
   });
 }

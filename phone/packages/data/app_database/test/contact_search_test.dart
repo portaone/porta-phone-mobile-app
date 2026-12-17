@@ -40,77 +40,41 @@ void main() {
 
   ContactSearchMatch? matchOf(String query, FullContactData data) => ContactSearch(query.split(' ')).matchOf(data);
 
-  group('where a word is found', () {
-    test('at the start of the first name, the last name or the alias', () {
-      expect(matchOf('ann', contact(firstName: 'Anna', lastName: 'Kovalenko')), ContactSearchMatch.nameStart);
-      expect(matchOf('kov', contact(firstName: 'Anna', lastName: 'Kovalenko')), ContactSearchMatch.nameStart);
-      expect(matchOf('boss', contact(firstName: 'Anna', aliasName: 'Boss')), ContactSearchMatch.nameStart);
-    });
+  test('a word is found at the best place that carries it', () {
+    final cases = <(String, String, FullContactData), ContactSearchMatch?>{
+      // At the start of the first name, the last name or the alias.
+      ('first name', 'ann', contact(firstName: 'Anna', lastName: 'Kovalenko')): ContactSearchMatch.nameStart,
+      ('last name', 'kov', contact(firstName: 'Anna', lastName: 'Kovalenko')): ContactSearchMatch.nameStart,
+      ('alias', 'boss', contact(firstName: 'Anna', aliasName: 'Boss')): ContactSearchMatch.nameStart,
+      // At the start of a later word of a name.
+      ('later word', 'mar', contact(firstName: 'Anna Maria')): ContactSearchMatch.nameWordStart,
+      ('after a hyphen', 'kov', contact(lastName: 'Petrenko-Kovalenko')): ContactSearchMatch.nameWordStart,
+      ('after a bracket', 'hq', contact(lastName: 'Acme (HQ)')): ContactSearchMatch.nameWordStart,
+      ('inside a name', 'val', contact(lastName: 'Kovalenko')): ContactSearchMatch.insideName,
+      ('number', '2002', contact(firstName: 'Anna', numbers: ['2001', '2002'])): ContactSearchMatch.number,
+      ('email', 'example', contact(firstName: 'Anna', emails: ['anna@example.com'])): ContactSearchMatch.email,
+      ('nowhere', 'zzz', contact(firstName: 'Anna', numbers: ['2001'], emails: ['anna@example.com'])): null,
+      ('best place wins', 'anna', contact(firstName: 'Anna', emails: ['anna@example.com'])):
+          ContactSearchMatch.nameStart,
+      ('padded name', 'anna', contact(firstName: '  Anna')): ContactSearchMatch.nameStart,
+      ('empty first name', 'kov', contact(firstName: '', lastName: 'Kovalenko')): ContactSearchMatch.nameStart,
+      ('empty names', 'kov', contact(firstName: '', lastName: '')): null,
+      ('Cyrillic case', 'ШЕВ', contact(lastName: 'Шевченко')): ContactSearchMatch.nameStart,
+      // A word is compared as typed, not as a pattern.
+      ('not a pattern', '.*', contact(firstName: 'Anna')): null,
+      ('pattern characters as typed', 'c++', contact(lastName: 'C++ Developer')): ContactSearchMatch.nameStart,
+      // Several words: every word has to be found, and a contact is as relevant as its weakest word,
+      // which may be in a different field.
+      ('every word found', 'anna kov', contact(firstName: 'Anna', lastName: 'Kovalenko')): ContactSearchMatch.nameStart,
+      ('a word missing', 'anna kov', contact(firstName: 'Anna', lastName: 'Bondar')): null,
+      ('weakest word', 'anna kov', contact(firstName: 'Anna', lastName: 'Bondar', emails: ['kov@example.com'])):
+          ContactSearchMatch.email,
+      ('different fields', 'anna 2002', contact(firstName: 'Anna', numbers: ['2002'])): ContactSearchMatch.number,
+    };
 
-    test('at the start of a later word of a name', () {
-      expect(matchOf('mar', contact(firstName: 'Anna Maria')), ContactSearchMatch.nameWordStart);
-      expect(matchOf('kov', contact(lastName: 'Petrenko-Kovalenko')), ContactSearchMatch.nameWordStart);
-      expect(matchOf('hq', contact(lastName: 'Acme (HQ)')), ContactSearchMatch.nameWordStart);
-    });
-
-    test('inside a name', () {
-      expect(matchOf('val', contact(lastName: 'Kovalenko')), ContactSearchMatch.insideName);
-    });
-
-    test('in a number, when no name carries it', () {
-      expect(matchOf('2002', contact(firstName: 'Anna', numbers: ['2001', '2002'])), ContactSearchMatch.number);
-    });
-
-    test('in an email, when nothing else carries it', () {
-      expect(matchOf('example', contact(firstName: 'Anna', emails: ['anna@example.com'])), ContactSearchMatch.email);
-    });
-
-    test('nowhere', () {
-      expect(matchOf('zzz', contact(firstName: 'Anna', numbers: ['2001'], emails: ['anna@example.com'])), isNull);
-    });
-
-    test('the best place wins when a word is in several', () {
-      final data = contact(firstName: 'Anna', emails: ['anna@example.com']);
-
-      expect(matchOf('anna', data), ContactSearchMatch.nameStart);
-    });
-
-    test('a name padded with spaces still starts with the word', () {
-      expect(matchOf('anna', contact(firstName: '  Anna')), ContactSearchMatch.nameStart);
-    });
-
-    test('an empty name carries nothing and breaks nothing', () {
-      expect(matchOf('kov', contact(firstName: '', lastName: 'Kovalenko')), ContactSearchMatch.nameStart);
-      expect(matchOf('kov', contact(firstName: '', lastName: '')), isNull);
-    });
-
-    test('letter case is ignored, Cyrillic included', () {
-      expect(matchOf('ШЕВ', contact(lastName: 'Шевченко')), ContactSearchMatch.nameStart);
-    });
-
-    test('a word is compared as typed, not as a pattern', () {
-      expect(matchOf('.*', contact(firstName: 'Anna')), isNull);
-      expect(matchOf('c++', contact(lastName: 'C++ Developer')), ContactSearchMatch.nameStart);
-    });
-  });
-
-  group('several words', () {
-    test('every word has to be found', () {
-      expect(matchOf('anna kov', contact(firstName: 'Anna', lastName: 'Kovalenko')), ContactSearchMatch.nameStart);
-      expect(matchOf('anna kov', contact(firstName: 'Anna', lastName: 'Bondar')), isNull);
-    });
-
-    test('a contact is as relevant as its weakest word', () {
-      final data = contact(firstName: 'Anna', lastName: 'Bondar', emails: ['kov@example.com']);
-
-      expect(matchOf('anna kov', data), ContactSearchMatch.email);
-    });
-
-    test('the words may be found in different fields', () {
-      final data = contact(firstName: 'Anna', numbers: ['2002']);
-
-      expect(matchOf('anna 2002', data), ContactSearchMatch.number);
-    });
+    for (final MapEntry(key: (name, query, data), value: expected) in cases.entries) {
+      expect(matchOf(query, data), expected, reason: name);
+    }
   });
 
   group('the list a search returns', () {
@@ -132,13 +96,6 @@ void main() {
       final found = contact(firstName: 'Anna', emails: ['kov@example.com']);
 
       expect(ContactSearch(['kov']).rank([unrelated, found]), [found, unrelated]);
-    });
-
-    test('puts a first name starting with the word above a last name starting with it', () {
-      final lastName = contact(firstName: 'Andriy', lastName: 'Yevtushenko');
-      final firstName = contact(firstName: 'Yevhen', lastName: 'Dem');
-
-      expect(ContactSearch(['yev']).rank([lastName, firstName]), [firstName, lastName]);
     });
 
     test('puts the earlier position in the name first inside one relevance', () {

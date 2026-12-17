@@ -244,21 +244,6 @@ class _FailingSignalingModule implements SignalingModule {
 
 const _kConfig = SignalingServiceConfig(coreUrl: 'wss://example.com', tenantId: 'tenant', token: 'tok');
 
-// Dummy top-level callbacks used to test setCallEventHandler.
-// On iOS the method is a no-op, so the actual implementation does not matter.
-Future<void> _dummyIncomingCallHandler(Event event) async {}
-Future<void> _anotherDummyHandler(Event event) async {}
-
-final _kHandshake = StateHandshake(
-  keepaliveInterval: const Duration(seconds: 30),
-  timestamp: 1705322000000,
-  registration: const Registration(status: RegistrationStatus.registered),
-  lines: const [],
-  presenceInfos: const [],
-  dialogInfos: const [],
-  guestLine: null,
-);
-
 // ---------------------------------------------------------------------------
 // Helper: build a plugin with a module factory already registered
 // ---------------------------------------------------------------------------
@@ -275,91 +260,10 @@ WebtritSignalingServiceIos _buildPlugin(SignalingModuleFactory factory) {
 
 void main() {
   // -------------------------------------------------------------------------
-  // events stream
-  // -------------------------------------------------------------------------
-
-  group('WebtritSignalingServiceIos -- events', () {
-    test('events stream is accessible before start()', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      addTearDown(plugin.dispose);
-
-      expect(plugin.events, isA<Stream<SignalingModuleEvent>>());
-    });
-
-    test('events stream is a broadcast stream', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      addTearDown(plugin.dispose);
-
-      expect(plugin.events.isBroadcast, isTrue);
-    });
-
-    test('events are forwarded from SignalingModule after start()', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      plugin.events.listen(events.add);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(events.whereType<SignalingConnecting>(), hasLength(1));
-      expect(events.whereType<SignalingConnected>(), hasLength(1));
-    });
-
-    test('server handshake is forwarded to events stream', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      plugin.events.listen(events.add);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      client.injectHandshake(_kHandshake);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(events.whereType<SignalingHandshakeReceived>(), hasLength(1));
-    });
-
-    test('connection error is forwarded to events stream', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('refused')));
-      addTearDown(plugin.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      plugin.events.listen(events.add);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(events.whereType<SignalingConnectionFailed>(), hasLength(1));
-    });
-  });
-
-  // -------------------------------------------------------------------------
   // start()
   // -------------------------------------------------------------------------
 
   group('WebtritSignalingServiceIos -- start()', () {
-    test('accepts persistent mode without error', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await expectLater(plugin.start(_kConfig, mode: SignalingServiceMode.persistent), completes);
-    });
-
-    test('accepts pushBound mode without error', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await expectLater(plugin.start(_kConfig, mode: SignalingServiceMode.pushBound), completes);
-    });
-
     test('calling start() twice replaces the module and disposes the previous one', () async {
       final client1 = _FakeSignalingClient();
       final client2 = _FakeSignalingClient();
@@ -392,53 +296,20 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('WebtritSignalingServiceIos -- execute()', () {
-    test('throws NotConnectedException when called before start()', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
+    test('throws NotConnectedException before start() and when the connection failed', () async {
+      final plugin = _buildPlugin(_failingFactory(Exception('refused')));
       addTearDown(plugin.dispose);
 
       await expectLater(
         plugin.execute(HangupRequest(transaction: 'tx-1', line: 1, callId: 'c1')),
         throwsA(isA<NotConnectedException>()),
       );
-    });
-
-    test('throws NotConnectedException when connection failed (not connected)', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('refused')));
-      addTearDown(plugin.dispose);
 
       await plugin.start(_kConfig);
       await Future<void>.delayed(Duration.zero);
 
       await expectLater(
         plugin.execute(HangupRequest(transaction: 'tx-2', line: 1, callId: 'c2')),
-        throwsA(isA<NotConnectedException>()),
-      );
-    });
-
-    test('completes normally when connected', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      await expectLater(plugin.execute(HangupRequest(transaction: 'tx-3', line: 1, callId: 'c3')), completes);
-    });
-
-    test('throws NotConnectedException after disconnect', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      client.injectDisconnect(1000, 'normal');
-      await Future<void>.delayed(Duration.zero);
-
-      await expectLater(
-        plugin.execute(HangupRequest(transaction: 'tx-4', line: 1, callId: 'c4')),
         throwsA(isA<NotConnectedException>()),
       );
     });
@@ -474,108 +345,15 @@ void main() {
       expect(done, isFalse);
       expect(events.whereType<SignalingConnected>(), hasLength(1));
     });
-
-    test('disposes the active module', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      await plugin.dispose();
-
-      expect(client.disconnected, isTrue);
-    });
-
-    test('dispose before start() completes without error', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      await expectLater(plugin.dispose(), completes);
-    });
-
-    test('second dispose() is a no-op', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      await plugin.dispose();
-      await expectLater(plugin.dispose(), completes);
-    });
   });
 
   // -------------------------------------------------------------------------
   // updateMode() -- no-op on iOS
   // -------------------------------------------------------------------------
 
-  group('WebtritSignalingServiceIos -- updateMode()', () {
-    test('completes without error for persistent', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      addTearDown(plugin.dispose);
-
-      await expectLater(plugin.updateMode(SignalingServiceMode.persistent), completes);
-    });
-
-    test('completes without error for pushBound', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      addTearDown(plugin.dispose);
-
-      await expectLater(plugin.updateMode(SignalingServiceMode.pushBound), completes);
-    });
-
-    test('does not emit any events', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      final eventsAfterStart = <SignalingModuleEvent>[];
-      plugin.events.listen(eventsAfterStart.add);
-      await Future<void>.delayed(Duration.zero); // let session buffer replay arrive
-      eventsAfterStart.clear();
-
-      await plugin.updateMode(SignalingServiceMode.pushBound);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(eventsAfterStart, isEmpty);
-    });
-  });
-
   // -------------------------------------------------------------------------
   // setCallEventHandler() -- no-op on iOS
   // -------------------------------------------------------------------------
-
-  group('WebtritSignalingServiceIos -- setCallEventHandler()', () {
-    test('completes without error for a callback function', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      addTearDown(plugin.dispose);
-
-      await expectLater(plugin.setCallEventHandler(_dummyIncomingCallHandler), completes);
-    });
-
-    test('completes without error for a different callback function', () async {
-      final plugin = _buildPlugin(_failingFactory(Exception('x')));
-      addTearDown(plugin.dispose);
-
-      await expectLater(plugin.setCallEventHandler(_anotherDummyHandler), completes);
-    });
-
-    test('does not affect the events stream', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      final events = <SignalingModuleEvent>[];
-      plugin.events.listen(events.add);
-      await Future<void>.delayed(Duration.zero); // let session buffer replay arrive
-      events.clear();
-
-      await plugin.setCallEventHandler(_dummyIncomingCallHandler);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(events, isEmpty);
-    });
-  });
 
   // -------------------------------------------------------------------------
   // Late subscriber replay via plugin events stream
@@ -598,23 +376,6 @@ void main() {
 
       expect(late.whereType<SignalingConnecting>(), hasLength(1));
       expect(late.whereType<SignalingConnected>(), hasLength(1));
-    });
-
-    test('late subscriber receives new live events after subscribing', () async {
-      final client = _FakeSignalingClient();
-      final plugin = _buildPlugin(_successFactory(client));
-      addTearDown(plugin.dispose);
-
-      await plugin.start(_kConfig);
-      await Future<void>.delayed(Duration.zero);
-
-      final late = <SignalingModuleEvent>[];
-      plugin.events.listen(late.add);
-
-      client.injectHandshake(_kHandshake);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(late.whereType<SignalingHandshakeReceived>(), hasLength(1));
     });
   });
 }

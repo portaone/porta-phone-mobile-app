@@ -21,33 +21,28 @@ void main() {
     return WebtritApiClient.inner(baseUrl, '', httpClient: MockClient(handler));
   }
 
-  final baseUrl = Uri.https('demo.webtrit.com', '/', {'apikey': 'abc'});
+  test('a query the base URL carries survives every call, and a plain base URL produces none', () async {
+    final withQuery = Uri.https('demo.webtrit.com', '/', {'apikey': 'abc'});
+    final cases = <String, (Uri, VoicemailFolder?, Map<String, String>)>{
+      'a call that adds nothing keeps what the base URL carries': (withQuery, null, {'apikey': 'abc'}),
+      'a call that adds a parameter keeps it too': (
+        withQuery,
+        VoicemailFolder.trash,
+        {'apikey': 'abc', 'folder': 'trash'},
+      ),
+      'a plain base URL still produces no query at all': (Uri.https('demo.webtrit.com'), null, {}),
+    };
 
-  test('a call that adds nothing keeps what the base URL carries', () async {
-    late Request captured;
-    final apiClient = clientCapturing(baseUrl, (request) => captured = request);
+    for (final MapEntry(key: description, value: (baseUrl, folder, query)) in cases.entries) {
+      late Request captured;
+      final apiClient = clientCapturing(baseUrl, (request) => captured = request);
 
-    await apiClient.getUserVoicemailList('token');
+      await (folder == null
+          ? apiClient.getUserVoicemailList('token')
+          : apiClient.getUserVoicemailList('token', folder: folder));
 
-    expect(captured.url.queryParameters['apikey'], 'abc');
-  });
-
-  test('a call that adds a parameter keeps it too', () async {
-    late Request captured;
-    final apiClient = clientCapturing(baseUrl, (request) => captured = request);
-
-    await apiClient.getUserVoicemailList('token', folder: VoicemailFolder.trash);
-
-    expect(captured.url.queryParameters['apikey'], 'abc');
-    expect(captured.url.queryParameters['folder'], 'trash');
-  });
-
-  test('a plain base URL still produces no query at all', () async {
-    late Request captured;
-    final apiClient = clientCapturing(Uri.https('demo.webtrit.com'), (request) => captured = request);
-
-    await apiClient.getUserVoicemailList('token');
-
-    expect(captured.url.hasQuery, isFalse);
+      expect(captured.url.queryParameters, query, reason: description);
+      expect(captured.url.hasQuery, query.isNotEmpty, reason: description);
+    }
   });
 }

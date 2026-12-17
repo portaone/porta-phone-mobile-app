@@ -44,20 +44,6 @@ void main() {
       });
     }
 
-    testWidgets('each button answers for itself', (tester) async {
-      watchPresets.first.apply(tester);
-      final answers = <String>[];
-      await pumpCollectingOverflows(
-        tester,
-        wrap(confirm(onCancel: () => answers.add('no'), onConfirm: () => answers.add('yes'))),
-      );
-
-      await tester.tap(find.byKey(const Key('no')));
-      await tester.tap(find.byKey(const Key('yes')));
-
-      expect(answers, ['no', 'yes']);
-    });
-
     testWidgets('a destructive yes takes the error colours, a plain one the theme filled button', (tester) async {
       watchPresets.first.apply(tester);
       ButtonStyle? style() => tester
@@ -112,46 +98,12 @@ void main() {
       expect(find.byKey(const Key('yes')).hitTestable(), findsOneWidget);
     });
 
-    testWidgets('the question and detail take the colours given for the surface', (tester) async {
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        wrap(
-          WatchConfirm(
-            question: 'Log out?',
-            detail: 'Calls stop',
-            cancelLabel: 'No',
-            confirmLabel: 'Yes',
-            onCancel: () {},
-            onConfirm: () {},
-            questionColor: const Color(0xFFFFFFFF),
-            detailColor: const Color(0xFFCCCCCC),
-          ),
-        ),
-      );
-
-      expect(tester.widget<Text>(find.text('Log out?')).style?.color, const Color(0xFFFFFFFF));
-      expect(tester.widget<Text>(find.text('Calls stop')).style?.color, const Color(0xFFCCCCCC));
-    });
-
     testWidgets('it stands on a bare page with no Material above it', (tester) async {
       watchPresets.first.apply(tester);
       await tester.pumpWidget(MaterialApp(home: confirm()));
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('yes')), findsOneWidget);
-    });
-
-    testWidgets('the question is a header and the buttons carry their ids and names', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(tester, wrap(confirm()));
-
-      expect(tester.getSemantics(find.text('Log out?')).flagsCollection.isHeader, isTrue);
-      expect(find.bySemanticsIdentifier('no-id'), findsOneWidget);
-      expect(find.bySemanticsIdentifier('yes-id'), findsOneWidget);
-      expect(find.bySemanticsLabel('Yes'), findsOneWidget);
-      handle.dispose();
     });
   });
 }

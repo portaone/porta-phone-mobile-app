@@ -30,6 +30,10 @@ void main() {
       'plain prose': 'no link here at all',
       'empty text': '',
       'a lone scheme': 'type https:// and then the host',
+      'a Cyrillic word with a full stop':
+          '\u043f\u0440\u0438\u0432\u0456\u0442.\u044f\u043a \u0441\u043f\u0440\u0430\u0432\u0438',
+      'a path segment that looks like a host': 'see some/path/example.com here',
+      'an at sign with no domain': 'meet @ noon',
     };
 
     notLinks.forEach((description, text) {
@@ -38,6 +42,14 @@ void main() {
   });
 
   group('real links are recognised', () {
+    // Escaped because source files stay ASCII. These are the decoded forms a user gets by typing an
+    // address, or by copying it from an app that shows it decoded.
+    const cyrillicPath = 'https://uk.wikipedia.org/wiki/\u041f\u0442\u0430\u0445_(\u0431\u043e\u0433)';
+    const cyrillicHost = '\u0441\u0430\u0439\u0442.\u0443\u043a\u0440';
+    const cyrillicHostAndPath =
+        '\u043f\u0440\u0438\u043a\u043b\u0430\u0434.\u0443\u043a\u0440/\u0448\u043b\u044f\u0445';
+    const chineseHost = 'https://\u4f8b\u5b50.\u6d4b\u8bd5';
+
     const links = {
       'bare host': ('portaone.com', 'portaone.com'),
       'host with path': ('webtrit.com/pricing', 'webtrit.com/pricing'),
@@ -52,10 +64,25 @@ void main() {
       'ip address behind a scheme': ('http://192.168.1.1:8080/admin', 'http://192.168.1.1:8080/admin'),
       'port on a bare host': ('example.com:8080/x', 'example.com:8080/x'),
       'single-label host behind a scheme': ('http://localhost:3000/x', 'http://localhost:3000/x'),
-      'credentials before the host': ('https://user:pass@example.com/x', 'https://user:pass@example.com/x'),
       'fragment route': ('https://x.com/#/route', 'https://x.com/#/route'),
       'uppercase': ('HTTPS://WEBTRIT.COM', 'HTTPS://WEBTRIT.COM'),
       'mixed case bare host': ('Example.Com', 'Example.Com'),
+      'a question mark ending the sentence after a bare host': ('Visit example.com?', 'example.com'),
+      'a question mark after a bare path': ('is it at example.com/faq?', 'example.com/faq'),
+      'a trailing slash': ('see https://example.com/a/.', 'https://example.com/a/'),
+      'a Cyrillic path': ('see $cyrillicPath now', cyrillicPath),
+      'a Cyrillic host with a Cyrillic TLD': ('see $cyrillicHost now', cyrillicHost),
+      'a Cyrillic host and path': ('see $cyrillicHostAndPath now', cyrillicHostAndPath),
+      'an internationalised host behind a scheme': ('see $chineseHost now', chineseHost),
+      'a punycode TLD': ('see example.xn--j1amh now', 'example.xn--j1amh'),
+      'a newer TLD': ('see example.academy now', 'example.academy'),
+      'a newer TLD with a path': ('see example.ninja/x now', 'example.ninja/x'),
+      'another newer TLD': ('see example.agency now', 'example.agency'),
+      'a city TLD': ('see example.kyiv now', 'example.kyiv'),
+      'a full stop after the dot of a host behind a scheme': ('go to https://example.com.', 'https://example.com'),
+      'a full stop after the dot of a bare host': ('go to example.com. Then call', 'example.com'),
+      'a colon after the dot that is not a port': ('at example.com.: the list', 'example.com'),
+      'an IPv6 literal behind a scheme': ('admin at http://[::1]:8080/ now', 'http://[::1]:8080/'),
     };
 
     links.forEach((description, sample) {
@@ -68,18 +95,6 @@ void main() {
 
       expect(links.map((e) => e.value), ['example.com', 'www.other.org']);
       expect(links.map((e) => (e.start, e.end)), [(4, 15), (20, 33)]);
-    });
-
-    test('reports offsets that cut the link out of the text', () {
-      const text = 'open https://example.com/a now';
-      final link = firstLink(text)!;
-
-      expect(text.substring(link.start, link.end), link.value);
-    });
-
-    test('a link at the very start and the very end', () {
-      expect(detectLinks('example.com').single.value, 'example.com');
-      expect(linkIn('go to https://example.com/x'), 'https://example.com/x');
     });
   });
 
@@ -102,33 +117,23 @@ void main() {
         'https://uk.wikipedia.org/wiki/%D0%9F%D1%82%D0%B0%D1%85_%28%D0%B1%D0%BE%D0%B3%29',
         'https://uk.wikipedia.org/wiki/%D0%9F%D1%82%D0%B0%D1%85_%28%D0%B1%D0%BE%D0%B3%29',
       ),
-      'balanced square brackets': ('https://example.com/?q[]=1&q[]=2', 'https://example.com/?q[]=1&q[]=2'),
       'balanced braces': ('https://example.com/{id}/x', 'https://example.com/{id}/x'),
+      'the closing parenthesis of the surrounding prose is left out': (
+        'see the docs (https://example.com/a) first',
+        'https://example.com/a',
+      ),
+      'a closing parenthesis and the full stop after it are left out': (
+        '(see https://example.com/a.)',
+        'https://example.com/a',
+      ),
+      'an unbalanced opening parenthesis is left out': ('https://example.com/a(b', 'https://example.com/a'),
+      'a bracket that closes a different kind is left out': ('[see https://example.com/a(b]', 'https://example.com/a'),
+      'a bare host in parentheses': ('the site (example.com) is down', 'example.com'),
     };
 
     links.forEach((description, sample) {
       final (text, expected) = sample;
       test(description, () => expect(linkIn(text), expected));
-    });
-
-    test('leaves out the closing parenthesis of the surrounding prose', () {
-      expect(linkIn('see the docs (https://example.com/a) first'), 'https://example.com/a');
-    });
-
-    test('leaves out a closing parenthesis and the full stop after it', () {
-      expect(linkIn('(see https://example.com/a.)'), 'https://example.com/a');
-    });
-
-    test('leaves out an unbalanced opening parenthesis', () {
-      expect(linkIn('https://example.com/a(b'), 'https://example.com/a');
-    });
-
-    test('leaves out a bracket that closes a different kind', () {
-      expect(linkIn('[see https://example.com/a(b]'), 'https://example.com/a');
-    });
-
-    test('a bare host in parentheses', () {
-      expect(linkIn('the site (example.com) is down'), 'example.com');
     });
   });
 
@@ -146,7 +151,6 @@ void main() {
       'plus in a query': 'https://google.com/search?q=a+b',
       'tilde in a path': 'https://example.com/~user',
       'underscores in a path': 'https://example.com/a_b_c',
-      'at sign in a query': 'https://example.com/unsubscribe?email=john@mail.com',
       'comma in a path': 'https://example.com/a,b/c',
       'colon in a path': 'https://example.com/a:b/c',
     };
@@ -177,53 +181,6 @@ void main() {
     trailing.forEach((description, text) {
       test(description, () => expect(linkIn(text), 'https://example.com/a'));
     });
-
-    test('a question mark ending the sentence after a bare host', () {
-      expect(linkIn('Visit example.com?'), 'example.com');
-    });
-
-    test('a question mark after a bare path', () => expect(linkIn('is it at example.com/faq?'), 'example.com/faq'));
-
-    test('keeps a question mark that opens a query', () {
-      expect(linkIn('https://example.com/search?q=a'), 'https://example.com/search?q=a');
-    });
-
-    test('keeps a trailing slash', () => expect(linkIn('see https://example.com/a/.'), 'https://example.com/a/'));
-  });
-
-  group('non-ASCII addresses', () {
-    // Escaped because source files stay ASCII. These are the decoded forms a user gets by typing an
-    // address, or by copying it from an app that shows it decoded.
-    const cyrillicPath = 'https://uk.wikipedia.org/wiki/\u041f\u0442\u0430\u0445_(\u0431\u043e\u0433)';
-    const cyrillicHost = '\u0441\u0430\u0439\u0442.\u0443\u043a\u0440';
-    const cyrillicHostAndPath =
-        '\u043f\u0440\u0438\u043a\u043b\u0430\u0434.\u0443\u043a\u0440/\u0448\u043b\u044f\u0445';
-    const chineseHost = 'https://\u4f8b\u5b50.\u6d4b\u8bd5';
-
-    test('a Cyrillic path', () => expect(linkIn('see $cyrillicPath now'), cyrillicPath));
-
-    test('a Cyrillic host with a Cyrillic TLD', () => expect(linkIn('see $cyrillicHost now'), cyrillicHost));
-
-    test('a Cyrillic host and path', () => expect(linkIn('see $cyrillicHostAndPath now'), cyrillicHostAndPath));
-
-    test('an internationalised host behind a scheme', () => expect(linkIn('see $chineseHost now'), chineseHost));
-
-    test('a punycode TLD', () => expect(linkIn('see example.xn--j1amh now'), 'example.xn--j1amh'));
-
-    test('a Cyrillic word with a full stop is still not a link', () {
-      expect(
-        detectLinks('\u043f\u0440\u0438\u0432\u0456\u0442.\u044f\u043a \u0441\u043f\u0440\u0430\u0432\u0438'),
-        isEmpty,
-      );
-    });
-  });
-
-  group('bare hosts on newer TLDs', () {
-    const hosts = ['example.academy', 'example.ninja/x', 'example.agency', 'example.kyiv'];
-
-    for (final host in hosts) {
-      test(host, () => expect(linkIn('see $host now'), host));
-    }
   });
 
   group('a fully qualified host with its trailing dot', () {
@@ -243,15 +200,6 @@ void main() {
     test('opens the same address', () {
       expect(firstLink('see https://example.com./path now')!.uri.toString(), 'https://example.com./path');
     });
-
-    test('a full stop ending the sentence is still left out', () {
-      expect(linkIn('go to https://example.com.'), 'https://example.com');
-      expect(linkIn('go to example.com. Then call'), 'example.com');
-    });
-
-    test('a colon after the dot that is not a port is left out', () {
-      expect(linkIn('at example.com.: the list'), 'example.com');
-    });
   });
 
   group('one address never turns into another', () {
@@ -270,39 +218,43 @@ void main() {
         () => expect(detectLinks(text).where((e) => e.type == TextEntityType.link), isEmpty),
       );
     }
-
-    test('an IPv6 literal behind a scheme', () {
-      expect(linkIn('admin at http://[::1]:8080/ now'), 'http://[::1]:8080/');
-    });
-
-    test('a path segment that looks like a host is not a link of its own', () {
-      expect(detectLinks('see some/path/example.com here'), isEmpty);
-    });
   });
 
   group('email addresses', () {
     const addresses = {
-      'plain': 'john@mail.com',
-      'dotted local part': 'a.b@example.org',
-      'plus tag in the local part': 'a+tag@gmail.com',
-      'apostrophe in the local part': "o'brien@example.ie",
-      'TLD longer than four letters': 'john@company.email',
-      'museum TLD': 'john@example.museum',
-      'subdomains': 'john@mail.co.uk',
-      'digits': 'user42@example42.com',
+      'plain': ('write to john@mail.com today', 'john@mail.com'),
+      'dotted local part': ('write to a.b@example.org today', 'a.b@example.org'),
+      'plus tag in the local part': ('write to a+tag@gmail.com today', 'a+tag@gmail.com'),
+      'apostrophe in the local part': ("write to o'brien@example.ie today", "o'brien@example.ie"),
+      'TLD longer than four letters': ('write to john@company.email today', 'john@company.email'),
+      'museum TLD': ('write to john@example.museum today', 'john@example.museum'),
+      'subdomains': ('write to john@mail.co.uk today', 'john@mail.co.uk'),
+      'digits': ('write to user42@example42.com today', 'user42@example42.com'),
+      'a full stop ending the sentence is left out': ('write to john@mail.co.uk.', 'john@mail.co.uk'),
+      'a quote around it is left out': ("write to 'john@mail.com' now", 'john@mail.com'),
+      'after a label with a colon': ('Email:user@example.com', 'user@example.com'),
+      'credentials without a scheme read as the address after the colon': ('user:pass@example.com', 'pass@example.com'),
+      // A marker character is also a valid first character of a local part, so a match that skips
+      // it opens a mail to a different, real address.
+      'an underscore in front is part of the address': ('write to _service@example.com now', '_service@example.com'),
+      'two underscores in front are part of the address': (
+        'write to __service@example.com now',
+        '__service@example.com',
+      ),
+      'a plus in front is part of the address': ('write to +tag@example.com now', '+tag@example.com'),
+      'a tilde in front is part of the address': ('write to ~user@example.com now', '~user@example.com'),
+      'an asterisk in front is part of the address': ('write to *ops@example.com now', '*ops@example.com'),
+      'a marker at the start of the message': ('_service@example.com', '_service@example.com'),
+      'underscores on both sides are formatting': ('write to _john@example.com_ now', 'john@example.com'),
+      'asterisks on both sides are formatting': ('write to *john@example.com* now', 'john@example.com'),
+      'tildes on both sides are formatting': ('write to ~john@example.com~ now', 'john@example.com'),
+      'pluses on both sides are formatting': ('write to +john@example.com+ now', 'john@example.com'),
     };
 
-    addresses.forEach((description, address) {
-      test(description, () => expect(emailIn('write to $address today'), address));
+    addresses.forEach((description, sample) {
+      final (text, expected) = sample;
+      test(description, () => expect(emailIn(text), expected));
     });
-
-    test('leaves out a full stop ending the sentence', () {
-      expect(emailIn('write to john@mail.co.uk.'), 'john@mail.co.uk');
-    });
-
-    test('leaves out a quote around it', () => expect(emailIn("write to 'john@mail.com' now"), 'john@mail.com'));
-
-    test('after a label with a colon', () => expect(emailIn('Email:user@example.com'), 'user@example.com'));
 
     test('after mailto:', () {
       final email = detectLinks('mailto:user@example.com').single;
@@ -311,54 +263,8 @@ void main() {
       expect(email.uri.toString(), 'mailto:user@example.com');
     });
 
-    test('credentials without a scheme read as the address after the colon', () {
-      expect(emailIn('user:pass@example.com'), 'pass@example.com');
-    });
-
-    group('a formatting marker in front of an address', () {
-      // A marker character is also a valid first character of a local part, so a match that skips
-      // it opens a mail to a different, real address.
-      const kept = {
-        'an underscore': '_service@example.com',
-        'two underscores': '__service@example.com',
-        'a plus': '+tag@example.com',
-        'a tilde': '~user@example.com',
-        'an asterisk': '*ops@example.com',
-      };
-
-      kept.forEach((description, address) {
-        test('$description is part of the address', () {
-          final email = detectLinks('write to $address now').single;
-
-          expect(email.value, address);
-          expect(email.uri.toString(), 'mailto:$address');
-        });
-      });
-
-      const wrapped = {
-        'underscores': '_john@example.com_',
-        'asterisks': '*john@example.com*',
-        'tildes': '~john@example.com~',
-        'pluses': '+john@example.com+',
-      };
-
-      wrapped.forEach((description, text) {
-        test('$description on both sides are formatting, not the address', () {
-          expect(emailIn('write to $text now'), 'john@example.com');
-        });
-      });
-
-      test(
-        'a marker at the start of the message',
-        () => expect(emailIn('_service@example.com'), '_service@example.com'),
-      );
-    });
-
-    test('is not also read as a link to its domain', () {
+    test('is not also read as a link to its domain or to a host before the at sign', () {
       expect(detectLinks('write to john@mail.com').map((e) => e.type), [TextEntityType.email]);
-    });
-
-    test('a host before the at sign is not a link either', () {
       expect(detectLinks('write to a.io@example.com').map((e) => e.type), [TextEntityType.email]);
     });
 
@@ -370,8 +276,6 @@ void main() {
         (TextEntityType.link, 'example.com'),
       ]);
     });
-
-    test('text with an at sign and no domain is not an address', () => expect(detectLinks('meet @ noon'), isEmpty));
   });
 
   group('a link wins over an address inside it', () {

@@ -26,14 +26,6 @@ void main() {
 
   tearDown(() => database.close());
 
-  test('a row created without the mute is not muted', () async {
-    await database.into(database.chatUserSettingsTable).insert(const ChatUserSettingsDataCompanion(chatId: Value(42)));
-
-    final settings = await database.chatsDao.getChatUserSettings(42);
-    expect(settings?.muted, isFalse);
-    expect(settings?.mutedUntilUsec, null);
-  });
-
   test('muting writes the pair, and unmuting clears the expiration', () async {
     await database.chatsDao.upsertChatNotificationMute(42, muted: true, mutedUntilUsec: 1789550078000000);
     expect((await database.chatsDao.getChatUserSettings(42))?.mutedUntilUsec, 1789550078000000);

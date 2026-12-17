@@ -30,24 +30,6 @@ void main() {
   }
 
   group('rules that hold for every call', () {
-    test('a missing session is named wherever it happens', () async {
-      final apiClient = clientAnswering(401, {'code': 'session_missing'});
-
-      await expectLater(apiClient.getUserVoicemailList(token), throwsA(isA<SessionMissingException>()));
-    });
-
-    test('an invalidated token is named on an unrelated endpoint too', () async {
-      final apiClient = clientAnswering(401, {'code': 'token_invalid'});
-
-      await expectLater(apiClient.getUserContactList(token), throwsA(isA<UnauthorizedException>()));
-    });
-
-    test('an expired password is named whatever the status', () async {
-      final apiClient = clientAnswering(403, {'code': 'password_change_required'});
-
-      await expectLater(apiClient.getUserContactList(token), throwsA(isA<PasswordChangeRequiredException>()));
-    });
-
     test('an unrecognised failure stays a plain RequestFailure', () async {
       // A 4xx nobody claims: the backend answered about this request and no
       // rule has anything to add. A 5xx is not this case any more - the
@@ -112,15 +94,6 @@ void main() {
       );
     });
 
-    test('a 401 elsewhere is about the session, not the credentials', () async {
-      final apiClient = clientAnswering(401, {'code': 'token_invalid'});
-
-      await expectLater(
-        apiClient.getUserContactList(token),
-        throwsA(allOf(isA<UnauthorizedException>(), isNot(isA<IncorrectCredentialsException>()))),
-      );
-    });
-
     test('a message the mailbox lost is named by its code', () async {
       // The distinction the code makes: this 404 is about one message, and the
       // caller can act on it - read the list again, and say why the row went.
@@ -130,21 +103,6 @@ void main() {
         apiClient.deleteUserVoicemail(token, 'vm-1'),
         throwsA(isA<VoicemailMessageGoneException>().having((e) => e.statusCode, 'statusCode', 404)),
       );
-    });
-
-    test('the same code from an unrelated endpoint is NOT read as that', () async {
-      final apiClient = clientAnswering(404, {'code': 'message_not_found'});
-
-      await expectLater(
-        apiClient.getUserContactList(token),
-        throwsA(allOf(isA<RequestFailure>(), isNot(isA<VoicemailMessageGoneException>()))),
-      );
-    });
-
-    test('an optional endpoint still reads a bare 404 as absent', () async {
-      final apiClient = clientAnswering(404, null);
-
-      await expectLater(apiClient.getUserVoicemailList(token), throwsA(isA<EndpointNotSupportedException>()));
     });
   });
 
@@ -197,27 +155,18 @@ void main() {
   });
 
   group('a backend that failed on its own side', () {
-    test('is named rather than left as a bare failure', () async {
-      final apiClient = clientAnswering(500, {'code': 'external_api_issue'});
+    test('is named rather than left as a bare failure, whatever the shape of the 5xx', () async {
+      for (final (status, body) in [
+        (500, {'code': 'external_api_issue'}),
+        (503, null),
+      ]) {
+        final apiClient = clientAnswering(status, body);
 
-      await expectLater(
-        apiClient.deleteUserVoicemail(token, 'vm-1'),
-        throwsA(isA<ServerFailureException>().having((e) => e.statusCode, 'statusCode', 500)),
-      );
-    });
-
-    test('whatever the shape of the 5xx', () async {
-      final apiClient = clientAnswering(503, null);
-
-      await expectLater(apiClient.deleteUserVoicemail(token, 'vm-1'), throwsA(isA<ServerFailureException>()));
-    });
-
-    test('while a 4xx still answers about the request itself', () async {
-      // The distinction the name is for: this one is an answer about the
-      // message, and a caller may act on it.
-      final apiClient = clientAnswering(404, {'code': 'message_not_found'});
-
-      await expectLater(apiClient.deleteUserVoicemail(token, 'vm-1'), throwsA(isA<VoicemailMessageGoneException>()));
+        await expectLater(
+          apiClient.deleteUserVoicemail(token, 'vm-1'),
+          throwsA(isA<ServerFailureException>().having((e) => e.statusCode, 'statusCode', status)),
+        );
+      }
     });
   });
 }

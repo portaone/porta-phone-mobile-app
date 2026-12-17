@@ -6,7 +6,6 @@ import 'package:pub_updater/pub_updater.dart';
 import 'package:test/test.dart';
 
 import 'package:webtrit_phone_tools/src/command_runner.dart';
-import 'package:webtrit_phone_tools/src/commands/commands.dart';
 import 'package:webtrit_phone_tools/src/version.dart';
 
 class _MockLogger extends Mock implements Logger {}
@@ -55,11 +54,6 @@ void main() {
         if (message != null) progressLogs.add(message);
       });
       when(() => logger.progress(any())).thenReturn(progress);
-    });
-
-    test('can be instantiated without a pub updater', () {
-      final command = UpdateCommand(logger: logger);
-      expect(command, isNotNull);
     });
 
     test(

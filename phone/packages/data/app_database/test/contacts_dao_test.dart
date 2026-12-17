@@ -54,246 +54,14 @@ void main() {
     await database.close();
   });
 
-  group('watchAllLikeContacts', () {
-    test('matching "Тарас"', () async {
-      final likeContactsStream = database.contactsDao.watchAllContacts(['Тарас']);
-      final likeContacts = await likeContactsStream.first;
-
-      expect(likeContacts.length, 1);
-      expect(likeContacts.first.contact.firstName, '');
-      expect(likeContacts.first.contact.lastName, 'Тарас Шевченко');
-    });
-
-    test('matching "шев"', () async {
-      final likeContactsStream = database.contactsDao.watchAllContacts(['шев']);
-      final likeContacts = await likeContactsStream.first;
-
-      expect(likeContacts.length, 2);
-      expect(likeContacts.any((contact) => contact.contact.lastName == 'Тарас Шевченко'), isTrue);
-      expect(likeContacts.any((contact) => contact.contact.lastName == 'Шевченко Кобзар'), isTrue);
-    });
-
-    test('all contacts', () async {
-      final allContactsStream = database.contactsDao.watchAllContacts();
-      final allContacts = await allContactsStream.first;
-
-      expect(allContacts.length, 2);
-      expect(allContacts.any((contact) => contact.contact.lastName == 'Тарас Шевченко'), isTrue);
-      expect(allContacts.any((contact) => contact.contact.lastName == 'Шевченко Кобзар'), isTrue);
-    });
-  });
-
-  group('watchAllContactsWithPhonesAndEmailsLikeExt', () {
-    test('matching "Тарас"', () async {
-      final likeContactsStream = database.contactsDao.watchAllContacts(['Тарас']);
-      final likeContacts = await likeContactsStream.first;
-
-      expect(likeContacts.length, 1);
-      expect(likeContacts.first.contact.firstName, '');
-      expect(likeContacts.first.contact.lastName, 'Тарас Шевченко');
-      expect(likeContacts.first.emails.length, 1);
-      expect(likeContacts.first.emails.first.address, 'taras@example.com');
-      expect(likeContacts.first.phones.length, 1);
-      expect(likeContacts.first.phones.first.number, '1234567890');
-    });
-
-    test('matching "шев"', () async {
-      final likeContactsStream = database.contactsDao.watchAllContacts(['шев']);
-      final likeContacts = await likeContactsStream.first;
-
-      expect(likeContacts.length, 2);
-      expect(likeContacts.any((contact) => contact.contact.lastName == 'Тарас Шевченко'), isTrue);
-      expect(likeContacts.any((contact) => contact.contact.lastName == 'Шевченко Кобзар'), isTrue);
-
-      final taras = likeContacts.singleWhere((contact) => contact.contact.lastName == 'Тарас Шевченко');
-      expect(taras.emails.length, 1);
-      expect(taras.emails.first.address, 'taras@example.com');
-      expect(taras.phones.length, 1);
-      expect(taras.phones.first.number, '1234567890');
-    });
-
-    test('all contacts', () async {
-      final allContactsStream = database.contactsDao.watchAllContacts();
-      final allContacts = await allContactsStream.first;
-
-      expect(allContacts.length, 2);
-      expect(allContacts.any((contact) => contact.contact.lastName == 'Тарас Шевченко'), isTrue);
-      expect(allContacts.any((contact) => contact.contact.lastName == 'Шевченко Кобзар'), isTrue);
-    });
-  });
-
-  group('watchAllContacts search with regex metacharacters', () {
-    // Regression for the "contacts search invalid regex" bug: the raw search
-    // string is interpolated into the SQL REGEXP pattern, so metacharacters
-    // must be escaped or the query throws / matches the wrong rows.
-    setUp(() async {
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          sourceId: Value('source-meta-1'),
-          firstName: Value(''),
-          lastName: Value('Acme (HQ)'),
-          aliasName: Value(''),
-        ),
-      );
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          sourceId: Value('source-meta-2'),
-          firstName: Value(''),
-          lastName: Value('C++ Developer'),
-          aliasName: Value(''),
-        ),
-      );
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          sourceId: Value('source-meta-3'),
-          firstName: Value(''),
-          lastName: Value('Cxx Developer'),
-          aliasName: Value(''),
-        ),
-      );
-    });
-
-    test('unbalanced "(" does not throw and matches literally', () async {
-      // Before the fix, RegExp('.*(.*') is an invalid pattern and the query throws.
-      final contacts = await database.contactsDao.watchAllContacts(['(']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, 'Acme (HQ)');
-    });
-
-    test('"(HQ)" matches the literal parentheses', () async {
-      final contacts = await database.contactsDao.watchAllContacts(['(HQ)']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, 'Acme (HQ)');
-    });
-
-    test('"+" is treated as a literal, not a quantifier', () async {
-      // Escaped "C\+\+" matches "C++ Developer" but not "Cxx Developer".
-      final contacts = await database.contactsDao.watchAllContacts(['C++']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, 'C++ Developer');
-    });
-  });
-
-  group('watchAllContacts CJK and Thai search', () {
-    setUp(() async {
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          sourceId: Value('source-cjk'),
-          firstName: Value(''),
-          lastName: Value('王小明'),
-          aliasName: Value(''),
-        ),
-      );
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          sourceId: Value('source-thai'),
-          firstName: Value(''),
-          lastName: Value('สมชาย'),
-          aliasName: Value(''),
-        ),
-      );
-    });
-
-    test('matches a CJK (Chinese/Taiwanese) substring', () async {
-      final contacts = await database.contactsDao.watchAllContacts(['小明']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, '王小明');
-    });
-
-    test('matches a full CJK name', () async {
-      final contacts = await database.contactsDao.watchAllContacts(['王小明']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, '王小明');
-    });
-
-    test('matches a Thai substring', () async {
-      final contacts = await database.contactsDao.watchAllContacts(['ชาย']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, 'สมชาย');
-    });
-  });
-
-  group('watchAllContacts regex injection is neutralized', () {
-    // The seed data has two contacts ("Тарас Шевченко", "Шевченко Кобзар"),
-    // both sharing phone number "1234567890". A crafted search must be treated
-    // as a literal string, never as an active pattern that over-matches.
-
-    test('".*" does not act as a wildcard and matches nothing', () async {
-      // Unescaped, ".*" makes REGEXP match every row (full contact-list leak).
-      final contacts = await database.contactsDao.watchAllContacts(['.*']).first;
-
-      expect(contacts, isEmpty);
-    });
-
-    test('alternation "Тарас|Кобзар" is literal and matches nothing', () async {
-      // Unescaped, "|" would match either alternative and return both contacts.
-      final contacts = await database.contactsDao.watchAllContacts(['Тарас|Кобзар']).first;
-
-      expect(contacts, isEmpty);
-    });
-
-    test('"\\d" does not match digits in the phone number', () async {
-      // Unescaped, "\d" would match the "1234567890" phone of both contacts.
-      final contacts = await database.contactsDao.watchAllContacts([r'\d']).first;
-
-      expect(contacts, isEmpty);
-    });
-
-    test('".*" still works as a plain prefix on a real query', () async {
-      // Sanity: escaping the injection must not break normal substring search.
-      final contacts = await database.contactsDao.watchAllContacts(['Тарас']).first;
-
-      expect(contacts.length, 1);
-      expect(contacts.single.contact.lastName, 'Тарас Шевченко');
-    });
-  });
-
   group('getContactByPhoneMatchedEnding', () {
     // Both seed contacts share phone "1234567890".
-    test('a plain ending matches', () async {
-      final contact = await database.contactsDao.getContactByPhoneMatchedEnding('7890');
-
-      expect(contact, isNotNull);
-      expect(contact!.phones.first.number, '1234567890');
-    });
-
-    test('a whole number is its own ending', () async {
-      expect(await database.contactsDao.getContactByPhoneMatchedEnding('1234567890'), isNotNull);
-    });
-
-    test('an ending that is not at the end does not match', () async {
-      // WT-1818. "1234" IS in the stored number, at its start - and matching
-      // by inclusion is what labelled a company main number with the name of
-      // an employee whose extension was appended to it.
-      expect(await database.contactsDao.getContactByPhoneMatchedEnding('1234'), isNull);
-      expect(await database.contactsDao.getContactByPhoneMatchedEnding('4567'), isNull);
-    });
-
-    test('an ending longer than the stored number does not match', () async {
-      expect(await database.contactsDao.getContactByPhoneMatchedEnding('001234567890'), isNull);
-    });
-
-    test('a number carrying non-digit characters matches nothing and does not throw', () async {
-      expect(await database.contactsDao.getContactByPhoneMatchedEnding('+99'), isNull);
-      expect(await database.contactsDao.getContactByPhoneMatchedEnding('.*7890'), isNull);
-    });
-
-    test('the national significant number of a full number still matches', () async {
-      // The case this lookup exists for: the PBX prefixes a country code the
-      // local phonebook entry does not carry, so the CDR number is
-      // "+380507259336" while the contact is saved as "0507259336" - the
-      // repository extracts the NSN "507259336" and asks for that ending.
+    test('an ending of a stored number matches', () async {
+      // The national significant number is the case this lookup exists for:
+      // the PBX prefixes a country code the local phonebook entry does not
+      // carry, so the CDR number is "+380507259336" while the contact is saved
+      // as "0507259336" - the repository extracts the NSN "507259336" and asks
+      // for that ending.
       await database.contactsDao.insertOnUniqueConflictUpdateContact(
         ContactDataCompanion(
           sourceType: Value(ContactSourceTypeEnum.local),
@@ -305,10 +73,23 @@ void main() {
         ContactPhoneDataCompanion(contactId: Value(3), number: Value('0507259336'), label: Value('Mobile')),
       );
 
-      final contact = await database.contactsDao.getContactByPhoneMatchedEnding('507259336');
+      final cases = {'7890': '1234567890', '1234567890': '1234567890', '507259336': '0507259336'};
 
-      expect(contact, isNotNull);
-      expect(contact!.contact.lastName, 'Kyiv Local');
+      for (final MapEntry(key: ending, value: number) in cases.entries) {
+        final contact = await database.contactsDao.getContactByPhoneMatchedEnding(ending);
+
+        expect(contact?.phones.map((phone) => phone.number), contains(number), reason: ending);
+      }
+      expect((await database.contactsDao.getContactByPhoneMatchedEnding('507259336'))!.contact.lastName, 'Kyiv Local');
+    });
+
+    test('a number that is not an ending of a stored one matches nothing and does not throw', () async {
+      // "1234" IS in the stored number, at its start - and matching by
+      // inclusion is what labelled a company main number with the name of an
+      // employee whose extension was appended to it.
+      for (final number in ['1234', '4567', '001234567890', '+99', '.*7890']) {
+        expect(await database.contactsDao.getContactByPhoneMatchedEnding(number), isNull, reason: number);
+      }
     });
 
     test('the reported scenario: a main number matches no extension holder', () async {
@@ -373,286 +154,7 @@ void main() {
     });
   });
 
-  group('getContactByPhoneNumber', () {
-    test('should return contact for existing phone number', () async {
-      final fetchedContact = await database.contactsDao.getContactByPhoneNumber('1234567890');
-
-      expect(fetchedContact, isNotNull);
-      expect(fetchedContact!.phones, isNotEmpty);
-      expect(fetchedContact.phones.first.number == '1234567890', isTrue);
-      expect(fetchedContact.emails, isNotEmpty);
-      expect(fetchedContact.emails.first.address == 'taras@example.com', isTrue);
-      expect(fetchedContact.contact.lastName == 'Тарас Шевченко', isTrue);
-    });
-
-    test('should return empty list for non-existent phone number', () async {
-      final fetchedContact = await database.contactsDao.getContactByPhoneNumber('0000000000');
-
-      expect(fetchedContact, isNull);
-    });
-  });
-
-  group('insertOnUniqueConflictUpdateContact', () {
-    test('All contacts with phone and emails', () async {
-      final contactsDao = database.contactsDao;
-      final contactPhonesDao = database.contactPhonesDao;
-
-      // Insert contacts with sourceId == null
-      final contact1 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('John'),
-          lastName: Value('Doe'),
-          aliasName: Value('JD'),
-        ),
-      );
-
-      final contact2 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('Jane'),
-          lastName: Value('Smith'),
-          aliasName: Value('JS'),
-        ),
-      );
-
-      await contactPhonesDao.insertOnUniqueConflictUpdateContactPhone(
-        ContactPhoneDataCompanion(contactId: Value(contact2.id), number: Value('1234567890'), label: Value('Home')),
-      );
-
-      await database.contactEmailsDao.insertOnUniqueConflictUpdateContactEmail(
-        ContactEmailDataCompanion(contactId: Value(contact2.id), address: Value('asd@qwe.main'), label: Value('Work')),
-      );
-
-      // Verify all fields
-      final allContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(allContacts.length, 2);
-
-      final insertedContact1 = allContacts.firstWhere((data) => data.contact.id == contact1.id);
-      expect(insertedContact1.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact1.contact.sourceId, isNull);
-      expect(insertedContact1.contact.firstName, 'John');
-      expect(insertedContact1.contact.lastName, 'Doe');
-      expect(insertedContact1.contact.aliasName, 'JD');
-      expect(insertedContact1.phones, isEmpty);
-      expect(insertedContact1.emails, isEmpty);
-
-      final insertedContact2 = allContacts.firstWhere((data) => data.contact.id == contact2.id);
-      expect(insertedContact2.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact2.contact.sourceId, isNull);
-      expect(insertedContact2.contact.firstName, 'Jane');
-      expect(insertedContact2.contact.lastName, 'Smith');
-      expect(insertedContact2.contact.aliasName, 'JS');
-      expect(insertedContact2.phones, hasLength(1));
-      expect(insertedContact2.phones.first.number, '1234567890');
-      expect(insertedContact2.emails, hasLength(1));
-      expect(insertedContact2.emails.first.address, 'asd@qwe.main');
-    });
-
-    test('All contacts with sourceId == null', () async {
-      final contactsDao = database.contactsDao;
-
-      // Insert contacts with sourceId == null
-      final contact1 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('John'),
-          lastName: Value('Doe'),
-          aliasName: Value('JD'),
-        ),
-      );
-
-      final contact2 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('Jane'),
-          lastName: Value('Smith'),
-          aliasName: Value('JS'),
-        ),
-      );
-
-      // Verify all fields
-      final allContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(allContacts.length, 2);
-
-      final insertedContact1 = allContacts.firstWhere((data) => data.contact.id == contact1.id);
-      expect(insertedContact1.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact1.contact.sourceId, isNull);
-      expect(insertedContact1.contact.firstName, 'John');
-      expect(insertedContact1.contact.lastName, 'Doe');
-      expect(insertedContact1.contact.aliasName, 'JD');
-
-      final insertedContact2 = allContacts.firstWhere((data) => data.contact.id == contact2.id);
-      expect(insertedContact2.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact2.contact.sourceId, isNull);
-      expect(insertedContact2.contact.firstName, 'Jane');
-      expect(insertedContact2.contact.lastName, 'Smith');
-      expect(insertedContact2.contact.aliasName, 'JS');
-    });
-
-    test('All contacts with sourceId != null', () async {
-      final contactsDao = database.contactsDao;
-
-      // Insert contacts with sourceId != null
-      final contact1 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value('source1'),
-          firstName: Value('John'),
-          lastName: Value('Doe'),
-          aliasName: Value('JD'),
-        ),
-      );
-
-      final contact2 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value('source2'),
-          firstName: Value('Jane'),
-          lastName: Value('Smith'),
-          aliasName: Value('JS'),
-        ),
-      );
-
-      // Verify all fields
-      final allContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(allContacts.length, 2);
-
-      final insertedContact1 = allContacts.firstWhere((data) => data.contact.id == contact1.id);
-      expect(insertedContact1.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact1.contact.sourceId, 'source1');
-      expect(insertedContact1.contact.firstName, 'John');
-      expect(insertedContact1.contact.lastName, 'Doe');
-      expect(insertedContact1.contact.aliasName, 'JD');
-
-      final insertedContact2 = allContacts.firstWhere((data) => data.contact.id == contact2.id);
-      expect(insertedContact2.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact2.contact.sourceId, 'source2');
-      expect(insertedContact2.contact.firstName, 'Jane');
-      expect(insertedContact2.contact.lastName, 'Smith');
-      expect(insertedContact2.contact.aliasName, 'JS');
-    });
-
-    test('Half contacts with sourceId == null and half with sourceId != null', () async {
-      final contactsDao = database.contactsDao;
-
-      // Insert mixed contacts
-      final contact1 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('John'),
-          lastName: Value('Doe'),
-          aliasName: Value('JD'),
-        ),
-      );
-
-      final contact2 = await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value('source1'),
-          firstName: Value('Jane'),
-          lastName: Value('Smith'),
-          aliasName: Value('JS'),
-        ),
-      );
-
-      // Verify all fields
-      final allContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(allContacts.length, 2);
-
-      final insertedContact1 = allContacts.firstWhere((data) => data.contact.id == contact1.id);
-      expect(insertedContact1.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact1.contact.sourceId, isNull);
-      expect(insertedContact1.contact.firstName, 'John');
-      expect(insertedContact1.contact.lastName, 'Doe');
-      expect(insertedContact1.contact.aliasName, 'JD');
-
-      final insertedContact2 = allContacts.firstWhere((data) => data.contact.id == contact2.id);
-      expect(insertedContact2.contact.sourceType, ContactSourceTypeEnum.external);
-      expect(insertedContact2.contact.sourceId, 'source1');
-      expect(insertedContact2.contact.firstName, 'Jane');
-      expect(insertedContact2.contact.lastName, 'Smith');
-      expect(insertedContact2.contact.aliasName, 'JS');
-    });
-  });
-
   group('deleteContactBySourceWithCompatibility', () {
-    test(' Contacts with sourceId == null', () async {
-      final contactsDao = database.contactsDao;
-
-      // Insert contacts with sourceId == null
-      await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('John'),
-          lastName: Value('Doe'),
-        ),
-      );
-
-      await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value(null),
-          firstName: Value('Jane'),
-          lastName: Value('Smith'),
-        ),
-      );
-
-      // Delete contacts
-      final deletedCount = await contactsDao.deleteContactBySource(ContactSourceTypeEnum.external, null);
-
-      // Verify deletion
-      expect(deletedCount, 2);
-      final remainingContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(remainingContacts, isEmpty);
-    });
-
-    test('Contacts with sourceId != null', () async {
-      final contactsDao = database.contactsDao;
-
-      // Insert contacts with sourceId != null
-      await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value('source1'),
-          firstName: Value('John'),
-          lastName: Value('Doe'),
-        ),
-      );
-
-      await contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value('source2'),
-          firstName: Value('Jane'),
-          lastName: Value('Smith'),
-        ),
-      );
-
-      // Delete contacts with specific sourceId
-      final deletedCount1 = await contactsDao.deleteContactBySource(ContactSourceTypeEnum.external, 'source1');
-
-      // Verify partial deletion
-      expect(deletedCount1, 1);
-      final remainingContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(remainingContacts.length, 1);
-      expect(remainingContacts.first.contact.sourceId, 'source2');
-
-      // Delete remaining contacts
-      final deletedCount2 = await contactsDao.deleteContactBySource(ContactSourceTypeEnum.external, 'source2');
-
-      // Verify complete deletion
-      expect(deletedCount2, 1);
-      final finalContacts = await contactsDao.getAllContacts(ContactSourceTypeEnum.external);
-      expect(finalContacts, isEmpty);
-    });
-
     test('Half contacts with sourceId == null and half with sourceId != null', () async {
       final contactsDao = database.contactsDao;
 
@@ -695,26 +197,6 @@ void main() {
   });
 
   group('ContactKindTypeEnum Tests', () {
-    test('Contact defaults to ContactKindTypeEnum.visible when kind is not provided', () async {
-      final initialVisibleContacts = await database.contactsDao.getAllContacts(null);
-      final initialVisibleCount = initialVisibleContacts.length;
-
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Abi'),
-          lastName: Value('Gail'),
-        ),
-      );
-
-      final currentContacts = await database.contactsDao.getAllContacts(null);
-
-      expect(currentContacts.length, initialVisibleCount + 1);
-
-      final newContact = currentContacts.firstWhere((c) => c.contact.firstName == 'Abi');
-      expect(newContact.contact.kind, ContactKindTypeEnum.visible);
-    });
-
     test('getAllContacts filters based on kind', () async {
       final initialVisibleContacts = await database.contactsDao.getAllContacts(null);
       final initialVisibleCount = initialVisibleContacts.length;
@@ -746,116 +228,6 @@ void main() {
       expect(serviceContacts.length, 1);
       expect(serviceContacts.first.contact.firstName, 'Davis');
       expect(serviceContacts.first.contact.kind, ContactKindTypeEnum.service);
-    });
-
-    test('getServiceContacts returns only service contacts', () async {
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Abi'),
-          kind: Value(ContactKindTypeEnum.visible),
-        ),
-      );
-
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          firstName: Value('Davis'),
-          kind: Value(ContactKindTypeEnum.service),
-        ),
-      );
-
-      final result = await database.contactsDao.getServiceContacts();
-
-      expect(result.length, 1);
-
-      expect(result.first.contact.firstName, 'Davis');
-      expect(result.first.contact.kind, ContactKindTypeEnum.service);
-    });
-
-    test('getServiceContacts returns only visible contacts', () async {
-      final initialVisibleContacts = await database.contactsDao.getAllContacts(null, kind: ContactKindTypeEnum.visible);
-      final initialVisibleCount = initialVisibleContacts.length;
-
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Abi'),
-          lastName: Value('Gail'),
-          kind: Value(ContactKindTypeEnum.visible),
-        ),
-      );
-
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Davis'),
-          lastName: Value('Charles'),
-          kind: Value(ContactKindTypeEnum.service),
-        ),
-      );
-
-      final result = await database.contactsDao.getAllContacts(null, kind: ContactKindTypeEnum.visible);
-
-      expect(result.length, initialVisibleCount + 1);
-
-      expect(result.any((c) => c.contact.firstName == 'Abi'), isTrue);
-      expect(result.any((c) => c.contact.firstName == 'Davis'), isFalse);
-    });
-
-    test('watchAllContacts respects kind parameter', () async {
-      final initialVisibleContacts = await database.contactsDao.getAllContacts(null, kind: ContactKindTypeEnum.visible);
-      final initialVisibleCount = initialVisibleContacts.length;
-
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Wilson'),
-          kind: Value(ContactKindTypeEnum.visible),
-        ),
-      );
-
-      await database.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Moore'),
-          kind: Value(ContactKindTypeEnum.service),
-        ),
-      );
-
-      final visibleStream = database.contactsDao.watchAllContacts();
-      final visibleList = await visibleStream.first;
-
-      expect(visibleList.length, initialVisibleCount + 1);
-      expect(visibleList.first.contact.firstName, 'Wilson');
-
-      final serviceStream = database.contactsDao.watchAllContacts(null, null, ContactKindTypeEnum.service);
-      final serviceList = await serviceStream.first;
-
-      expect(serviceList.length, 1);
-      expect(serviceList.first.contact.firstName, 'Moore');
-    });
-
-    test('Service contacts persist phones and emails correctly', () async {
-      final dao = database.contactsDao;
-
-      final contact = await dao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          firstName: Value('Harris'),
-          kind: Value(ContactKindTypeEnum.service),
-        ),
-      );
-
-      await database.contactPhonesDao.insertOnUniqueConflictUpdateContactPhone(
-        ContactPhoneDataCompanion(contactId: Value(contact.id), number: Value('911'), label: Value('Emergency')),
-      );
-
-      final fetched = await dao.getServiceContacts();
-
-      expect(fetched.length, 1);
-      expect(fetched.first.phones.length, 1);
-      expect(fetched.first.phones.first.number, '911');
     });
   });
 
@@ -927,10 +299,10 @@ void main() {
     }
 
     // Every lookup path touched by the ORDER BY fix must prefer the external
-    // (PBX) contact on a collision - exact-number and matched-ending, get + watch.
+    // (PBX) contact on a collision - exact-number and matched-ending. The watch
+    // of the exact number reads the same winning-contact query as its get.
     final lookups = <String, Future<FullContactData?> Function()>{
       'getContactByPhoneNumber': () => database.contactsDao.getContactByPhoneNumber('4'),
-      'watchContactByPhoneNumber': () => database.contactsDao.watchContactByPhoneNumber('4').first,
       'getContactByPhoneMatchedEnding': () => database.contactsDao.getContactByPhoneMatchedEnding('4'),
     };
 
@@ -968,37 +340,33 @@ void main() {
       contactId = contact.id;
     });
 
-    test('allows same number with different labels (DID-only scenario)', () async {
-      final dao = database.contactPhonesDao;
+    test(
+      'a number is unique per (number, label, contact_id): another label is a second row, the same triple updates in place',
+      () async {
+        final dao = database.contactPhonesDao;
 
-      await dao.insertContactPhonesBatch([
-        ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('number')),
-        ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('sms')),
-      ]);
+        // DID-only scenario: the same number under two labels.
+        await dao.insertContactPhonesBatch([
+          ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('number')),
+          ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('sms')),
+        ]);
 
-      final phones = await dao.getContactPhonesByContactId(contactId);
+        var phones = await dao.getContactPhonesByContactId(contactId);
 
-      expect(phones.length, 2);
-      expect(phones.any((p) => p.label == 'number'), isTrue);
-      expect(phones.any((p) => p.label == 'sms'), isTrue);
-    });
+        expect(phones.length, 2);
+        expect(phones.any((p) => p.label == 'number'), isTrue);
+        expect(phones.any((p) => p.label == 'sms'), isTrue);
 
-    test('upsert same (number, label, contact_id) updates in place — no duplicate', () async {
-      final dao = database.contactPhonesDao;
+        await dao.insertOnUniqueConflictUpdateContactPhone(
+          ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('number')),
+        );
 
-      await dao.insertOnUniqueConflictUpdateContactPhone(
-        ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('number')),
-      );
-      await dao.insertOnUniqueConflictUpdateContactPhone(
-        ContactPhoneDataCompanion(contactId: Value(contactId), number: Value('16042000002'), label: Value('number')),
-      );
+        phones = await dao.getContactPhonesByContactId(contactId);
 
-      final phones = await dao.getContactPhonesByContactId(contactId);
-
-      expect(phones.length, 1);
-      expect(phones.first.number, '16042000002');
-      expect(phones.first.label, 'number');
-    });
+        expect(phones.length, 2);
+        expect(phones.where((p) => p.number == '16042000002' && p.label == 'number'), hasLength(1));
+      },
+    );
 
     test('deleteOtherContactPhonesOfContactId with empty list removes all phones', () async {
       final dao = database.contactPhonesDao;

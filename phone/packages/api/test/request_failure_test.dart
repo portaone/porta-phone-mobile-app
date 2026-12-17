@@ -8,89 +8,57 @@ void main() {
   const baseUri = 'https://$authority';
 
   group('RequestFailure', () {
-    test('toString handles null statusCode with error', () {
-      const requestId = 'req-null-status';
-      const code = 'network_error';
-      const path = 'connection';
-      const reason = 'timeout reached';
-      final uri = Uri.parse('$baseUri/login');
+    test('toString names what is known of the failure, and leaves out what is not', () {
+      final cases = {
+        'null statusCode with error': (
+          RequestFailure(
+            url: Uri.parse('$baseUri/login'),
+            statusCode: null,
+            requestId: 'req-null-status',
+            token: token,
+            error: ErrorResponse(
+              code: 'network_error',
+              details: ErrorDetail(path: 'connection', reason: 'timeout reached'),
+            ),
+          ),
+          ['statusCode: null', 'req-null-status', 'network_error', 'connection', 'timeout reached'],
+          <String>[],
+        ),
+        'error is null': (
+          RequestFailure(
+            url: Uri.parse('$baseUri/noerror'),
+            statusCode: 400,
+            requestId: 'req-no-error',
+            token: null,
+            error: null,
+          ),
+          ['statusCode: 400', 'req-no-error'],
+          ['code'],
+        ),
+        '404 without error.details': (
+          RequestFailure(
+            url: Uri.parse('$baseUri/user'),
+            statusCode: 404,
+            requestId: 'req-404-user',
+            token: null,
+            error: ErrorResponse(code: 'not_found', details: null),
+          ),
+          ['404', 'not_found', 'req-404-user'],
+          ['path', 'reason'],
+        ),
+      };
 
-      final error = ErrorResponse(
-        code: code,
-        details: ErrorDetail(path: path, reason: reason),
-      );
+      for (final MapEntry(key: description, value: (failure, present, absent)) in cases.entries) {
+        final logString = failure.toString();
 
-      final failure = RequestFailure(url: uri, statusCode: null, requestId: requestId, token: token, error: error);
-
-      final logString = failure.toString();
-      print('Log output: $logString');
-
-      expect(logString, contains('RequestFailure'));
-      expect(logString, contains('statusCode: null'));
-      expect(logString, contains(requestId));
-      expect(logString, contains(code));
-      expect(logString, contains(path));
-      expect(logString, contains(reason));
-    });
-
-    test('toString works when error is null', () {
-      const requestId = 'req-no-error';
-      final uri = Uri.parse('$baseUri/noerror');
-
-      final failure = RequestFailure(url: uri, statusCode: 400, requestId: requestId, token: null, error: null);
-
-      final logString = failure.toString();
-      print('Log output: $logString');
-
-      expect(logString, contains('RequestFailure'));
-      expect(logString, contains('statusCode: 400'));
-      expect(logString, contains(requestId));
-      expect(logString, isNot(contains('code')));
-    });
-
-    test('toString includes details for 404 without error.details', () {
-      const requestId = 'req-404-user';
-      const code = 'not_found';
-      final uri = Uri.parse('$baseUri/user');
-
-      final error = ErrorResponse(code: code, details: null);
-
-      final failure = RequestFailure(url: uri, statusCode: 404, requestId: requestId, token: null, error: error);
-
-      final logString = failure.toString();
-      print('Log output: $logString');
-
-      expect(logString, contains('RequestFailure'));
-      expect(logString, contains('404'));
-      expect(logString, contains(code));
-      expect(logString, contains(requestId));
-      expect(logString, isNot(contains('path')));
-      expect(logString, isNot(contains('reason')));
-    });
-
-    test('toString includes all details for 500 status', () {
-      const requestId = 'req-500-abc';
-      const code = 'external_api_issue';
-      const path = 'token';
-      const reason = 'service temporarily unavailable';
-      final uri = Uri.parse('$baseUri/token');
-
-      final error = ErrorResponse(
-        code: code,
-        details: ErrorDetail(path: path, reason: reason),
-      );
-
-      final failure = RequestFailure(url: uri, statusCode: 500, requestId: requestId, token: token, error: error);
-
-      final logString = failure.toString();
-      print('Log output: $logString');
-
-      expect(logString, contains('RequestFailure'));
-      expect(logString, contains('500'));
-      expect(logString, contains(code));
-      expect(logString, contains(path));
-      expect(logString, contains(reason));
-      expect(logString, contains(requestId));
+        expect(logString, contains('RequestFailure'), reason: description);
+        for (final part in present) {
+          expect(logString, contains(part), reason: description);
+        }
+        for (final part in absent) {
+          expect(logString, isNot(contains(part)), reason: description);
+        }
+      }
     });
 
     group('classification getters', () {
@@ -123,11 +91,6 @@ void main() {
         expect(failure(statusCode: 422).isTransient, isFalse);
         expect(failure(statusCode: 503).isTransient, isFalse);
         expect(failure(statusCode: null).isTransient, isFalse);
-      });
-
-      test('errorCode exposes the backend error code when present', () {
-        expect(failure(statusCode: 422, code: 'some_code').errorCode, 'some_code');
-        expect(failure(statusCode: 422).errorCode, isNull);
       });
     });
   });

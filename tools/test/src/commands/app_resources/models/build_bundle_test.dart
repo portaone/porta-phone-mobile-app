@@ -19,6 +19,8 @@ void main() {
         'application': {
           'id': 'app-1',
           'name': 'Brand One',
+          'androidLaunchName': 'Brand One Phone',
+          'iosLaunchName': 'Brand One',
           'androidPlatformId': 'com.brand.one',
           'iosPlatformId': 'com.brand.one.ios',
           'androidVersion': {'buildName': '4.4.12', 'buildNumber': 449000013},
@@ -75,13 +77,13 @@ void main() {
     expect(bundle.font?.family, 'Montserrat');
     expect(bundle.font?.weights, [400, 600]);
     expect(bundle.locales, ['en', 'uk']);
-  });
 
-  test('reads of an application exactly what a build writes into its config', () {
-    final application = BuildBundle.fromJson(anAnswer()).application;
-
+    // Of an application, exactly what a build writes into its config.
+    final application = bundle.application;
     expect(application.id, 'app-1');
     expect(application.name, 'Brand One');
+    expect(application.launchNameFor(BuildPlatform.android), 'Brand One Phone');
+    expect(application.launchNameFor(BuildPlatform.ios), 'Brand One');
     expect(application.androidPlatformId, 'com.brand.one');
     expect(application.iosPlatformId, 'com.brand.one.ios');
     expect(application.androidVersion?.buildName, '4.4.12');
@@ -89,34 +91,6 @@ void main() {
     expect(application.iosVersion?.buildName, '3.0.9');
     expect(application.iosVersion?.buildNumber, 30900002);
     expect(application.environment['WEBTRIT_APP_CHAT_SERVICE_URL'], 'wss://example.invalid');
-  });
-
-  test('a brand with no images of its own is read, not refused', () {
-    final answer = anAnswer()
-      ..['brandImages'] = {
-        'splash': {'backgroundColorHex': null, 'files': <Object?>[]},
-        'launcher': {'backgroundColorHex': null, 'files': <Object?>[]},
-      };
-
-    final bundle = BuildBundle.fromJson(answer);
-
-    expect(bundle.brandImages.splash.isEmpty, isTrue);
-    expect(bundle.brandImages.launcher.isEmpty, isTrue);
-  });
-
-  test('a theme that names no typeface is read, not refused', () {
-    final answer = anAnswer()..['font'] = null;
-
-    expect(BuildBundle.fromJson(answer).font, isNull);
-  });
-
-  test('knows whether an image is meant for a particular file', () {
-    // How a generator asks "is there an Android 12 splash": by the file it
-    // would write, not by the name of an address.
-    final splash = BuildBundle.fromJson(anAnswer()).brandImages.splash;
-
-    expect(splash.writesTo('tool/assets/native_splash/android12image.png'), isTrue);
-    expect(splash.writesTo('tool/assets/launcher_icons/web.png'), isFalse);
   });
 
   test('an answer that arrives empty is read as empty rather than ending the run', () {

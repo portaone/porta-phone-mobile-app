@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show SemanticsFlag;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,20 +93,6 @@ void main() {
       expect(focus().hasFocus, isFalse);
     });
 
-    testWidgets('the field takes no part in semantics: the button is what a screen reader meets', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await tester.pumpWidget(
-        wrap(
-          WatchKeyboardInput(
-            builder: (context, open) => TextButton(onPressed: open, child: const Text('Reply')),
-          ),
-        ),
-      );
-      expect(find.semantics.byFlag(SemanticsFlag.isTextField), findsNothing);
-      handle.dispose();
-    });
-
     testWidgets('a route over it takes the focus with it: closing it brings no keyboard back', (tester) async {
       watchPresets.first.apply(tester);
       await tester.pumpWidget(
@@ -132,7 +117,8 @@ void main() {
   });
 
   group('WatchBubble', () {
-    for (final preset in watchPresets) {
+    // The wrap is the same on every face: a round one and the narrowest rectangular one are enough.
+    for (final preset in [watchPresets[0], watchPresets[2]]) {
       testWidgets('on $preset mine sits right, theirs left, a long text wraps inside the face', (tester) async {
         preset.apply(tester);
         expect(

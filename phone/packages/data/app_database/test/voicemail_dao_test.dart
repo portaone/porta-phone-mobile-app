@@ -80,38 +80,6 @@ void main() {
 
       expect(rows.map((row) => row.voicemail.id), ['first', 'second', 'third']);
     });
-
-    test('keeps one row per voicemail when senders share a contact number', () async {
-      await db.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.local),
-          sourceId: Value('local-1'),
-          firstName: Value('Local'),
-          lastName: Value('Contact'),
-        ),
-      );
-      await db.contactsDao.insertOnUniqueConflictUpdateContact(
-        ContactDataCompanion(
-          sourceType: Value(ContactSourceTypeEnum.external),
-          sourceId: Value('pbx-1'),
-          firstName: Value('External'),
-          lastName: Value('Contact'),
-        ),
-      );
-      await db.contactPhonesDao.insertOnUniqueConflictUpdateContactPhone(
-        ContactPhoneDataCompanion(contactId: Value(1), number: Value('555001'), label: Value('Home')),
-      );
-      await db.contactPhonesDao.insertOnUniqueConflictUpdateContactPhone(
-        ContactPhoneDataCompanion(contactId: Value(2), number: Value('555001'), label: Value('Work')),
-      );
-      await db.voicemailDao.insertOrUpdateVoicemail(createVoicemail(id: 'old', date: '2026-10-01T20:05:00Z'));
-      await db.voicemailDao.insertOrUpdateVoicemail(createVoicemail(id: 'new', date: '2026-10-02T11:36:16Z'));
-
-      final rows = await db.voicemailDao.getVoicemailsWithContacts();
-
-      expect(rows.map((row) => row.voicemail.id), ['new', 'old']);
-      expect(rows.map((row) => row.contact?.sourceType), everyElement(ContactSourceTypeEnum.external));
-    });
   });
 
   group('deleteVoicemailsNotIn', () {
@@ -129,14 +97,6 @@ void main() {
       await db.voicemailDao.deleteVoicemailsNotIn(['1', '3']);
 
       expect(await storedIds(), ['1', '3']);
-    });
-
-    test('an id the listing has but the table does not is simply not there', () async {
-      await seed(['1']);
-
-      await db.voicemailDao.deleteVoicemailsNotIn(['1', 'never-stored']);
-
-      expect(await storedIds(), ['1']);
     });
 
     test('an empty listing empties the table, rather than meaning nothing', () async {

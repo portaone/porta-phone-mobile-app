@@ -190,11 +190,8 @@ Located in
 | Test file | What it covers |
 | --- | --- |
 | `hub_client_integration_test.dart` | Hub registration, subscribe/ack, event broadcast, session buffer replay, execute routing |
-| `bloc_flow_integration_test.dart` | Positive API flows, BLoC consumer patterns, `SignalingForegroundIsolateManager` lifecycle |
-| `stress_integration_test.dart` | Event throughput (200 events, 5 clients), concurrent clients, rapid lifecycle cycles |
 | `hub_connection_adoption_test.dart` | Events held until the hub's ack and forwarded once; teardown and a superseded attempt while waiting for it |
 | `hub_connection_manager_integration_test.dart` | `HubConnectionManager`: connecting to a hub that runs or starts later, forwarding events, teardown, reconnect |
-| `attach_pattern_integration_test.dart` | Hub attach pattern: session buffer replay, live events, execute routing, push+main coexistence, `pushBound`/`persistent` lifecycle cycles |
 
 They run on the host with the rest of `test/`, no device needed:
 

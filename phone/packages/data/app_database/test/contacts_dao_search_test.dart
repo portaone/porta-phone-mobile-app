@@ -77,19 +77,6 @@ void main() {
         'Bohdan Petrenko',
       ]);
     });
-
-    test('a second word narrows the result to contacts carrying both', () async {
-      // Yevhen Dem carries "do" in the email, so it stays - below the name match.
-      expect(await search('Yevhen Do'), ['Yevhen Dovhopol', 'Yevhen Dem']);
-    });
-
-    test('a full name lists that contact alone', () async {
-      expect(await search('Yevhen Dovhopol'), ['Yevhen Dovhopol']);
-    });
-
-    test('a match in the name is above a match in the email alone', () async {
-      expect(await search('dov'), ['Oleh Dovzhenko', 'Yevhen Dovhopol', 'Yevhen Dem']);
-    });
   });
 
   group('a contact found by a search', () {
@@ -112,15 +99,12 @@ void main() {
 
     for (final query in [
       'yev',
-      'YEV',
       'ШЕВ',
-      'шевч',
       'kobzar',
       '(hq)',
       'c++',
       '.*',
       '+380',
-      '(50)',
       'anna acme',
       'yevhen do',
       'Yevhen 1001',

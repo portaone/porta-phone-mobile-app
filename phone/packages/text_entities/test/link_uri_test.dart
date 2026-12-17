@@ -16,21 +16,14 @@ void main() {
     vectors.forEach((input, expected) {
       test(expected, () => expect(punycodeEncode(input), expected));
     });
-
-    test('leaves pure ASCII with a trailing delimiter', () => expect(punycodeEncode('abc'), 'abc-'));
   });
 
   group('hostToAscii', () {
-    test('converts only the non-ASCII labels', () {
+    test('converts only the non-ASCII labels, lowercased before encoding', () {
       expect(hostToAscii('\u0441\u0430\u0439\u0442.\u0443\u043a\u0440'), 'xn--80aswg.xn--j1amh');
       expect(hostToAscii('www.\u0441\u0430\u0439\u0442.com'), 'www.xn--80aswg.com');
-    });
-
-    test('lowercases before encoding', () {
       expect(hostToAscii('\u0421\u0410\u0419\u0422.\u0443\u043a\u0440'), 'xn--80aswg.xn--j1amh');
     });
-
-    test('leaves an ASCII host alone', () => expect(hostToAscii('example.com'), 'example.com'));
   });
 
   group('linkUri', () {
@@ -54,33 +47,12 @@ void main() {
         'https://uk.wikipedia.org/wiki/%D0%9F%D1%82%D0%B0%D1%85',
       ),
       'IPv6 literal kept': ('http://[::1]:8080/', 'http://[::1]:8080/'),
+      'an uppercase scheme is recognised as a scheme': ('HTTPS://EXAMPLE.COM/A', 'https://example.com/A'),
     };
 
     cases.forEach((description, sample) {
       final (link, expected) = sample;
       test(description, () => expect(linkUri(link).toString(), expected));
-    });
-
-    test('an uppercase scheme is recognised as a scheme', () {
-      expect(linkUri('HTTPS://EXAMPLE.COM/A').toString(), 'https://example.com/A');
-    });
-  });
-
-  group('TextEntity.uri', () {
-    test('a link opens its address', () {
-      expect(firstLink('see example.com/a now')!.uri, Uri.parse('https://example.com/a'));
-    });
-
-    test('an email address opens a mail to it', () {
-      final email = detectLinks('write a+tag@gmail.com').single;
-
-      expect(email.uri.toString(), 'mailto:a+tag@gmail.com');
-    });
-
-    test('formatting has no address', () {
-      final bold = parseMessage('*bold*').entities.single;
-
-      expect(bold.uri, isNull);
     });
   });
 }

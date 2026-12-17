@@ -56,73 +56,45 @@ void main() {
   });
 
   group('configurator-setup', () {
-    test('returns usage exit code when --platform is not provided', () async {
-      final result = await commandRunner.run([
-        'configurator-setup',
-        '--keystore-path',
-        keystoreDir.path,
-        tempDir.path,
-      ]);
-      expect(result, equals(ExitCode.usage.code));
+    test('returns usage exit code when an argument is missing or points nowhere', () async {
+      final cases = {
+        'no --platform': ['--keystore-path', keystoreDir.path],
+        'no keystore directory': [
+          '--platform',
+          'android',
+          '--keystore-path',
+          '${tempDir.path}/nonexistent',
+          '--cache-session-data-path',
+          cacheFile.path,
+        ],
+        'no cache session data file': [
+          '--platform',
+          'ios',
+          '--keystore-path',
+          keystoreDir.path,
+          '--cache-session-data-path',
+          '${tempDir.path}/missing.json',
+        ],
+      };
+
+      for (final MapEntry(key: description, value: arguments) in cases.entries) {
+        final result = await commandRunner.run(['configurator-setup', ...arguments, tempDir.path]);
+        expect(result, equals(ExitCode.usage.code), reason: description);
+      }
     });
 
-    test('returns usage exit code when keystore directory does not exist', () async {
-      final result = await commandRunner.run([
-        'configurator-setup',
-        '--platform',
-        'android',
-        '--keystore-path',
-        '${tempDir.path}/nonexistent',
-        '--cache-session-data-path',
-        cacheFile.path,
-        tempDir.path,
-      ]);
-      expect(result, equals(ExitCode.usage.code));
-    });
-
-    test('returns usage exit code when cache session data file does not exist', () async {
-      final result = await commandRunner.run([
-        'configurator-setup',
-        '--platform',
-        'ios',
-        '--keystore-path',
-        keystoreDir.path,
-        '--cache-session-data-path',
-        '${tempDir.path}/missing.json',
-        tempDir.path,
-      ]);
-      expect(result, equals(ExitCode.usage.code));
-    });
-
-    test('deduplicates repeated --platform values', () async {
+    test('succeeds and calls the runner once with the platforms deduplicated', () async {
       AppSetupContext? capturedContext;
       when(() => mockRunner.configure(any())).thenAnswer((invocation) async {
         capturedContext = invocation.positionalArguments[0] as AppSetupContext;
       });
 
-      await commandRunner.run([
-        'configurator-setup',
-        '--platform',
-        'ios',
-        '--platform',
-        'ios',
-        '--keystore-path',
-        keystoreDir.path,
-        '--cache-session-data-path',
-        cacheFile.path,
-        tempDir.path,
-      ]);
-
-      expect(capturedContext?.platforms, equals([SetupPlatform.ios]));
-    });
-
-    test('succeeds and calls runner with correct platforms', () async {
-      when(() => mockRunner.configure(any())).thenAnswer((_) async {});
-
       final result = await commandRunner.run([
         'configurator-setup',
         '--platform',
         'android',
+        '--platform',
+        'ios',
         '--platform',
         'ios',
         '--keystore-path',
@@ -134,6 +106,7 @@ void main() {
 
       expect(result, equals(ExitCode.success.code));
       verify(() => mockRunner.configure(any())).called(1);
+      expect(capturedContext?.platforms, equals([SetupPlatform.android, SetupPlatform.ios]));
     });
 
     test('skips entirely and succeeds when --keystore-path is not provided', () async {

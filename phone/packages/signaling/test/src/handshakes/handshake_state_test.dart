@@ -118,71 +118,15 @@ void main() {
     expect(result.dialogInfos.first.state, equals(SignalingDialogState.trying));
   });
 
-  test('$StateHandshake fromJson with unknown dialog_infos state falls back to unknown', () {
-    final jsonWithUnknown =
-        json.decode('''
-    {
-      "handshake": "state",
-      "keepalive_interval": 30000,
-      "timestamp": 1662114679648,
-      "registration": {"status": "registered"},
-      "lines": [null, null],
-      "dialog_infos": [{
-        "id": "dlg-2",
-        "entity_number": "124111",
-        "state": "some_future_state",
-        "call_id": null,
-        "direction": null,
-        "arrival_version": "1",
-        "arrival_time": "2026-04-19T16:07:00.000000Z"
-      }],
-      "presence_infos": [],
-      "guest_line": {"call_id": null, "call_logs": []}
-    }
-    ''')
-            as Map<String, dynamic>;
-
-    final result = StateHandshake.fromJson(jsonWithUnknown);
-    expect(result.dialogInfos.first.state, equals(SignalingDialogState.unknown));
-  });
-
-  test('$StateHandshake fromJson with null dialog_infos state falls back to unknown', () {
-    final jsonWithNull =
-        json.decode('''
-    {
-      "handshake": "state",
-      "keepalive_interval": 30000,
-      "timestamp": 1662114679648,
-      "registration": {"status": "registered"},
-      "lines": [null, null],
-      "dialog_infos": [{
-        "id": "dlg-3",
-        "entity_number": "124111",
-        "state": null,
-        "call_id": null,
-        "direction": null,
-        "arrival_version": "1",
-        "arrival_time": "2026-04-19T16:07:00.000000Z"
-      }],
-      "presence_infos": [],
-      "guest_line": {"call_id": null, "call_logs": []}
-    }
-    ''')
-            as Map<String, dynamic>;
-
-    final result = StateHandshake.fromJson(jsonWithNull);
-    expect(result.dialogInfos.first.state, equals(SignalingDialogState.unknown));
-  });
-
-  test('$StateHandshake fromJson without a conference key leaves conference null', () {
-    expect(StateHandshake.fromJson(json.decode(stateHandshakeJson) as Map<String, dynamic>).conference, isNull);
-  });
-
-  test('$StateHandshake fromJson with conference null', () {
+  test('$StateHandshake fromJson without conference or conference_guest, or with them null, is in none', () {
     final decoded = json.decode(stateHandshakeJson) as Map<String, dynamic>;
-    decoded['conference'] = null;
-
     expect(StateHandshake.fromJson(decoded).conference, isNull);
+    expect(StateHandshake.fromJson(decoded).conferenceGuest, isNull);
+
+    decoded['conference'] = null;
+    decoded['conference_guest'] = null;
+    expect(StateHandshake.fromJson(decoded).conference, isNull);
+    expect(StateHandshake.fromJson(decoded).conferenceGuest, isNull);
   });
 
   test('$StateHandshake fromJson with a running conference', () {
@@ -217,14 +161,6 @@ void main() {
       StateHandshake.fromJson(decoded).conferenceGuest,
       equals(const ConferenceGuestInfo(room: 123, line: 0, host: 'Alice', video: false)),
     );
-  });
-
-  test('$StateHandshake fromJson without conference_guest, or with null, is in none', () {
-    final decoded = json.decode(stateHandshakeJson) as Map<String, dynamic>;
-    expect(StateHandshake.fromJson(decoded).conferenceGuest, isNull);
-
-    decoded['conference_guest'] = null;
-    expect(StateHandshake.fromJson(decoded).conferenceGuest, isNull);
   });
 
   group('$StateHandshake call_logs', () {

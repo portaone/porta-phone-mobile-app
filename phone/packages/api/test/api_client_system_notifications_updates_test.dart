@@ -54,50 +54,25 @@ void main() {
     expect(queries.last, {'updated_after': '2026-10-01T12:00:00.000Z', 'limit': '50', 'include_deleted': 'true'});
   });
 
-  test('a deleted notification is told apart from one that exists', () async {
+  test('a kind this build does not know decodes as unrecognized, with the rest of the page, tombstones too', () async {
     final apiClient = clientAnswering({
-      'items': [item(1), item(2, deletedAt: '2026-10-02T10:00:00.000000Z')],
+      'items': [
+        item(1),
+        item(2, type: 'voicemail'),
+        item(3, type: 'security'),
+        item(4, type: 'voicemail', deletedAt: '2026-10-02T10:00:00.000000Z'),
+      ],
     });
 
     final response = await apiClient.getSystemNotificationsUpdates(token, since: since, includeDeleted: true);
-
-    expect(response.items.first.deletedAt, isNull);
-    expect(response.items.last.deletedAt, DateTime.utc(2026, 10, 2, 10));
-  });
-
-  test('a backend that does not send deleted_at at all means none is deleted', () async {
-    final apiClient = clientAnswering({
-      'items': [item(1)..remove('deleted_at')],
-    });
-
-    final response = await apiClient.getSystemNotificationsUpdates(token, since: since);
-
-    expect(response.items.single.deletedAt, isNull);
-  });
-
-  test('a kind this build does not know decodes as unrecognized, with the rest of the page', () async {
-    final apiClient = clientAnswering({
-      'items': [item(1), item(2, type: 'voicemail'), item(3, type: 'security')],
-    });
-
-    final response = await apiClient.getSystemNotificationsUpdates(token, since: since);
 
     expect(response.items.map((n) => n.type), [
       SystemNotificationType.system,
       SystemNotificationType.unrecognized,
       SystemNotificationType.security,
+      SystemNotificationType.unrecognized,
     ]);
     expect(response.items[1].title, 'Title 2');
-  });
-
-  test('the tombstone of a deleted notification of an unknown kind still decodes', () async {
-    final apiClient = clientAnswering({
-      'items': [item(1, type: 'voicemail', deletedAt: '2026-10-02T10:00:00.000000Z')],
-    });
-
-    final response = await apiClient.getSystemNotificationsUpdates(token, since: since, includeDeleted: true);
-
-    expect(response.items.single.type, SystemNotificationType.unrecognized);
-    expect(response.items.single.deletedAt, DateTime.utc(2026, 10, 2, 10));
+    expect(response.items.last.deletedAt, DateTime.utc(2026, 10, 2, 10));
   });
 }

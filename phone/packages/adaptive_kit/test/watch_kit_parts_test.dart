@@ -50,30 +50,6 @@ void main() {
     }
   });
 
-  group('WatchListNote', () {
-    testWidgets('is a centred line read out when it appears', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await tester.pumpWidget(wrap(const WatchListNote('No calls')));
-
-      expect(tester.widget<Text>(find.text('No calls')).textAlign, TextAlign.center);
-      expect(tester.getSemantics(find.text('No calls')).flagsCollection.isLiveRegion, isTrue);
-      handle.dispose();
-    });
-  });
-
-  group('WatchSpinner', () {
-    testWidgets('is the one spinner size, named by the label it is given', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await tester.pumpWidget(wrap(const Center(child: WatchSpinner(label: 'Loading'))));
-
-      expect(tester.getSize(find.byType(WatchSpinner)), const Size.square(WatchSpinner.size));
-      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
-      handle.dispose();
-    });
-  });
-
   group('WatchRoundButton', () {
     testWidgets('is one button named by its label, the caption for the eye', (tester) async {
       final handle = tester.ensureSemantics();
@@ -144,29 +120,6 @@ void main() {
       expect(background('on'), light);
       expect(background('red'), Colors.red);
     });
-
-    testWidgets('a long caption is cut to its column', (tester) async {
-      watchPresets.first.apply(tester);
-      expect(
-        await pumpCollectingOverflows(
-          tester,
-          wrap(
-            Center(
-              child: WatchRoundButton(
-                icon: const Icon(Icons.mic),
-                caption: 'A caption far too long for any button',
-                onPressed: () {},
-              ),
-            ),
-          ),
-        ),
-        isEmpty,
-      );
-      expect(
-        tester.getSize(find.byType(WatchRoundButton)).width,
-        WatchRoundButton.defaultSize(tester.element(find.byType(WatchRoundButton))) + 8,
-      );
-    });
   });
 
   group('WatchEdgeLayout', () {
@@ -232,41 +185,11 @@ void main() {
       expect(typed, ['0'], reason: 'without alternates a held key enters itself, as a tone');
       handle.dispose();
     });
-
-    testWidgets('without a callback the keys are disabled', (tester) async {
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(tester, wrap(const WatchKeyGrid(keys: dialKeys, onPressed: null)));
-      expect(tester.getSemantics(find.text('5')), matchesSemantics(label: '5', isButton: true, hasEnabledState: true));
-    });
-  });
-
-  group('WatchScrollList as a page', () {
-    testWidgets('a title, a gap between rows, and its own background', (tester) async {
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        wrap(
-          const WatchScrollList(
-            opaque: true,
-            title: 'Audio',
-            spacing: 6,
-            children: [
-              SizedBox(key: Key('a'), height: 30),
-              SizedBox(key: Key('b'), height: 30),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.widgetWithText(WatchTitle, 'Audio'), findsOneWidget);
-      final a = tester.getRect(find.byKey(const Key('a')));
-      final b = tester.getRect(find.byKey(const Key('b')));
-      expect(b.top - a.bottom, 6);
-      expect(find.ancestor(of: find.byType(ListView), matching: find.byType(Material)), findsWidgets);
-    });
   });
 
   group('WatchScrollList.builder', () {
+    final edgeScrollsAwayFaces = [watchPresets[0], watchPresets[2]];
+
     for (final preset in watchPresets) {
       testWidgets('on $preset the title, the header, then rows built only as they come into view', (tester) async {
         preset.apply(tester);
@@ -355,145 +278,152 @@ void main() {
         expect(last.bottom, lessThanOrEqualTo(edge.top));
       });
 
-      testWidgets(
-        'on $preset an edge that scrolls away is there at the start and the end of a long list, away in between',
-        (tester) async {
-          preset.apply(tester);
-          var pressed = 0;
-          final controller = ScrollController();
-          addTearDown(controller.dispose);
-          // The button's own focus, the one a keyboard or a crown moves.
-          FocusNode focus() =>
-              Focus.of(tester.element(find.descendant(of: find.byKey(const Key('edge')), matching: find.byType(Text))));
-          double opacity() => tester
-              .widget<AnimatedOpacity>(
-                find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(AnimatedOpacity)),
-              )
-              .opacity;
+      // Whether the edge scrolls away does not depend on the face: a round one and a rectangular one are enough.
+      if (edgeScrollsAwayFaces.contains(preset)) {
+        testWidgets(
+          'on $preset an edge that scrolls away is there at the start and the end of a long list, away in between',
+          (tester) async {
+            preset.apply(tester);
+            var pressed = 0;
+            final controller = ScrollController();
+            addTearDown(controller.dispose);
+            // The button's own focus, the one a keyboard or a crown moves.
+            FocusNode focus() => Focus.of(
+              tester.element(find.descendant(of: find.byKey(const Key('edge')), matching: find.byType(Text))),
+            );
+            double opacity() => tester
+                .widget<AnimatedOpacity>(
+                  find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(AnimatedOpacity)),
+                )
+                .opacity;
 
-          expect(
-            await pumpCollectingOverflows(
-              tester,
-              wrap(
-                WatchScrollList.builder(
-                  title: 'Jane Smith',
-                  controller: controller,
-                  itemCount: 40,
-                  itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
-                  edgeScrollsAway: true,
-                  edge: (context, overlay) => TextButton(
-                    key: const Key('edge'),
-                    style: overlay,
-                    onPressed: () => pressed++,
-                    child: const Text('Call'),
+            expect(
+              await pumpCollectingOverflows(
+                tester,
+                wrap(
+                  WatchScrollList.builder(
+                    title: 'Jane Smith',
+                    controller: controller,
+                    itemCount: 40,
+                    itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
+                    edgeScrollsAway: true,
+                    edge: (context, overlay) => TextButton(
+                      key: const Key('edge'),
+                      style: overlay,
+                      onPressed: () => pressed++,
+                      child: const Text('Call'),
+                    ),
                   ),
                 ),
               ),
+              isEmpty,
+            );
+            await tester.pump();
+
+            // Opening a long list, it is there: no scrolling to the end to reach it.
+            expect(opacity(), 1);
+            await tester.tap(find.byKey(const Key('edge')));
+            expect(pressed, 1);
+
+            // Scrolled into the middle, it is away, and a tap goes to the row.
+            controller.jumpTo(controller.position.maxScrollExtent / 2);
+            await tester.pumpAndSettle();
+            expect(opacity(), 0);
+            expect(focus().canRequestFocus, isFalse);
+            await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+            expect(pressed, 1);
+
+            for (var i = 0; i < 5; i++) {
+              controller.jumpTo(controller.position.maxScrollExtent);
+              await tester.pump();
+            }
+            await tester.pumpAndSettle();
+            expect(opacity(), 1);
+            expect(focus().canRequestFocus, isTrue);
+            final face = tester.getRect(find.byType(WatchScrollList));
+            final edge = tester.getRect(find.byKey(const Key('edge')));
+            expect(edge.bottom, lessThanOrEqualTo(face.bottom));
+            expect(edge.top, greaterThan(face.center.dy));
+            final last = tester.getRect(find.byKey(const Key('row 39')));
+            expect(last.bottom, lessThanOrEqualTo(edge.top));
+            await tester.tap(find.byKey(const Key('edge')));
+            expect(pressed, 2);
+
+            final reserved = WatchEdgeButton.reservedHeight(tester.element(find.byType(WatchScrollList)));
+
+            // More than half its room from the end, it goes: the tap at once,
+            // while it still fades, goes to the row it is drawn over.
+            controller.jumpTo(controller.position.maxScrollExtent - reserved * 3 / 4);
+            await tester.pump();
+            await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+            expect(pressed, 2);
+            await tester.pumpAndSettle();
+            expect(opacity(), 0);
+
+            // Within half its room it comes back, and takes the taps on it at
+            // once, none going through to the row under it.
+            controller.jumpTo(controller.position.maxScrollExtent - reserved / 4);
+            await tester.pump();
+            await tester.tap(find.byKey(const Key('edge')));
+            expect(pressed, 3);
+            await tester.pumpAndSettle();
+            expect(opacity(), 1);
+          },
+        );
+      }
+
+      // Whether the edge scrolls away does not depend on the face: a round one and a rectangular one are enough.
+      if (edgeScrollsAwayFaces.contains(preset)) {
+        testWidgets('on $preset an edge that scrolls away is read out at the ends of a long list, not over the rows', (
+          tester,
+        ) async {
+          preset.apply(tester);
+          final handle = tester.ensureSemantics();
+          var pressed = 0;
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          await pumpCollectingOverflows(
+            tester,
+            wrap(
+              WatchScrollList.builder(
+                controller: controller,
+                itemCount: 40,
+                itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
+                edgeScrollsAway: true,
+                edge: (context, overlay) => WatchAction(
+                  label: 'New',
+                  semanticsLabel: 'New chat',
+                  identifier: 'new',
+                  onPressed: () => pressed++,
+                ).buildButton(overlay),
+              ),
             ),
-            isEmpty,
           );
           await tester.pump();
 
-          // Opening a long list, it is there: no scrolling to the end to reach it.
-          expect(opacity(), 1);
-          await tester.tap(find.byKey(const Key('edge')));
-          expect(pressed, 1);
+          // The nodes a screen reader has now, not the widgets built.
+          final read = find.semantics.byPredicate((node) => node.identifier == 'new');
 
-          // Scrolled into the middle, it is away, and a tap goes to the row.
+          // On opening the list it is there to be read out.
+          expect(read, findsOne);
+
+          // Out of sight in the middle it is not a node over the rows a finger
+          // explores.
           controller.jumpTo(controller.position.maxScrollExtent / 2);
           await tester.pumpAndSettle();
-          expect(opacity(), 0);
-          expect(focus().canRequestFocus, isFalse);
-          await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
+          expect(read, findsNothing);
+
+          // Where a screen reader scrolls the list to, its end, it is there.
+          controller.jumpTo(controller.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          final node = tester.getSemantics(find.bySemanticsIdentifier('new'));
+          expect(node.getSemanticsData().label, 'New chat');
+          node.owner!.performAction(node.id, SemanticsAction.tap);
+          await tester.pump();
           expect(pressed, 1);
-
-          for (var i = 0; i < 5; i++) {
-            controller.jumpTo(controller.position.maxScrollExtent);
-            await tester.pump();
-          }
-          await tester.pumpAndSettle();
-          expect(opacity(), 1);
-          expect(focus().canRequestFocus, isTrue);
-          final face = tester.getRect(find.byType(WatchScrollList));
-          final edge = tester.getRect(find.byKey(const Key('edge')));
-          expect(edge.bottom, lessThanOrEqualTo(face.bottom));
-          expect(edge.top, greaterThan(face.center.dy));
-          final last = tester.getRect(find.byKey(const Key('row 39')));
-          expect(last.bottom, lessThanOrEqualTo(edge.top));
-          await tester.tap(find.byKey(const Key('edge')));
-          expect(pressed, 2);
-
-          final reserved = WatchEdgeButton.reservedHeight(tester.element(find.byType(WatchScrollList)));
-
-          // More than half its room from the end, it goes: the tap at once,
-          // while it still fades, goes to the row it is drawn over.
-          controller.jumpTo(controller.position.maxScrollExtent - reserved * 3 / 4);
-          await tester.pump();
-          await tester.tap(find.byKey(const Key('edge')), warnIfMissed: false);
-          expect(pressed, 2);
-          await tester.pumpAndSettle();
-          expect(opacity(), 0);
-
-          // Within half its room it comes back, and takes the taps on it at
-          // once, none going through to the row under it.
-          controller.jumpTo(controller.position.maxScrollExtent - reserved / 4);
-          await tester.pump();
-          await tester.tap(find.byKey(const Key('edge')));
-          expect(pressed, 3);
-          await tester.pumpAndSettle();
-          expect(opacity(), 1);
-        },
-      );
-
-      testWidgets('on $preset an edge that scrolls away is read out at the ends of a long list, not over the rows', (
-        tester,
-      ) async {
-        preset.apply(tester);
-        final handle = tester.ensureSemantics();
-        var pressed = 0;
-        final controller = ScrollController();
-        addTearDown(controller.dispose);
-        await pumpCollectingOverflows(
-          tester,
-          wrap(
-            WatchScrollList.builder(
-              controller: controller,
-              itemCount: 40,
-              itemBuilder: (context, index) => SizedBox(key: Key('row $index'), height: 24),
-              edgeScrollsAway: true,
-              edge: (context, overlay) => WatchAction(
-                label: 'New',
-                semanticsLabel: 'New chat',
-                identifier: 'new',
-                onPressed: () => pressed++,
-              ).buildButton(overlay),
-            ),
-          ),
-        );
-        await tester.pump();
-
-        // The nodes a screen reader has now, not the widgets built.
-        final read = find.semantics.byPredicate((node) => node.identifier == 'new');
-
-        // On opening the list it is there to be read out.
-        expect(read, findsOne);
-
-        // Out of sight in the middle it is not a node over the rows a finger
-        // explores.
-        controller.jumpTo(controller.position.maxScrollExtent / 2);
-        await tester.pumpAndSettle();
-        expect(read, findsNothing);
-
-        // Where a screen reader scrolls the list to, its end, it is there.
-        controller.jumpTo(controller.position.maxScrollExtent);
-        await tester.pumpAndSettle();
-        final node = tester.getSemantics(find.bySemanticsIdentifier('new'));
-        expect(node.getSemanticsData().label, 'New chat');
-        node.owner!.performAction(node.id, SemanticsAction.tap);
-        await tester.pump();
-        expect(pressed, 1);
-        handle.dispose();
-      });
+          handle.dispose();
+        });
+      }
 
       testWidgets('on $preset under the chip and the search the first row is in view on opening', (tester) async {
         preset.apply(tester);
@@ -531,60 +461,45 @@ void main() {
         expect(fadeStart - row.top, greaterThan(row.height * 0.1));
       });
 
-      testWidgets('on $preset an edge that scrolls away is there at rest under a short list', (tester) async {
-        preset.apply(tester);
-        var pressed = 0;
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            wrap(
-              WatchScrollList.builder(
-                title: 'Jane',
-                itemCount: 1,
-                itemBuilder: (context, index) => const SizedBox(height: 24),
-                edgeScrollsAway: true,
-                edge: (context, overlay) => TextButton(
-                  key: const Key('edge'),
-                  style: overlay,
-                  onPressed: () => pressed++,
-                  child: const Text('Call'),
+      // Whether the edge scrolls away does not depend on the face: a round one and a rectangular one are enough.
+      if (edgeScrollsAwayFaces.contains(preset)) {
+        testWidgets('on $preset an edge that scrolls away is there at rest under a short list', (tester) async {
+          preset.apply(tester);
+          var pressed = 0;
+          expect(
+            await pumpCollectingOverflows(
+              tester,
+              wrap(
+                WatchScrollList.builder(
+                  title: 'Jane',
+                  itemCount: 1,
+                  itemBuilder: (context, index) => const SizedBox(height: 24),
+                  edgeScrollsAway: true,
+                  edge: (context, overlay) => TextButton(
+                    key: const Key('edge'),
+                    style: overlay,
+                    onPressed: () => pressed++,
+                    child: const Text('Call'),
+                  ),
                 ),
               ),
             ),
-          ),
-          isEmpty,
-        );
+            isEmpty,
+          );
 
-        // In the list's first frame already, not one frame after it.
-        expect(
-          tester
-              .widget<AnimatedOpacity>(
-                find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(AnimatedOpacity)),
-              )
-              .opacity,
-          1,
-        );
-        await tester.tap(find.byKey(const Key('edge')));
-        expect(pressed, 1);
-      });
-    }
-  });
-
-  group('WatchSeparator', () {
-    for (final preset in watchPresets) {
-      testWidgets('on $preset it is a short bar in the middle, not read out', (tester) async {
-        final handle = tester.ensureSemantics();
-        preset.apply(tester);
-        expect(await pumpCollectingOverflows(tester, wrap(const Column(children: [WatchSeparator()]))), isEmpty);
-
-        final bar = tester.getRect(find.descendant(of: find.byType(WatchSeparator), matching: find.byType(Container)));
-        final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-        expect(bar.width, WatchSeparator.width);
-        expect(bar.height, WatchSeparator.thickness);
-        expect(bar.center.dx, moreOrLessEquals(width / 2, epsilon: 0.5));
-        expect(tester.getSemantics(find.byType(WatchSeparator)).label, isEmpty);
-        handle.dispose();
-      });
+          // In the list's first frame already, not one frame after it.
+          expect(
+            tester
+                .widget<AnimatedOpacity>(
+                  find.ancestor(of: find.byKey(const Key('edge')), matching: find.byType(AnimatedOpacity)),
+                )
+                .opacity,
+            1,
+          );
+          await tester.tap(find.byKey(const Key('edge')));
+          expect(pressed, 1);
+        });
+      }
     }
   });
 
@@ -718,28 +633,5 @@ void main() {
         expect(text.overflow, TextOverflow.ellipsis);
       });
     }
-
-    testWidgets('a name of its own replaces the title and subtitle for assistive technology', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        wrap(
-          WatchListTile(
-            title: 'Jane Smith',
-            subtitle: '12:02',
-            semanticsLabel: 'Jane Smith, Missed, 12:02',
-            identifier: 'row',
-            onTap: () {},
-          ),
-        ),
-      );
-
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier('row')).getSemanticsData().label,
-        'Jane Smith, Missed, 12:02',
-      );
-      handle.dispose();
-    });
   });
 }

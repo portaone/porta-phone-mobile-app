@@ -156,133 +156,109 @@ SignalingForegroundIsolateManager _makeManagerPersistentMode(_FakeSignalingModul
 // Tests
 // ---------------------------------------------------------------------------
 
+// Every test runs under testWidgets so the reconnect timers run on fake time:
+// tester.pump(duration) moves the clock, and each test stops the manager at
+// its end so no timer is left pending.
+
+const _delay = Duration(milliseconds: 50);
+
+/// Stops [manager] outside the fake clock: stopping awaits a stream
+/// cancellation that completes on the real event loop. The reconnect timer is
+/// cancelled before that wait, so the fake clock still sees it go.
+Future<void> _stop(WidgetTester tester, SignalingForegroundIsolateManager manager) =>
+    tester.runAsync(() => manager.handleStatus(enabled: false));
+
 void main() {
   // -------------------------------------------------------------------------
   // Initial start
   // -------------------------------------------------------------------------
 
-  group('SignalingForegroundIsolateManager -- initial start', () {
-    test('calls connect() on the module on first handleStatus(enabled: true)', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
+  testWidgets('calls connect() on the module on first handleStatus(enabled: true), and only once while connected', (
+    tester,
+  ) async {
+    final module = _FakeSignalingModule();
+    final manager = _makeManager(module);
 
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 1);
 
-      expect(module.connectCount, 1);
-    });
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 1);
 
-    test('is idempotent when already started and connected', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(module.connectCount, 1);
-    });
+    await _stop(tester, manager);
   });
 
   // -------------------------------------------------------------------------
   // Reconnect after code-1002 disconnect (the bug scenario)
   // -------------------------------------------------------------------------
 
-  group('SignalingForegroundIsolateManager -- reconnect after code-1002', () {
-    test('reconnects when handleStatus(enabled: true) is called after a 1002 disconnect '
-        'that did not schedule an auto-reconnect', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
+  testWidgets('reconnects when handleStatus(enabled: true) is called after a 1002 disconnect '
+      'that did not schedule an auto-reconnect', (tester) async {
+    final module = _FakeSignalingModule();
+    final manager = _makeManager(module);
 
-      // Initial start — module connects.
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-      expect(module.isConnected, isTrue);
+    // Initial start - module connects.
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 1);
+    expect(module.isConnected, isTrue);
 
-      // WebSocket closes with code 1002. recommendedReconnectDelay == null,
-      // so the manager does not schedule an auto-reconnect.
-      module.simulateDisconnect1002();
-      await Future<void>.delayed(Duration.zero);
-      expect(module.isConnected, isFalse);
-      expect(module.connectCount, 1); // still 1 — no auto-reconnect
+    // WebSocket closes with code 1002. recommendedReconnectDelay == null,
+    // so the manager does not schedule an auto-reconnect.
+    module.simulateDisconnect1002();
+    await tester.pump();
+    expect(module.isConnected, isFalse);
+    expect(module.connectCount, 1); // still 1 - no auto-reconnect
 
-      // Main isolate detects WiFi restored and calls start() again.
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
+    // Main isolate detects WiFi restored and calls start() again.
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
 
-      expect(module.connectCount, 2);
-    });
+    expect(module.connectCount, 2);
 
-    test('does not reconnect when module is still connected after handleStatus(enabled: true)', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.isConnected, isTrue);
-
-      // Trigger again while connected — should be a no-op.
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(module.connectCount, 1);
-    });
+    await _stop(tester, manager);
   });
 
   // -------------------------------------------------------------------------
-  // No auto-reconnect when subscribers present — delegated to main isolate
+  // No auto-reconnect when subscribers present - delegated to main isolate
   // -------------------------------------------------------------------------
 
   // When the main isolate is subscribed to the hub (app is open), reconnect
   // decisions belong exclusively to SignalingReconnectController. It sends
   // SignalingHubConnectCommand via the hub when it decides to reconnect.
-  // The foreground-service isolate must NOT reconnect on its own — doing so
+  // The foreground-service isolate must NOT reconnect on its own - doing so
   // would bypass lifecycle guards (e.g. app paused, no active calls) and
   // cause spurious 4502 reconnect loops.
 
-  group('SignalingForegroundIsolateManager -- no auto-reconnect when main isolate is subscribed', () {
-    test('does NOT reconnect when disconnect carries a non-null delay hint', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
+  testWidgets(
+    'with the main isolate subscribed, does NOT reconnect after a disconnect or a failure with a delay hint',
+    (tester) async {
+      for (final drop in <void Function(_FakeSignalingModule)>[
+        (m) => m.simulateDisconnectWithDelay(_delay),
+        (m) => m.simulateConnectionFailed(_delay),
+      ]) {
+        final module = _FakeSignalingModule();
+        final manager = _makeManager(module);
 
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
+        await manager.handleStatus(enabled: true);
+        await tester.pump();
+        expect(module.connectCount, 1);
 
-      module.simulateDisconnectWithDelay(const Duration(milliseconds: 50));
-      await Future<void>.delayed(Duration.zero);
+        drop(module);
 
-      // Wait well past the old reconnect deadline — no reconnect must fire.
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(module.connectCount, 1, reason: 'isolate must not auto-reconnect; only main isolate may reconnect');
-    });
+        // Wait well past the old reconnect deadline - no reconnect must fire.
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(module.connectCount, 1, reason: 'isolate must not auto-reconnect; only main isolate may reconnect');
 
-    test('does NOT reconnect when connection fails with a delay hint', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-
-      module.simulateConnectionFailed(const Duration(milliseconds: 50));
-
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(module.connectCount, 1, reason: 'isolate must not auto-reconnect; only main isolate may reconnect');
-    });
-  });
+        await _stop(tester, manager);
+      }
+    },
+  );
 
   // -------------------------------------------------------------------------
-  // Persistent-service mode — auto-reconnect when no subscribers (app closed)
+  // Persistent-service mode - auto-reconnect when no subscribers (app closed)
   // -------------------------------------------------------------------------
 
   // In persistent signaling mode the foreground service outlives the app.
@@ -291,225 +267,189 @@ void main() {
   // therefore manage reconnects locally until the app reopens and the main
   // isolate subscribes again.
 
-  group('SignalingForegroundIsolateManager -- persistent mode auto-reconnect (no subscribers)', () {
-    test('reconnects after disconnect when no subscribers and delay is provided', () async {
+  testWidgets('with no subscribers, reconnects after a disconnect or a failure when a delay is provided', (
+    tester,
+  ) async {
+    for (final drop in <void Function(_FakeSignalingModule)>[
+      (m) => m.simulateDisconnectWithDelay(_delay),
+      (m) => m.simulateConnectionFailed(_delay),
+    ]) {
       final module = _FakeSignalingModule();
       final manager = _makeManagerPersistentMode(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
 
       await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
+      await tester.pump();
       expect(module.connectCount, 1);
 
-      module.simulateDisconnectWithDelay(const Duration(milliseconds: 50));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      drop(module);
+      await tester.pump(const Duration(milliseconds: 150));
 
       expect(module.connectCount, 2, reason: 'isolate must auto-reconnect in persistent mode when no subscribers');
-    });
 
-    test('reconnects after connection failed when no subscribers and delay is provided', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManagerPersistentMode(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
+      await _stop(tester, manager);
+    }
+  });
 
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
+  testWidgets('stop() cancels a pending persistent-mode reconnect timer', (tester) async {
+    final module = _FakeSignalingModule();
+    final manager = _makeManagerPersistentMode(module);
 
-      module.simulateConnectionFailed(const Duration(milliseconds: 50));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 1);
 
-      expect(module.connectCount, 2, reason: 'isolate must auto-reconnect in persistent mode when no subscribers');
-    });
+    module.simulateDisconnectWithDelay(_delay);
 
-    test('does NOT reconnect when delay is null (e.g. code 1002) even with no subscribers', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManagerPersistentMode(module);
-      addTearDown(() => manager.handleStatus(enabled: false));
+    // Stop before the timer fires.
+    await _stop(tester, manager);
+    await tester.pump(const Duration(milliseconds: 150));
 
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-
-      // code 1002 → recommendedReconnectDelay == null → no reconnect
-      module.simulateDisconnect1002();
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-
-      expect(module.connectCount, 1, reason: 'null delay means server rejected reconnect');
-    });
-
-    test('stop() cancels a pending persistent-mode reconnect timer', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManagerPersistentMode(module);
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-
-      module.simulateDisconnectWithDelay(const Duration(milliseconds: 50));
-
-      // Stop before the timer fires.
-      await manager.handleStatus(enabled: false);
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-
-      expect(module.connectCount, 1, reason: 'timer cancelled by stop() — no reconnect after dispose');
-    });
+    expect(module.connectCount, 1, reason: 'timer cancelled by stop() - no reconnect after dispose');
   });
 
   // -------------------------------------------------------------------------
-  // Safety reconnect — fallback when main isolate sync does not arrive
+  // Safety reconnect - fallback when main isolate sync does not arrive
   // -------------------------------------------------------------------------
 
   // When hasSubscribers is true (app open), reconnect decisions normally belong
-  // to SignalingReconnectController. If the sync round-trip (startService →
-  // onStartCommand → synchronizeIsolate → Pigeon → handleStatus) fails silently
+  // to SignalingReconnectController. If the sync round-trip (startService ->
+  // onStartCommand -> synchronizeIsolate -> Pigeon -> handleStatus) fails silently
   // (e.g. Pigeon dropped on MIUI), the safety timer fires after
   // recommendedReconnectDelay + safetyReconnectGrace and reconnects directly.
 
-  group('SignalingForegroundIsolateManager -- safety reconnect (main isolate fallback)', () {
-    test('safety timer fires and reconnects when main isolate sync never arrives (disconnect)', () async {
+  testWidgets('safety timer fires and reconnects when main isolate sync never arrives (disconnect or failure)', (
+    tester,
+  ) async {
+    for (final drop in <void Function(_FakeSignalingModule)>[
+      (m) => m.simulateDisconnectWithDelay(_delay),
+      (m) => m.simulateConnectionFailed(_delay),
+    ]) {
       final module = _FakeSignalingModule();
-      // Use a tiny grace so the test completes quickly.
       final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 20));
-      addTearDown(() => manager.handleStatus(enabled: false));
 
       await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
+      await tester.pump();
       expect(module.connectCount, 1);
 
-      // WebSocket drops — reconnect delay 50ms, safety fires at 50+20=70ms.
-      module.simulateDisconnectWithDelay(const Duration(milliseconds: 50));
-      await Future<void>.delayed(Duration.zero);
+      // Reconnect delay 50ms, safety fires at 50+20=70ms.
+      drop(module);
+      await tester.pump();
       expect(module.connectCount, 1); // no immediate reconnect
 
-      // Wait past safety window — safety timer fires.
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Wait past safety window - safety timer fires.
+      await tester.pump(const Duration(milliseconds: 100));
       expect(module.connectCount, 2, reason: 'safety timer must fire and reconnect');
-    });
 
-    test('safety timer fires and reconnects when main isolate sync never arrives (connection failed)', () async {
+      await _stop(tester, manager);
+    }
+  });
+
+  testWidgets('safety timer is cancelled when _start() arrives via main isolate sync', (tester) async {
+    final module = _FakeSignalingModule();
+    final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 50));
+
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 1);
+
+    module.simulateDisconnectWithDelay(const Duration(milliseconds: 20));
+    await tester.pump();
+
+    // Main isolate sync arrives before safety window - cancels timer and reconnects.
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 2);
+
+    // Wait past safety deadline - must not fire a second reconnect.
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(module.connectCount, 2, reason: 'safety timer must be cancelled by _start()');
+
+    await _stop(tester, manager);
+  });
+
+  testWidgets('safety timer is cancelled on SignalingConnected (connection restored by other means)', (tester) async {
+    final module = _FakeSignalingModule();
+    final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 50));
+
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
+    expect(module.connectCount, 1);
+
+    module.simulateDisconnectWithDelay(const Duration(milliseconds: 20));
+    await tester.pump();
+
+    // Simulate the main isolate reconnecting via hub command (not handleStatus),
+    // which causes _FakeSignalingModule.connect() to emit SignalingConnected.
+    module.connect(); // emits SignalingConnected internally
+    await tester.pump();
+
+    final countAfterReconnect = module.connectCount;
+
+    // Safety timer must have been cancelled by the SignalingConnected event.
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(module.connectCount, countAfterReconnect, reason: 'safety timer must be cancelled on SignalingConnected');
+
+    await _stop(tester, manager);
+  });
+
+  testWidgets('a null delay (e.g. code 1002) schedules neither the persistent reconnect nor the safety timer', (
+    tester,
+  ) async {
+    for (final make in <SignalingForegroundIsolateManager Function(_FakeSignalingModule)>[
+      _makeManagerPersistentMode,
+      (m) => _makeManagerWithSafetyGrace(m, grace: const Duration(milliseconds: 20)),
+    ]) {
       final module = _FakeSignalingModule();
-      final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 20));
-      addTearDown(() => manager.handleStatus(enabled: false));
+      final manager = make(module);
 
       await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
+      await tester.pump();
       expect(module.connectCount, 1);
 
-      module.simulateConnectionFailed(const Duration(milliseconds: 50));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(module.connectCount, 2, reason: 'safety timer must fire after connection failed');
-    });
-
-    test('safety timer is cancelled when _start() arrives via main isolate sync', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 50));
-      addTearDown(() => manager.handleStatus(enabled: false));
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-
-      module.simulateDisconnectWithDelay(const Duration(milliseconds: 20));
-      await Future<void>.delayed(Duration.zero);
-
-      // Main isolate sync arrives before safety window — cancels timer and reconnects.
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 2);
-
-      // Wait past safety deadline — must not fire a second reconnect.
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(module.connectCount, 2, reason: 'safety timer must be cancelled by _start()');
-    });
-
-    test('safety timer is cancelled on SignalingConnected (connection restored by other means)', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 50));
-      addTearDown(() => manager.handleStatus(enabled: false));
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-
-      module.simulateDisconnectWithDelay(const Duration(milliseconds: 20));
-      await Future<void>.delayed(Duration.zero);
-
-      // Simulate the main isolate reconnecting via hub command (not handleStatus),
-      // which causes _FakeSignalingModule.connect() to emit SignalingConnected.
-      module.connect(); // emits SignalingConnected internally
-      await Future<void>.delayed(Duration.zero);
-
-      final countAfterReconnect = module.connectCount;
-
-      // Safety timer must have been cancelled by the SignalingConnected event.
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(module.connectCount, countAfterReconnect, reason: 'safety timer must be cancelled on SignalingConnected');
-    });
-
-    test('safety timer does NOT fire when delay is null (server says do not reconnect)', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManagerWithSafetyGrace(module, grace: const Duration(milliseconds: 20));
-      addTearDown(() => manager.handleStatus(enabled: false));
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(module.connectCount, 1);
-
-      // code 1002 → recommendedReconnectDelay == null → no safety timer.
+      // code 1002 -> recommendedReconnectDelay == null -> no reconnect
       module.simulateDisconnect1002();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(module.connectCount, 1, reason: 'null delay must suppress the safety timer too');
-    });
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(module.connectCount, 1, reason: 'null delay means server rejected reconnect');
+
+      await _stop(tester, manager);
+    }
   });
 
   // -------------------------------------------------------------------------
   // Stop / restart cycle
   // -------------------------------------------------------------------------
 
-  group('SignalingForegroundIsolateManager -- stop and restart', () {
-    test('disposes module on handleStatus(enabled: false)', () async {
-      final module = _FakeSignalingModule();
-      final manager = _makeManager(module);
+  testWidgets('stop disposes the module, and a full restart creates a fresh one', (tester) async {
+    final modules = <_FakeSignalingModule>[];
+    int callCount = 0;
+    final manager = SignalingForegroundIsolateManager(
+      coreUrl: 'wss://example.com',
+      tenantId: 'tenant',
+      token: 'tok',
+      moduleFactory: (_) {
+        final m = _FakeSignalingModule();
+        modules.add(m);
+        callCount++;
+        return m;
+      },
+      hubFactory: _FakeSignalingHub.new,
+    );
 
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
 
-      await manager.handleStatus(enabled: false);
+    await _stop(tester, manager);
+    expect(modules[0].isConnected, isFalse);
 
-      expect(module.isConnected, isFalse);
-    });
+    await manager.handleStatus(enabled: true);
+    await tester.pump();
 
-    test('full restart creates a fresh module after stop', () async {
-      final modules = <_FakeSignalingModule>[];
-      int callCount = 0;
-      final manager = SignalingForegroundIsolateManager(
-        coreUrl: 'wss://example.com',
-        tenantId: 'tenant',
-        token: 'tok',
-        moduleFactory: (_) {
-          final m = _FakeSignalingModule();
-          modules.add(m);
-          callCount++;
-          return m;
-        },
-        hubFactory: _FakeSignalingHub.new,
-      );
+    // Factory must have been called twice - once per start.
+    expect(callCount, 2);
+    expect(modules[0].connectCount, 1);
+    expect(modules[1].connectCount, 1);
 
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-
-      await manager.handleStatus(enabled: false);
-
-      await manager.handleStatus(enabled: true);
-      await Future<void>.delayed(Duration.zero);
-
-      // Factory must have been called twice — once per start.
-      expect(callCount, 2);
-      expect(modules[0].connectCount, 1);
-      expect(modules[1].connectCount, 1);
-
-      await manager.handleStatus(enabled: false);
-    });
+    await _stop(tester, manager);
   });
 }

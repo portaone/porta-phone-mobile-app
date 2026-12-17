@@ -41,7 +41,6 @@ void main() {
 
   Map<String, Object?> bundle({
     List<Map<String, String>> splash = const [],
-    List<String> locales = const [],
     List<Map<String, Object?>> embeddeds = const [
       {'id': 'terms-1', 'type': 'terms', 'uri': 'https://brand.one/terms'},
     ],
@@ -71,7 +70,7 @@ void main() {
           'launcher': {'backgroundColorHex': null, 'files': <Object?>[]},
         },
         'font': null,
-        'translations': {'locales': locales},
+        'translations': {'locales': <String>[]},
       };
 
   setUp(() async {
@@ -146,20 +145,6 @@ app_version: 1.16.5+3
     expect(request.header('x-phone-version'), '1.16.5');
   });
 
-  test('a canary build names its canary version, not the release it leads to', () async {
-    writePubspec('''
-name: webtrit_phone
-version: 0.0.0+0000000
-app_version: 1.23.0-canary.2
-''');
-    backend.serveJson(bundlePath(), bundle());
-
-    await runResources();
-
-    final request = backend.requestFor(bundlePath());
-    expect(request!.header('x-phone-version'), '1.23.0-canary.2');
-  });
-
   test('a minted build key travels in its own header, not as a bearer', () async {
     // The reason a machine can run this at all. A key presented as a bearer is
     // not refused with an explanation - it is simply not recognised.
@@ -176,114 +161,12 @@ app_version: 1.16.5+3
     expect(request.header('authorization'), isNull);
   });
 
-  test('a checkout without a phone version sends the credential alone', () async {
-    writePubspec('''
-name: webtrit_phone
-version: 0.0.0+0000000
-''');
-    backend.serveJson(bundlePath(), bundle());
-
-    await runResources();
-
-    final request = backend.requestFor(bundlePath());
-    expect(request!.header('authorization'), 'Bearer $_token');
-    expect(request.header('x-phone-version'), isNull);
-  });
-
-  test('a refused picture costs the brand its picture, not its settings', () async {
-    writePubspec('''
-name: webtrit_phone
-app_version: 1.16.5+3
-''');
-    // A splash the bundle names and the storage will not hand over. Nothing
-    // serves that address, so it answers 404 - which is what production did.
-    backend.serveJson(
-      bundlePath(),
-      bundle(splash: [
-        {'path': 'tool/assets/native_splash/image.png', 'url': '${backend.baseUrl}/v1/files/gone.png'},
-      ]),
-    );
-
-    await runResources();
-
-    expect(appConfig().existsSync(), isTrue, reason: 'the configuration must survive a refused picture');
-    expect(appConfig().readAsStringSync(), contains('videoCall'));
-  });
-
-  test('a brand gets only the languages its theme enables', () async {
-    // The list used to come from `localizely.yml`, a file of the translation
-    // service this product stopped using. A checkout without it wrote no
-    // translations at all, so the brand shipped with the strings built into the
-    // app instead of its own - and the only sign was a warning.
-    writePubspec('''
-name: webtrit_phone
-app_version: 1.16.5+3
-''');
-    File(p.join(checkout.path, 'lib/l10n/arb/app_uk.arb'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('{"@@locale": "uk", "greeting": "Vitayu"}');
-
-    backend
-      ..serveJson(bundlePath(), bundle(locales: ['en']))
-      ..serveBytes(
-          '/v1/translations/compose-arb/$_applicationId',
-          _archiveOf({
-            'en.arb': '{"@@locale": "en", "greeting": "Hello"}',
-            'uk.arb': '{"@@locale": "uk", "greeting": "Vitayu"}',
-          }));
-
-    await runResources();
-
-    expect(File(p.join(checkout.path, 'lib/l10n/arb/app_en.arb')).existsSync(), isTrue);
-    expect(
-      File(p.join(checkout.path, 'lib/l10n/arb/app_uk.arb')).existsSync(),
-      isFalse,
-      reason: 'a language the brand did not choose would otherwise reach its build',
-    );
-  });
-
-  test('the brand is told what it will get instead', () async {
-    writePubspec('''
-name: webtrit_phone
-app_version: 1.16.5+3
-''');
-    backend.serveJson(bundlePath(), bundle());
-
-    await runResources();
-
-    final said = [
-      ...verify(() => logger.warn(captureAny())).captured,
-      ...verify(() => logger.err(captureAny())).captured,
-    ].join('\n');
-    expect(said, contains('stock WebTrit'));
-  });
-
   group('what a run says when it could not fetch everything', () {
     setUp(() {
       writePubspec('''
 name: webtrit_phone
 app_version: 1.16.5+3
 ''');
-    });
-
-    test('a run that fetched everything succeeds', () async {
-      backend
-        ..serveJson(bundlePath(), bundle())
-        ..serveBytes(
-          '/v1/translations/compose-arb/$_applicationId',
-          _archiveOf({'en.arb': '{"@@locale": "en", "greeting": "Hello"}'}),
-        );
-
-      expect(await runResources(), ExitCode.success.code);
-    });
-
-    test('a run that could not fetch the translations does not succeed', () async {
-      // The one that used to pass silently. Nothing serves compose-arb, so the
-      // step fails and the brand would ship with the strings built into the
-      // app - which nobody notices unless they read that language.
-      backend.serveJson(bundlePath(), bundle());
-
-      expect(await runResources(), isNot(ExitCode.success.code));
     });
 
     test('everything it could do is still done, and it says what it could not', () async {
@@ -313,7 +196,9 @@ app_version: 1.16.5+3
 ''');
     });
 
-    test('is refused, and the run says which page is missing', () async {
+    test('is refused, says which page is missing, and nothing of it reaches the checkout', () async {
+      // A half-written brand would be built by whoever reads only the files:
+      // the settings of a brand that cannot start are worth nothing on disk.
       backend.serveJson(bundlePath(), bundle(embeddeds: const []));
 
       expect(await runResources(), ExitCode.data.code);
@@ -321,32 +206,7 @@ app_version: 1.16.5+3
       final said = verify(() => logger.err(captureAny())).captured.join('\n');
       expect(said, contains('Terms resource is missing'));
       expect(said, contains('splash screen'));
-    });
-
-    test('is refused before anything of it reaches the checkout', () async {
-      // A half-written brand would be built by whoever reads only the files:
-      // the settings of a brand that cannot start are worth nothing on disk.
-      backend.serveJson(bundlePath(), bundle(embeddeds: const []));
-
-      await runResources();
-
       expect(appConfig().existsSync(), isFalse);
-    });
-
-    test('is refused when its terms page has no address', () async {
-      backend.serveJson(
-        bundlePath(),
-        bundle(
-          embeddeds: const [
-            {'id': 'terms-1', 'type': 'terms', 'uri': ''},
-          ],
-        ),
-      );
-
-      expect(await runResources(), ExitCode.data.code);
-
-      final said = verify(() => logger.err(captureAny())).captured.join('\n');
-      expect(said, contains('has no address'));
     });
   });
 

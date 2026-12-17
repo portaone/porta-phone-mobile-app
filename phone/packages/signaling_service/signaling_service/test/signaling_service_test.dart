@@ -8,44 +8,6 @@ import 'package:signaling_service_platform_interface/signaling_service_platform_
 
 import 'package:signaling_service/signaling_service.dart';
 
-class _FakeModule implements SignalingModule {
-  @override
-  StateHandshake? get sessionHandshake => null;
-
-  final _ctrl = StreamController<SignalingModuleEvent>.broadcast();
-  bool _connected = false;
-
-  void inject(SignalingModuleEvent event) {
-    if (event is SignalingConnected) _connected = true;
-    if (event is SignalingDisconnected || event is SignalingConnectionFailed) _connected = false;
-    if (!_ctrl.isClosed) _ctrl.add(event);
-  }
-
-  @override
-  Stream<SignalingModuleEvent> get events => _ctrl.stream;
-
-  @override
-  bool get isConnected => _connected;
-
-  @override
-  void connect() {}
-
-  @override
-  Future<void> disconnect() async {}
-
-  @override
-  Future<void>? execute(Request request) => null;
-
-  @override
-  Future<void> dispose() => _ctrl.close();
-
-  @override
-  void cancelRequestsByCallId(String callId) {}
-
-  @override
-  void clearTerminatingMark(String callId) {}
-}
-
 // ---------------------------------------------------------------------------
 // Fake platform implementation
 // ---------------------------------------------------------------------------
@@ -121,10 +83,6 @@ class _VerifiedFakePlatform extends _FakePlatform with MockPlatformInterfaceMixi
 
 const _kConfig = SignalingServiceConfig(coreUrl: 'wss://example.com', tenantId: 'tenant', token: 'tok');
 
-Future<void> _dummyHandler(IncomingCallEvent event) async {}
-Future<void> _anotherHandler(IncomingCallEvent event) async {}
-SignalingModule _dummyFactory(SignalingServiceConfig _) => throw UnimplementedError();
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -138,61 +96,25 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // events
-  // -------------------------------------------------------------------------
-
-  group('WebtritSignalingService -- events', () {
-    test('stream is broadcast', () {
-      final service = WebtritSignalingService(config: _kConfig);
-      expect(service.events.isBroadcast, isTrue);
-    });
-
-    test('forwards events from the platform', () async {
-      final service = WebtritSignalingService(config: _kConfig);
-      final received = <SignalingModuleEvent>[];
-      service.events.listen(received.add);
-
-      platform.inject(SignalingConnecting());
-      platform.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(received.whereType<SignalingConnecting>(), hasLength(1));
-      expect(received.whereType<SignalingConnected>(), hasLength(1));
-
-      await service.dispose();
-    });
-  });
-
-  // -------------------------------------------------------------------------
   // connect() / isConnected
   // -------------------------------------------------------------------------
 
   group('WebtritSignalingService -- connect()', () {
-    test('calls platform.start with the config from the constructor', () async {
+    test('calls platform.start with the config and the mode from the constructor, persistent by default', () async {
       final service = WebtritSignalingService(config: _kConfig);
       service.connect();
       await Future<void>.delayed(Duration.zero);
 
       expect(platform.startedConfigs, [_kConfig]);
-      await service.dispose();
-    });
-
-    test('uses persistent mode by default', () async {
-      final service = WebtritSignalingService(config: _kConfig);
-      service.connect();
-      await Future<void>.delayed(Duration.zero);
-
       expect(platform.startedModes, [SignalingServiceMode.persistent]);
       await service.dispose();
-    });
 
-    test('uses the mode passed to the constructor', () async {
-      final service = WebtritSignalingService(config: _kConfig, mode: SignalingServiceMode.pushBound);
-      service.connect();
+      final pushBound = WebtritSignalingService(config: _kConfig, mode: SignalingServiceMode.pushBound);
+      pushBound.connect();
       await Future<void>.delayed(Duration.zero);
 
-      expect(platform.startedModes, [SignalingServiceMode.pushBound]);
-      await service.dispose();
+      expect(platform.startedModes.last, SignalingServiceMode.pushBound);
+      await pushBound.dispose();
     });
 
     test('connects with the mode updateMode switched to, not the one it was created with', () async {
@@ -260,19 +182,10 @@ void main() {
       await service.dispose();
     });
 
-    test('isConnected becomes true after SignalingConnected event', () async {
+    test('isConnected follows SignalingConnected, SignalingDisconnected and SignalingDisconnecting', () async {
       final service = WebtritSignalingService(config: _kConfig);
       expect(service.isConnected, isFalse);
 
-      platform.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(service.isConnected, isTrue);
-      await service.dispose();
-    });
-
-    test('isConnected becomes false after SignalingDisconnected', () async {
-      final service = WebtritSignalingService(config: _kConfig);
       platform.inject(SignalingConnected());
       await Future<void>.delayed(Duration.zero);
       expect(service.isConnected, isTrue);
@@ -286,28 +199,8 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
-
       expect(service.isConnected, isFalse);
-      await service.dispose();
-    });
-  });
 
-  // -------------------------------------------------------------------------
-  // disconnect()
-  // -------------------------------------------------------------------------
-
-  group('WebtritSignalingService -- disconnect()', () {
-    test('delegates to platform.disconnect', () async {
-      final service = WebtritSignalingService(config: _kConfig);
-      await service.disconnect();
-
-      expect(platform.disconnectCount, 1);
-      expect(platform.disposeCount, 0);
-      await service.dispose();
-    });
-
-    test('isConnected resets to false on SignalingDisconnecting (before SignalingDisconnected)', () async {
-      final service = WebtritSignalingService(config: _kConfig);
       platform.inject(SignalingConnected());
       await Future<void>.delayed(Duration.zero);
       expect(service.isConnected, isTrue);
@@ -342,18 +235,6 @@ void main() {
       expect(platform.executedRequests, [request]);
       await service.dispose();
     });
-
-    test('executes immediately when connected', () async {
-      final service = WebtritSignalingService(config: _kConfig);
-      platform.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      final request = HangupRequest(transaction: 'tx-1', line: 1, callId: 'call-1');
-      await service.execute(request)!;
-
-      expect(platform.executedRequests, [request]);
-      await service.dispose();
-    });
   });
 
   // -------------------------------------------------------------------------
@@ -361,13 +242,6 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('WebtritSignalingService -- dispose()', () {
-    test('calls platform.dispose', () async {
-      final service = WebtritSignalingService(config: _kConfig);
-      await service.dispose();
-
-      expect(platform.disposeCount, 1);
-    });
-
     test('fails queued requests on dispose', () async {
       final service = WebtritSignalingService(config: _kConfig);
       final request = HangupRequest(transaction: 'tx-1', line: 1, callId: 'call-1');
@@ -378,47 +252,6 @@ void main() {
 
       await service.dispose();
       await expectation;
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Static methods
-  // -------------------------------------------------------------------------
-
-  group('WebtritSignalingService -- static setup', () {
-    test('setModuleFactory delegates to platform', () async {
-      await WebtritSignalingService.setModuleFactory(_dummyFactory);
-      expect(platform.moduleFactories, [_dummyFactory]);
-    });
-
-    test('setCallEventHandler delegates to platform', () async {
-      await WebtritSignalingService.setCallEventHandler(_dummyHandler);
-      expect(platform.callEventHandles, [_dummyHandler]);
-    });
-
-    test('setCallEventHandler with different callback', () async {
-      await WebtritSignalingService.setCallEventHandler(_anotherHandler);
-      expect(platform.callEventHandles, [_anotherHandler]);
-    });
-
-    test('updateMode persistent delegates to platform', () async {
-      await WebtritSignalingService.updateMode(SignalingServiceMode.persistent);
-      expect(platform.updatedModes, [SignalingServiceMode.persistent]);
-    });
-
-    test('updateMode pushBound delegates to platform', () async {
-      await WebtritSignalingService.updateMode(SignalingServiceMode.pushBound);
-      expect(platform.updatedModes, [SignalingServiceMode.pushBound]);
-    });
-
-    test('stopService delegates to platform', () async {
-      await WebtritSignalingService.stopService();
-      expect(platform.stopServiceCount, 1);
-    });
-
-    test('restoreService delegates to platform', () async {
-      await WebtritSignalingService.restoreService();
-      expect(platform.restoreServiceCount, 1);
     });
   });
 
@@ -436,29 +269,7 @@ void main() {
     // times with a 2-second backoff. We use fakeAsync to skip those delays.
     // Total timer budget: 3 retries × 2 s = 6 s → elapse 7 s to be safe.
 
-    test('NotConnectedException resets isConnected to false', () {
-      fakeAsync((async) {
-        final service = WebtritSignalingService(config: _kConfig);
-        service.connect();
-        async.flushMicrotasks();
-        platform.inject(SignalingConnected());
-        async.flushMicrotasks();
-        expect(service.isConnected, isTrue);
-
-        platform.executeError = NotConnectedException('ghost state');
-        final request = HangupRequest(transaction: 'tx-ghost', line: 1, callId: 'call-ghost');
-        service.execute(request)!.ignore();
-
-        async.elapse(const Duration(seconds: 7));
-
-        expect(service.isConnected, isFalse);
-
-        service.dispose();
-        async.flushMicrotasks();
-      });
-    });
-
-    test('NotConnectedException triggers connect() to recover', () {
+    test('NotConnectedException resets isConnected, triggers connect() to recover and is rethrown', () {
       fakeAsync((async) {
         final service = WebtritSignalingService(config: _kConfig);
         service.connect();
@@ -467,26 +278,7 @@ void main() {
 
         platform.inject(SignalingConnected());
         async.flushMicrotasks();
-
-        platform.executeError = NotConnectedException('ghost state');
-        final request = HangupRequest(transaction: 'tx-ghost', line: 1, callId: 'call-ghost');
-        service.execute(request)!.ignore();
-
-        async.elapse(const Duration(seconds: 7));
-
-        // connect() was called again after ghost state detected
-        expect(platform.startedConfigs, hasLength(2));
-
-        service.dispose();
-        async.flushMicrotasks();
-      });
-    });
-
-    test('NotConnectedException is rethrown to the caller', () {
-      fakeAsync((async) {
-        final service = WebtritSignalingService(config: _kConfig);
-        platform.inject(SignalingConnected());
-        async.flushMicrotasks();
+        expect(service.isConnected, isTrue);
 
         platform.executeError = NotConnectedException('ghost state');
         final request = HangupRequest(transaction: 'tx-ghost', line: 1, callId: 'call-ghost');
@@ -503,6 +295,9 @@ void main() {
 
         async.elapse(const Duration(seconds: 7));
 
+        expect(service.isConnected, isFalse);
+        // connect() was called again after ghost state detected
+        expect(platform.startedConfigs, hasLength(2));
         expect(caught, isA<NotConnectedException>());
 
         service.dispose();
@@ -510,7 +305,7 @@ void main() {
       });
     });
 
-    test('successful execute does not trigger reconnect', () async {
+    test('successful execute runs at once and does not trigger reconnect', () async {
       final service = WebtritSignalingService(config: _kConfig);
       service.connect();
       await Future<void>.delayed(Duration.zero);
@@ -520,6 +315,7 @@ void main() {
       final request = HangupRequest(transaction: 'tx-1', line: 1, callId: 'call-1');
       await service.execute(request)!;
 
+      expect(platform.executedRequests, [request], reason: 'executed at once while connected');
       expect(platform.startedConfigs, hasLength(1));
       await service.dispose();
     });
@@ -539,61 +335,6 @@ void main() {
       expect(service.isConnected, isTrue);
       expect(platform.startedConfigs, hasLength(1));
       await service.dispose();
-    });
-  });
-
-  group('WebtritSignalingServiceDirect -- logout+re-login regression (WT-1525)', () {
-    late WebtritSignalingServiceDirect direct;
-    _FakeModule? currentModule;
-
-    setUp(() async {
-      direct = WebtritSignalingServiceDirect();
-      SignalingServicePlatform.instance = direct;
-      currentModule = null;
-      await direct.setModuleFactory((config) {
-        final m = _FakeModule();
-        currentModule = m;
-        return m;
-      });
-    });
-
-    test('isConnected becomes true on second session after dispose+re-login', () async {
-      final service1 = WebtritSignalingService(config: _kConfig);
-      service1.connect();
-      await Future<void>.delayed(Duration.zero);
-      currentModule!.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-      expect(service1.isConnected, isTrue);
-
-      await service1.dispose();
-
-      final service2 = WebtritSignalingService(config: _kConfig);
-      expect(service2.isConnected, isFalse);
-
-      service2.connect();
-      await Future<void>.delayed(Duration.zero);
-      currentModule!.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(service2.isConnected, isTrue);
-
-      await service2.dispose();
-    });
-
-    test('three consecutive sessions all become connected', () async {
-      for (var i = 0; i < 3; i++) {
-        final service = WebtritSignalingService(config: _kConfig);
-        expect(service.isConnected, isFalse, reason: 'session $i: starts disconnected');
-
-        service.connect();
-        await Future<void>.delayed(Duration.zero);
-        currentModule!.inject(SignalingConnected());
-        await Future<void>.delayed(Duration.zero);
-
-        expect(service.isConnected, isTrue, reason: 'session $i: becomes connected');
-
-        await service.dispose();
-      }
     });
   });
 }

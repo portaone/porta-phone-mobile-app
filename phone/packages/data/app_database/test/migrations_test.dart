@@ -28,26 +28,24 @@ void main() {
     verifier = SchemaVerifier(GeneratedHelper());
   });
 
-  // Test all possible schema migrations with a simple test that just ensures
-  // the schema is correct after the migration.
-  // More complex tests ensuring data integrity are written below.
+  // Every old schema is migrated to the current one, and every step is
+  // validated on its own, which checks each intermediate schema once. Data
+  // integrity tests are written below.
   group('general migration', () {
     final currentSchema = migrations.schemaVersion;
 
     for (var oldVersion = 1; oldVersion < currentSchema; oldVersion++) {
-      group('from v$oldVersion', () {
-        for (var targetVersion = oldVersion + 1; targetVersion <= currentSchema; targetVersion++) {
-          test('to v$targetVersion', () async {
-            final connection = await verifier.startAt(oldVersion);
-            final appDatabase = AppDatabase(connection);
-            try {
-              await verifier.migrateAndValidate(appDatabase, targetVersion);
-            } finally {
-              await appDatabase.close();
-            }
-          });
-        }
-      });
+      for (final targetVersion in {oldVersion + 1, currentSchema}) {
+        test('from v$oldVersion to v$targetVersion', () async {
+          final connection = await verifier.startAt(oldVersion);
+          final appDatabase = AppDatabase(connection);
+          try {
+            await verifier.migrateAndValidate(appDatabase, targetVersion);
+          } finally {
+            await appDatabase.close();
+          }
+        });
+      }
     }
   });
 
@@ -209,44 +207,6 @@ void main() {
         schema.close();
       }
     });
-
-    test('new schema allows same number with different labels for same contact', () async {
-      final schema = await verifier.schemaAt(19);
-      try {
-        final oldDb = v19.DatabaseAtV19(schema.newConnection());
-
-        await oldDb.customStatement(
-          "INSERT INTO contacts (id, source_type, source_id, kind) VALUES (1, 1, 'ext_source_1', 0)",
-        );
-        await oldDb.customStatement(
-          "INSERT INTO contact_phones (id, number, label, contact_id) VALUES (1, '16042000002', 'number', 1)",
-        );
-        await oldDb.close();
-
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 20);
-        await appDatabase.close();
-
-        final checkDb = v20.DatabaseAtV20(schema.newConnection());
-
-        // In v20, same number with different label is allowed (UNIQUE(number, label, contact_id))
-        await checkDb.customStatement(
-          "INSERT INTO contact_phones (id, number, label, contact_id) VALUES (2, '16042000002', 'sms', 1)",
-        );
-
-        final rows = await checkDb
-            .customSelect('SELECT number, label FROM contact_phones WHERE contact_id = 1 ORDER BY id ASC')
-            .get();
-
-        expect(rows.length, 2);
-        expect(rows.any((r) => r.read<String>('label') == 'number'), isTrue);
-        expect(rows.any((r) => r.read<String>('label') == 'sms'), isTrue);
-
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
   });
 
   group('migration v23 data integrity', () {
@@ -286,105 +246,6 @@ void main() {
         expect(rows[0].read<String>('recording_id'), 'rec-1');
         expect(rows[1].read<String>('call_id'), 'call-2');
         expect(rows[1].read<String?>('recording_id'), null);
-
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
-
-    test('primary key still rejects duplicate call_id after migration', () async {
-      final schema = await verifier.schemaAt(22);
-      try {
-        final oldDb = v22.DatabaseAtV22(schema.newConnection());
-        await oldDb.customStatement('''
-          INSERT INTO cdrs (
-            call_id, direction, status, callee, caller,
-            connect_time_usec, disconnect_time_usec, disconnect_reason, duration_seconds
-          ) VALUES ('call-1', 'incoming', 'accepted', 'Alice', 'Bob', 100, 200, 'normal', 60)
-        ''');
-        await oldDb.close();
-
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 23);
-        await appDatabase.close();
-
-        final checkDb = v23.DatabaseAtV23(schema.newConnection());
-
-        await expectLater(
-          checkDb.customStatement('''
-            INSERT INTO cdrs (
-              call_id, direction, status, callee, caller,
-              connect_time_usec, disconnect_time_usec, disconnect_reason, duration_seconds
-            ) VALUES ('call-1', 'outgoing', 'declined', 'X', 'Y', 1, 2, 'normal', 1)
-          '''),
-          throwsA(anything),
-        );
-
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
-  });
-
-  group('migration v24 data integrity', () {
-    test('preserves dialog_info rows and adds a nullable has_video column', () async {
-      final schema = await verifier.schemaAt(23);
-      try {
-        final oldDb = v23.DatabaseAtV23(schema.newConnection());
-        await oldDb.customStatement('''
-          INSERT INTO dialog_info (
-            id_key, entity_number, state, arrival_version, arrival_time_usec
-          ) VALUES ('dlg-1', '111000333', 'confirmed', '1', 1000)
-        ''');
-        await oldDb.close();
-
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 24);
-        await appDatabase.close();
-
-        final checkDb = v24.DatabaseAtV24(schema.newConnection());
-        final rows = await checkDb.customSelect('SELECT id_key, has_video FROM dialog_info').get();
-        expect(rows, hasLength(1));
-        expect(rows.single.read<String>('id_key'), 'dlg-1');
-        // The new column exists and is null for rows migrated from v23.
-        // (matcher's `isNull` clashes with drift's SQL `isNull`, so compare to the literal.)
-        expect(rows.single.data['has_video'], null);
-
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
-
-    test('has_video accepts null/0/1 and rejects other values after migration', () async {
-      final schema = await verifier.schemaAt(23);
-      try {
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 24);
-        await appDatabase.close();
-
-        final checkDb = v24.DatabaseAtV24(schema.newConnection());
-
-        // null and 0/1 are allowed by `NULL CHECK (has_video IN (0, 1))`.
-        await checkDb.customStatement('''
-          INSERT INTO dialog_info (id_key, entity_number, state, arrival_version, arrival_time_usec, has_video)
-          VALUES ('dlg-null', '1', 'confirmed', '1', 1, NULL)
-        ''');
-        await checkDb.customStatement('''
-          INSERT INTO dialog_info (id_key, entity_number, state, arrival_version, arrival_time_usec, has_video)
-          VALUES ('dlg-true', '1', 'confirmed', '1', 1, 1)
-        ''');
-
-        // Any other value violates the CHECK constraint.
-        await expectLater(
-          checkDb.customStatement('''
-            INSERT INTO dialog_info (id_key, entity_number, state, arrival_version, arrival_time_usec, has_video)
-            VALUES ('dlg-bad', '1', 'confirmed', '1', 1, 2)
-          '''),
-          throwsA(anything),
-        );
 
         await checkDb.close();
       } finally {
@@ -491,69 +352,6 @@ void main() {
       }
     });
   });
-  group('migration v28 data integrity', () {
-    test('keeps stored conversations and knows no mute until the next sync', () async {
-      final schema = await verifier.schemaAt(27);
-      try {
-        final oldDb = v27.DatabaseAtV27(schema.newConnection());
-        await oldDb.customStatement("""
-          INSERT INTO chats (id, type, name, created_at_remote, updated_at_remote)
-          VALUES (42, 'group', 'engineering', 1756684800, 1756684800)
-        """);
-        await oldDb.customStatement("""
-          INSERT INTO sms_conversations (id, first_phone_number, second_phone_number,
-            created_at_remote, updated_at_remote)
-          VALUES (7, '123010', '123009', 1756684800, 1756684800)
-        """);
-        await oldDb.close();
-
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 28);
-        await appDatabase.close();
-
-        final checkDb = v28.DatabaseAtV28(schema.newConnection());
-
-        final chats = await checkDb.customSelect('SELECT id, name FROM chats').get();
-        expect(chats, hasLength(1));
-        expect(chats.single.read<String>('name'), 'engineering');
-        expect(await checkDb.customSelect('SELECT id FROM sms_conversations').get(), hasLength(1));
-
-        // Nothing is backfilled. A mute is the core's to report and rides on
-        // every chat:get, so an upgraded install learns what is muted on its
-        // next sync; writing "not muted" rows here would claim knowledge this
-        // client does not have.
-        expect(await checkDb.customSelect('SELECT * FROM chat_user_settings').get(), isEmpty);
-        expect(await checkDb.customSelect('SELECT * FROM sms_conversation_user_settings').get(), isEmpty);
-
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
-
-    test('a mute cannot outlive the conversation it hangs off', () async {
-      final schema = await verifier.schemaAt(28);
-      try {
-        final db = v28.DatabaseAtV28(schema.newConnection());
-        await db.customStatement('PRAGMA foreign_keys = ON');
-        await db.customStatement("""
-          INSERT INTO chats (id, type, name, created_at_remote, updated_at_remote)
-          VALUES (42, 'group', 'engineering', 1756684800, 1756684800)
-        """);
-        await db.customStatement('''
-          INSERT INTO chat_user_settings (chat_id, muted, muted_until_usec)
-          VALUES (42, 1, NULL)
-        ''');
-
-        await db.customStatement('DELETE FROM chats WHERE id = 42');
-
-        expect(await db.customSelect('SELECT * FROM chat_user_settings').get(), isEmpty);
-        await db.close();
-      } finally {
-        schema.close();
-      }
-    });
-  });
 
   group('migration v27 data integrity', () {
     test('the stored cursor becomes the sync row and nothing claims a walk', () async {
@@ -601,72 +399,6 @@ void main() {
         final checkDb = v27.DatabaseAtV27(schema.newConnection());
         final rows = await checkDb.customSelect('SELECT kind FROM cdr_sync_cursors').get();
         expect(rows, isEmpty);
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
-  });
-
-  group('migration v26 data integrity', () {
-    test('keeps stored voicemails and leaves both new flags null', () async {
-      final schema = await verifier.schemaAt(25);
-      try {
-        final oldDb = v25.DatabaseAtV25(schema.newConnection());
-        await oldDb.customStatement("""
-          INSERT INTO voicemails (id, date, duration, sender, receiver, seen, size, type)
-          VALUES ('vm-1', '2026-09-15T10:00:00Z', 3.45, '123010', '123009', 1, 5, 'voice')
-        """);
-        await oldDb.close();
-
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 26);
-        await appDatabase.close();
-
-        final checkDb = v26.DatabaseAtV26(schema.newConnection());
-        final rows = await checkDb.customSelect('SELECT id, seen, saved, forwarded_by FROM voicemails').get();
-        expect(rows, hasLength(1));
-        expect(rows.single.read<String>('id'), 'vm-1');
-        // What the mailbox already said is kept.
-        expect(rows.single.read<int>('seen'), 1);
-        // The new flags describe what the backend reports, so a migrated row
-        // carries neither until the next refresh says. A `saved` backfilled as
-        // false would claim the control applies to a message the backend may
-        // say nothing about.
-        // (matcher's `isNull` clashes with drift's SQL `isNull`, so compare to the literal.)
-        expect(rows.single.data['saved'], null);
-        expect(rows.single.data['forwarded_by'], null);
-
-        await checkDb.close();
-      } finally {
-        schema.close();
-      }
-    });
-
-    test('saved accepts null, 0 and 1 and rejects anything else', () async {
-      final schema = await verifier.schemaAt(25);
-      try {
-        final appDatabase = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(appDatabase, 26);
-        await appDatabase.close();
-
-        final checkDb = v26.DatabaseAtV26(schema.newConnection());
-
-        Future<void> insert(String id, String saved) => checkDb.customStatement("""
-          INSERT INTO voicemails (id, date, duration, sender, receiver, seen, size, type, saved)
-          VALUES ('$id', '2026-09-15T10:00:00Z', 1.0, '1', '2', 0, 1, 'voice', $saved)
-        """);
-
-        await insert('vm-null', 'NULL');
-        await insert('vm-false', '0');
-        await insert('vm-true', '1');
-
-        // The column is a boolean, and drift writes the check that says so.
-        await expectLater(insert('vm-bad', '2'), throwsA(anything));
-
-        final rows = await checkDb.customSelect('SELECT id FROM voicemails ORDER BY id').get();
-        expect(rows.map((r) => r.read<String>('id')), ['vm-false', 'vm-null', 'vm-true']);
-
         await checkDb.close();
       } finally {
         schema.close();

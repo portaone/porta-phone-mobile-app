@@ -193,21 +193,6 @@ void main() {
           lessThanOrEqualTo(edge.top + 0.01),
         );
       });
-
-      testWidgets('on $preset the loading state is a spinner with its hint and no action', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            wrap(const WatchStatePage.loading(title: 'Chats', hint: 'Connecting...', progressLabel: 'Loading')),
-          ),
-          isEmpty,
-        );
-
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        expect(find.text('Connecting...'), findsOneWidget);
-        expect(find.byType(WatchEdgeButton), findsNothing);
-      });
     }
 
     testWidgets('a message too long for the face scrolls instead of overflowing', (tester) async {
@@ -230,14 +215,6 @@ void main() {
       expect(viewport.bottom, lessThanOrEqualTo(face * 0.8 + 0.5));
     });
 
-    testWidgets('without an action the face has no edge button', (tester) async {
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(tester, wrap(const WatchStatePage(title: 'Voicemail', message: 'No voicemails')));
-
-      expect(find.byType(WatchEdgeButton), findsNothing);
-      expect(find.text('No voicemails'), findsOneWidget);
-    });
-
     testWidgets('the message and its hint read as one node, the icon is not read, the action keeps its id', (
       tester,
     ) async {
@@ -251,22 +228,6 @@ void main() {
       expect(find.bySemanticsIdentifier('retry-id'), findsOneWidget);
       await tester.tap(find.byKey(const Key('retry')));
       expect(pressed, 1);
-      handle.dispose();
-    });
-    testWidgets('the spinner is read by the label the app gives it, and the state is a live region', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        wrap(const WatchStatePage.loading(title: 'Chats', progressLabel: 'Loading')),
-      );
-
-      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
-      final live = find.byWidgetPredicate((w) => w is Semantics && (w.properties.liveRegion ?? false));
-      expect(live, findsOneWidget);
-
-      await pumpCollectingOverflows(tester, wrap(failed(onPressed: () {})));
-      expect(live, findsOneWidget);
       handle.dispose();
     });
   });

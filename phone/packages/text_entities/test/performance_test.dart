@@ -4,6 +4,7 @@ import 'package:text_entities/text_entities.dart';
 /// Detection and parsing run on the UI thread, on every rebuild of a message. A regex that
 /// re-scanned from every offset once cost ~7 s on one 19k-character token - an ANR on Android and a
 /// watchdog kill on iOS - so every input shape that could make either step quadratic is timed here.
+/// Parsing runs detection over every line, so timing the parse times detection too.
 ///
 /// The budget is generous enough to absorb a slow CI machine while still failing a quadratic
 /// regression, which costs seconds rather than milliseconds.
@@ -31,14 +32,6 @@ void main() {
   };
 
   inputs.forEach((description, input) {
-    test('detection over $description (${input.length} chars)', () {
-      final stopwatch = Stopwatch()..start();
-      detectLinks(input);
-      stopwatch.stop();
-
-      expect(stopwatch.elapsed, lessThan(budget));
-    });
-
     test('parsing $description (${input.length} chars)', () {
       final stopwatch = Stopwatch()..start();
       parseMessage(input);

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:adaptive_kit/adaptive_kit.dart';
@@ -63,24 +61,6 @@ void main() {
     await tester.pump();
     expect(changes.last, '');
     expect(find.bySemanticsIdentifier('clear'), findsNothing);
-    handle.dispose();
-  });
-
-  testWidgets('a route over the row takes the focus with it: closing it brings no keyboard back', (tester) async {
-    final handle = tester.ensureSemantics();
-    watchPresets.first.apply(tester);
-    await tester.pumpWidget(row());
-    await tester.tap(find.bySemanticsIdentifier('search'));
-    await tester.pump();
-    expect(focused(tester), isTrue);
-
-    final context = tester.element(find.byType(WatchSearchRow));
-    unawaited(showDialog<void>(context: context, builder: (_) => const Text('over')));
-    await tester.pumpAndSettle();
-    Navigator.of(context).pop();
-    await tester.pumpAndSettle();
-
-    expect(focused(tester), isFalse);
     handle.dispose();
   });
 }

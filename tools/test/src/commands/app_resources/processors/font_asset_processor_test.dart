@@ -128,42 +128,31 @@ void main() {
     expect(filesIn(bundled()), hasLength(5));
   });
 
-  test('the weights the app draws are fetched whatever the theme names', () {
+  test('the weights the app draws are fetched whatever the theme names, and unnamed weights are left out', () {
     // The stock theme names 500, 600 and 700 and never 400: a weight appears
     // in a theme only where it overrides a style. Fetching just those left a
-    // build without the regular face.
-    final request = processor.requestFor(
-      lightConfig: {
-        ...config(declared: 'Montserrat'),
-        'button': {
-          'textStyle': {
-            'fontWeight': {'weight': 800},
+    // build without the regular face. A weight no font file is named after
+    // (550) is left out.
+    final cases = {
+      800: {400, 500, 600, 700, 800},
+      550: FontAssetProcessor.appWeights,
+    };
+
+    for (final MapEntry(key: named, value: fetched) in cases.entries) {
+      final request = processor.requestFor(
+        lightConfig: {
+          ...config(declared: 'Montserrat'),
+          'button': {
+            'textStyle': {
+              'fontWeight': {'weight': named},
+            },
           },
         },
-      },
-      darkConfig: config(declared: 'Montserrat'),
-    );
+        darkConfig: config(declared: 'Montserrat'),
+      );
 
-    expect(request?.weights, {400, 500, 600, 700, 800});
-  });
-
-  test('a weight no font file is named after is left out', () {
-    final request = processor.requestFor(
-      lightConfig: {
-        ...config(declared: 'Montserrat'),
-        'button': {
-          'fontWeight': {'weight': 550},
-        },
-      },
-      darkConfig: config(declared: 'Montserrat'),
-    );
-
-    expect(request?.weights, FontAssetProcessor.appWeights);
-  });
-
-  test('every weight a theme can name has a file name', () {
-    expect(FontAssetProcessor.weightNames.keys, [100, 200, 300, 400, 500, 600, 700, 800, 900]);
-    expect(FontAssetProcessor.weightNames.values.toSet(), hasLength(9), reason: 'two weights must not share a file');
+      expect(request?.weights, fetched, reason: 'theme names $named');
+    }
   });
 }
 

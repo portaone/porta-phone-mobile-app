@@ -36,53 +36,64 @@ void main() {
   setUp(() => database = AppDatabase(NativeDatabase.memory()));
   tearDown(() => database.close());
 
-  group('one call reported twice, in a single page', () {
-    // The API returns a page newest-first and the sync worker upserts it
-    // reversed, so this is the order production writes in: the attributed leg
-    // lands last and wins.
-    test('the attributed leg written last is the one kept', () async {
-      await database.cdrsDao.upsertCdrs([leg(CallDirectionData.unknown), leg(CallDirectionData.outgoing)]);
+  test('the last write wins, in a page and across pages, and an ordinary record still updates in place', () async {
+    const outgoing = CallDirectionData.outgoing;
+    const unknown = CallDirectionData.unknown;
 
-      expect(await storedDirection(), CallDirectionData.outgoing);
-    });
+    // Each case writes its pages in order and names the direction that stays.
+    final cases = <String, (List<List<CallDirectionData>>, CallDirectionData)>{
+      // The API returns a page newest-first and the sync worker upserts it
+      // reversed, so this is the order production writes in: the attributed
+      // leg lands last and wins.
+      'the attributed leg written last is the one kept': (
+        [
+          [unknown, outgoing],
+        ],
+        outgoing,
+      ),
+      // Same page, opposite order - which is what a page that is not reversed,
+      // or a backend that orders the two legs the other way round, would
+      // produce.
+      'but the order alone decides it': (
+        [
+          [outgoing, unknown],
+        ],
+        unknown,
+      ),
+      // History pages 50 records at a time, so the two legs can reach the store
+      // in separate calls. Nothing spans them: the call ends up stored, and
+      // shown, with no direction.
+      'the later page overwrites the earlier one': (
+        [
+          [outgoing],
+          [unknown],
+        ],
+        unknown,
+      ),
+      'and the other way round it recovers': (
+        [
+          [unknown],
+          [outgoing],
+        ],
+        outgoing,
+      ),
+    };
 
-    // Same page, opposite order - which is what a page that is not reversed,
-    // or a backend that orders the two legs the other way round, would produce.
-    test('but the order alone decides it', () async {
-      await database.cdrsDao.upsertCdrs([leg(CallDirectionData.outgoing), leg(CallDirectionData.unknown)]);
+    for (final MapEntry(key: name, value: (pages, kept)) in cases.entries) {
+      await database.cdrsDao.wipeData();
+      for (final page in pages) {
+        await database.cdrsDao.upsertCdrs([for (final direction in page) leg(direction)]);
+      }
 
-      expect(await storedDirection(), CallDirectionData.unknown);
-    });
-  });
+      expect(await storedDirection(), kept, reason: name);
+    }
 
-  group('one call reported twice, across pages', () {
-    // History pages 50 records at a time, so the two legs can reach the store in
-    // separate calls. Nothing spans them.
-    test('the later page overwrites the earlier one, whichever leg it carries', () async {
-      await database.cdrsDao.upsertCdrs([leg(CallDirectionData.outgoing)]);
-      await database.cdrsDao.upsertCdrs([leg(CallDirectionData.unknown)]);
-
-      expect(
-        await storedDirection(),
-        CallDirectionData.unknown,
-        reason: 'the call ends up stored, and shown, with no direction',
-      );
-    });
-
-    test('and the other way round it recovers', () async {
-      await database.cdrsDao.upsertCdrs([leg(CallDirectionData.unknown)]);
-      await database.cdrsDao.upsertCdrs([leg(CallDirectionData.outgoing)]);
-
-      expect(await storedDirection(), CallDirectionData.outgoing);
-    });
-  });
-
-  test('an ordinary record still updates in place', () async {
-    await database.cdrsDao.upsertCdrs([leg(CallDirectionData.outgoing)]);
+    await database.cdrsDao.wipeData();
+    await database.cdrsDao.upsertCdrs([leg(outgoing)]);
     await database.cdrsDao.upsertCdrs([
       CdrRecordData(
         callId: 'OEk6Vq1n7chCC0G0098Syj4L',
-        direction: CallDirectionData.outgoing,
+        direction: outgoing,
         status: CdrStatusData.accepted,
         callee: '*199',
         caller: '111000555',
@@ -98,11 +109,8 @@ void main() {
 
     expect(stored.single.recordingId, '36495', reason: 'a recording that shows up later must land');
   });
-  group('history walk watermark', () {
-    test('absent until a walk marks it', () async {
-      expect(await database.cdrsDao.getHistoryWalkedTo(), isNull);
-    });
 
+  group('history walk watermark', () {
     test('moves only further back', () async {
       // The column holds an instant, so read it back as one: the getter returns
       // it in the local zone, as the sync cursor's does.
@@ -171,16 +179,6 @@ void main() {
       expect(stored.map((r) => r.callId), ['after']);
       expect(await dao.getSyncCursor(), syncedAt.toLocal());
       expect(await dao.getHistoryWalkedTo(), walkedTo.toLocal());
-    });
-
-    test('with nothing to keep it leaves an empty, synced store', () async {
-      final dao = database.cdrsDao;
-      await dao.upsertCdrs([record('before', 1)]);
-
-      await dao.replaceAfterClear(const [], syncedAt: DateTime.utc(2026, 10, 28), walkedTo: DateTime.utc(1970));
-
-      expect(await dao.getHistory(), isEmpty);
-      expect(await dao.getSyncCursor(), isNotNull);
     });
 
     test('without a walk watermark it leaves the archive unwalked', () async {

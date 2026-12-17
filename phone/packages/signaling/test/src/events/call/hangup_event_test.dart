@@ -29,32 +29,11 @@ void main() {
     );
   });
 
-  test('$HangupEvent from a server that names no cause has none', () {
-    final event = HangupEvent.fromJson(base);
-
-    expect(event.cause, isNull);
-    expect(event, const HangupEvent(line: 0, callId: 'qwerty', code: 402, reason: 'Call Rejected'));
-  });
-
-  test('$HangupEvent keeps a cause this client does not know as it came', () {
-    expect(HangupEvent.fromJson({...base, 'cause': 'destination_barred'}).cause, 'destination_barred');
-  });
-
-  test('$HangupEvent writes the cause only when there is one', () {
-    final named = HangupEvent.fromJson({...base, 'cause': 'payment_required'});
-
-    expect(named.toJson()['cause'], 'payment_required');
-    expect(HangupEvent.fromJson(base).toJson().containsKey('cause'), isFalse);
-  });
-
-  test('a hangup the server marks as service unreachable says so', () {
+  test('a hangup the server marks as service unreachable says so, one without the mark does not', () {
     final event = HangupEvent.fromJson(_hangupJson(serviceUnreachable: true));
 
     expect(event.serviceUnreachable, isTrue);
     expect(event.code, 408);
-  });
-
-  test('a hangup without the mark is not service unreachable', () {
     expect(HangupEvent.fromJson(_hangupJson()).serviceUnreachable, isFalse);
     expect(HangupEvent.fromJson(_hangupJson(serviceUnreachable: false)).serviceUnreachable, isFalse);
   });

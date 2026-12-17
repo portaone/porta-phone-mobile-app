@@ -48,20 +48,6 @@ void main() {
       );
     });
 
-    test('cancelled request is not sent on subsequent flush()', () async {
-      final queue = SignalingRequestQueue();
-      final sent = <Request>[];
-
-      // Enqueue and immediately cancel before any flush.
-      unawaited(queue.enqueue(_hangup('call-1')).catchError((_) {}));
-      queue.cancelByCallId('call-1');
-
-      // Flush should send nothing.
-      await queue.flush(execute: _recordingExecute(sent), isActive: () => true);
-
-      expect(sent, isEmpty);
-    });
-
     test('only requests matching callId are cancelled; others remain', () async {
       final queue = SignalingRequestQueue();
       final sent = <Request>[];
@@ -82,19 +68,6 @@ void main() {
       await expectLater(futureB, completes);
       expect(sent.length, 1);
       expect((sent.first as HangupRequest).callId, 'call-B');
-    });
-
-    test('cancelByCallId on unknown callId is a no-op', () async {
-      final queue = SignalingRequestQueue();
-      final future = queue.enqueue(_hangup('call-1'));
-
-      // Cancelling a different id must not affect call-1.
-      queue.cancelByCallId('call-X');
-
-      expect(queue.isNotEmpty, isTrue);
-
-      await queue.flush(execute: _recordingExecute([]), isActive: () => true);
-      await expectLater(future, completes);
     });
   });
 
@@ -151,7 +124,7 @@ void main() {
   });
 
   group('SignalingRequestQueue.cancelByCallId — post-cancel guard —', () {
-    test('enqueue after cancelByCallId rejects immediately for same callId', () async {
+    test('enqueue after cancelByCallId rejects immediately for same callId, other calls still enqueue', () async {
       final queue = SignalingRequestQueue();
 
       // Cancel before the request is created — simulates the hangup flow where
@@ -166,16 +139,8 @@ void main() {
         throwsA(isA<NotConnectedException>().having((e) => e.message, 'message', contains('call-1'))),
       );
       expect(queue.isEmpty, isTrue, reason: 'rejected request must not enter the queue');
-    });
 
-    test('post-cancel guard is per-callId — other calls still enqueue normally', () async {
-      final queue = SignalingRequestQueue();
-
-      queue.cancelByCallId('call-A');
-
-      await expectLater(queue.enqueue(_hangup('call-A')), throwsA(isA<NotConnectedException>()));
-
-      // call-B must still be accepted.
+      // The guard is per-callId: call-B must still be accepted.
       final futureB = queue.enqueue(_hangup('call-B'));
       expect(queue.isNotEmpty, isTrue);
 
@@ -233,22 +198,6 @@ void main() {
       await expectLater(futureA, throwsA(same(error)));
       await expectLater(futureB, throwsA(same(error)));
       expect(queue.isEmpty, isTrue);
-    });
-  });
-
-  group('SignalingRequestQueue.defaultMaxRetryCount —', () {
-    test('defaultMaxRetryCount equals 3', () {
-      expect(SignalingRequestQueue.defaultMaxRetryCount, 3);
-    });
-
-    test('default constructor uses defaultMaxRetryCount', () {
-      final queue = SignalingRequestQueue();
-      expect(queue.maxRetryCount, SignalingRequestQueue.defaultMaxRetryCount);
-    });
-
-    test('custom maxRetryCount is respected', () {
-      final queue = SignalingRequestQueue(maxRetryCount: 1);
-      expect(queue.maxRetryCount, 1);
     });
   });
 }

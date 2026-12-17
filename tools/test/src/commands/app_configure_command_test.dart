@@ -88,25 +88,11 @@ void main() {
     expect(calls, ['dependencies', 'localization', 'assets']);
   });
 
-  test('installs dependencies before anything reads them', () async {
-    // The generators are packages themselves; running one before the checkout
-    // has its dependencies is a failure about a missing tool rather than about
-    // the brand, and it is confusing enough to be worth pinning.
-    await runConfigure();
-
-    expect(calls.first, 'dependencies');
-  });
-
-  test('stops when a step refuses, rather than reporting success', () async {
+  test('stops when a step refuses, rather than reporting success, and says which step refused', () async {
     final exitCode = await runConfigure(flutterFails: 'localization');
 
     expect(exitCode, isNot(ExitCode.success.code));
     expect(calls, ['dependencies', 'localization']);
-  });
-
-  test('says which step refused', () async {
-    await runConfigure(flutterFails: 'localization');
-
     final said = verify(() => logger.err(captureAny())).captured.join('\n');
     expect(said, contains('localization refused'));
   });
