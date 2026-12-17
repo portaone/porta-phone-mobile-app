@@ -120,6 +120,64 @@ void main() {
     expect(find.byKey(stripKey), findsNothing);
   });
 
+  testWidgets('the title and the actions are kept as the strip opens and closes', (tester) async {
+    final strip = SessionAppBarStrip(child: const SizedBox());
+    addTearDown(strip.dispose);
+    await pumpScreen(
+      tester,
+      const PageAppBar(title: Text('Screen'), actions: [_Action()]),
+      strip: strip,
+    );
+    final action = tester.state(find.byType(_Action));
+
+    strip.extent = 0.5;
+    await tester.pump();
+    expect(tester.state(find.byType(_Action)), same(action));
+
+    strip.extent = 0;
+    await tester.pump();
+    expect(tester.state(find.byType(_Action)), same(action));
+  });
+
+  testWidgets('content in the title row moves below the whole bar as the strip opens', (tester) async {
+    final strip = SessionAppBarStrip(child: const SizedBox());
+    addTearDown(strip.dispose);
+    late double top;
+    late double topWithOwnHeight;
+
+    Future<void> pump() => tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(appBarTheme: const AppBarTheme(toolbarHeight: 64)),
+        home: MediaQuery(
+          data: const MediaQueryData(padding: EdgeInsets.only(top: 24)),
+          child: ChangeNotifierProvider<SessionAppBarStrip?>.value(
+            value: strip,
+            child: Builder(
+              builder: (context) {
+                top = SessionAppBar.titleRowContentTop(context);
+                topWithOwnHeight = SessionAppBar.titleRowContentTop(context, toolbarHeight: 48);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await pump();
+    expect(top, 24);
+    expect(topWithOwnHeight, 24);
+
+    strip.extent = 0.5;
+    await tester.pump();
+    expect(top, 24 + (64 + SessionAppBar.stripHeight) / 2);
+    expect(topWithOwnHeight, 24 + (48 + SessionAppBar.stripHeight) / 2);
+
+    strip.extent = 1;
+    await tester.pump();
+    expect(top, 24 + 64 + SessionAppBar.stripHeight);
+  });
+
   testWidgets('the rows stack under the title, each a row tall with half the gap on either side', (tester) async {
     const first = Key('first');
     const second = Key('second');
@@ -141,4 +199,17 @@ void main() {
     expect(tester.getSize(find.byKey(second)).width, 100);
     expect(bodyTop, kToolbarHeight + 2 * row);
   });
+}
+
+/// An action with a state of its own, to tell whether the bar kept it.
+class _Action extends StatefulWidget {
+  const _Action();
+
+  @override
+  State<_Action> createState() => _ActionState();
+}
+
+class _ActionState extends State<_Action> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 24);
 }

@@ -234,10 +234,13 @@ class _MainShellState extends State<MainShell> {
                                 child: StartupConfigRefresh(
                                   signalingModule: _signalingModule,
                                   sessionEnded: _ended.future,
-                                  child: AutoRouter(
-                                    navigatorObservers: () => [
-                                      MainShellNavigatorObserver(context.read<MainShellRouteStateRepository>()),
-                                    ],
+                                  // The mini player under the toolbars of every screen below.
+                                  child: NowPlayingStripHost(
+                                    child: AutoRouter(
+                                      navigatorObservers: () => [
+                                        MainShellNavigatorObserver(context.read<MainShellRouteStateRepository>()),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

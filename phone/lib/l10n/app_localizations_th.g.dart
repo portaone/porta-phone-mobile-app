@@ -77,6 +77,23 @@ class AppLocalizationsTh extends AppLocalizations {
   String get alertDialogActions_yes => 'ใช่';
 
   @override
+  String get audioClip_Label_speaker => 'ลำโพง';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'กำลังเล่น';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'หยุดและปิด';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'ความเร็วในการเล่น';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'หยุดชั่วคราว';
 
   @override

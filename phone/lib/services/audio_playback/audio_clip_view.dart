@@ -11,12 +11,13 @@ import 'package:webtrit_phone/utils/utils.dart';
 import 'audio_playback_service.dart';
 
 /// The player of one clip in its row - a voicemail message, a recorded call -
-/// the kit's [AudioClip] fed by the [AudioPlaybackService].
+/// the kit's [AudioClip] fed by the session's [AudioPlaybackService].
 ///
 /// The clip the service holds is drawn in the full variant, with both times;
-/// every other one is compact, with its length. Nothing here plays: the row
-/// reads the service and asks it to play, pause or seek, so one clip plays at
-/// a time. Where the clip comes from
+/// every other one is compact, with its length. Its speed and loudspeaker are
+/// on the mini player. Nothing here
+/// plays: the row reads the service and asks it to play, pause or seek, so
+/// one clip plays at a time across the whole app. Where the clip comes from
 /// is the list's business, given as [onPlay] and [onLoadPeaks].
 class AudioClipView extends StatelessWidget {
   const AudioClipView({

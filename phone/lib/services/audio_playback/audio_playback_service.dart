@@ -28,8 +28,7 @@ enum AudioPlaybackRoute {
   earpiece,
 }
 
-/// The active clip's title and subtitle, for a view that shows it away from
-/// its row.
+/// What the mini player says about the active clip.
 class AudioClipCaption {
   const AudioClipCaption({required this.title, this.subtitle});
 
@@ -41,12 +40,14 @@ class AudioClipCaption {
   final String? subtitle;
 }
 
-/// The audio player of the app: voicemail messages today, call recordings and
-/// any other clip later.
+/// The one audio player of a signed-in session: voicemail messages today,
+/// call recordings and any other clip later.
 ///
-/// One clip is active at a time - starting another one stops the first and
-/// drops its position - and every widget that shows a clip only reads this
-/// state and asks for play, pause or seek. The voicemail screen builds it.
+/// One clip is active at a time across the whole app - starting another one
+/// stops the first and drops its position - so the player is held by the main
+/// shell and every screen that shows a clip only reads this state and asks for
+/// play, pause or seek. While a clip is active the mini player under the
+/// toolbars shows it on every screen, the one it was started on too.
 class AudioPlaybackService extends ChangeNotifier {
   AudioPlaybackService({
     required AppLifecycle appLifecycle,

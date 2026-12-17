@@ -8,7 +8,9 @@ import 'package:auto_route/auto_route.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
+import 'package:webtrit_phone/widgets/session_app_bar.dart';
 import 'package:webtrit_phone/features/register_status/register_status.dart';
 import 'package:webtrit_phone/features/session_status/session_status.dart';
 import 'package:webtrit_phone/features/settings/settings.dart';
@@ -74,7 +76,7 @@ void main() {
     when(() => userInfoCubit.refresh()).thenAnswer((_) async => true);
   });
 
-  Widget wrapScreen() {
+  Widget wrapScreen({SessionAppBarStrip? player}) {
     final router = _router();
     return ThemeProvider(
       settings: const ThemeSettings(),
@@ -99,7 +101,10 @@ void main() {
                 BlocProvider<SessionStatusCubit>.value(value: sessionStatusCubit),
                 BlocProvider<RegisterStatusCubit>.value(value: registerStatusCubit),
               ],
-              child: _presence(const SettingsScreen(sections: [], sessionsEnabled: false)),
+              child: ChangeNotifierProvider<SessionAppBarStrip?>.value(
+                value: player,
+                child: _presence(const SettingsScreen(sections: [], sessionsEnabled: false)),
+              ),
             ),
           ),
         ),
@@ -165,5 +170,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RefreshProgressIndicator), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('the account card starts below the mini player under the title', (tester) async {
+    final player = SessionAppBarStrip(child: const SizedBox())..extent = 1;
+    addTearDown(player.dispose);
+    await tester.pumpWidget(wrapScreen(player: player));
+    await tester.pump();
+
+    final bar = tester.getBottomLeft(find.byType(AppBar)).dy;
+    expect(bar, greaterThan(kToolbarHeight));
+    expect(tester.getTopLeft(find.text('User 555002')).dy, greaterThanOrEqualTo(bar));
   });
 }
