@@ -42,4 +42,11 @@ class LogFiles {
       }
     }
   }
+
+  /// The lines of a log file in the order they were written, as the Logs screen shows
+  /// them: trimmed, without the blank line a stack trace ends with.
+  static Future<List<String>> readLines(File file) async => [
+    for (final line in await file.readAsLines())
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
 }

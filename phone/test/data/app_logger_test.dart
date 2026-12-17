@@ -24,8 +24,10 @@ class _FakeRemote implements RemoteLoggingService {
   @override
   set readIdentity(RemoteLogIdentity? Function()? read) {}
 
+  bool disposed = false;
+
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => disposed = true;
 }
 
 void main() {
@@ -33,8 +35,14 @@ void main() {
 
   late _FakeRemote remote;
   late AppLogger appLogger;
+  late Level previousLevel;
+  late bool previousStringify;
 
   setUp(() async {
+    // AppLogger sets the root level and Equatable's stringify for the whole process, and the
+    // checks run every test file in one: they go back to what they were for the next file.
+    previousLevel = Logger.root.level;
+    previousStringify = EquatableConfig.stringify;
     remote = _FakeRemote();
     appLogger = await AppLogger.init(config, remote, () => const {});
   });
@@ -42,6 +50,8 @@ void main() {
   tearDown(() async {
     await appLogger.dispose();
     Logger.root.clearListeners();
+    Logger.root.level = previousLevel;
+    EquatableConfig.stringify = previousStringify;
   });
 
   test('the root logger follows the configured level while nothing is sent', () {
@@ -73,5 +83,24 @@ void main() {
     appLogger.applyConfig(const LoggingConfig(logLevel: Level.WARNING, monitorCheckInterval: Duration(seconds: 15)));
 
     expect(Logger.root.level, Level.FINER);
+  });
+
+  test('a new init keeps a listener attached to the root logger before it', () async {
+    final records = <LogRecord>[];
+    final subscription = Logger.root.onRecord.listen(records.add);
+    addTearDown(subscription.cancel);
+
+    final next = await AppLogger.init(config, _FakeRemote(), () => const {});
+    addTearDown(next.dispose);
+    Logger('test').info('after');
+
+    expect(records.map((r) => r.message), contains('after'));
+  });
+
+  test('a new init releases the remote logging of the one before', () async {
+    final next = await AppLogger.init(config, _FakeRemote(), () => const {});
+    addTearDown(next.dispose);
+
+    expect(remote.disposed, isTrue);
   });
 }
