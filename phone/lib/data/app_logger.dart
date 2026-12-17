@@ -16,7 +16,10 @@ class AppLogger implements Disposable {
   ]) async {
     hierarchicalLoggingEnabled = true;
 
-    Logger.root.clearListeners();
+    // Only what the previous setup of this isolate attached is replaced: a listener
+    // someone else put on the root logger before (a background isolate's log file)
+    // keeps its records.
+    await _current?._release();
 
     // Anonymization is intentionally applied only to remote logs.
     // Console output is not anonymized to preserve full detail for local debugging.
@@ -28,8 +31,11 @@ class AppLogger implements Disposable {
     instance.updateRemoteLabels();
     instance.applyConfig(config);
 
-    return instance;
+    return _current = instance;
   }
+
+  /// The logger [init] set up last in this isolate.
+  static AppLogger? _current;
 
   AppLogger._(this._remoteLoggingService, this._getLabels, this._console);
 
@@ -79,6 +85,12 @@ class AppLogger implements Disposable {
   Future<void> dispose() async {
     _remoteLoggingService?.onMinLevelChanged = null;
     await _remoteLoggingService?.dispose();
+  }
+
+  /// Detaches everything this logger attached, the console included, for the next [init].
+  Future<void> _release() async {
+    await _console.dispose();
+    await dispose();
   }
 }
 
