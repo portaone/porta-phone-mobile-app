@@ -35,8 +35,11 @@ Each call is an `ActiveCall` with the flags the UI reads:
   (`video: true`) once the transfer is sent: its far end goes on with somebody else, who never takes
   it back, and goes by that party's media. A blind transfer lost with the signaling (no connection,
   no answer in time) withdraws nothing: the call stays held here. The far end of an answered call,
-  whichever side dialled, takes the word as `remoteCameraEnabled`. This is the one rule for the held
-  side, and it holds whatever the switch does with the hold:
+  whichever side dialled, takes the word as `remoteCameraEnabled`. When it turns from off back to
+  on, the call screen and the minimised call keep the avatar until a frame of the picture that comes
+  now arrives (`RemoteFrameProbe.forget`): the frames from before the hold say nothing of it, and
+  while a new party of a transfer is still ringing nothing comes at all. This is the one rule for
+  the held side, and it holds whatever the switch does with the hold:
   - **Music on hold on (PortaSIP).** The switch ends the hold at itself and re-INVITEs the held
     party to its own media server: the SDP keeps the holder's `a=msid`, codecs and extensions,
     only the connection address, the ports and the direction (`sendrecv`) change, and the SIP

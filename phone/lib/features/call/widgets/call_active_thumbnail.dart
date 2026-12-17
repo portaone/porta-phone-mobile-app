@@ -52,6 +52,12 @@ class _CallActiveThumbnailState extends State<CallActiveThumbnail> {
     // A new stream forgets the picture of the old one, so nothing stale
     // flashes while the new one is probed.
     _remoteFrameProbe.stream = widget.activeCall.remoteStream;
+    // The far side's picture is back after it sent none: wait for a frame of
+    // its own, as the call screen does.
+    final (was, now) = (oldWidget.activeCall, widget.activeCall);
+    if (was.callId == now.callId && was.remoteCameraEnabled == false && now.remoteCameraEnabled != false) {
+      _remoteFrameProbe.forget();
+    }
   }
 
   @override
