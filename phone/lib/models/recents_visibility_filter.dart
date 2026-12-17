@@ -2,7 +2,15 @@ import 'package:flutter/widgets.dart';
 
 import 'package:webtrit_phone/l10n/l10n.dart';
 
-enum RecentsVisibilityFilter { all, missed, incoming, outgoing }
+enum RecentsVisibilityFilter {
+  all,
+  missed,
+  incoming,
+  outgoing,
+
+  /// The calls that were recorded; only the server history knows them.
+  recorded,
+}
 
 extension RecentsVisibilityFilterI10nExtension on RecentsVisibilityFilter {
   String l10n(BuildContext context) {
@@ -15,6 +23,8 @@ extension RecentsVisibilityFilterI10nExtension on RecentsVisibilityFilter {
         return context.l10n.recentsVisibilityFilter_incoming;
       case RecentsVisibilityFilter.outgoing:
         return context.l10n.recentsVisibilityFilter_outgoing;
+      case RecentsVisibilityFilter.recorded:
+        return context.l10n.recentsVisibilityFilter_recorded;
     }
   }
 
@@ -29,6 +39,8 @@ extension RecentsVisibilityFilterI10nExtension on RecentsVisibilityFilter {
         return context.l10n.recentsVisibilityFilter_incoming_preposit;
       case RecentsVisibilityFilter.outgoing:
         return context.l10n.recentsVisibilityFilter_outgoing_preposit;
+      case RecentsVisibilityFilter.recorded:
+        return context.l10n.recentsVisibilityFilter_recorded_preposit;
     }
   }
 }

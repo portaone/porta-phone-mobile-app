@@ -94,7 +94,14 @@ class _CallTileAction extends StatelessWidget {
 /// Space between the name and whatever is drawn right after it.
 const _nameTrailingGap = 6.0;
 
+/// From the row's edge to its avatar.
+const _rowStart = 8.0;
+
 class CallTile extends StatefulWidget {
+  /// From the avatar to the text: what a row draws under its text, as a
+  /// recording's waveform, starts this far after the avatar.
+  static const textGap = 8.0;
+
   const CallTile({
     super.key,
     required this.leading,
@@ -104,9 +111,12 @@ class CallTile extends StatefulWidget {
     this.subtitleLeading,
     this.timeLabel,
     this.durationLabel,
+    this.durationLeading,
     this.disconnectReason,
     this.onTap,
     this.expanded = false,
+    this.expandedContent,
+    this.expandedContentOverhang = 0,
     this.onDialPressed,
     this.pick,
     this.dialIcon,
@@ -143,9 +153,22 @@ class CallTile extends StatefulWidget {
   final Widget? subtitleLeading;
   final String? timeLabel;
   final String? durationLabel;
+
+  /// A mark drawn before [durationLabel]: that the call was recorded.
+  final Widget? durationLeading;
+
   final String? disconnectReason;
   final VoidCallback? onTap;
   final bool expanded;
+
+  /// Drawn in the opened row between the row and its actions: the player of
+  /// a recorded call.
+  final Widget? expandedContent;
+
+  /// How far [expandedContent] starts before the avatar column, into the
+  /// row's padding: a player button wider than the avatar then keeps its
+  /// whole touch target.
+  final double expandedContentOverhang;
   final VoidCallback? onDialPressed;
 
   /// What this row offers while somebody is being chosen, or null when nobody
@@ -317,6 +340,16 @@ class _CallTileState extends State<CallTile> {
       ],
     );
 
+    // The opened row's content may start before the row by its overhang; the
+    // row and its actions keep their place.
+    final overhang = widget.expanded && widget.expandedContent != null ? widget.expandedContentOverhang : 0.0;
+    // Always a Padding, so opening the row does not build the avatar and the
+    // actions again.
+    Widget inset(Widget child) => Padding(
+      padding: EdgeInsets.only(left: overhang),
+      child: child,
+    );
+
     final tile = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Material(
@@ -330,65 +363,97 @@ class _CallTileState extends State<CallTile> {
           onTap: widget.gesturesEnabled ? widget.onTap : null,
           onLongPress: widget.gesturesEnabled ? () => showMenuPopup() : null,
           child: Padding(
-            padding: const EdgeInsets.only(left: 8, right: 0, top: 8, bottom: 8),
+            padding: EdgeInsets.only(left: _rowStart - overhang, top: 8, bottom: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    widget.leading,
-                    const SizedBox(width: 8),
-                    Expanded(child: contentColumn),
-                    if (widget.timeLabel != null)
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(widget.timeLabel!, style: themeData.textTheme.labelSmall),
-                          if (widget.durationLabel != null) ...[
-                            const SizedBox(height: 2),
-                            Text(widget.durationLabel!, style: themeData.textTheme.labelSmall),
-                          ],
-                        ],
-                      ),
-                    const SizedBox(width: 4),
-                    if (widget.gesturesEnabled)
-                      if (widget.pick != null)
-                        ?(widget.pick!.isAnswer
-                            ? SemanticAction(
-                                label: widget.pick!.label,
-                                identifier: callTileDialId,
-                                child: IconButton(
-                                  onPressed: widget.pick!.onPressed,
-                                  icon: Icon(widget.pick!.icon, color: colorScheme.primary),
+                inset(
+                  Row(
+                    children: [
+                      widget.leading,
+                      const SizedBox(width: CallTile.textGap),
+                      Expanded(child: contentColumn),
+                      if (widget.timeLabel != null)
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(widget.timeLabel!, style: themeData.textTheme.labelSmall),
+                            if (widget.durationLabel != null) ...[
+                              const SizedBox(height: 2),
+                              if (widget.durationLeading == null)
+                                Text(widget.durationLabel!, style: themeData.textTheme.labelSmall)
+                              else
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 4,
+                                  children: [
+                                    widget.durationLeading!,
+                                    Text(widget.durationLabel!, style: themeData.textTheme.labelSmall),
+                                  ],
                                 ),
-                              )
-                            : null)
-                      else if (widget.onDialPressed != null)
-                        SemanticAction(
-                          label: widget.dialIsVideo
-                              ? context.l10n.callTile_SemanticsLabel_videoCall(widget.name)
-                              : context.l10n.callTile_SemanticsLabel_call(widget.name),
-                          identifier: callTileDialId,
-                          child: IconButton(
-                            onPressed: widget.onDialPressed,
-                            icon: Icon(widget.dialIcon ?? Icons.call, color: colorScheme.primary),
-                          ),
-                        )
-                      else if (actions.isNotEmpty)
-                        TileMenuButton(onTap: () => showMenuPopup()),
-                  ],
+                            ],
+                          ],
+                        ),
+                      const SizedBox(width: 4),
+                      if (widget.gesturesEnabled)
+                        if (widget.pick != null)
+                          ?(widget.pick!.isAnswer
+                              ? SemanticAction(
+                                  label: widget.pick!.label,
+                                  identifier: callTileDialId,
+                                  child: IconButton(
+                                    onPressed: widget.pick!.onPressed,
+                                    icon: Icon(widget.pick!.icon, color: colorScheme.primary),
+                                  ),
+                                )
+                              : null)
+                        else if (widget.onDialPressed != null)
+                          SemanticAction(
+                            label: widget.dialIsVideo
+                                ? context.l10n.callTile_SemanticsLabel_videoCall(widget.name)
+                                : context.l10n.callTile_SemanticsLabel_call(widget.name),
+                            identifier: callTileDialId,
+                            child: IconButton(
+                              onPressed: widget.onDialPressed,
+                              icon: Icon(widget.dialIcon ?? Icons.call, color: colorScheme.primary),
+                            ),
+                          )
+                        else if (actions.isNotEmpty)
+                          TileMenuButton(onTap: () => showMenuPopup()),
+                    ],
+                  ),
                 ),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeInOut,
                   alignment: Alignment.topCenter,
                   child: widget.expanded && widget.gesturesEnabled
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 4, right: 8),
-                          child: CallTileActionsBar(
-                            actions: primaryActions,
-                            onMorePressed: hasOverflowActions ? () => showMenuPopup(overflowOnly: true) : null,
-                          ),
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // The content's own blank space is not the row: a tap that
+                            // misses its controls must not close the row under them.
+                            if (widget.expandedContent != null)
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                excludeFromSemantics: true,
+                                onTap: () {},
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 8, right: 8),
+                                  child: widget.expandedContent,
+                                ),
+                              ),
+                            inset(
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4, right: 8),
+                                child: CallTileActionsBar(
+                                  actions: primaryActions,
+                                  onMorePressed: hasOverflowActions ? () => showMenuPopup(overflowOnly: true) : null,
+                                ),
+                              ),
+                            ),
+                          ],
                         )
                       : const SizedBox(width: double.infinity),
                 ),

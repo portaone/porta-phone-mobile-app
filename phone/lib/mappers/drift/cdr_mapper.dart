@@ -32,7 +32,7 @@ mixin CdrDriftMapper {
       disconnectTimeUsec: model.disconnectTime.microsecondsSinceEpoch,
       disconnectReason: model.disconnectReason,
       durationSeconds: model.duration.inSeconds,
-      recordingId: model.recordingId?.toString(),
+      recordingId: model.recordingId,
     );
   }
 }

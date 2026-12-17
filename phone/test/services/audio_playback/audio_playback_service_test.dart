@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
@@ -166,6 +167,40 @@ void main() {
         unawaited(controller.play(id: 'track1', uri: uri, isLocal: true));
 
         expect(notified, isTrue);
+      });
+    });
+
+    group('play() -- another clip while one is held', () {
+      test('the clip playing before goes silent while the new one loads', () async {
+        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
+        when(() => player.play()).thenAnswer((_) async {});
+        await controller.play(id: 'track1', uri: uri, isLocal: true);
+        clearInteractions(player);
+
+        final loaded = Completer<Duration?>();
+        when(() => player.setAudioSource(any())).thenAnswer((_) => loaded.future);
+        unawaited(controller.play(id: 'track2', uri: uri, isLocal: true));
+        await Future<void>.delayed(Duration.zero);
+
+        verify(() => player.stop()).called(1);
+        verifyNever(() => player.play());
+        loaded.complete(null);
+      });
+
+      test('a second press on the clip still loading does not resume the one before', () async {
+        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
+        when(() => player.play()).thenAnswer((_) async {});
+        await controller.play(id: 'track1', uri: uri, isLocal: true);
+        clearInteractions(player);
+
+        final loaded = Completer<Duration?>();
+        when(() => player.setAudioSource(any())).thenAnswer((_) => loaded.future);
+        unawaited(controller.play(id: 'track2', uri: uri, isLocal: true));
+        await Future<void>.delayed(Duration.zero);
+        await controller.play(id: 'track2', uri: uri, isLocal: true);
+
+        verifyNever(() => player.play());
+        loaded.complete(null);
       });
     });
 
@@ -453,6 +488,24 @@ void main() {
         expect(extracted, isEmpty);
       });
 
+      test('a fetched clip plays its file and keeps its peaks where it was told', () async {
+        final recording = File('$dir/r1/000_recording.mp3');
+        final peaksFile = File('$dir/r1.peaks');
+
+        await service.playFetched(id: 'rec-1', fetch: () async => recording, peaksFile: peaksFile);
+        await pumpEventQueue();
+
+        final source = verify(() => player.setAudioSource(captureAny())).captured.single as UriAudioSource;
+        expect(source.uri, Uri.file(recording.path));
+        expect(extracted, [recording.path]);
+        expect(kept[peaksFile.path], [0.2, 1, 0.5]);
+
+        kept['$dir/r2.peaks'] = [0.3];
+        service.loadKeptPeaks(id: 'rec-2', peaksFile: File('$dir/r2.peaks'));
+        await pumpEventQueue();
+        expect(service.peaksOf('rec-2'), [0.3]);
+      });
+
       test('a clip with nothing kept stays without peaks, and is not read again', () async {
         service.loadPeaks(id: 'track3', uri: uri, cacheBasePath: dir, cacheKey: 'vm_3');
         await pumpEventQueue();
@@ -461,6 +514,49 @@ void main() {
         await pumpEventQueue();
 
         expect(service.peaksOf('track3'), isNull);
+      });
+    });
+
+    group('a clip fetched before it plays', () {
+      setUp(() {
+        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
+        when(() => player.play()).thenAnswer((_) async {});
+      });
+
+      test('is loading while its file comes, then plays', () {
+        fakeAsync((async) {
+          final file = Completer<File>();
+          unawaited(
+            controller.playFetched(id: 'rec-1', fetch: () => file.future, peaksFile: File('/none/rec-1.peaks')),
+          );
+          async.elapse(const Duration(seconds: 1));
+
+          expect(controller.activeId, 'rec-1');
+          expect(controller.isLoading, isTrue);
+          verifyNever(() => player.setAudioSource(any()));
+
+          file.complete(File('/tmp/rec-1.mp3'));
+          async.flushMicrotasks();
+
+          expect(controller.isLoading, isFalse);
+          verify(() => player.play()).called(1);
+        });
+      });
+
+      test('a fetch that fails is the clip failing, and the next press fetches again', () async {
+        var fetches = 0;
+        Future<File> fetch() async {
+          if (fetches++ == 0) throw const SocketException('offline');
+          return File('/tmp/rec-1.mp3');
+        }
+
+        await controller.playFetched(id: 'rec-1', fetch: fetch, peaksFile: File('/none/rec-1.peaks'));
+        expect(controller.error, isA<SocketException>());
+
+        await controller.playFetched(id: 'rec-1', fetch: fetch, peaksFile: File('/none/rec-1.peaks'));
+        expect(controller.error, isNull);
+        expect(fetches, 2);
+        verify(() => player.play()).called(1);
       });
     });
 
@@ -510,6 +606,22 @@ void main() {
     });
 
     group('app lifecycle', () {
+      test('a clip still on its way is dropped, not played in the background', () async {
+        final file = Completer<File>();
+        unawaited(controller.playFetched(id: 'rec-1', fetch: () => file.future, peaksFile: File('/none/rec-1.peaks')));
+        await Future<void>.delayed(Duration.zero);
+
+        lifecycle.current = AppLifecycleState.inactive;
+        lifecycle.current = AppLifecycleState.hidden;
+        lifecycle.current = AppLifecycleState.paused;
+        file.complete(File('/none/rec-1.mp3'));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(controller.activeId, isNull);
+        verifyNever(() => player.setAudioSource(any()));
+        verifyNever(() => player.play());
+      });
+
       test('stops player when app is paused, and on no other state', () {
         lifecycle.current = AppLifecycleState.inactive;
         lifecycle.current = AppLifecycleState.hidden;

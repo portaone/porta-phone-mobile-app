@@ -46,6 +46,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  archive: ^4.7.1
   async: ^2.13.1
   audio_session: ^0.2.3
   auto_route: ^11.2.0

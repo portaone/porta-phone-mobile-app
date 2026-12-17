@@ -5,7 +5,11 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/recents/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/app_localizations.g.mapper.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
+
+import 'call_recording_clip.dart';
 
 class CdrTile extends StatelessWidget {
   const CdrTile({
@@ -16,6 +20,7 @@ class CdrTile extends StatelessWidget {
     this.contact,
     this.onTap,
     this.expanded = false,
+    this.recordingsEnabled = false,
     this.onDialPressed,
     this.pick,
     this.onAudioCallPressed,
@@ -35,6 +40,10 @@ class CdrTile extends StatelessWidget {
   final TimeOrDateFormat timeOrDateFormat;
   final Function()? onTap;
   final bool expanded;
+
+  /// Whether a recorded call shows that it was recorded, and its player when
+  /// opened.
+  final bool recordingsEnabled;
   final Function()? onDialPressed;
 
   /// What this row offers while somebody is being chosen; see [DestinationPickOffer].
@@ -56,6 +65,9 @@ class CdrTile extends StatelessWidget {
   String get name => contact?.maybeName ?? participant;
   String get number => participantNumber ?? participant;
   bool get nameSameAsNumber => name == number;
+
+  /// The call's recording, when it has one and this list plays them.
+  String? get _recordingId => recordingsEnabled ? cdr.recordingId : null;
 
   @override
   Widget build(BuildContext context) {
@@ -98,9 +110,12 @@ class CdrTile extends StatelessWidget {
       ),
       timeLabel: timeOrDateFormat.format(cdr.connectTime),
       durationLabel: cdr.duration.format(),
+      durationLeading: _recordingId == null ? null : const _RecordedMark(),
       disconnectReason: disconnectText,
       onTap: onTap,
       expanded: expanded,
+      expandedContent: _recordingId == null ? null : _player(context, _recordingId!),
+      expandedContentOverhang: AudioClip.overhangOf(_avatarWidth(context)),
       onDialPressed: onDialPressed,
       pick: pick,
       callNumbers: callNumbers,
@@ -117,4 +132,29 @@ class CdrTile extends StatelessWidget {
       identifier: identifier,
     );
   }
+
+  /// The avatar column the player's button is centred under.
+  static double _avatarWidth(BuildContext context) => LeadingAvatarStyles.of(context).radius! * 2;
+
+  Widget _player(BuildContext context, String recordingId) => CallRecordingClip(
+    recordingId: recordingId,
+    length: cdr.duration,
+    caption: AudioClipCaption(
+      title: name,
+      subtitle: '${context.l10n.cdrs_Text_recording} \u00B7 ${timeOrDateFormat.format(cdr.connectTime)}',
+    ),
+    leadingWidth: _avatarWidth(context),
+    trackGap: CallTile.textGap,
+  );
+}
+
+/// That the call was recorded, beside its length.
+class _RecordedMark extends StatelessWidget {
+  const _RecordedMark();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.l10n.cdrs_SemanticsLabel_recorded,
+    child: Icon(Icons.radio_button_checked, size: 12, color: Theme.of(context).colorScheme.error),
+  );
 }

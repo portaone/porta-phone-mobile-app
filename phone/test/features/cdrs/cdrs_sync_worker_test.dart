@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mocktail/mocktail.dart';
@@ -190,6 +191,68 @@ void main() {
         () => localRepository.upsertCdrs([...page2.reversed, ...page1.reversed]),
       ]);
       verifyNever(() => remoteRepository.getHistory(timeFrom: lastUpdate, page: 3, limit: 2));
+    });
+
+    test('reads again the calls of the revisit window, so a recording added later lands', () async {
+      final revisiting = CdrsSyncWorker(
+        localRepository,
+        remoteRepository,
+        pageSize: 2,
+        historyWindows: _windows,
+        revisit: const Duration(minutes: 10),
+      );
+      addTearDown(revisiting.dispose);
+      final earlier = _record('earlier', 3);
+      final newest = _record('newest', 4);
+      final earlierRecorded = CdrRecord(
+        callId: earlier.callId,
+        direction: earlier.direction,
+        status: earlier.status,
+        callee: earlier.callee,
+        calleeNumber: earlier.calleeNumber,
+        caller: earlier.caller,
+        callerNumber: earlier.callerNumber,
+        connectTime: earlier.connectTime,
+        disconnectTime: earlier.disconnectTime,
+        disconnectReason: earlier.disconnectReason,
+        duration: earlier.duration,
+        recordingId: 'recorded',
+      );
+      final from = newest.connectTime.subtract(const Duration(minutes: 10));
+      when(() => localRepository.getEarliestStartOfCallsEndedSince(from)).thenAnswer((_) async => earlier.connectTime);
+      when(() => localRepository.getLastUpdate()).thenAnswer((_) async => newest.connectTime);
+      when(() => localRepository.getHistory(limit: 1)).thenAnswer((_) async => [newest]);
+      when(() => remoteRepository.getHistory(timeFrom: from, page: 1, limit: 2))
+          .thenAnswer((_) async => _page([newest, earlierRecorded]));
+      when(() => remoteRepository.getHistory(timeFrom: from, page: 2, limit: 2)).thenAnswer((_) async => _page([]));
+
+      await revisiting.refresh();
+
+      verify(() => localRepository.upsertCdrs([earlierRecorded, newest])).called(1);
+    });
+
+    test('a long call that ended in the revisit window is asked for from its start', () async {
+      final revisiting = CdrsSyncWorker(
+        localRepository,
+        remoteRepository,
+        pageSize: 2,
+        historyWindows: _windows,
+        revisit: const Duration(minutes: 10),
+      );
+      addTearDown(revisiting.dispose);
+      // A call of 40 minutes, then a short one right after it.
+      final long = _record('long', 1);
+      final redial = _record('redial', 42);
+      final window = redial.connectTime.subtract(const Duration(minutes: 10));
+      when(() => localRepository.getLastUpdate()).thenAnswer((_) async => redial.connectTime);
+      when(() => localRepository.getEarliestStartOfCallsEndedSince(window)).thenAnswer((_) async => long.connectTime);
+      when(() => localRepository.getHistory(limit: 1)).thenAnswer((_) async => [redial]);
+      when(() => remoteRepository.getHistory(timeFrom: long.connectTime, page: 1, limit: 2))
+          .thenAnswer((_) async => _page([redial]));
+
+      await revisiting.refresh();
+
+      verify(() => remoteRepository.getHistory(timeFrom: long.connectTime, page: 1, limit: 2)).called(1);
     });
 
     test('requests a terminating empty page after an exact number of full pages', () async {
@@ -446,6 +509,56 @@ void main() {
 
       configured.requestPostCallRefresh();
       verify(() => task.invalidate(after: const Duration(seconds: 3))).called(1);
+    });
+
+    test('a late refresh follows the call when its delay is set, once per burst of calls', () {
+      fakeAsync((async) {
+        final syncWorker = MockCdrsSyncWorker();
+        final pollingService = MockPollingService();
+        final task = MockPollingTaskHandle();
+        when(() => syncWorker.dispose()).thenAnswer((_) async {});
+        when(() => pollingService.register(any())).thenReturn(task);
+        when(() => task.isRegistered).thenReturn(true);
+        final sync = CdrsSync(
+          worker: syncWorker,
+          pollingService: pollingService,
+          interval: const Duration(minutes: 5),
+          lateRefreshDelay: const Duration(seconds: 45),
+        );
+
+        sync.requestPostCallRefresh();
+        async.elapse(const Duration(seconds: 30));
+        sync.requestPostCallRefresh();
+        async.elapse(const Duration(seconds: 44));
+        verifyNever(() => task.invalidate(after: Duration.zero));
+
+        async.elapse(const Duration(seconds: 1));
+        verify(() => task.invalidate(after: Duration.zero)).called(1);
+
+        sync.requestPostCallRefresh();
+        sync.dispose();
+        async.elapse(const Duration(minutes: 1));
+        verifyNever(() => task.invalidate(after: Duration.zero));
+      });
+    });
+
+    test('without a late delay only the post-call refresh is requested', () {
+      fakeAsync((async) {
+        final syncWorker = MockCdrsSyncWorker();
+        final pollingService = MockPollingService();
+        final task = MockPollingTaskHandle();
+        when(() => syncWorker.dispose()).thenAnswer((_) async {});
+        when(() => pollingService.register(any())).thenReturn(task);
+        when(() => task.isRegistered).thenReturn(true);
+        final sync = CdrsSync(worker: syncWorker, pollingService: pollingService, interval: const Duration(minutes: 5));
+
+        sync.requestPostCallRefresh();
+        async.elapse(const Duration(minutes: 2));
+
+        verify(() => task.invalidate(after: const Duration(seconds: 1))).called(1);
+        verifyNever(() => task.invalidate(after: Duration.zero));
+        sync.dispose();
+      });
     });
   });
 }

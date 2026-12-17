@@ -142,12 +142,14 @@ class FakeLocalRepository implements CdrsLocalRepository {
     DateTime? olderThan,
     DateTime? newerThan,
     int? limit,
+    bool recordedOnly = false,
   }) async {
     // Mirrors cdrs_dao.dart: descending, paginated by the "older than" watermark.
     final rows = stored.where((cdr) {
       if (number != null && cdr.callerNumber != number && cdr.calleeNumber != number) return false;
       if (status != null && cdr.status != status) return false;
       if (direction != null && cdr.direction != direction) return false;
+      if (recordedOnly && cdr.recordingId == null) return false;
       if (olderThan != null && !cdr.connectTime.isBefore(olderThan)) return false;
       if (newerThan != null && !cdr.connectTime.isAfter(newerThan)) return false;
       return true;
@@ -176,6 +178,15 @@ class FakeLocalRepository implements CdrsLocalRepository {
   Future<DateTime?> getLastUpdate() async {
     if (stored.isEmpty) return null;
     return stored.map((cdr) => cdr.connectTime).reduce((a, b) => a.isAfter(b) ? a : b);
+  }
+
+  @override
+  Future<DateTime?> getEarliestStartOfCallsEndedSince(DateTime since) async {
+    final starts = [
+      for (final cdr in stored)
+        if (!cdr.disconnectTime.isBefore(since)) cdr.connectTime,
+    ];
+    return starts.isEmpty ? null : starts.reduce((a, b) => a.isBefore(b) ? a : b);
   }
 
   @override

@@ -44,6 +44,7 @@ class CdrsDao extends DatabaseAccessor<AppDatabase> with _$CdrsDaoMixin {
     int? limit,
     CdrStatusData? status,
     CallDirectionData? direction,
+    bool recordedOnly = false,
   }) {
     final query = select(cdrTable);
     query.orderBy([(t) => OrderingTerm.desc(t.connectTimeUsec)]);
@@ -52,6 +53,7 @@ class CdrsDao extends DatabaseAccessor<AppDatabase> with _$CdrsDaoMixin {
     if (destination != null) query.where((tbl) => tbl.caller.equals(destination) | tbl.callee.equals(destination));
     if (status != null) query.where((tbl) => tbl.status.equals(status.name));
     if (direction != null) query.where((tbl) => tbl.direction.equals(direction.name));
+    if (recordedOnly) query.where((tbl) => tbl.recordingId.isNotNull());
     if (olderThan != null) {
       query.where((tbl) => tbl.connectTimeUsec.isSmallerThanValue(olderThan.microsecondsSinceEpoch));
     }
@@ -69,6 +71,17 @@ class CdrsDao extends DatabaseAccessor<AppDatabase> with _$CdrsDaoMixin {
       ..limit(1);
     final result = await query.getSingleOrNull();
     return result?.connectTimeUsec != null ? DateTime.fromMicrosecondsSinceEpoch(result!.connectTimeUsec) : null;
+  }
+
+  /// When the earliest-starting of the calls that ended at [since] or later
+  /// started; null when none did.
+  Future<DateTime?> getEarliestStartOfCallsEndedSince(DateTime since) async {
+    final earliest = cdrTable.connectTimeUsec.min();
+    final query = selectOnly(cdrTable)
+      ..addColumns([earliest])
+      ..where(cdrTable.disconnectTimeUsec.isBiggerOrEqualValue(since.microsecondsSinceEpoch));
+    final usec = (await query.getSingle()).read(earliest);
+    return usec == null ? null : DateTime.fromMicrosecondsSinceEpoch(usec);
   }
 
   Future<DateTime?> getFirstRecordTime() async {

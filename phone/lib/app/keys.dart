@@ -478,6 +478,11 @@ const String settingsThemeModeTileId = 'settingsThemeModeTile';
 /// that carries its press.
 const String recentsCdrItemId = 'recentsCdrItem';
 
+/// The play button of a recorded call's player in its opened row, and the
+/// same button while it offers to try a failed recording again.
+const String callRecordingPlaybackId = 'callRecordingPlayback';
+const String callRecordingRetryId = 'callRecordingRetry';
+
 /// The header of the audio processing section of the media settings.
 const String mediaSettingsAudioProcessingSectionId = 'mediaSettingsAudioProcessingSection';
 
@@ -657,6 +662,8 @@ const String recentsTabIncomingId = 'recentsTabIncoming';
 const recentsTabIncomingKey = Key(recentsTabIncomingId);
 const String recentsTabOutgoingId = 'recentsTabOutgoing';
 const recentsTabOutgoingKey = Key(recentsTabOutgoingId);
+const String recentsTabRecordedId = 'recentsTabRecorded';
+const recentsTabRecordedKey = Key(recentsTabRecordedId);
 
 /// The one filter chip of a recents list on a watch, in place of the tabs: a
 /// tap moves to the next filter.

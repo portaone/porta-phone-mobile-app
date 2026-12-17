@@ -110,6 +110,60 @@ void main() {
     expect(stored.single.recordingId, '36495', reason: 'a recording that shows up later must land');
   });
 
+  test('the recorded calls are the ones with a recording, newest first', () async {
+    CdrRecordData call(String id, int second, {String? recordingId}) => CdrRecordData(
+      callId: id,
+      direction: CallDirectionData.outgoing,
+      status: CdrStatusData.accepted,
+      callee: '*199',
+      caller: '111000555',
+      connectTimeUsec: 1789550000000000 + second * 1000000,
+      disconnectTimeUsec: 1789550000000000 + (second + 9) * 1000000,
+      disconnectReason: 'Normal call clearing',
+      durationSeconds: 9,
+      recordingId: recordingId,
+    );
+    await database.cdrsDao.upsertCdrs([
+      call('a', 1, recordingId: '1'),
+      call('b', 2),
+      call('c', 3, recordingId: '3'),
+      call('d', 4),
+    ]);
+
+    final recorded = await database.cdrsDao.getHistory(recordedOnly: true);
+    final older = await database.cdrsDao.getHistory(
+      recordedOnly: true,
+      olderThan: DateTime.fromMicrosecondsSinceEpoch(1789550000000000 + 3 * 1000000),
+    );
+
+    expect(recorded.map((cdr) => cdr.callId), ['c', 'a']);
+    expect(older.map((cdr) => cdr.callId), ['a'], reason: 'a page further back keeps the filter');
+  });
+
+  test('the earliest start among the calls that ended since a moment', () async {
+    CdrRecordData call(String id, int start, int end) => CdrRecordData(
+      callId: id,
+      direction: CallDirectionData.outgoing,
+      status: CdrStatusData.accepted,
+      callee: '*199',
+      caller: '111000555',
+      connectTimeUsec: start * 1000000,
+      disconnectTimeUsec: end * 1000000,
+      disconnectReason: 'Normal call clearing',
+      durationSeconds: end - start,
+    );
+    await database.cdrsDao.upsertCdrs([call('old', 100, 200), call('long', 300, 2700), call('short', 2710, 2720)]);
+
+    expect(
+      await database.cdrsDao.getEarliestStartOfCallsEndedSince(DateTime.fromMicrosecondsSinceEpoch(2100 * 1000000)),
+      DateTime.fromMicrosecondsSinceEpoch(300 * 1000000),
+    );
+    expect(
+      await database.cdrsDao.getEarliestStartOfCallsEndedSince(DateTime.fromMicrosecondsSinceEpoch(3000 * 1000000)),
+      isNull,
+    );
+  });
+
   group('history walk watermark', () {
     test('moves only further back', () async {
       // The column holds an instant, so read it back as one: the getter returns

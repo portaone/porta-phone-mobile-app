@@ -280,6 +280,13 @@ class MainShellRepositories extends StatelessWidget {
             context.read<AppBloc>().state.session.token!,
           ),
         ),
+        RepositoryProvider<CallRecordingsRepository>(
+          create: (context) => CallRecordingsRepositoryImpl(
+            context.read<WebtritApiClient>(),
+            context.read<AppBloc>().state.session.token!,
+            cacheBasePath: context.read<AppPath>().callRecordingsCacheBasePath,
+          ),
+        ),
         RepositoryProvider<AppCacheManager>(
           create: (context) {
             final appPath = context.read<AppPath>();
@@ -291,6 +298,7 @@ class MainShellRepositories extends StatelessWidget {
                     mediaCacheBasePath: appPath.mediaCacheBasePath,
                     temporaryPath: appPath.temporaryPath,
                   ),
+                if (featureAccess.recordingsAvailable) CallRecordingsCacheSection(appPath.callRecordingsCacheBasePath),
                 DatabaseCacheSection(context.read<AppDatabase>(), context.read<CdrsLocalRepository>()),
               ],
             );

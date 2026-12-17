@@ -94,6 +94,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioClip_SemanticsLabel_speed => 'Playback speed';
 
   @override
+  String get audioClip_Label_playbackError => 'Playback failed';
+
+  @override
+  String get audioClip_Label_retry => 'Try again';
+
+  @override
+  String get audioClip_SemanticsLabel_loading => 'Loading';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'Pause';
 
   @override
@@ -730,6 +739,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callPullBadge_pickupButtonTitle => 'Pick up';
 
   @override
+  String get callRecordings_Cache_description =>
+      'Playing a call recording keeps a local copy of it for instant replays. Clearing frees up space; a recording is downloaded again the next time it is played.';
+
+  @override
+  String get callRecordings_Cache_title => 'Call recordings';
+
+  @override
   String get call_settings_additional_options => 'Additional options';
 
   @override
@@ -795,6 +811,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cdrs_noRecentCalls_message => 'No recent calls';
+
+  @override
+  String get cdrs_noRecordedCalls_message => 'No recorded calls';
+
+  @override
+  String get cdrs_SemanticsLabel_recorded => 'Recorded';
+
+  @override
+  String get cdrs_Text_recording => 'Call recording';
 
   @override
   String get cdrs_refreshFailed_message => 'Could not refresh call history - please try again';
@@ -2846,6 +2871,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentsVisibilityFilter_outgoing_preposit => 'outgoing';
+
+  @override
+  String get recentsVisibilityFilter_recorded => 'Recorded';
+
+  @override
+  String get recentsVisibilityFilter_recorded_preposit => 'recorded';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {
