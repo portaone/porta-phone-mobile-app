@@ -95,3 +95,23 @@ class VisualDensityConfig with _$VisualDensityConfig {
 
   Map<String, Object?> toJson() => _$VisualDensityConfigToJson(this);
 }
+
+/// The radii of a box's four corners, each on its own.
+@freezed
+@JsonSerializable()
+class BorderRadiusConfig with _$BorderRadiusConfig {
+  const BorderRadiusConfig({this.topLeft = 0.0, this.topRight = 0.0, this.bottomLeft = 0.0, this.bottomRight = 0.0});
+
+  final double topLeft;
+  final double topRight;
+  final double bottomLeft;
+  final double bottomRight;
+
+  factory BorderRadiusConfig.fromJson(Map<String, Object?> json) => _$BorderRadiusConfigFromJson(json);
+
+  Map<String, Object?> toJson() => _$BorderRadiusConfigToJson(this);
+
+  /// The same radius on every corner.
+  factory BorderRadiusConfig.circular(double radius) =>
+      BorderRadiusConfig(topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius);
+}

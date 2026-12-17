@@ -581,88 +581,6 @@ const _$ThemeSettingsJsonSchema = {
         },
       },
     },
-    'AppBarConfig': {
-      'type': 'object',
-      'properties': {
-        'primary': {'type': 'boolean', 'default': true},
-        'showBackButton': {'type': 'boolean', 'default': true},
-        'backgroundColor': {'type': 'string'},
-        'foregroundColor': {'type': 'string'},
-        'shadowColor': {'type': 'string'},
-        'surfaceTintColor': {'type': 'string'},
-        'elevation': {'type': 'number'},
-        'scrolledUnderElevation': {'type': 'number'},
-        'titleSpacing': {'type': 'number'},
-        'leadingWidth': {'type': 'number'},
-        'toolbarHeight': {'type': 'number'},
-        'centerTitle': {'type': 'boolean'},
-        'iconTheme': {r'$ref': r'#/$defs/IconThemeDataConfig'},
-        'actionsIconTheme': {r'$ref': r'#/$defs/IconThemeDataConfig'},
-        'titleTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
-        'toolbarTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
-        'systemOverlayStyle': {r'$ref': r'#/$defs/OverlayStyleModel'},
-      },
-    },
-    'BorderConfig': {
-      'type': 'object',
-      'properties': {
-        'type': {
-          'enum': ['underline', 'outline', 'none'],
-          'description':
-              'Border type:\n- [`BorderTypeConfig.underline`]\n- [`BorderTypeConfig.outline`]\n- [`BorderTypeConfig.none`]',
-          'default': 'underline',
-        },
-        'borderRadius': {
-          'type': 'number',
-          'description': 'Corner radius for outline borders.',
-        },
-        'borderColor': {
-          'type': 'string',
-          'description': 'Border color (hex string, e.g. `#000000`).',
-        },
-        'borderWidth': {
-          'type': 'number',
-          'description': 'Stroke width of the border.',
-        },
-      },
-    },
-    'TabBarConfig': {
-      'type': 'object',
-      'properties': {
-        'indicatorColor': {'type': 'string'},
-        'dividerColor': {'type': 'string'},
-        'labelColor': {'type': 'string'},
-        'unselectedLabelColor': {'type': 'string'},
-        'overlayColor': {'type': 'string'},
-        'dividerHeight': {'type': 'number'},
-        'labelPadding': {r'$ref': r'#/$defs/PaddingConfig'},
-        'labelStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
-        'unselectedLabelStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
-        'indicatorSize': {
-          'enum': ['tab', 'label'],
-        },
-        'tabAlignment': {
-          'enum': ['start', 'startOffset', 'fill', 'center'],
-        },
-        'indicatorAnimation': {
-          'enum': ['linear', 'elastic'],
-        },
-        'splashFactory': {
-          'enum': ['noSplash', 'inkRipple', 'inkSparkle'],
-        },
-        'indicatorBorder': {r'$ref': r'#/$defs/BorderConfig'},
-      },
-    },
-    'BarWidgetConfig': {
-      'type': 'object',
-      'properties': {
-        'bottomNavigationBar': {
-          r'$ref': r'#/$defs/BottomNavigationBarWidgetConfig',
-        },
-        'appBarConfig': {r'$ref': r'#/$defs/AppBarConfig'},
-        'tabBarConfig': {r'$ref': r'#/$defs/TabBarConfig'},
-      },
-    },
     'ImageRenderSpec': {
       'type': 'object',
       'properties': {
@@ -730,6 +648,170 @@ const _$ThemeSettingsJsonSchema = {
           r'$ref': r'#/$defs/Metadata',
           'description': 'Freeform metadata for CLI or pipeline tools.',
         },
+      },
+    },
+    'BorderRadiusConfig': {
+      'type': 'object',
+      'properties': {
+        'topLeft': {'type': 'number', 'default': 0.0},
+        'topRight': {'type': 'number', 'default': 0.0},
+        'bottomLeft': {'type': 'number', 'default': 0.0},
+        'bottomRight': {'type': 'number', 'default': 0.0},
+      },
+    },
+    'AppBarLeadingConfig': {
+      'type': 'object',
+      'properties': {
+        'hidden': {
+          'type': 'boolean',
+          'description':
+              'No picture in this bar, whatever a config below sets.',
+        },
+        'image': {
+          r'$ref': r'#/$defs/ImageSource',
+          'description':
+              'The picture, a vector image. Its `render` is not read: the box has its own geometry.',
+        },
+        'width': {
+          'type': 'number',
+          'description':
+              "The picture's width in logical pixels; the height when not set.",
+        },
+        'height': {
+          'type': 'number',
+          'description':
+              "The picture's height in logical pixels; the bar's height less [margin] and [padding] when not set.",
+        },
+        'fit': {
+          'enum': [
+            'fill',
+            'contain',
+            'cover',
+            'fitWidth',
+            'fitHeight',
+            'none',
+            'scaleDown',
+          ],
+        },
+        'alignment': {
+          'enum': [
+            'topLeft',
+            'topCenter',
+            'topRight',
+            'centerLeft',
+            'center',
+            'centerRight',
+            'bottomLeft',
+            'bottomCenter',
+            'bottomRight',
+          ],
+        },
+        'padding': {
+          r'$ref': r'#/$defs/PaddingConfig',
+          'description': "Between the box's edges and the picture.",
+        },
+        'margin': {
+          r'$ref': r'#/$defs/PaddingConfig',
+          'description':
+              'Around the box; the right side is the gap to the title.',
+        },
+        'borderRadius': {r'$ref': r'#/$defs/BorderRadiusConfig'},
+        'backgroundColor': {
+          'type': 'string',
+          'description': "The box's fill in hex format.",
+        },
+        'showTitle': {
+          'type': 'boolean',
+          'description':
+              'Whether the app name follows the picture. Hidden, it is still read out by screen readers.',
+        },
+      },
+    },
+    'AppBarConfig': {
+      'type': 'object',
+      'properties': {
+        'primary': {'type': 'boolean', 'default': true},
+        'showBackButton': {'type': 'boolean', 'default': true},
+        'backgroundColor': {'type': 'string'},
+        'foregroundColor': {'type': 'string'},
+        'shadowColor': {'type': 'string'},
+        'surfaceTintColor': {'type': 'string'},
+        'elevation': {'type': 'number'},
+        'scrolledUnderElevation': {'type': 'number'},
+        'titleSpacing': {'type': 'number'},
+        'leadingWidth': {'type': 'number'},
+        'toolbarHeight': {'type': 'number'},
+        'centerTitle': {'type': 'boolean'},
+        'iconTheme': {r'$ref': r'#/$defs/IconThemeDataConfig'},
+        'actionsIconTheme': {r'$ref': r'#/$defs/IconThemeDataConfig'},
+        'titleTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
+        'toolbarTextStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
+        'systemOverlayStyle': {r'$ref': r'#/$defs/OverlayStyleModel'},
+        'leading': {
+          r'$ref': r'#/$defs/AppBarLeadingConfig',
+          'description':
+              "The brand's picture in the bar's leading corner. Drawn by the bar of the\nmain tabs only; every other bar has a back button there.",
+        },
+      },
+    },
+    'BorderConfig': {
+      'type': 'object',
+      'properties': {
+        'type': {
+          'enum': ['underline', 'outline', 'none'],
+          'description':
+              'Border type:\n- [`BorderTypeConfig.underline`]\n- [`BorderTypeConfig.outline`]\n- [`BorderTypeConfig.none`]',
+          'default': 'underline',
+        },
+        'borderRadius': {
+          'type': 'number',
+          'description': 'Corner radius for outline borders.',
+        },
+        'borderColor': {
+          'type': 'string',
+          'description': 'Border color (hex string, e.g. `#000000`).',
+        },
+        'borderWidth': {
+          'type': 'number',
+          'description': 'Stroke width of the border.',
+        },
+      },
+    },
+    'TabBarConfig': {
+      'type': 'object',
+      'properties': {
+        'indicatorColor': {'type': 'string'},
+        'dividerColor': {'type': 'string'},
+        'labelColor': {'type': 'string'},
+        'unselectedLabelColor': {'type': 'string'},
+        'overlayColor': {'type': 'string'},
+        'dividerHeight': {'type': 'number'},
+        'labelPadding': {r'$ref': r'#/$defs/PaddingConfig'},
+        'labelStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
+        'unselectedLabelStyle': {r'$ref': r'#/$defs/TextStyleConfig'},
+        'indicatorSize': {
+          'enum': ['tab', 'label'],
+        },
+        'tabAlignment': {
+          'enum': ['start', 'startOffset', 'fill', 'center'],
+        },
+        'indicatorAnimation': {
+          'enum': ['linear', 'elastic'],
+        },
+        'splashFactory': {
+          'enum': ['noSplash', 'inkRipple', 'inkSparkle'],
+        },
+        'indicatorBorder': {r'$ref': r'#/$defs/BorderConfig'},
+      },
+    },
+    'BarWidgetConfig': {
+      'type': 'object',
+      'properties': {
+        'bottomNavigationBar': {
+          r'$ref': r'#/$defs/BottomNavigationBarWidgetConfig',
+        },
+        'appBarConfig': {r'$ref': r'#/$defs/AppBarConfig'},
+        'tabBarConfig': {r'$ref': r'#/$defs/TabBarConfig'},
       },
     },
     'AppIconWidgetConfig': {

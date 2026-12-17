@@ -4877,20 +4877,20 @@ $AppBarConfigCopyWith<AppBarConfig> get copyWith => _$AppBarConfigCopyWithImpl<A
 @override
 bool operator ==(Object other) {
   final _this = this as AppBarConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppBarConfig&&(identical(other.primary, _this.primary) || other.primary == _this.primary)&&(identical(other.showBackButton, _this.showBackButton) || other.showBackButton == _this.showBackButton)&&(identical(other.backgroundColor, _this.backgroundColor) || other.backgroundColor == _this.backgroundColor)&&(identical(other.foregroundColor, _this.foregroundColor) || other.foregroundColor == _this.foregroundColor)&&(identical(other.shadowColor, _this.shadowColor) || other.shadowColor == _this.shadowColor)&&(identical(other.surfaceTintColor, _this.surfaceTintColor) || other.surfaceTintColor == _this.surfaceTintColor)&&(identical(other.elevation, _this.elevation) || other.elevation == _this.elevation)&&(identical(other.scrolledUnderElevation, _this.scrolledUnderElevation) || other.scrolledUnderElevation == _this.scrolledUnderElevation)&&(identical(other.titleSpacing, _this.titleSpacing) || other.titleSpacing == _this.titleSpacing)&&(identical(other.leadingWidth, _this.leadingWidth) || other.leadingWidth == _this.leadingWidth)&&(identical(other.toolbarHeight, _this.toolbarHeight) || other.toolbarHeight == _this.toolbarHeight)&&(identical(other.centerTitle, _this.centerTitle) || other.centerTitle == _this.centerTitle)&&(identical(other.iconTheme, _this.iconTheme) || other.iconTheme == _this.iconTheme)&&(identical(other.actionsIconTheme, _this.actionsIconTheme) || other.actionsIconTheme == _this.actionsIconTheme)&&(identical(other.titleTextStyle, _this.titleTextStyle) || other.titleTextStyle == _this.titleTextStyle)&&(identical(other.toolbarTextStyle, _this.toolbarTextStyle) || other.toolbarTextStyle == _this.toolbarTextStyle)&&(identical(other.systemOverlayStyle, _this.systemOverlayStyle) || other.systemOverlayStyle == _this.systemOverlayStyle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppBarConfig&&(identical(other.primary, _this.primary) || other.primary == _this.primary)&&(identical(other.showBackButton, _this.showBackButton) || other.showBackButton == _this.showBackButton)&&(identical(other.backgroundColor, _this.backgroundColor) || other.backgroundColor == _this.backgroundColor)&&(identical(other.foregroundColor, _this.foregroundColor) || other.foregroundColor == _this.foregroundColor)&&(identical(other.shadowColor, _this.shadowColor) || other.shadowColor == _this.shadowColor)&&(identical(other.surfaceTintColor, _this.surfaceTintColor) || other.surfaceTintColor == _this.surfaceTintColor)&&(identical(other.elevation, _this.elevation) || other.elevation == _this.elevation)&&(identical(other.scrolledUnderElevation, _this.scrolledUnderElevation) || other.scrolledUnderElevation == _this.scrolledUnderElevation)&&(identical(other.titleSpacing, _this.titleSpacing) || other.titleSpacing == _this.titleSpacing)&&(identical(other.leadingWidth, _this.leadingWidth) || other.leadingWidth == _this.leadingWidth)&&(identical(other.toolbarHeight, _this.toolbarHeight) || other.toolbarHeight == _this.toolbarHeight)&&(identical(other.centerTitle, _this.centerTitle) || other.centerTitle == _this.centerTitle)&&(identical(other.iconTheme, _this.iconTheme) || other.iconTheme == _this.iconTheme)&&(identical(other.actionsIconTheme, _this.actionsIconTheme) || other.actionsIconTheme == _this.actionsIconTheme)&&(identical(other.titleTextStyle, _this.titleTextStyle) || other.titleTextStyle == _this.titleTextStyle)&&(identical(other.toolbarTextStyle, _this.toolbarTextStyle) || other.toolbarTextStyle == _this.toolbarTextStyle)&&(identical(other.systemOverlayStyle, _this.systemOverlayStyle) || other.systemOverlayStyle == _this.systemOverlayStyle)&&(identical(other.leading, _this.leading) || other.leading == _this.leading));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppBarConfig;
-  return Object.hash(runtimeType,_this.primary,_this.showBackButton,_this.backgroundColor,_this.foregroundColor,_this.shadowColor,_this.surfaceTintColor,_this.elevation,_this.scrolledUnderElevation,_this.titleSpacing,_this.leadingWidth,_this.toolbarHeight,_this.centerTitle,_this.iconTheme,_this.actionsIconTheme,_this.titleTextStyle,_this.toolbarTextStyle,_this.systemOverlayStyle);
+  return Object.hash(runtimeType,_this.primary,_this.showBackButton,_this.backgroundColor,_this.foregroundColor,_this.shadowColor,_this.surfaceTintColor,_this.elevation,_this.scrolledUnderElevation,_this.titleSpacing,_this.leadingWidth,_this.toolbarHeight,_this.centerTitle,_this.iconTheme,_this.actionsIconTheme,_this.titleTextStyle,_this.toolbarTextStyle,_this.systemOverlayStyle,_this.leading);
 }
 
 @override
 String toString() {
   final _this = this as AppBarConfig;
-  return 'AppBarConfig(primary: ${_this.primary}, showBackButton: ${_this.showBackButton}, backgroundColor: ${_this.backgroundColor}, foregroundColor: ${_this.foregroundColor}, shadowColor: ${_this.shadowColor}, surfaceTintColor: ${_this.surfaceTintColor}, elevation: ${_this.elevation}, scrolledUnderElevation: ${_this.scrolledUnderElevation}, titleSpacing: ${_this.titleSpacing}, leadingWidth: ${_this.leadingWidth}, toolbarHeight: ${_this.toolbarHeight}, centerTitle: ${_this.centerTitle}, iconTheme: ${_this.iconTheme}, actionsIconTheme: ${_this.actionsIconTheme}, titleTextStyle: ${_this.titleTextStyle}, toolbarTextStyle: ${_this.toolbarTextStyle}, systemOverlayStyle: ${_this.systemOverlayStyle})';
+  return 'AppBarConfig(primary: ${_this.primary}, showBackButton: ${_this.showBackButton}, backgroundColor: ${_this.backgroundColor}, foregroundColor: ${_this.foregroundColor}, shadowColor: ${_this.shadowColor}, surfaceTintColor: ${_this.surfaceTintColor}, elevation: ${_this.elevation}, scrolledUnderElevation: ${_this.scrolledUnderElevation}, titleSpacing: ${_this.titleSpacing}, leadingWidth: ${_this.leadingWidth}, toolbarHeight: ${_this.toolbarHeight}, centerTitle: ${_this.centerTitle}, iconTheme: ${_this.iconTheme}, actionsIconTheme: ${_this.actionsIconTheme}, titleTextStyle: ${_this.titleTextStyle}, toolbarTextStyle: ${_this.toolbarTextStyle}, systemOverlayStyle: ${_this.systemOverlayStyle}, leading: ${_this.leading})';
 }
 
 
@@ -4901,7 +4901,7 @@ abstract mixin class $AppBarConfigCopyWith<$Res>  {
   factory $AppBarConfigCopyWith(AppBarConfig value, $Res Function(AppBarConfig) _then) = _$AppBarConfigCopyWithImpl;
 @useResult
 $Res call({
- bool primary, bool showBackButton, String? backgroundColor, String? foregroundColor, String? shadowColor, String? surfaceTintColor, double? elevation, double? scrolledUnderElevation, double? titleSpacing, double? leadingWidth, double? toolbarHeight, bool? centerTitle, IconThemeDataConfig? iconTheme, IconThemeDataConfig? actionsIconTheme, TextStyleConfig? titleTextStyle, TextStyleConfig? toolbarTextStyle, OverlayStyleModel? systemOverlayStyle
+ bool primary, bool showBackButton, String? backgroundColor, String? foregroundColor, String? shadowColor, String? surfaceTintColor, double? elevation, double? scrolledUnderElevation, double? titleSpacing, double? leadingWidth, double? toolbarHeight, bool? centerTitle, IconThemeDataConfig? iconTheme, IconThemeDataConfig? actionsIconTheme, TextStyleConfig? titleTextStyle, TextStyleConfig? toolbarTextStyle, OverlayStyleModel? systemOverlayStyle, AppBarLeadingConfig? leading
 });
 
 
@@ -4918,7 +4918,7 @@ class _$AppBarConfigCopyWithImpl<$Res>
 
 /// Create a copy of AppBarConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? primary = null,Object? showBackButton = null,Object? backgroundColor = freezed,Object? foregroundColor = freezed,Object? shadowColor = freezed,Object? surfaceTintColor = freezed,Object? elevation = freezed,Object? scrolledUnderElevation = freezed,Object? titleSpacing = freezed,Object? leadingWidth = freezed,Object? toolbarHeight = freezed,Object? centerTitle = freezed,Object? iconTheme = freezed,Object? actionsIconTheme = freezed,Object? titleTextStyle = freezed,Object? toolbarTextStyle = freezed,Object? systemOverlayStyle = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? primary = null,Object? showBackButton = null,Object? backgroundColor = freezed,Object? foregroundColor = freezed,Object? shadowColor = freezed,Object? surfaceTintColor = freezed,Object? elevation = freezed,Object? scrolledUnderElevation = freezed,Object? titleSpacing = freezed,Object? leadingWidth = freezed,Object? toolbarHeight = freezed,Object? centerTitle = freezed,Object? iconTheme = freezed,Object? actionsIconTheme = freezed,Object? titleTextStyle = freezed,Object? toolbarTextStyle = freezed,Object? systemOverlayStyle = freezed,Object? leading = freezed,}) {
   return _then(AppBarConfig(
 primary: null == primary ? _self.primary : primary // ignore: cast_nullable_to_non_nullable
 as bool,showBackButton: null == showBackButton ? _self.showBackButton : showBackButton // ignore: cast_nullable_to_non_nullable
@@ -4937,7 +4937,8 @@ as IconThemeDataConfig?,actionsIconTheme: freezed == actionsIconTheme ? _self.ac
 as IconThemeDataConfig?,titleTextStyle: freezed == titleTextStyle ? _self.titleTextStyle : titleTextStyle // ignore: cast_nullable_to_non_nullable
 as TextStyleConfig?,toolbarTextStyle: freezed == toolbarTextStyle ? _self.toolbarTextStyle : toolbarTextStyle // ignore: cast_nullable_to_non_nullable
 as TextStyleConfig?,systemOverlayStyle: freezed == systemOverlayStyle ? _self.systemOverlayStyle : systemOverlayStyle // ignore: cast_nullable_to_non_nullable
-as OverlayStyleModel?,
+as OverlayStyleModel?,leading: freezed == leading ? _self.leading : leading // ignore: cast_nullable_to_non_nullable
+as AppBarLeadingConfig?,
   ));
 }
 
@@ -4946,6 +4947,207 @@ as OverlayStyleModel?,
 
 /// Adds pattern-matching-related methods to [AppBarConfig].
 extension AppBarConfigPatterns on AppBarConfig {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$AppBarLeadingConfig {
+
+
+/// Create a copy of AppBarLeadingConfig
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AppBarLeadingConfigCopyWith<AppBarLeadingConfig> get copyWith => _$AppBarLeadingConfigCopyWithImpl<AppBarLeadingConfig>(this as AppBarLeadingConfig, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AppBarLeadingConfig;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppBarLeadingConfig&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.image, _this.image) || other.image == _this.image)&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.fit, _this.fit) || other.fit == _this.fit)&&(identical(other.alignment, _this.alignment) || other.alignment == _this.alignment)&&(identical(other.padding, _this.padding) || other.padding == _this.padding)&&(identical(other.margin, _this.margin) || other.margin == _this.margin)&&(identical(other.borderRadius, _this.borderRadius) || other.borderRadius == _this.borderRadius)&&(identical(other.backgroundColor, _this.backgroundColor) || other.backgroundColor == _this.backgroundColor)&&(identical(other.showTitle, _this.showTitle) || other.showTitle == _this.showTitle));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AppBarLeadingConfig;
+  return Object.hash(runtimeType,_this.hidden,_this.image,_this.width,_this.height,_this.fit,_this.alignment,_this.padding,_this.margin,_this.borderRadius,_this.backgroundColor,_this.showTitle);
+}
+
+@override
+String toString() {
+  final _this = this as AppBarLeadingConfig;
+  return 'AppBarLeadingConfig(hidden: ${_this.hidden}, image: ${_this.image}, width: ${_this.width}, height: ${_this.height}, fit: ${_this.fit}, alignment: ${_this.alignment}, padding: ${_this.padding}, margin: ${_this.margin}, borderRadius: ${_this.borderRadius}, backgroundColor: ${_this.backgroundColor}, showTitle: ${_this.showTitle})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AppBarLeadingConfigCopyWith<$Res>  {
+  factory $AppBarLeadingConfigCopyWith(AppBarLeadingConfig value, $Res Function(AppBarLeadingConfig) _then) = _$AppBarLeadingConfigCopyWithImpl;
+@useResult
+$Res call({
+ bool? hidden, ImageSource? image, double? width, double? height, BoxFitConfig? fit, AlignmentConfig? alignment, PaddingConfig? padding, PaddingConfig? margin, BorderRadiusConfig? borderRadius, String? backgroundColor, bool? showTitle
+});
+
+
+
+
+}
+/// @nodoc
+class _$AppBarLeadingConfigCopyWithImpl<$Res>
+    implements $AppBarLeadingConfigCopyWith<$Res> {
+  _$AppBarLeadingConfigCopyWithImpl(this._self, this._then);
+
+  final AppBarLeadingConfig _self;
+  final $Res Function(AppBarLeadingConfig) _then;
+
+/// Create a copy of AppBarLeadingConfig
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? hidden = freezed,Object? image = freezed,Object? width = freezed,Object? height = freezed,Object? fit = freezed,Object? alignment = freezed,Object? padding = freezed,Object? margin = freezed,Object? borderRadius = freezed,Object? backgroundColor = freezed,Object? showTitle = freezed,}) {
+  return _then(AppBarLeadingConfig(
+hidden: freezed == hidden ? _self.hidden : hidden // ignore: cast_nullable_to_non_nullable
+as bool?,image: freezed == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as ImageSource?,width: freezed == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as double?,height: freezed == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
+as double?,fit: freezed == fit ? _self.fit : fit // ignore: cast_nullable_to_non_nullable
+as BoxFitConfig?,alignment: freezed == alignment ? _self.alignment : alignment // ignore: cast_nullable_to_non_nullable
+as AlignmentConfig?,padding: freezed == padding ? _self.padding : padding // ignore: cast_nullable_to_non_nullable
+as PaddingConfig?,margin: freezed == margin ? _self.margin : margin // ignore: cast_nullable_to_non_nullable
+as PaddingConfig?,borderRadius: freezed == borderRadius ? _self.borderRadius : borderRadius // ignore: cast_nullable_to_non_nullable
+as BorderRadiusConfig?,backgroundColor: freezed == backgroundColor ? _self.backgroundColor : backgroundColor // ignore: cast_nullable_to_non_nullable
+as String?,showTitle: freezed == showTitle ? _self.showTitle : showTitle // ignore: cast_nullable_to_non_nullable
+as bool?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AppBarLeadingConfig].
+extension AppBarLeadingConfigPatterns on AppBarLeadingConfig {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

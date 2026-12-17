@@ -8,6 +8,20 @@ import 'union_assembly.dart';
 /// the generator as a bare `{"type": "object"}` - no values, no default.
 /// [assembleEnums] fills them in from here.
 const enumProperties = <String, Map<String, EnumProperty>>{
+  'AppBarLeadingConfig': {
+    'alignment': EnumProperty(<String>[
+      'topLeft',
+      'topCenter',
+      'topRight',
+      'centerLeft',
+      'center',
+      'centerRight',
+      'bottomLeft',
+      'bottomCenter',
+      'bottomRight',
+    ], null),
+    'fit': EnumProperty(<String>['fill', 'contain', 'cover', 'fitWidth', 'fitHeight', 'none', 'scaleDown'], null),
+  },
   'BorderConfig': {
     'type': EnumProperty(<String>['underline', 'outline', 'none'], 'underline'),
   },

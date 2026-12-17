@@ -624,6 +624,7 @@ class AppBarConfig with _$AppBarConfig {
     this.titleTextStyle,
     this.toolbarTextStyle,
     this.systemOverlayStyle,
+    this.leading,
   });
 
   final bool primary;
@@ -644,7 +645,74 @@ class AppBarConfig with _$AppBarConfig {
   final TextStyleConfig? toolbarTextStyle;
   final OverlayStyleModel? systemOverlayStyle;
 
+  /// The brand's picture in the bar's leading corner. Drawn by the bar of the
+  /// main tabs only; every other bar has a back button there.
+  final AppBarLeadingConfig? leading;
+
   factory AppBarConfig.fromJson(Map<String, Object?> json) => _$AppBarConfigFromJson(json);
 
   Map<String, Object?> toJson() => _$AppBarConfigToJson(this);
+}
+
+/// The picture a brand puts in the leading corner of the main tabs' app bar.
+///
+/// One box with an image in it: the box is [width] x [height] plus [padding],
+/// [margin] keeps it off the bar's edges and the title ([margin]'s right side
+/// is the gap to the title), [backgroundColor] fills it and [borderRadius]
+/// rounds it. The image is drawn into the box by [fit] and [alignment].
+///
+/// Every field is null by default so a page's config falls through to the
+/// global one field by field; [hidden] is how a page drops a global picture.
+@freezed
+@JsonSerializable(explicitToJson: true)
+class AppBarLeadingConfig with _$AppBarLeadingConfig {
+  const AppBarLeadingConfig({
+    this.hidden,
+    this.image,
+    this.width,
+    this.height,
+    this.fit,
+    this.alignment,
+    this.padding,
+    this.margin,
+    this.borderRadius,
+    this.backgroundColor,
+    this.showTitle,
+  });
+
+  /// No picture in this bar, whatever a config below sets.
+  final bool? hidden;
+
+  /// The picture, a vector image. Its `render` is not read: the box has its own geometry.
+  final ImageSource? image;
+
+  /// The picture's width in logical pixels; the height when not set.
+  final double? width;
+
+  /// The picture's height in logical pixels; the bar's height less [margin] and [padding] when not set.
+  final double? height;
+
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final BoxFitConfig? fit;
+
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final AlignmentConfig? alignment;
+
+  /// Between the box's edges and the picture.
+  final PaddingConfig? padding;
+
+  /// Around the box; the right side is the gap to the title.
+  final PaddingConfig? margin;
+
+  final BorderRadiusConfig? borderRadius;
+
+  /// The box's fill in hex format.
+  final String? backgroundColor;
+
+  /// Whether the app name follows the picture. Hidden, it is still read out by screen readers.
+  final bool? showTitle;
+
+  factory AppBarLeadingConfig.fromJson(Map<String, Object?> json) => _$AppBarLeadingConfigFromJson(json);
+
+  Map<String, Object?> toJson() => _$AppBarLeadingConfigToJson(this);
 }
