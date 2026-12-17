@@ -1,9 +1,7 @@
 package com.webtrit.callkeep.common
 
-import android.content.Context
 import android.os.Build
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,24 +18,14 @@ import org.robolectric.annotation.Config
  *
  * Robolectric has no shadow for that list, so the "registered" and "not registered" answers
  * are only seen on a device; what is fixed here is that where the list does not exist the
- * answer is "unknown", not "no".
+ * answer is "unknown", not "no". Every level below 33 takes the same early return, so the test
+ * runs on API 24, a level other tests of this module start a sandbox for anyway.
  */
 @RunWith(RobolectricTestRunner::class)
 class CallDiagnosticsPhoneAccountTest {
-    private lateinit var context: Context
-
-    @Before
-    fun setUp() {
-        context = RuntimeEnvironment.getApplication()
-        // Robolectric leaves applicationInfo.nonLocalizedLabel null; registering reads it.
-        context.applicationInfo.nonLocalizedLabel = "TestApp"
-    }
-
     @Test
-    @Config(sdk = [Build.VERSION_CODES.S])
+    @Config(sdk = [Build.VERSION_CODES.N])
     fun `below Android 13 the answer is unknown, not no`() {
-        TelephonyUtils(context).registerPhoneAccount()
-
-        assertEquals(null, CallDiagnostics.isPhoneAccountRegistered(context))
+        assertEquals(null, CallDiagnostics.isPhoneAccountRegistered(RuntimeEnvironment.getApplication()))
     }
 }

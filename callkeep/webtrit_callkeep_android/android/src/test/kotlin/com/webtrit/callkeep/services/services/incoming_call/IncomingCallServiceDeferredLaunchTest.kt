@@ -84,28 +84,20 @@ class IncomingCallServiceDeferredLaunchTest {
     }
 
     @Test
-    fun `a deferred call that ended meanwhile is not launched`() {
-        launch("A")
-        launch("B")
-        drainStarts()
+    fun `a deferred call that ended or was answered meanwhile is not launched`() {
+        // No connection state: the call ended. STATE_ACTIVE: an answered call has nothing to ring for.
+        listOf(null, PCallkeepConnectionState.STATE_ACTIVE).forEachIndexed { index, state ->
+            if (index > 0) prepare()
+            launch("A")
+            state?.let { CallkeepCore.instance.promote("B", CallMetadata(callId = "B"), it) }
+            launch("B")
+            drainStarts()
 
-        controller.destroy()
-        ShadowLooper.idleMainLooper()
+            controller.destroy()
+            ShadowLooper.idleMainLooper()
 
-        assertNull(nextStart())
-    }
-
-    @Test
-    fun `a deferred call answered meanwhile is not launched`() {
-        launch("A")
-        CallkeepCore.instance.promote("B", CallMetadata(callId = "B"), PCallkeepConnectionState.STATE_ACTIVE)
-        launch("B")
-        drainStarts()
-
-        controller.destroy()
-        ShadowLooper.idleMainLooper()
-
-        assertNull("an answered call has nothing to ring for", nextStart())
+            assertNull("state $state", nextStart())
+        }
     }
 
     @Test

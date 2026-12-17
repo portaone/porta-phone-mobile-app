@@ -39,72 +39,40 @@ class IncomingCallHandlerDropActionsTest {
     private val handler = IncomingCallHandler(service, notificationBuilder, isolateInitializer, notifier)
 
     @Test
-    fun `dropping the actions before a call was shown is ignored`() {
+    fun `every transition before a call was shown is ignored`() {
         handler.dropIncomingCallActions()
-
-        verifyNoInteractions(service)
-        verifyNoInteractions(notificationBuilder)
-    }
-
-    @Test
-    fun `dropping the actions twice before a call was shown stays harmless`() {
-        handler.dropIncomingCallActions()
-        handler.dropIncomingCallActions()
-
-        verifyNoInteractions(service)
-        verifyNoInteractions(notificationBuilder)
-    }
-
-    @Test
-    fun `releasing the notification before a call was shown is ignored the same way`() {
         handler.releaseIncomingCallNotification()
+        handler.returnToForegroundSilently()
 
         verifyNoInteractions(service)
         verifyNoInteractions(notificationBuilder)
     }
 
     @Test
-    fun `releasing the notification after it was shown never manipulates the foreground service`() {
+    fun `releasing the notification or dropping the actions after it was shown updates it in place`() {
         `when`(notificationBuilder.build()).thenReturn(mock(Notification::class.java))
         `when`(notificationBuilder.buildSilent()).thenReturn(mock(Notification::class.java))
-
         handler.handle(CallMetadata(callId = "call-1", displayName = "Caller"))
-        // Ignore the ringing startForeground and post done while showing the call; only the
-        // release matters.
-        clearInvocations(service, notifier)
-
-        handler.releaseIncomingCallNotification()
-
-        // The release path updates the notification in place and must never touch the service's
-        // foreground state or cancel the notification. Detaching and re-promoting it
-        // (stopForeground(DETACH) + cancel + startForeground) left a CallStyle notification
-        // standing without a foreground service, which Android 14+ rejects and the process is killed.
         val notificationId = IncomingCallNotificationBuilder.notificationId("call-1")
-        verify(notifier).notify(eq(notificationId), any(Notification::class.java))
-        verify(notifier, never()).cancel(anyInt())
-        verify(service, never()).stopForeground(anyInt())
-        verify(service, never()).startForeground(anyInt(), any(Notification::class.java))
-        verify(service, never()).startForeground(anyInt(), any(Notification::class.java), anyInt())
-    }
 
-    @Test
-    fun `dropping the actions after a call was shown updates the notification in place`() {
-        `when`(notificationBuilder.build()).thenReturn(mock(Notification::class.java))
-        `when`(notificationBuilder.buildSilent()).thenReturn(mock(Notification::class.java))
+        // Both the release and the answer funnel into the same in-place update. It must never
+        // touch the service's foreground state or cancel the notification: detaching and
+        // re-promoting it (stopForeground(DETACH) + cancel + startForeground) left a CallStyle
+        // notification standing without a foreground service, which Android 14+ rejects and the
+        // process is killed.
+        listOf(handler::releaseIncomingCallNotification, handler::dropIncomingCallActions).forEach { transition ->
+            // Ignore the ringing startForeground and post done while showing the call, and the
+            // previous transition; only this one matters.
+            clearInvocations(service, notifier)
 
-        handler.handle(CallMetadata(callId = "call-1", displayName = "Caller"))
-        clearInvocations(service, notifier)
+            transition()
 
-        handler.dropIncomingCallActions()
-
-        // Answer path funnels through the same in-place update: silent notification posted, the
-        // foreground service left untouched, nothing cancelled.
-        val notificationId = IncomingCallNotificationBuilder.notificationId("call-1")
-        verify(notifier).notify(eq(notificationId), any(Notification::class.java))
-        verify(notifier, never()).cancel(anyInt())
-        verify(service, never()).stopForeground(anyInt())
-        verify(service, never()).startForeground(anyInt(), any(Notification::class.java))
-        verify(service, never()).startForeground(anyInt(), any(Notification::class.java), anyInt())
+            verify(notifier).notify(eq(notificationId), any(Notification::class.java))
+            verify(notifier, never()).cancel(anyInt())
+            verify(service, never()).stopForeground(anyInt())
+            verify(service, never()).startForeground(anyInt(), any(Notification::class.java))
+            verify(service, never()).startForeground(anyInt(), any(Notification::class.java), anyInt())
+        }
     }
 
     @Test
@@ -123,12 +91,5 @@ class IncomingCallHandlerDropActionsTest {
         // killed when the service stops (ForegroundServiceDidNotStartInTimeException).
         val notificationId = IncomingCallNotificationBuilder.notificationId("call-1")
         verify(service).startForeground(eq(notificationId), eq(silent), anyInt())
-    }
-
-    @Test
-    fun `returning to the foreground before a call was shown is ignored`() {
-        handler.returnToForegroundSilently()
-
-        verifyNoInteractions(service)
     }
 }

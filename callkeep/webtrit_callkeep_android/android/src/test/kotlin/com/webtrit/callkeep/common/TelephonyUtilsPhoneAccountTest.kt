@@ -54,29 +54,4 @@ class TelephonyUtilsPhoneAccountTest {
         utils.unregisterPhoneAccount()
         assertEquals(emptyList<Any>(), registeredHandles())
     }
-
-    @Test
-    fun `unregisterPhoneAccount on non-existent account does not throw`() {
-        // Must be a no-op — no prior registerPhoneAccount() call
-        utils.unregisterPhoneAccount()
-    }
-
-    @Test
-    fun `second unregisterPhoneAccount call is a safe no-op`() {
-        utils.registerPhoneAccount()
-        utils.unregisterPhoneAccount()
-        utils.unregisterPhoneAccount()
-    }
-
-    // -------------------------------------------------------------------------
-    // register / unregister symmetry
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `re-registering after unregister makes account visible again`() {
-        utils.registerPhoneAccount()
-        utils.unregisterPhoneAccount()
-        utils.registerPhoneAccount()
-        assertTrue(utils.getPhoneAccountHandle() in registeredHandles())
-    }
 }

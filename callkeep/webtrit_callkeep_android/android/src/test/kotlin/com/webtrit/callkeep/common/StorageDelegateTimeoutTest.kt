@@ -35,15 +35,6 @@ class StorageDelegateTimeoutTest {
         assertEquals(120_000L, StorageDelegate.Timeout.getIncomingCallTimeoutMs(context))
     }
 
-    @Test
-    fun `setIncomingCallTimeoutMs can be updated to a new value`() {
-        StorageDelegate.Timeout.setIncomingCallTimeoutMs(context, 90_000L)
-        assertEquals(90_000L, StorageDelegate.Timeout.getIncomingCallTimeoutMs(context))
-
-        StorageDelegate.Timeout.setIncomingCallTimeoutMs(context, 30_000L)
-        assertEquals(30_000L, StorageDelegate.Timeout.getIncomingCallTimeoutMs(context))
-    }
-
     // -------------------------------------------------------------------------
     // Outgoing timeout — default / set / get
     // -------------------------------------------------------------------------
@@ -57,15 +48,6 @@ class StorageDelegateTimeoutTest {
     fun `setOutgoingCallTimeoutMs is returned by getOutgoingCallTimeoutMs`() {
         StorageDelegate.Timeout.setOutgoingCallTimeoutMs(context, 120_000L)
         assertEquals(120_000L, StorageDelegate.Timeout.getOutgoingCallTimeoutMs(context))
-    }
-
-    @Test
-    fun `setOutgoingCallTimeoutMs can be updated to a new value`() {
-        StorageDelegate.Timeout.setOutgoingCallTimeoutMs(context, 90_000L)
-        assertEquals(90_000L, StorageDelegate.Timeout.getOutgoingCallTimeoutMs(context))
-
-        StorageDelegate.Timeout.setOutgoingCallTimeoutMs(context, 30_000L)
-        assertEquals(30_000L, StorageDelegate.Timeout.getOutgoingCallTimeoutMs(context))
     }
 
     // -------------------------------------------------------------------------

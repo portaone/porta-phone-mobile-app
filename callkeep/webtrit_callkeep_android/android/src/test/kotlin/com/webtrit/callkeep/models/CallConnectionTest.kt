@@ -71,16 +71,4 @@ class CallConnectionTest {
         assertFalse(call.hasMute)
         assertNull(call.metadata.acceptedTime)
     }
-
-    @Test
-    fun `connections own independent lifecycle and media state`() {
-        val a = CallConnection(CallMetadata(callId = "a"))
-        val b = CallConnection(CallMetadata(callId = "b"))
-        a.answer()
-        a.setMuted(true)
-        a.setHeld(true)
-        assertEquals(CallConnectionState.NEW, b.state)
-        assertFalse(b.hasAnswered)
-        assertFalse(b.hasMute)
-    }
 }

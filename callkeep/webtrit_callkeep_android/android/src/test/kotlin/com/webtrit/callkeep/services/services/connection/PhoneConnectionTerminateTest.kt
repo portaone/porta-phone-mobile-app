@@ -10,7 +10,6 @@ import com.webtrit.callkeep.services.broadcaster.CallLifecycleEvent
 import com.webtrit.callkeep.services.broadcaster.ConnectionEvent
 import com.webtrit.callkeep.services.services.connection.models.PerformDispatchHandle
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,10 +21,10 @@ import org.robolectric.annotation.Config
  * Tests for [PhoneConnection.terminateWithCause] idempotency.
  *
  * Covers three scenarios:
- * 1. Normal disconnect — first call triggers full cleanup and dispatches the correct event.
- * 2. Already-disconnected (idempotent) — second call re-dispatches the original event without
+ * 1. Normal disconnect - first call triggers full cleanup and dispatches the correct event.
+ * 2. Already-disconnected (idempotent) - second call re-dispatches the original event without
  *    repeating cleanup, using the stored [DisconnectCause] as the source of truth.
- * 3. Race condition — remote hangup sets state to [Connection.STATE_DISCONNECTED] before
+ * 3. Race condition - remote hangup sets state to [Connection.STATE_DISCONNECTED] before
  *    [terminateWithCause] is invoked; the re-dispatch prevents the 5-second endCall timeout.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -72,12 +71,14 @@ class PhoneConnectionTerminateTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `terminateWithCause LOCAL dispatches HungUp`() {
+    fun `terminateWithCause LOCAL dispatches HungUp, disconnects and cleans up once`() {
         val connection = createRingingConnection()
 
         connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
 
         assertEquals(listOf(CallLifecycleEvent.HungUp), dispatchedEvents)
+        assertEquals(Connection.STATE_DISCONNECTED, connection.state)
+        assertEquals(1, disconnectCallbackCount)
     }
 
     @Test
@@ -95,26 +96,8 @@ class PhoneConnectionTerminateTest {
 
         connection.terminateWithCause(DisconnectCause(DisconnectCause.REJECTED))
 
-        // REJECTED code != REMOTE → falls into the HungUp branch
+        // REJECTED code != REMOTE -> falls into the HungUp branch
         assertEquals(listOf(CallLifecycleEvent.HungUp), dispatchedEvents)
-    }
-
-    @Test
-    fun `terminateWithCause transitions state to DISCONNECTED`() {
-        val connection = createRingingConnection()
-
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
-
-        assertEquals(Connection.STATE_DISCONNECTED, connection.state)
-    }
-
-    @Test
-    fun `terminateWithCause invokes onDisconnectCallback exactly once`() {
-        val connection = createRingingConnection()
-
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
-
-        assertEquals(1, disconnectCallbackCount)
     }
 
     // -------------------------------------------------------------------------
@@ -125,36 +108,14 @@ class PhoneConnectionTerminateTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `terminateWithCause when already DISCONNECTED with LOCAL stored — re-dispatches HungUp`() {
+    fun `terminateWithCause when already DISCONNECTED with LOCAL stored re-dispatches HungUp without cleanup`() {
         val connection = createRingingConnection()
         connection.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
 
         connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
 
         assertEquals(listOf(CallLifecycleEvent.HungUp), dispatchedEvents)
-    }
-
-    @Test
-    fun `terminateWithCause when already DISCONNECTED with REMOTE stored — re-dispatches DeclineCall`() {
-        val connection = createRingingConnection()
-        connection.setDisconnected(DisconnectCause(DisconnectCause.REMOTE))
-
-        // Incoming cause is LOCAL, but stored cause is REMOTE — stored cause wins
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
-
-        assertEquals(listOf(CallLifecycleEvent.DeclineCall), dispatchedEvents)
-    }
-
-    @Test
-    fun `double terminate — dispatcher called twice, onDisconnectCallback called once`() {
-        val connection = createRingingConnection()
-
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL)) // full path
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL)) // else branch
-
-        assertEquals(2, dispatchedEvents.size)
-        assertTrue(dispatchedEvents.all { it == CallLifecycleEvent.HungUp })
-        assertEquals("onDisconnectCallback must fire only once", 1, disconnectCallbackCount)
+        assertEquals("onDisconnect cleanup must not repeat", 0, disconnectCallbackCount)
     }
 
     @Test
@@ -172,10 +133,10 @@ class PhoneConnectionTerminateTest {
     }
 
     @Test
-    fun `stored LOCAL cause wins when second call arrives with REMOTE`() {
+    fun `stored LOCAL cause wins when second call arrives with REMOTE, cleanup runs once`() {
         val connection = createRingingConnection()
 
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL)) // stores LOCAL
+        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL)) // full path, stores LOCAL
         connection.terminateWithCause(DisconnectCause(DisconnectCause.REMOTE)) // else branch
 
         assertEquals(
@@ -183,30 +144,20 @@ class PhoneConnectionTerminateTest {
             listOf(CallLifecycleEvent.HungUp, CallLifecycleEvent.HungUp),
             dispatchedEvents,
         )
-    }
-
-    @Test
-    fun `already-disconnected else branch does NOT invoke onDisconnectCallback`() {
-        val connection = createRingingConnection()
-        // Force state without going through onDisconnect()
-        connection.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
-
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
-
-        assertEquals("onDisconnect cleanup must not repeat", 0, disconnectCallbackCount)
+        assertEquals("onDisconnectCallback must fire only once", 1, disconnectCallbackCount)
     }
 
     // -------------------------------------------------------------------------
-    // Group 3: Race condition — the core bug
+    // Group 3: Race condition - the core bug
     //
-    // Scenario: remote party hangs up → Telecom sets state to STATE_DISCONNECTED
+    // Scenario: remote party hangs up -> Telecom sets state to STATE_DISCONNECTED
     // (stores the cause) before Flutter's endCall registers its BroadcastReceiver.
-    // Old code: terminateWithCause saw disconnected==true → no broadcast → 5 s timeout.
-    // New code: else branch re-dispatches using stored cause → instant confirmation.
+    // Old code: terminateWithCause saw disconnected==true -> no broadcast -> 5 s timeout.
+    // New code: else branch re-dispatches using stored cause -> instant confirmation.
     // -------------------------------------------------------------------------
 
     @Test
-    fun `race — remote hangup before endCall — broadcast dispatched immediately`() {
+    fun `race - remote hangup before endCall - broadcast dispatched immediately, no cleanup again`() {
         val connection = createRingingConnection()
 
         // TIME 0: Telecom notifies remote hangup, sets state to DISCONNECTED with REMOTE cause.
@@ -217,33 +168,12 @@ class PhoneConnectionTerminateTest {
         // TIME 1: Flutter's endCall arrives and calls terminateWithCause.
         //         Receiver is now registered, but the original broadcast was already missed.
         //         terminateWithCause must re-dispatch so the receiver fires immediately.
+        //         Incoming cause is LOCAL, but the stored REMOTE cause wins.
         connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
 
-        // Broadcast fired — no 5-second timeout, endCall resolves immediately.
+        // Broadcast fired - no 5-second timeout, endCall resolves immediately.
         assertEquals(listOf(CallLifecycleEvent.DeclineCall), dispatchedEvents)
-    }
-
-    @Test
-    fun `race — remote hangup before endCall — onDisconnectCallback not re-triggered`() {
-        val connection = createRingingConnection()
-
-        connection.setDisconnected(DisconnectCause(DisconnectCause.REMOTE))
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
-
-        // onDisconnect() was never called (we used setDisconnected directly above),
-        // and the else branch must not call it either.
+        // onDisconnect() was never called (setDisconnected above), and the else branch must not call it.
         assertEquals(0, disconnectCallbackCount)
-    }
-
-    @Test
-    fun `race — local-hang-up stored before endCall arrives — HungUp dispatched`() {
-        val connection = createRingingConnection()
-
-        // Remote side hung up, but we model it as LOCAL this time (e.g. timeout-triggered)
-        connection.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
-
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.LOCAL))
-
-        assertEquals(listOf(CallLifecycleEvent.HungUp), dispatchedEvents)
     }
 }

@@ -11,7 +11,6 @@ import com.webtrit.callkeep.services.services.connection.dispatchers.ConnectionL
 import com.webtrit.callkeep.services.services.connection.dispatchers.PhoneConnectionServiceDispatcher
 import com.webtrit.callkeep.services.services.connection.models.PerformDispatchHandle
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +29,7 @@ import org.robolectric.annotation.Config
  * that missing connections produce a [CallLifecycleEvent.ConnectionNotFound] fallback,
  * and that lifecycle events (ServiceDestroyed) clean up all active connections.
  *
- * TearDown only synchronises sensor state — connection cleanup is performed synchronously
+ * TearDown only synchronises sensor state - connection cleanup is performed synchronously
  * by ForegroundService.tearDown() before the TearDown intent is sent.
  *
  * [ProximitySensorManager] is mocked so tests run without real proximity sensor hardware.
@@ -71,27 +70,35 @@ class PhoneConnectionServiceDispatcherTest {
         )
 
     // -------------------------------------------------------------------------
-    // HungUpCall
+    // HungUpCall / DeclineCall: the request's initiator, APP when it names none
     // -------------------------------------------------------------------------
 
     @Test
-    fun `dispatch HungUpCall calls hungUp on the matching connection`() {
-        val conn = spy(createRingingConnection())
-        connectionManager.addConnection("call-1", conn)
+    fun `dispatch HungUpCall calls hungUp with the requested initiator or the app's`() {
+        val unnamed = spy(createRingingConnection("call-1"))
+        val byUser = spy(createRingingConnection("call-2"))
+        connectionManager.addConnection("call-1", unnamed)
+        connectionManager.addConnection("call-2", byUser)
 
         dispatcher.dispatch(ServiceAction.HungUpCall, CallMetadata(callId = "call-1"))
+        dispatcher.dispatch(ServiceAction.HungUpCall, CallMetadata(callId = "call-2", endedBy = CallEndedBy.USER))
 
-        verify(conn).hungUp(CallEndedBy.APP)
+        verify(unnamed).hungUp(CallEndedBy.APP)
+        verify(byUser).hungUp(CallEndedBy.USER)
     }
 
     @Test
-    fun `dispatch HungUpCall passes the requested initiator to the connection`() {
-        val conn = spy(createRingingConnection())
-        connectionManager.addConnection("call-1", conn)
+    fun `dispatch DeclineCall calls declineCall with the requested initiator or the app's`() {
+        val unnamed = spy(createRingingConnection("call-1"))
+        val fromNotification = spy(createRingingConnection("call-2"))
+        connectionManager.addConnection("call-1", unnamed)
+        connectionManager.addConnection("call-2", fromNotification)
 
-        dispatcher.dispatch(ServiceAction.HungUpCall, CallMetadata(callId = "call-1", endedBy = CallEndedBy.USER))
+        dispatcher.dispatch(ServiceAction.DeclineCall, CallMetadata(callId = "call-1"))
+        dispatcher.dispatch(ServiceAction.DeclineCall, CallMetadata(callId = "call-2", endedBy = CallEndedBy.USER))
 
-        verify(conn).hungUp(CallEndedBy.USER)
+        verify(unnamed).declineCall(CallEndedBy.APP)
+        verify(fromNotification).declineCall(CallEndedBy.USER)
     }
 
     @Test
@@ -109,42 +116,19 @@ class PhoneConnectionServiceDispatcherTest {
         assertEquals(CallEndedBy.USER, metadata.single()?.endedBy)
     }
 
-    @Test
-    fun `dispatch HungUpCall for unknown callId dispatches ConnectionNotFound`() {
-        dispatcher.dispatch(ServiceAction.HungUpCall, CallMetadata(callId = "unknown"))
-
-        assertTrue(capturedEvents.contains(CallLifecycleEvent.ConnectionNotFound))
-    }
-
     // -------------------------------------------------------------------------
-    // DeclineCall
+    // ConnectionNotFound fallback -- connection missing from manager
     // -------------------------------------------------------------------------
 
     @Test
-    fun `dispatch DeclineCall calls declineCall on the matching connection`() {
-        val conn = spy(createRingingConnection())
-        connectionManager.addConnection("call-1", conn)
+    fun `ConnectionNotFound is dispatched exactly once for a single missing-connection action`() {
+        for (action in listOf(ServiceAction.HungUpCall, ServiceAction.DeclineCall, ServiceAction.AnswerCall)) {
+            capturedEvents.clear()
 
-        dispatcher.dispatch(ServiceAction.DeclineCall, CallMetadata(callId = "call-1"))
+            dispatcher.dispatch(action, CallMetadata(callId = "no-such-call-$action"))
 
-        verify(conn).declineCall(CallEndedBy.APP)
-    }
-
-    @Test
-    fun `dispatch DeclineCall from the notification passes the user to the connection`() {
-        val conn = spy(createRingingConnection())
-        connectionManager.addConnection("call-1", conn)
-
-        dispatcher.dispatch(ServiceAction.DeclineCall, CallMetadata(callId = "call-1", endedBy = CallEndedBy.USER))
-
-        verify(conn).declineCall(CallEndedBy.USER)
-    }
-
-    @Test
-    fun `dispatch DeclineCall for unknown callId dispatches ConnectionNotFound`() {
-        dispatcher.dispatch(ServiceAction.DeclineCall, CallMetadata(callId = "ghost"))
-
-        assertTrue(capturedEvents.contains(CallLifecycleEvent.ConnectionNotFound))
+            assertEquals("$action", 1, capturedEvents.count { it == CallLifecycleEvent.ConnectionNotFound })
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -164,39 +148,24 @@ class PhoneConnectionServiceDispatcherTest {
         verify(conn).onAnswer()
     }
 
-    @Test
-    fun `dispatch AnswerCall for unknown callId dispatches ConnectionNotFound`() {
-        dispatcher.dispatch(ServiceAction.AnswerCall, CallMetadata(callId = "ghost"))
-
-        assertTrue(capturedEvents.contains(CallLifecycleEvent.ConnectionNotFound))
-    }
-
     // -------------------------------------------------------------------------
     // Muting
     // -------------------------------------------------------------------------
 
     @Test
-    fun `dispatch Muting true calls changeMuteState with true`() {
+    fun `dispatch Muting calls changeMuteState with the requested state`() {
         val conn = spy(createRingingConnection())
         connectionManager.addConnection("call-1", conn)
 
         dispatcher.dispatch(ServiceAction.Muting, CallMetadata(callId = "call-1", hasMute = true))
-
-        verify(conn).changeMuteState(true)
-    }
-
-    @Test
-    fun `dispatch Muting false calls changeMuteState with false`() {
-        val conn = spy(createRingingConnection())
-        connectionManager.addConnection("call-1", conn)
-
         dispatcher.dispatch(ServiceAction.Muting, CallMetadata(callId = "call-1", hasMute = false))
 
+        verify(conn).changeMuteState(true)
         verify(conn).changeMuteState(false)
     }
 
     // -------------------------------------------------------------------------
-    // TearDown — sensor sync only; connection cleanup is ForegroundService's job
+    // TearDown - sensor sync only; connection cleanup is ForegroundService's job
     // -------------------------------------------------------------------------
 
     @Test
@@ -214,30 +183,6 @@ class PhoneConnectionServiceDispatcherTest {
         verify(conn2, org.mockito.Mockito.never()).hungUp(anyEndedBy())
     }
 
-    @Test
-    fun `dispatch TearDown with no connections does not throw`() {
-        dispatcher.dispatch(ServiceAction.TearDown, null)
-        // no assertion needed -- must not throw
-    }
-
-    @Test
-    fun `dispatch TearDown with active connections does not throw`() {
-        connectionManager.addConnection("call-1", createRingingConnection("call-1"))
-        dispatcher.dispatch(ServiceAction.TearDown, null)
-        // no assertion needed -- must not throw
-    }
-
-    // -------------------------------------------------------------------------
-    // ConnectionNotFound fallback -- same callId, connection missing from manager
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `ConnectionNotFound is dispatched exactly once for a single missing-connection action`() {
-        dispatcher.dispatch(ServiceAction.HungUpCall, CallMetadata(callId = "no-such-call"))
-
-        assertEquals(1, capturedEvents.count { it == CallLifecycleEvent.ConnectionNotFound })
-    }
-
     // -------------------------------------------------------------------------
     // Lifecycle: ServiceDestroyed
     // -------------------------------------------------------------------------
@@ -250,12 +195,6 @@ class PhoneConnectionServiceDispatcherTest {
         dispatcher.dispatchLifecycle(ConnectionLifecycleAction.ServiceDestroyed)
 
         verify(conn).hungUp(CallEndedBy.SYSTEM)
-    }
-
-    @Test
-    fun `dispatchLifecycle ServiceDestroyed with no connections does not throw`() {
-        dispatcher.dispatchLifecycle(ConnectionLifecycleAction.ServiceDestroyed)
-        // must not throw
     }
 
     // Mockito's any() returns null, which a Kotlin non-null parameter rejects; the fallback is

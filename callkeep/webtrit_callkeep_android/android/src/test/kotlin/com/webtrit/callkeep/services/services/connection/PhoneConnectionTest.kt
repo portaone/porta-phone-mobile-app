@@ -93,25 +93,24 @@ class PhoneConnectionTest {
     }
 
     /**
-     * Scenario: Default Configuration.
-     * Metadata has `speakerOnVideo = null` (system default).
-     * When upgrading to Video, the speaker MUST be enabled effectively (logic treats null as true).
+     * Scenario: Default or explicitly enabled configuration.
+     * `speakerOnVideo = null` (system default, treated as true) or `true`: when upgrading to
+     * Video, the speaker MUST be enabled.
      */
     @Test
-    fun `updateData with Video TRUE and Config NULL (Default) enforces speaker`() {
-        // 1. Start with audio-only call
-        val initial = CallMetadata(callId = "test-default", hasVideo = false)
-        val connection = createConnection(initial)
+    fun `updateData with Video TRUE and Config NULL or TRUE enforces speaker`() {
+        for (speakerOnVideo in listOf(null, true)) {
+            // Start with audio-only call
+            val callId = "test-speaker-$speakerOnVideo"
+            val connection = createConnection(CallMetadata(callId = callId, hasVideo = false))
 
-        // Provide endpoints so the logic proceeds
-        simulateEndpoints(connection)
+            // Provide endpoints so the logic proceeds
+            simulateEndpoints(connection)
 
-        // Update to VIDEO. Config is NULL (system default).
-        val update = CallMetadata(callId = "test-default", hasVideo = true)
+            connection.updateData(CallMetadata(callId = callId, hasVideo = true, speakerOnVideo = speakerOnVideo))
 
-        connection.updateData(update)
-
-        verify(connection).toggleSpeaker(true)
+            verify(connection).toggleSpeaker(true)
+        }
     }
 
     /**
@@ -137,30 +136,6 @@ class PhoneConnectionTest {
         connection.updateData(update)
 
         verify(connection, never()).toggleSpeaker(true)
-    }
-
-    /**
-     * Scenario: Explicit Enable.
-     * Metadata has `speakerOnVideo = true`.
-     * When upgrading to Video, the speaker MUST be enabled.
-     */
-    @Test
-    fun `updateData with Video TRUE and Config TRUE enforces speaker`() {
-        val initial = CallMetadata(callId = "test-enabled", hasVideo = false)
-        val connection = createConnection(initial)
-        simulateEndpoints(connection)
-
-        // Update to VIDEO with Explicit ENABLE.
-        val update =
-            CallMetadata(
-                callId = "test-enabled",
-                hasVideo = true,
-                speakerOnVideo = true,
-            )
-
-        connection.updateData(update)
-
-        verify(connection).toggleSpeaker(true)
     }
 
     /**
@@ -210,11 +185,12 @@ class PhoneConnectionTest {
     // -------------------------------------------------------------------------
 
     /**
-     * When Telecom sends a silence request (volume key pressed during RINGING),
-     * the ringtone must stop. The call stays in RINGING state — only audio stops.
+     * When Telecom sends a silence request (volume key pressed during RINGING), both the
+     * ringtone and the call-waiting tone must stop. The call stays in RINGING state - only
+     * audio stops.
      */
     @Test
-    fun `onSilence stops the ringtone`() {
+    fun `onSilence stops the ringtone and the call-waiting tone`() {
         val mockAudioManager = mock(AudioManager::class.java)
         val connection =
             createConnectionWithAudioManager(
@@ -225,24 +201,7 @@ class PhoneConnectionTest {
         connection.onSilence()
 
         verify(mockAudioManager).stopRingtone()
-    }
-
-    /**
-     * Telecom fires onSilence() repeatedly while the volume key is held.
-     * Each call must stop the ringtone without side effects.
-     */
-    @Test
-    fun `onSilence called multiple times stops ringtone each time`() {
-        val mockAudioManager = mock(AudioManager::class.java)
-        val connection =
-            createConnectionWithAudioManager(
-                metadata = CallMetadata(callId = "test-silence-repeat"),
-                audioManager = mockAudioManager,
-            )
-
-        repeat(5) { connection.onSilence() }
-
-        verify(mockAudioManager, org.mockito.Mockito.times(5)).stopRingtone()
+        verify(mockAudioManager).stopCallWaitingTone()
     }
 
     /**

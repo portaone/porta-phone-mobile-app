@@ -10,9 +10,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.webtrit.callkeep.common.ContextHolder
 import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.notifications.IncomingCallNotificationBuilder
+import com.webtrit.callkeep.services.broadcaster.CallLifecycleEvent
 import com.webtrit.callkeep.services.core.CallkeepCore
+import com.webtrit.callkeep.services.core.ConnectionEventListener
 import com.webtrit.callkeep.services.services.foreground.ForegroundService
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,9 +77,21 @@ class IncomingCallHandlerRingingPostTest {
 
     @Test
     fun `a call released before it is shown gets the foreground start only`() {
-        // The call is over: restricted, where the start shows nothing, a post would put a
-        // ringing call with its full-screen intent on the screen for it.
-        handler.show(CallMetadata(callId = "call-1", displayName = "Caller"))
+        // Showing hands the call to nobody: not presented back to a ready delegate, no isolate.
+        ForegroundService.isDelegateReady = true
+        val presented = mutableListOf<String>()
+        val listener =
+            ConnectionEventListener { event, data ->
+                if (event == CallLifecycleEvent.ReplayIncomingCall) presented += CallMetadata.fromBundle(data!!).callId
+            }
+        CallkeepCore.instance.addConnectionEventListener(listener)
+        try {
+            // The call is over: restricted, where the start shows nothing, a post would put a
+            // ringing call with its full-screen intent on the screen for it.
+            handler.show(CallMetadata(callId = "call-1", displayName = "Caller"))
+        } finally {
+            CallkeepCore.instance.removeConnectionEventListener(listener)
+        }
 
         verify(service).startForeground(
             eq(notificationId),
@@ -84,6 +99,8 @@ class IncomingCallHandlerRingingPostTest {
             eq(ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL),
         )
         verify(notifier, never()).notify(anyInt(), any(Notification::class.java))
+        assertTrue("showing a call presents it to nobody", presented.isEmpty())
+        verify(isolateInitializer, never()).start()
     }
 
     @Test

@@ -70,25 +70,23 @@ class PhoneConnectionCallServiceStartTest {
         }
     }
 
-    private fun outgoing(callId: String): PhoneConnection {
-        return PhoneConnection.createOutgoingPhoneConnection(
+    private fun outgoing(callId: String): PhoneConnection =
+        PhoneConnection.createOutgoingPhoneConnection(
             app,
             mock(),
             CallMetadata(callId = callId, displayName = "Peer"),
             {},
             TelecomCallGroup { emptyList() },
         )
-    }
 
-    private fun incoming(callId: String): PhoneConnection {
-        return PhoneConnection.createIncomingPhoneConnection(
+    private fun incoming(callId: String): PhoneConnection =
+        PhoneConnection.createIncomingPhoneConnection(
             app,
             mock(),
             CallMetadata(callId = callId, displayName = "Peer"),
             {},
             TelecomCallGroup { emptyList() },
         )
-    }
 
     /** An outgoing call the way Telecom asks the connection service for it. */
     private fun telecomCreatesOutgoing(callId: String): PhoneConnectionService {
@@ -124,18 +122,6 @@ class PhoneConnectionCallServiceStartTest {
             val next = shadowOf(app).nextStoppedService ?: return false
             if (next.component?.className == ActiveCallService::class.java.name) return true
         }
-    }
-
-    @Test
-    fun `outgoing call starts the call service as dialing once Telecom takes it`() {
-        val connection = outgoing("out")
-        assertNull("nothing before Telecom has the connection", lastCallServiceStart())
-
-        connection.onAcceptedByTelecom()
-
-        val calls = lastCallServiceStart()
-        assertEquals(listOf("out"), calls?.map { it.callId })
-        assertEquals(CallConnectionState.DIALING, calls?.single()?.connectionState)
     }
 
     @Test
@@ -178,7 +164,9 @@ class PhoneConnectionCallServiceStartTest {
 
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(CallConnectionState.DIALING, lastCallServiceStart()?.single()?.connectionState)
+        val calls = lastCallServiceStart()
+        assertEquals("the call service starts as dialing", listOf("out"), calls?.map { it.callId })
+        assertEquals(CallConnectionState.DIALING, calls?.single()?.connectionState)
     }
 
     @Test

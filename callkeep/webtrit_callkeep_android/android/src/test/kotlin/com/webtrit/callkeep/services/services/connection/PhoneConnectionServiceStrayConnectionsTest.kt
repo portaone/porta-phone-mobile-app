@@ -75,13 +75,6 @@ class PhoneConnectionServiceStrayConnectionsTest {
     }
 
     @Test
-    fun `with no call named, every connection is hung up`() {
-        release()
-
-        assertTrue(live().isEmpty())
-    }
-
-    @Test
     fun `the calls the app holds are left alone`() {
         release("answered", "dialing", "held-by-the-app")
 
@@ -100,39 +93,33 @@ class PhoneConnectionServiceStrayConnectionsTest {
     // After its own restart the app brings back a call the server still has, under the id it
     // had, and this process may still hold the connection of that call.
     @Test
-    fun `the connection of the call being started is the call, not a stray`() {
+    fun `the connection of the call being started is the call, announced as ongoing in its state`() {
         release(starting = "answered")
 
-        assertEquals(setOf("answered"), live())
-    }
-
-    @Test
-    fun `a call that is already here is announced as ongoing, and no release is reported`() {
-        release(starting = "answered")
-
+        assertEquals("not hung up as a stray", setOf("answered"), live())
         val announced = sent(CallLifecycleEvent.OngoingCall.name)
         assertEquals(1, announced.size)
         assertEquals("answered", CallMetadata.fromBundle(announced.single().extras!!).callId)
         assertEquals("the app must not go on to place the call", 0, replies())
-    }
-
-    @Test
-    fun `a call that is already here is reported in the state it is in`() {
-        release(starting = "answered")
-
         val states = sent(CallLifecycleEvent.ConnectionStateChanged.name).map { CallMetadata.fromBundle(it.extras!!) }
         assertEquals(listOf("answered" to CallConnectionState.ACTIVE), states.map { it.callId to it.connectionState })
     }
 
     @Test
-    fun `a command with no list of calls at all is read as none to keep`() {
+    fun `a command with no call named, or no list of calls at all, keeps none`() {
+        release()
+        assertTrue("an empty list hangs up every connection", live().isEmpty())
+        assertEquals(1, replies())
+
+        setUp()
+        shadowOf(service.application).clearBroadcastIntents()
         service.onStartCommand(
             Intent(service, PhoneConnectionService::class.java).apply { action = ServiceAction.ReleaseStrayConnections.action },
             0,
             1,
         )
 
-        assertTrue(live().isEmpty())
+        assertTrue("a missing list hangs up every connection", live().isEmpty())
         assertEquals(1, replies())
     }
 }

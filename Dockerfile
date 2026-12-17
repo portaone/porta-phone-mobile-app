@@ -99,20 +99,16 @@ RUN apt-get update \
     && yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null \
     && "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
 # The Android framework jars Robolectric runs the tests on, one per SDK level a test
-# names in @Config. Robolectric fetches a missing one from Maven Central while the tests
-# run, and the container starts with none, so every run fetched about 730 MB; Maven
-# Central answers 429 to an address that fetches that much, for a day, and the test class
-# then failed. It takes the jar from ~/.m2 when the jar and its .sha512 are there. They
-# come from Google's mirror of Maven Central, which serves while repo1 refuses. The
-# versions are those of the Robolectric in build.gradle; a test on another SDK level
-# still runs, fetching its jar as before.
+# names in @Config: N (24) and UPSIDE_DOWN_CAKE (34, also the default of
+# src/test/resources/robolectric.properties). Robolectric fetches a missing one from
+# Maven Central while the tests run, and the container starts with none, so every run
+# fetched hundreds of MB; Maven Central answers 429 to an address that fetches that
+# much, for a day, and the test class then failed. It takes the jar from ~/.m2 when
+# the jar and its .sha512 are there. They come from Google's mirror of Maven Central,
+# which serves while repo1 refuses. The versions are those of the Robolectric in
+# build.gradle; a test on another SDK level still runs, fetching its jar as before.
 ARG ROBOLECTRIC_ANDROID_ALL="\
     7.0.0_r1-robolectric-r1-i7 \
-    7.1.0_r7-robolectric-r1-i7 \
-    8.0.0_r4-robolectric-r1-i7 \
-    8.1.0-robolectric-4611349-i7 \
-    9-robolectric-4913185-2-i7 \
-    12-robolectric-7732740-i7 \
     14-robolectric-10818077-i7"
 RUN repo=https://maven-central.storage-download.googleapis.com/maven2/org/robolectric/android-all-instrumented \
     && for v in $ROBOLECTRIC_ANDROID_ALL; do \

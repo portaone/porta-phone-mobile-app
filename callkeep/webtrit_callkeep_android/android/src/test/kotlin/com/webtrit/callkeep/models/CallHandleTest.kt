@@ -30,17 +30,12 @@ class CallHandleTest {
     }
 
     @Test
-    fun `fromBundle reads the number when present`() {
-        val bundle = Bundle().apply { putString("number", "555001") }
-
-        assertEquals(CallHandle("555001"), CallHandle.fromBundle(bundle))
-    }
-
-    @Test
     fun `toBundle and fromBundle round-trip preserves the number`() {
         val original = CallHandle("555002")
 
         assertEquals(original, CallHandle.fromBundle(original.toBundle()))
+        // The key is part of the bundle format, so it is pinned by name as well.
+        assertEquals(CallHandle("555001"), CallHandle.fromBundle(Bundle().apply { putString("number", "555001") }))
     }
 
     /**

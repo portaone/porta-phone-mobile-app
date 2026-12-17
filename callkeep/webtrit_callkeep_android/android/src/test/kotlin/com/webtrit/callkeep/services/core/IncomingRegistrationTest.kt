@@ -114,7 +114,7 @@ class IncomingRegistrationTest {
     }
 
     @Test
-    fun `without a foreground service confirmation promotes before answering the caller`() {
+    fun `confirmation promotes before answering the caller, with or without a foreground listener`() {
         var stateWhenAnswered: PCallkeepConnectionState? = null
         val waiting =
             scope.async(start = CoroutineStart.UNDISPATCHED) {
@@ -129,6 +129,16 @@ class IncomingRegistrationTest {
         assertEquals(PCallkeepConnectionState.STATE_RINGING, stateWhenAnswered)
         assertFalse(core.isPending("c1"))
         assertTrue(core.exists("c1"))
+
+        // A foreground service listening does not take the confirmation over.
+        core.addConnectionEventListener(mock(CallEndListener::class.java))
+        val withListener = report("push", "c2")
+
+        event(CallLifecycleEvent.IncomingConnectionReported, "c2")
+
+        assertNull(withListener.result())
+        assertEquals(PCallkeepConnectionState.STATE_RINGING, core.getState("c2"))
+        assertFalse(core.isPending("c2"))
     }
 
     @Test
@@ -157,18 +167,6 @@ class IncomingRegistrationTest {
                 it.msg.contains("Incoming registration finished: c1 CALL_REJECTED_BY_SYSTEM after 5000 ms of 5000")
             },
         )
-    }
-
-    @Test
-    fun `a foreground listener does not take over confirmation`() {
-        core.addConnectionEventListener(mock(CallEndListener::class.java))
-        val waiting = report("push", "c1")
-
-        event(CallLifecycleEvent.IncomingConnectionReported, "c1")
-
-        assertNull(waiting.result())
-        assertEquals(PCallkeepConnectionState.STATE_RINGING, core.getState("c1"))
-        assertFalse(core.isPending("c1"))
     }
 
     @Test
@@ -364,7 +362,7 @@ class IncomingRegistrationTest {
     }
 
     @Test
-    fun `a refusal rejects every report and drains pending state`() {
+    fun `a refusal rejects every report and drains pending state, with or without a foreground listener`() {
         val push = report("push", "c1")
         val signaling = report("signaling", "c1")
 
@@ -374,41 +372,37 @@ class IncomingRegistrationTest {
         assertEquals(rejected(), signaling.result())
         assertFalse(core.isPending("c1"))
         assertTrue(core.isTerminated("c1"))
-    }
 
-    @Test
-    fun `a foreground listener does not take over a refusal`() {
+        // A foreground service listening does not take the refusal over.
         core.addConnectionEventListener(mock(CallEndListener::class.java))
-        val waiting = report("push", "c1")
+        val withListener = report("push", "c2")
 
-        event(CallLifecycleEvent.IncomingFailure, "c1")
+        event(CallLifecycleEvent.IncomingFailure, "c2")
 
-        assertEquals(rejected(), waiting.result())
-        assertFalse(core.isPending("c1"))
-        assertTrue(core.isTerminated("c1"))
+        assertEquals(rejected(), withListener.result())
+        assertFalse(core.isPending("c2"))
+        assertTrue(core.isTerminated("c2"))
     }
 
     @Test
-    fun `a hangup before confirmation rejects without a foreground service`() {
-        val waiting = report("push", "c1")
+    fun `a hangup before confirmation rejects, and is consumed before the foreground listener`() {
+        val withoutListener = report("push", "c1")
 
         event(CallLifecycleEvent.HungUp, "c1")
 
-        assertEquals(rejected(), waiting.result())
+        assertEquals(rejected(), withoutListener.result())
         assertFalse(core.isPending("c1"))
         assertTrue(core.isTerminated("c1"))
-    }
 
-    @Test
-    fun `a hangup rejecting registration is consumed before the foreground listener`() {
         val listener = mock(CallEndListener::class.java)
         core.addConnectionEventListener(listener)
-        val waiting = report("push", "c1")
+        val waiting = report("push", "c2")
 
-        event(CallLifecycleEvent.HungUp, "c1")
+        event(CallLifecycleEvent.HungUp, "c2")
 
         assertEquals(rejected(), waiting.result())
-        assertTrue(core.isTerminated("c1"))
+        assertFalse(core.isPending("c2"))
+        assertTrue(core.isTerminated("c2"))
         verifyNoInteractions(listener)
     }
 

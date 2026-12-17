@@ -31,18 +31,6 @@ class StorageDelegateIncomingCallTest {
     }
 
     @Test
-    fun `setFullScreen false is returned by isFullScreen`() {
-        StorageDelegate.IncomingCall.setFullScreen(context, false)
-        assertFalse(StorageDelegate.IncomingCall.isFullScreen(context))
-    }
-
-    @Test
-    fun `setFullScreen true is returned by isFullScreen`() {
-        StorageDelegate.IncomingCall.setFullScreen(context, true)
-        assertTrue(StorageDelegate.IncomingCall.isFullScreen(context))
-    }
-
-    @Test
     fun `setFullScreen can be toggled from false to true`() {
         StorageDelegate.IncomingCall.setFullScreen(context, false)
         assertFalse(StorageDelegate.IncomingCall.isFullScreen(context))
@@ -52,11 +40,7 @@ class StorageDelegateIncomingCallTest {
     }
 
     @Test
-    fun `setFullScreen can be toggled from true to false`() {
-        StorageDelegate.IncomingCall.setFullScreen(context, true)
-        assertTrue(StorageDelegate.IncomingCall.isFullScreen(context))
-
-        StorageDelegate.IncomingCall.setFullScreen(context, false)
-        assertFalse(StorageDelegate.IncomingCall.isFullScreen(context))
+    fun `queuesWhileRinging returns true by default when key is absent`() {
+        assertTrue(StorageDelegate.IncomingCall.queuesWhileRinging(context))
     }
 }

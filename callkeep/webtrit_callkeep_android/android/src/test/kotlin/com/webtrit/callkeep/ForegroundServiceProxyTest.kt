@@ -328,26 +328,19 @@ class ForegroundServiceProxyTest {
     }
 
     @Test
-    fun `reportNewIncomingCall passes the offer time to the service`() {
+    fun `reportNewIncomingCall passes the offer time to the service, or none without one`() {
         val service = FakeService()
         proxy.connected(service)
 
-        val reply = sendReportNewIncomingCall("c1", offeredAtMs = 1_761_700_000_123)
-        runMainLooper()
+        for (offeredAtMs in listOf<Long?>(1_761_700_000_123, null)) {
+            val reply = sendReportNewIncomingCall("c-$offeredAtMs", offeredAtMs)
+            runMainLooper()
+            assertEquals(listOf(null), reply())
+        }
 
-        assertEquals(listOf(null), reply())
-        assertEquals(listOf("c1" to 1_761_700_000_123), service.incomingReports)
-    }
-
-    @Test
-    fun `reportNewIncomingCall without an offer time passes none`() {
-        val service = FakeService()
-        proxy.connected(service)
-
-        val reply = sendReportNewIncomingCall("c1", offeredAtMs = null)
-        runMainLooper()
-
-        assertEquals(listOf(null), reply())
-        assertEquals(listOf<Pair<String, Long?>>("c1" to null), service.incomingReports)
+        assertEquals(
+            listOf<Pair<String, Long?>>("c-1761700000123" to 1_761_700_000_123, "c-null" to null),
+            service.incomingReports,
+        )
     }
 }

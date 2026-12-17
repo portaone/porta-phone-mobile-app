@@ -12,16 +12,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
 class OutgoingCallUriTest {
     @Test
-    fun `user part carries no digit for any number`() {
-        for (number in listOf("112", "911", "999", "0", "1234567890")) {
+    fun `emergency-colliding extension is masked to letters`() {
+        assertEquals("sip:bbc@portadialer.internal", OutgoingCallUri.of("112").toString())
+
+        for (number in listOf("911", "999", "0", "1234567890")) {
             val userPart = OutgoingCallUri.of(number).schemeSpecificPart.substringBefore("@")
             assertTrue("user part <$userPart> must contain no digit", userPart.none { it.isDigit() })
         }
-    }
-
-    @Test
-    fun `emergency-colliding extension is masked to letters`() {
-        assertEquals("sip:bbc@portadialer.internal", OutgoingCallUri.of("112").toString())
     }
 
     @Test

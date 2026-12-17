@@ -89,8 +89,11 @@ class StandaloneCallServiceForegroundTypeTest {
     }
 
     @Test
-    fun `outgoing call being set up takes the microphone type at once`() {
+    fun `outgoing call being set up takes the microphone type at once and keeps it when established`() {
         send(StandaloneServiceAction.OutgoingCall)
+        assertEquals(phoneCallAndMicrophone, service.foregroundServiceType)
+
+        send(StandaloneServiceAction.EstablishCall)
 
         assertEquals(phoneCallAndMicrophone, service.foregroundServiceType)
     }
@@ -106,22 +109,6 @@ class StandaloneCallServiceForegroundTypeTest {
     }
 
     @Test
-    fun `established outgoing call adds the microphone type`() {
-        send(StandaloneServiceAction.OutgoingCall)
-        send(StandaloneServiceAction.EstablishCall)
-
-        assertEquals(phoneCallAndMicrophone, service.foregroundServiceType)
-    }
-
-    @Test
-    fun `answered incoming call adds the microphone type`() {
-        send(StandaloneServiceAction.IncomingCall)
-        send(StandaloneServiceAction.AnswerCall)
-
-        assertEquals(phoneCallAndMicrophone, service.foregroundServiceType)
-    }
-
-    @Test
     fun `refused microphone type on an answered call keeps the call on the phone call type`() {
         send(StandaloneServiceAction.IncomingCall)
         ShadowMicrophoneRefusingService.refuseMicrophone = true
@@ -133,7 +120,7 @@ class StandaloneCallServiceForegroundTypeTest {
     }
 
     @Test
-    fun `refused repeat at the answer keeps the microphone type taken at dial-out`() {
+    fun `refused repeat at the answer keeps the microphone type taken at dial-out, and its notification goes with the service`() {
         send(StandaloneServiceAction.OutgoingCall)
         ShadowMicrophoneRefusingService.refuseMicrophone = true
 
@@ -142,14 +129,8 @@ class StandaloneCallServiceForegroundTypeTest {
         assertEquals(phoneCallAndMicrophone, service.foregroundServiceType)
         assertFalse("service must keep running", shadowOf(service).isStoppedBySelf)
         assertNotNull("the ongoing call is still shown", shownNotification(StandaloneCallService.NOTIFICATION_ID))
-    }
 
-    @Test
-    fun `call notification left beside the placeholder goes with the service`() {
-        send(StandaloneServiceAction.OutgoingCall)
-        ShadowMicrophoneRefusingService.refuseMicrophone = true
-        send(StandaloneServiceAction.EstablishCall)
-
+        // The call notification is left beside the placeholder; it must go with the service.
         service.onDestroy()
 
         assertNull(shownNotification(StandaloneCallService.NOTIFICATION_ID))
@@ -165,9 +146,10 @@ class StandaloneCallServiceForegroundTypeTest {
     }
 
     @Test
-    fun `call ringing during an answered call keeps the microphone type`() {
+    fun `answered incoming call adds the microphone type and a call ringing then keeps it`() {
         send(StandaloneServiceAction.IncomingCall)
         send(StandaloneServiceAction.AnswerCall)
+        assertEquals("the answer adds the microphone type", phoneCallAndMicrophone, service.foregroundServiceType)
 
         send(StandaloneServiceAction.IncomingCall, CallMetadata(callId = "second", displayName = "Second"))
 

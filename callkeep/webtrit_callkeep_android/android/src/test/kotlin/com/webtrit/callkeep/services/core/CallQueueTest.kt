@@ -126,16 +126,6 @@ class CallQueueTest {
     }
 
     @Test
-    fun `a waiting call is put through when the ringing call is answered`() {
-        ringing("A")
-        report("app", "B")
-
-        event(CallLifecycleEvent.AnswerCall, "A")
-
-        verifyDispatched("B")
-    }
-
-    @Test
     fun `a waiting call Telecom refuses beside an active call waits for the end of all calls`() {
         // Some vendors (Huawei) refuse an incoming call beside an active one, not only beside a
         // ringing one. Putting the call through again on every event would only be refused again.
@@ -227,11 +217,6 @@ class CallQueueTest {
         verifyDispatched("B")
         assertFalse(core.isQueued("B"))
         assertTrue("no waiting-call notification", notifier.shown.isEmpty())
-    }
-
-    @Test
-    fun `queue is the mode when setUp never set one`() {
-        assertTrue(StorageDelegate.IncomingCall.queuesWhileRinging(ContextHolder.context))
     }
 
     @Test

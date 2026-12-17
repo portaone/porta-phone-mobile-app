@@ -67,7 +67,13 @@ class IncomingCallWatchChannelTest {
             NotificationChannelManager.INCOMING_CALL_NOTIFICATION_CHANNEL_ID,
             NotificationChannelManager.incomingCallChannelId(context),
         )
-        assertNull(manager.getNotificationChannel(NotificationChannelManager.INCOMING_CALL_NOTIFICATION_CHANNEL_ID)!!.sound)
+        val incoming = manager.getNotificationChannel(NotificationChannelManager.INCOMING_CALL_NOTIFICATION_CHANNEL_ID)!!
+        assertNull(incoming.sound)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, incoming.importance)
+        assertEquals(
+            NotificationManager.IMPORTANCE_LOW,
+            manager.getNotificationChannel(NotificationChannelManager.ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL_ID)?.importance,
+        )
         assertNull(manager.getNotificationChannel(NotificationChannelManager.INCOMING_CALL_WATCH_NOTIFICATION_CHANNEL_ID))
     }
 
@@ -84,7 +90,7 @@ class IncomingCallWatchChannelTest {
     }
 
     @Test
-    @Config(sdk = [Build.VERSION_CODES.N_MR1])
+    @Config(sdk = [Build.VERSION_CODES.N])
     fun `a watch without channels keeps the phone path`() {
         watch(true)
 

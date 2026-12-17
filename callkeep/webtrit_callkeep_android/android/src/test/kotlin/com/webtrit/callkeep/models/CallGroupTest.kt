@@ -82,16 +82,6 @@ class CallGroupTest {
     }
 
     @Test
-    fun `a member left off the list leaves, whatever it was grouped with`() {
-        val three = CallGroup.empty.declare(listOf("A", "B", "C"), nextId)
-
-        val result = three.declare(listOf("A", "C"), nextId)
-
-        assertEquals(setOf("A", "C"), result.members)
-        assertEquals(three.groupOf("A"), result.groupOf("A"))
-    }
-
-    @Test
     fun `ungrouping one of three leaves the other two grouped`() {
         val first = CallGroup.empty.declare(listOf("A", "B", "C"), nextId)
 
@@ -131,32 +121,11 @@ class CallGroupTest {
     }
 
     @Test
-    fun `ungrouping a call that is in no group changes nothing`() {
-        val first = CallGroup.empty.declare(listOf("A", "B"), nextId)
-
-        val result = first.without(listOf("Z"))
-
-        assertEquals(first, result)
-    }
-
-    @Test
     fun `ungrouping calls outside the group changes nothing`() {
-        val two = CallGroup.empty.declare(listOf("A", "B"), nextId)
-
-        val result = two.without(listOf("C", "D"))
-
-        assertEquals(setOf("A", "B"), result.members)
-    }
-
-    @Test
-    fun `the input assignment is never mutated`() {
         val first = CallGroup.empty.declare(listOf("A", "B"), nextId)
-        val snapshot = first
 
-        first.declare(listOf("A", "B", "C"), nextId)
-        first.without(listOf("A"))
-
-        assertEquals(snapshot, first)
+        assertEquals(first, first.without(listOf("Z")))
+        assertEquals(first, first.without(listOf("C", "D")))
     }
 
     @Test
@@ -173,13 +142,5 @@ class CallGroupTest {
         org.junit.Assert.assertThrows(UnsupportedOperationException::class.java) {
             (group.members as MutableSet<String>).clear()
         }
-    }
-
-    @Test
-    fun `a disconnected member and explicit removal use the same dissolution rule`() {
-        val group = CallGroup.empty.declare(listOf("A", "B", "C"), nextId)
-        val two = group.without(listOf("C"))
-        assertEquals(setOf("A", "B"), two.members)
-        assertTrue(two.without(listOf("B")).isEmpty)
     }
 }

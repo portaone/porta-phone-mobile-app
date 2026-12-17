@@ -117,24 +117,13 @@ class ForegroundServiceOutgoingStartTest {
         }
 
     @Test
-    fun `the call is placed anyway when the backend does not answer`() =
+    fun `the call is placed anyway when the backend does not answer, and a late reply does not place it twice`() =
         runBlocking {
             val suspended = start("c1")
             idle()
             assertEquals(0, placedWithTelecom())
-
             shadowOf(service.mainLooper).idleFor(Duration.ofSeconds(1))
-
-            assertEquals(1, placedWithTelecom())
-            suspended.cancel()
-        }
-
-    @Test
-    fun `a late reply of the backend does not place the call twice`() =
-        runBlocking {
-            val suspended = start("c1")
-            idle()
-            shadowOf(service.mainLooper).idleFor(Duration.ofSeconds(1))
+            assertEquals("placed without the backend's answer", 1, placedWithTelecom())
 
             released()
             idle()

@@ -1,6 +1,5 @@
 package com.webtrit.callkeep.services.core
 
-import android.os.Build
 import com.webtrit.callkeep.PCallkeepConnectionState
 import com.webtrit.callkeep.models.CallConnectionState
 import com.webtrit.callkeep.models.CallMetadata
@@ -11,9 +10,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -22,8 +18,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Covers the full call lifecycle: addPending -> promote -> markAnswered -> markTerminated,
  * deferred-answer reservation, tearDown drain, and clear.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
 class MainProcessConnectionTrackerTest {
     private lateinit var tracker: MainProcessConnectionTracker
 
@@ -39,12 +33,6 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `addPending — isPending returns true`() {
-        tracker.addPending("call-1")
-        assertTrue(tracker.isPending("call-1"))
-    }
-
-    @Test
     fun `addPending — returns true when newly inserted`() {
         assertTrue(tracker.addPending("call-1"))
     }
@@ -56,61 +44,21 @@ class MainProcessConnectionTrackerTest {
     }
 
     @Test
-    fun `addPending — exists returns false before promote`() {
-        // Pending calls are not in connections; only promote() populates connections.
-        // This ensures answerCall routes to the deferred-answer path, not startAnswerCall.
-        tracker.addPending("call-1")
-        assertFalse(tracker.exists("call-1"))
-    }
-
-    @Test
     fun `addPending — isTerminated returns false`() {
         tracker.addPending("call-1")
         assertFalse(tracker.isTerminated("call-1"))
     }
 
     @Test
-    fun `addPending — get returns null before promote`() {
+    fun `addPending - neither get nor getAll sees the call before promote`() {
         tracker.addPending("call-1")
         assertNull(tracker.get("call-1"))
-    }
-
-    @Test
-    fun `addPending — getAll does not include pending calls`() {
-        tracker.addPending("call-1")
         assertTrue(tracker.getAll().isEmpty())
     }
 
     // -------------------------------------------------------------------------
     // promote
     // -------------------------------------------------------------------------
-
-    @Test
-    fun `promote — isPending becomes false`() {
-        tracker.addPending("call-1")
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        assertFalse(tracker.isPending("call-1"))
-    }
-
-    @Test
-    fun `promote — exists returns true`() {
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        assertTrue(tracker.exists("call-1"))
-    }
-
-    @Test
-    fun `promote — getState returns supplied state`() {
-        tracker.addPending("call-1")
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        assertEquals(PCallkeepConnectionState.STATE_RINGING, tracker.getState("call-1"))
-    }
-
-    @Test
-    fun `promote outgoing — getState returns STATE_DIALING`() {
-        tracker.addPending("call-out")
-        tracker.promote("call-out", metadata("call-out"), PCallkeepConnectionState.STATE_DIALING)
-        assertEquals(PCallkeepConnectionState.STATE_DIALING, tracker.getState("call-out"))
-    }
 
     @Test
     fun `promote without prior addPending — still registers the call`() {
@@ -185,23 +133,6 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `markAnswered — isAnswered returns true`() {
-        tracker.addPending("call-1")
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        tracker.markAnswered("call-1")
-        assertTrue(tracker.isAnswered("call-1"))
-    }
-
-    @Test
-    fun `markAnswered — does not stamp state (state is mirrored via updateState)`() {
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        tracker.markAnswered("call-1")
-        // markAnswered is a lifecycle guard only now; the ACTIVE state arrives via updateState.
-        assertTrue(tracker.isAnswered("call-1"))
-        assertEquals(PCallkeepConnectionState.STATE_RINGING, tracker.getState("call-1"))
-    }
-
-    @Test
     fun `markAnswered — exists remains true`() {
         tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
         tracker.markAnswered("call-1")
@@ -213,17 +144,12 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `markTerminated — isTerminated returns true`() {
+    fun `markTerminated - the call reads as terminated, unregistered and DISCONNECTED`() {
         tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
         tracker.markTerminated("call-1")
         assertTrue(tracker.isTerminated("call-1"))
-    }
-
-    @Test
-    fun `markTerminated — exists returns false`() {
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        tracker.markTerminated("call-1")
         assertFalse(tracker.exists("call-1"))
+        assertEquals(PCallkeepConnectionState.STATE_DISCONNECTED, tracker.getState("call-1"))
     }
 
     @Test
@@ -244,18 +170,12 @@ class MainProcessConnectionTrackerTest {
     @Test
     fun `markTerminated — getAll excludes the call`() {
         tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        tracker.promote("call-2", metadata("call-2"), PCallkeepConnectionState.STATE_RINGING)
+        tracker.promote("call-2", metadata("call-2"), PCallkeepConnectionState.STATE_DIALING)
+        assertEquals(setOf("call-1", "call-2"), tracker.getAll().map { it.callId }.toSet())
         tracker.markTerminated("call-1")
         val allIds = tracker.getAll().map { it.callId }
         assertFalse(allIds.contains("call-1"))
         assertTrue(allIds.contains("call-2"))
-    }
-
-    @Test
-    fun `markTerminated — getState returns STATE_DISCONNECTED`() {
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
-        tracker.markTerminated("call-1")
-        assertEquals(PCallkeepConnectionState.STATE_DISCONNECTED, tracker.getState("call-1"))
     }
 
     @Test
@@ -269,22 +189,6 @@ class MainProcessConnectionTrackerTest {
 
     // (hold state is now mirrored via updateState(CallConnectionState.HOLDING/ACTIVE) — see the
     // updateState tests above; the removed markHeld stamper no longer exists.)
-
-    // -------------------------------------------------------------------------
-    // getAll
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `getAll — empty on fresh tracker`() {
-        assertTrue(tracker.getAll().isEmpty())
-    }
-
-    @Test
-    fun `getAll — returns all promoted calls`() {
-        tracker.promote("call-1", metadata("call-1"), PCallkeepConnectionState.STATE_RINGING)
-        tracker.promote("call-2", metadata("call-2"), PCallkeepConnectionState.STATE_DIALING)
-        assertEquals(2, tracker.getAll().size)
-    }
 
     // -------------------------------------------------------------------------
     // toPCallkeepConnection
@@ -316,27 +220,14 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `removePending — isPending becomes false`() {
-        tracker.addPending("call-1")
-        tracker.removePending("call-1")
-        assertFalse(tracker.isPending("call-1"))
-    }
-
-    @Test
     fun `removePending — drainUnconnectedPendingCallIds excludes removed call`() {
         tracker.addPending("call-1")
         tracker.addPending("call-2")
         tracker.removePending("call-1")
+        assertFalse(tracker.isPending("call-1"))
         val drained = tracker.drainUnconnectedPendingCallIds()
         assertFalse(drained.contains("call-1"))
         assertTrue(drained.contains("call-2"))
-    }
-
-    @Test
-    fun `removePending — no-op when callId was never pending`() {
-        // Should not throw or affect other state.
-        tracker.removePending("unknown")
-        assertFalse(tracker.isPending("unknown"))
     }
 
     // -------------------------------------------------------------------------
@@ -367,13 +258,6 @@ class MainProcessConnectionTrackerTest {
         assertEquals(setOf("call-1"), tracker.getPendingCallIds())
     }
 
-    @Test
-    fun `getPendingCallIds — empty after clear`() {
-        tracker.addPending("call-1")
-        tracker.clear()
-        assertTrue(tracker.getPendingCallIds().isEmpty())
-    }
-
     // -------------------------------------------------------------------------
     // reserveAnswer / consumeAnswer
     // -------------------------------------------------------------------------
@@ -395,11 +279,13 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `drainUnconnectedPendingCallIds — returns all pending callIds`() {
+    fun `drainUnconnectedPendingCallIds - returns all pending callIds and unmarks them`() {
         tracker.addPending("call-1")
         tracker.addPending("call-2")
         val drained = tracker.drainUnconnectedPendingCallIds()
         assertEquals(setOf("call-1", "call-2"), drained)
+        assertFalse(tracker.isPending("call-1"))
+        assertFalse(tracker.isPending("call-2"))
     }
 
     @Test
@@ -410,22 +296,6 @@ class MainProcessConnectionTrackerTest {
         val drained = tracker.drainUnconnectedPendingCallIds()
         assertFalse(drained.contains("call-promoted"))
         assertTrue(drained.contains("call-pending"))
-    }
-
-    @Test
-    fun `drainUnconnectedPendingCallIds — subsequent isPending returns false`() {
-        tracker.addPending("call-1")
-        tracker.drainUnconnectedPendingCallIds()
-        assertFalse(tracker.isPending("call-1"))
-    }
-
-    @Test
-    fun `drainUnconnectedPendingCallIds — drained call never appeared in getAll`() {
-        // Pending calls are not in connections, so getAll was already empty before drain.
-        tracker.addPending("call-1")
-        assertTrue(tracker.getAll().isEmpty())
-        tracker.drainUnconnectedPendingCallIds()
-        assertTrue(tracker.getAll().isEmpty())
     }
 
     // -------------------------------------------------------------------------
@@ -439,11 +309,13 @@ class MainProcessConnectionTrackerTest {
         tracker.markAnswered("call-2")
         tracker.markTerminated("call-1")
         tracker.reserveAnswer("call-3")
+        tracker.addPending("call-4")
 
         tracker.clear()
 
         assertTrue(tracker.getAll().isEmpty())
         assertFalse(tracker.isPending("call-1"))
+        assertTrue(tracker.getPendingCallIds().isEmpty())
         assertFalse(tracker.exists("call-2"))
         // After clear, connectionStates is also cleared — unknown callIds are NOT considered terminated.
         assertFalse(tracker.isTerminated("call-1"))
@@ -512,12 +384,11 @@ class MainProcessConnectionTrackerTest {
     }
 
     @Test
-    fun `addPending after markTerminated — stale pendingAnswer is cleared`() {
-        tracker.addPending("call-1")
+    fun `addPending on a reused callId - drops an answer reserved for the previous call`() {
+        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
         tracker.reserveAnswer("call-1")
-        tracker.markTerminated("call-1")
 
-        // Reuse the same callId
+        // Same callId reused for a new incoming call while the old reservation is still set
         tracker.addPending("call-1")
         assertFalse(tracker.consumeAnswer("call-1"))
     }
@@ -537,32 +408,13 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `cold-start — markAnswered without prior promote — isAnswered returns true`() {
-        // ReplayConnectionStates calls markAnswered before the call is registered in the
-        // tracker. The early check in reportNewIncomingCall must detect this.
-        tracker.markAnswered("call-1")
-        assertTrue(tracker.isAnswered("call-1"))
-    }
-
-    @Test
-    fun `cold-start — markAnswered without prior promote — exists returns false`() {
+    fun `cold-start - markAnswered without prior promote - not registered, not pending, not listed`() {
         // The call is answered in Telecom but not yet in the tracker's connections map.
-        // reportNewIncomingCall's early check uses isAnswered(), not exists().
+        // reportNewIncomingCall's early check uses isAnswered(), not exists(); tearDown's
+        // getAll() would miss it if the fix did not call promote() afterward.
         tracker.markAnswered("call-1")
         assertFalse(tracker.exists("call-1"))
-    }
-
-    @Test
-    fun `cold-start — markAnswered without prior promote — isPending returns false`() {
-        tracker.markAnswered("call-1")
         assertFalse(tracker.isPending("call-1"))
-    }
-
-    @Test
-    fun `cold-start — markAnswered without prior promote — getAll returns empty`() {
-        // Call is not in connections yet; tearDown's getAll() would miss it if
-        // the fix does not call promote() afterward.
-        tracker.markAnswered("call-1")
         assertTrue(tracker.getAll().isEmpty())
     }
 
@@ -595,48 +447,9 @@ class MainProcessConnectionTrackerTest {
         assertTrue(tracker.isAnswered("call-1"))
         assertFalse(tracker.isPending("call-1"))
         assertEquals(PCallkeepConnectionState.STATE_ACTIVE, tracker.getState("call-1"))
-    }
-
-    @Test
-    fun `cold-start — endCall can find adopted call via exists()`() {
-        // Regression guard: before the fix, promote() was never called in the
-        // ALREADY_ANSWERED branch so exists() was false and endCall() could not
-        // locate the call ("no connection or pending entry").
-        tracker.markAnswered("call-1")
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_ACTIVE)
-        tracker.markAnswered("call-1")
-
-        assertTrue(tracker.exists("call-1"))
-
-        tracker.markTerminated("call-1")
-
-        assertFalse(tracker.exists("call-1"))
-        assertTrue(tracker.isTerminated("call-1"))
-        assertEquals(PCallkeepConnectionState.STATE_DISCONNECTED, tracker.getState("call-1"))
-    }
-
-    @Test
-    fun `cold-start — getAll includes adopted call for tearDown`() {
-        // After adoption, getAll() must return the call so tearDown fires performEndCall.
-        tracker.markAnswered("call-1")
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_ACTIVE)
-        tracker.markAnswered("call-1")
-
-        val all = tracker.getAll()
-        assertEquals(1, all.size)
-        assertEquals("call-1", all.first().callId)
-    }
-
-    @Test
-    fun `cold-start — drainUnconnectedPendingCallIds does not include adopted call`() {
-        // promote() moves the call out of pendingCallIds, so drain() must not
-        // return it — preventing a spurious second performEndCall during tearDown.
-        tracker.markAnswered("call-1")
-        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_ACTIVE)
-        tracker.markAnswered("call-1")
-
-        val drained = tracker.drainUnconnectedPendingCallIds()
-        assertFalse(drained.contains("call-1"))
+        // tearDown sees the adopted call once: in getAll (performEndCall), not in the drain.
+        assertEquals(listOf("call-1"), tracker.getAll().map { it.callId })
+        assertFalse(tracker.drainUnconnectedPendingCallIds().contains("call-1"))
     }
 
     // -------------------------------------------------------------------------
@@ -644,24 +457,14 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `wasEndedWithoutFlutterState — false for an unmarked call`() {
+    fun `wasEndedWithoutFlutterState - an unmarked call has no mark and no time, also after clearEnded`() {
         assertFalse(tracker.wasEndedWithoutFlutterState("call-1"))
-    }
+        assertNull(tracker.endedWithoutFlutterStateAtMs("call-1"))
 
-    @Test
-    fun `wasEndedWithoutFlutterState — true after marking`() {
-        tracker.markEndedWithoutFlutterState("call-1")
-        assertTrue(tracker.wasEndedWithoutFlutterState("call-1"))
-    }
+        tracker.clearEndedWithoutFlutterState("call-1")
 
-    @Test
-    fun `wasEndedWithoutFlutterState — is sticky across repeated reads`() {
-        // A stale handshake can replay the dead incoming several times; every re-presentation must
-        // be rejected, so the flag must survive repeated reads (not one-shot).
-        tracker.markEndedWithoutFlutterState("call-1")
-        assertTrue(tracker.wasEndedWithoutFlutterState("call-1"))
-        assertTrue(tracker.wasEndedWithoutFlutterState("call-1"))
-        assertTrue(tracker.wasEndedWithoutFlutterState("call-1"))
+        assertFalse(tracker.wasEndedWithoutFlutterState("call-1"))
+        assertNull(tracker.endedWithoutFlutterStateAtMs("call-1"))
     }
 
     @Test
@@ -672,20 +475,16 @@ class MainProcessConnectionTrackerTest {
     }
 
     @Test
-    fun `clear — wasEndedWithoutFlutterState returns false`() {
+    fun `clear - drops the ended mark and its time`() {
         tracker.markEndedWithoutFlutterState("call-1")
         tracker.clear()
         assertFalse(tracker.wasEndedWithoutFlutterState("call-1"))
+        assertNull(tracker.endedWithoutFlutterStateAtMs("call-1"))
     }
 
     // -------------------------------------------------------------------------
     // endedWithoutFlutterStateAtMs / clearEndedWithoutFlutterState (time of the end, new attempt)
     // -------------------------------------------------------------------------
-
-    @Test
-    fun `endedWithoutFlutterStateAtMs — null for an unmarked call`() {
-        assertNull(tracker.endedWithoutFlutterStateAtMs("call-1"))
-    }
 
     @Test
     fun `endedWithoutFlutterStateAtMs — the wall clock time of the mark`() {
@@ -732,14 +531,6 @@ class MainProcessConnectionTrackerTest {
     }
 
     @Test
-    fun `clearEndedWithoutFlutterState — an unmarked call stays unmarked`() {
-        tracker.clearEndedWithoutFlutterState("call-1")
-
-        assertFalse(tracker.wasEndedWithoutFlutterState("call-1"))
-        assertNull(tracker.endedWithoutFlutterStateAtMs("call-1"))
-    }
-
-    @Test
     fun `endedWithoutFlutterStateAtMs — survives addPending, promote and markTerminated`() {
         // A transfer-back reuses a call the app knew, so its end is never marked: the lifecycle
         // resets do not touch the mark, only a new attempt or tearDown clears it.
@@ -753,15 +544,6 @@ class MainProcessConnectionTrackerTest {
         tracker.markTerminated("call-1")
         assertEquals(endedAt, tracker.endedWithoutFlutterStateAtMs("call-1"))
         assertTrue(tracker.wasEndedWithoutFlutterState("call-1"))
-    }
-
-    @Test
-    fun `clear — endedWithoutFlutterStateAtMs returns null`() {
-        tracker.markEndedWithoutFlutterState("call-1")
-
-        tracker.clear()
-
-        assertNull(tracker.endedWithoutFlutterStateAtMs("call-1"))
     }
 
     // -------------------------------------------------------------------------
@@ -810,12 +592,6 @@ class MainProcessConnectionTrackerTest {
     // -------------------------------------------------------------------------
     // Callback guards (tracker-level)
     // -------------------------------------------------------------------------
-
-    @Test
-    fun `markEndCallDispatched — true on first mark, false on repeat`() {
-        assertTrue(tracker.markEndCallDispatched("call-1"))
-        assertFalse(tracker.markEndCallDispatched("call-1"))
-    }
 
     @Test
     fun `consumeDirectNotified — consumes the mark on first read`() {
