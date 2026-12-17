@@ -2,7 +2,7 @@
 
 Where the screens of the app are drawn, and the order a visible change is made in.
 
-Last reviewed: 2026-12-15
+Last reviewed: 2026-12-17
 
 What the app looks like is kept on one design canvas, PortaPhone, a Claude artifact shared with
 the organisation: everyone at PortaOne can open and edit it. The way into it from the code is
@@ -11,7 +11,8 @@ its artboard is titled with.
 
 The link to the canvas is not in the repository, because the repository is mirrored publicly. It
 is `PORTAPHONE_DESIGN_URL` in `phone/.env` (see `.env.example`) or in the environment, and
-`tool/scripts/design_url.sh` prints it. Ask a teammate for the value.
+`tool/scripts/design_url.sh` prints it; in a worktree without its own `.env` the script reads the
+main checkout's. Ask a teammate for the value.
 
 ## The canvas
 
