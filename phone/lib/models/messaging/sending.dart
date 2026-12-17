@@ -35,13 +35,13 @@ sealed class SendingFailure extends Equatable {
 
 /// The core refused the message: it never left the server. [code] is the
 /// core's refusal code, kept by the outbox.
-final class ServerRefusal extends SendingFailure {
-  const ServerRefusal(this.code);
+final class NotSent extends SendingFailure {
+  const NotSent(this.code);
 
   final String code;
 
   /// The refusal an outbox entry kept, if it has one.
-  static ServerRefusal? of(String? code) => code == null ? null : ServerRefusal(code);
+  static NotSent? of(String? code) => code == null ? null : NotSent(code);
 
   @override
   List<Object?> get props => [code];
@@ -64,5 +64,5 @@ final class DeliveryFailure extends SendingFailure {
 extension ThreadOutboxEntrySending on ThreadOutboxEntry {
   SendingStatus get sendingStatus => isFailed ? SendingStatus.notSent : SendingStatus.pending;
 
-  ServerRefusal? get sendingFailure => ServerRefusal.of(failureCode);
+  NotSent? get sendingFailure => NotSent.of(failureCode);
 }

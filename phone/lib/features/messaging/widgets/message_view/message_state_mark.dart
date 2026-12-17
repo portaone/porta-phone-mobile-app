@@ -37,7 +37,7 @@ class MessageStateMark extends StatelessWidget {
 String? sendingFailureText(AppLocalizations l10n, SendingFailure? failure, {required ConversationKind kind}) {
   return switch (failure) {
     null => null,
-    ServerRefusal(:final code) => switch (code) {
+    NotSent(:final code) => switch (code) {
       'group_mms_toll_free' => l10n.messaging_MessageView_notSentGroupMmsTollFree,
       'sms_toll_free' => l10n.messaging_MessageView_notSentSmsTollFree,
       'group_mms_too_large' => l10n.messaging_MessageListView_groupMmsReadOnly,

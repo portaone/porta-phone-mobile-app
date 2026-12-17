@@ -12,6 +12,8 @@ class _Entry implements ThreadOutboxEntry {
   @override
   final String? failureCode;
   @override
+  int get sendAttempts => 0;
+  @override
   DateTime? get createdAt => null;
 }
 
@@ -24,7 +26,7 @@ void main() {
   test('an entry the outbox gave up on is not sent, with the core refusal when there was one', () {
     const refused = _Entry(isFailed: true, failureCode: 'group_mms_toll_free');
     expect(refused.sendingStatus, SendingStatus.notSent);
-    expect(refused.sendingFailure, const ServerRefusal('group_mms_toll_free'));
+    expect(refused.sendingFailure, const NotSent('group_mms_toll_free'));
     expect(const _Entry(isFailed: true).sendingFailure, isNull);
   });
 }

@@ -12,8 +12,9 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
+import 'compose_bar.dart';
+import 'compose_controller.dart';
 import 'conversation_layout.dart';
-import 'message_text_field.dart';
 import 'typing_indicator.dart';
 import '../message_view/sms_message_view.dart';
 
@@ -64,7 +65,7 @@ class SmsMessageListView extends StatefulWidget {
 }
 
 class _SmsMessageListViewState extends State<SmsMessageListView> {
-  late final inputController = TextEditingController();
+  late final compose = ComposeController();
   late final scrollController = ScrollController();
 
   List<_SmsMessageListViewEntry> viewEntries = [];
@@ -90,6 +91,13 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
       if (this.scrolledAway != scrolledAway) setState(() => this.scrolledAway = scrolledAway);
     });
     computeViewEntries();
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    compose.dispose();
+    super.dispose();
   }
 
   @override
@@ -124,12 +132,12 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   }
 
   void handleSend() {
-    final content = inputController.text.trim();
-    if (content.isEmpty) return;
+    final content = compose.content;
+    if (content == null) return;
 
     widget.onSendMessage(content);
 
-    inputController.text = '';
+    compose.clearText();
     scrollToBottom();
   }
 
@@ -142,8 +150,8 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
     return ConversationLayout(
       list: list(),
       bar: widget.senderAllowed
-          ? MessageTextField(
-              controller: inputController,
+          ? ComposeBar(
+              compose: compose,
               onSend: handleSend,
               onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
               maxLength: kSmsMessagingMaxLength,

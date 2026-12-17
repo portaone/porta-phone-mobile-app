@@ -225,20 +225,20 @@ $CoreInfoCopyWith<CoreInfo> get copyWith => _$CoreInfoCopyWithImpl<CoreInfo>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as CoreInfo;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreInfo&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.iceServersConfigured, _this.iceServersConfigured) || other.iceServersConfigured == _this.iceServersConfigured)&&(identical(other.notificationDeletedRetentionDays, _this.notificationDeletedRetentionDays) || other.notificationDeletedRetentionDays == _this.notificationDeletedRetentionDays)&&(identical(other.mobileRemoteLogging, _this.mobileRemoteLogging) || other.mobileRemoteLogging == _this.mobileRemoteLogging)&&(identical(other.conferenceVideo, _this.conferenceVideo) || other.conferenceVideo == _this.conferenceVideo)&&(identical(other.declineUpdate, _this.declineUpdate) || other.declineUpdate == _this.declineUpdate)&&(identical(other.groupMms, _this.groupMms) || other.groupMms == _this.groupMms)&&(identical(other.sms, _this.sms) || other.sms == _this.sms));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreInfo&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.iceServersConfigured, _this.iceServersConfigured) || other.iceServersConfigured == _this.iceServersConfigured)&&(identical(other.notificationDeletedRetentionDays, _this.notificationDeletedRetentionDays) || other.notificationDeletedRetentionDays == _this.notificationDeletedRetentionDays)&&(identical(other.mobileRemoteLogging, _this.mobileRemoteLogging) || other.mobileRemoteLogging == _this.mobileRemoteLogging)&&(identical(other.conferenceVideo, _this.conferenceVideo) || other.conferenceVideo == _this.conferenceVideo)&&(identical(other.declineUpdate, _this.declineUpdate) || other.declineUpdate == _this.declineUpdate)&&(identical(other.messaging, _this.messaging) || other.messaging == _this.messaging));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CoreInfo;
-  return Object.hash(runtimeType,_this.version,_this.iceServersConfigured,_this.notificationDeletedRetentionDays,_this.mobileRemoteLogging,_this.conferenceVideo,_this.declineUpdate,_this.groupMms,_this.sms);
+  return Object.hash(runtimeType,_this.version,_this.iceServersConfigured,_this.notificationDeletedRetentionDays,_this.mobileRemoteLogging,_this.conferenceVideo,_this.declineUpdate,_this.messaging);
 }
 
 @override
 String toString() {
   final _this = this as CoreInfo;
-  return 'CoreInfo(version: ${_this.version}, iceServersConfigured: ${_this.iceServersConfigured}, notificationDeletedRetentionDays: ${_this.notificationDeletedRetentionDays}, mobileRemoteLogging: ${_this.mobileRemoteLogging}, conferenceVideo: ${_this.conferenceVideo}, declineUpdate: ${_this.declineUpdate}, groupMms: ${_this.groupMms}, sms: ${_this.sms})';
+  return 'CoreInfo(version: ${_this.version}, iceServersConfigured: ${_this.iceServersConfigured}, notificationDeletedRetentionDays: ${_this.notificationDeletedRetentionDays}, mobileRemoteLogging: ${_this.mobileRemoteLogging}, conferenceVideo: ${_this.conferenceVideo}, declineUpdate: ${_this.declineUpdate}, messaging: ${_this.messaging})';
 }
 
 
@@ -249,7 +249,7 @@ abstract mixin class $CoreInfoCopyWith<$Res>  {
   factory $CoreInfoCopyWith(CoreInfo value, $Res Function(CoreInfo) _then) = _$CoreInfoCopyWithImpl;
 @useResult
 $Res call({
-@VersionConverter() Version version, bool? iceServersConfigured, int? notificationDeletedRetentionDays, MobileRemoteLoggingInfo? mobileRemoteLogging, bool? conferenceVideo, bool? declineUpdate, GroupMmsInfo? groupMms, SmsInfo? sms
+@VersionConverter() Version version, bool? iceServersConfigured, int? notificationDeletedRetentionDays, MobileRemoteLoggingInfo? mobileRemoteLogging, bool? conferenceVideo, bool? declineUpdate, MessagingInfo? messaging
 });
 
 
@@ -266,7 +266,7 @@ class _$CoreInfoCopyWithImpl<$Res>
 
 /// Create a copy of CoreInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? iceServersConfigured = freezed,Object? notificationDeletedRetentionDays = freezed,Object? mobileRemoteLogging = freezed,Object? conferenceVideo = freezed,Object? declineUpdate = freezed,Object? groupMms = freezed,Object? sms = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? iceServersConfigured = freezed,Object? notificationDeletedRetentionDays = freezed,Object? mobileRemoteLogging = freezed,Object? conferenceVideo = freezed,Object? declineUpdate = freezed,Object? messaging = freezed,}) {
   return _then(CoreInfo(
 version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as Version,iceServersConfigured: freezed == iceServersConfigured ? _self.iceServersConfigured : iceServersConfigured // ignore: cast_nullable_to_non_nullable
@@ -274,9 +274,8 @@ as bool?,notificationDeletedRetentionDays: freezed == notificationDeletedRetenti
 as int?,mobileRemoteLogging: freezed == mobileRemoteLogging ? _self.mobileRemoteLogging : mobileRemoteLogging // ignore: cast_nullable_to_non_nullable
 as MobileRemoteLoggingInfo?,conferenceVideo: freezed == conferenceVideo ? _self.conferenceVideo : conferenceVideo // ignore: cast_nullable_to_non_nullable
 as bool?,declineUpdate: freezed == declineUpdate ? _self.declineUpdate : declineUpdate // ignore: cast_nullable_to_non_nullable
-as bool?,groupMms: freezed == groupMms ? _self.groupMms : groupMms // ignore: cast_nullable_to_non_nullable
-as GroupMmsInfo?,sms: freezed == sms ? _self.sms : sms // ignore: cast_nullable_to_non_nullable
-as SmsInfo?,
+as bool?,messaging: freezed == messaging ? _self.messaging : messaging // ignore: cast_nullable_to_non_nullable
+as MessagingInfo?,
   ));
 }
 

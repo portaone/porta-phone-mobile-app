@@ -11,7 +11,7 @@ another set is another conversation, and a group has no name.
 
 ## When it is offered
 
-`core.group_mms` of `system-info` (`GroupMmsInfo`) gives `available`, `max_recipients` and
+`core.messaging.group_mms` of `system-info` (`GroupMmsInfo`) gives `available`, `max_recipients` and
 `toll_free_senders` (see [Toll-free senders](#toll-free-senders)).
 `MessagingConfig.groupMmsPresent` is true when the SMS tab is present and Core can start groups
 (available, and a limit of at least two recipients). Without it `MessagingBloc` starts no
@@ -51,7 +51,7 @@ is shown.
   thrown away. One per set of numbers; gone once the conversation is stored.
 - **Not sent:** a chat, SMS or group message the outbox gave up on is kept as failed, not
   deleted: the bubble says "Not sent" at the time it was sent, why where the core's refusal
-  says something the user can act on (`sendingFailureText` of a `ServerRefusal`), and a tap
+  says something the user can act on (`sendingFailureText` of a `NotSent`), and a tap
   offers Retry (not for a
   refusal a retry would repeat) and Delete. A failed delete of an SMS keeps the message, says
   "Not deleted" and offers Retry and Discard. Every outbox follows one rule
@@ -99,7 +99,9 @@ user's own is the one of their tenant, or their only one where tenants share cha
 
 A message goes into the outbox (`group_mms_outbox_messages`) and `GroupMmsOutboxWorker` sends
 it: the first message to a new set on the user topic with `to_phone_numbers`, a reply on the
-group's topic. Failures follow the rule of every outbox (`OutboxAttempts`, see "Not sent"
+group's topic. The loop over the outbox and the sending of one entry are those of
+`MessageOutboxWorker`, the base the chat and SMS workers extend too; a kind gives its channels,
+its sends and its queues. Failures follow the rule of every outbox (`OutboxAttempts`, see "Not sent"
 above); the group refusals are `group_mms_toll_free`, `group_mms_too_large`,
 `group_mms_too_small`, `group_mms_not_supported`, `invalid_phone_number`, `empty_content`,
 `idempotency_key_reused`, and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
@@ -111,9 +113,10 @@ is sent by its numbers.
 A provider may refuse texts from the user's toll-free numbers: groups only, or one-to-one SMS
 too. `system-info` says which, and the app stops offering what the core would refuse:
 
-- `core.group_mms.toll_free_senders` (`GroupMmsInfo.tollFreeSenders`) - whether a toll-free
+- `core.messaging.group_mms.toll_free_senders` (`GroupMmsInfo.tollFreeSenders`) - whether a toll-free
   number may start a group or write to one;
-- `core.sms.toll_free_senders` (`SmsInfo.tollFreeSenders`, `core.sms` read only for this) -
+- `core.messaging.sms.toll_free_senders` (`SmsInfo.tollFreeSenders`, `sms` read only for
+  this) -
   whether it may send a one-to-one SMS.
 
 Absent, as from a core that predates them, both mean allowed; the core still refuses on send
@@ -164,7 +167,7 @@ The status and the failure are the core's `sending_status` and `sending_failure`
 `SendingStatus` (`failed` is `notDelivered`) and `DeliveryFailure`
 (`lib/models/messaging/sending.dart`), the same for a one-to-one SMS, whose bubble says why under
 "not delivered", in the error colour and without the read tick (`sms_messages.sending_failure`).
-`SendingFailure` is sealed by where a message stopped: `ServerRefusal` (the core refused it,
+`SendingFailure` is sealed by where a message stopped: `NotSent` (the core refused it,
 "Not sent") or `DeliveryFailure` (the provider or carrier did not deliver it); one
 `sendingFailureText` words both, and `cannotReceive` by the kind of conversation: "cannot
 receive group messages" in a group, "cannot receive texts" for an SMS.
@@ -172,7 +175,7 @@ receive group messages" in a group, "cannot receive texts" for an SMS.
 Every bubble - chat, SMS, group - shows where the user's message stands with
 `MessageSendingMark` and `MessageSendingReason`: the stored message's `sendingStatus` and
 `sendingFailure` once the server has it, else its outbox entry's (`pending`, or `notSent` with
-the core's `ServerRefusal`); a failed edit or delete keeps its own mark, being about that
+the core's `NotSent`); a failed edit or delete keeps its own mark, being about that
 action.
 
 ## Delete for me

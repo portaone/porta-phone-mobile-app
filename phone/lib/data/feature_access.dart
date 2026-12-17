@@ -691,8 +691,9 @@ abstract final class MessagingMapper {
   /// Maps configuration and core support to [MessagingConfig].
   static MessagingConfig map(AppConfig appConfig, CoreSupport coreSupport, WebtritSystemInfo? systemInfo) {
     final tabEnabled = appConfig.mainConfig.bottomMenu.tabs.any((tab) => tab is MessagingTabScheme && tab.enabled);
-    final groupMms = systemInfo?.core.groupMms ?? GroupMmsInfo.none;
-    final sms = systemInfo?.core.sms ?? SmsInfo.none;
+    final messaging = systemInfo?.core.messaging ?? MessagingInfo.none;
+    final groupMms = messaging.groupMms;
+    final sms = messaging.sms;
 
     return MessagingConfig(
       coreSmsSupport: coreSupport.supportsSms,

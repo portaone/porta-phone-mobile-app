@@ -12,6 +12,9 @@ abstract interface class ThreadOutboxEntry {
   /// The outbox gave up on it: it waits for the user.
   bool get isFailed;
 
+  /// How many of its sends have failed so far.
+  int get sendAttempts;
+
   /// The core's code of the refusal of a failed entry, which says why; null
   /// while it is sent and for one the outbox gave up on after its attempts.
   String? get failureCode;

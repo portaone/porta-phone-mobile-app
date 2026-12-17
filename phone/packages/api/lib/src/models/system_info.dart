@@ -57,8 +57,7 @@ class CoreInfo with _$CoreInfo {
     this.mobileRemoteLogging,
     this.conferenceVideo,
     this.declineUpdate,
-    this.groupMms,
-    this.sms,
+    this.messaging,
   });
 
   @VersionConverter()
@@ -95,17 +94,11 @@ class CoreInfo with _$CoreInfo {
   /// core predates the request, and closes the signaling on it.
   final bool? declineUpdate;
 
-  /// Whether the SMS provider sends group MMS, and to how many recipients
-  /// (JSON key `group_mms`). `null` = the core predates group MMS, or sent a
-  /// block that cannot be read; the app offers no groups for either.
-  @JsonKey(fromJson: _groupMmsFromJson)
-  final GroupMmsInfo? groupMms;
-
-  /// What a one-to-one SMS may be sent from (JSON key `sms`). `null` = the
-  /// core predates it, or sent a block that cannot be read; the app then
-  /// allows every number of the user, and the core still refuses what it must.
-  @JsonKey(fromJson: _smsFromJson)
-  final SmsInfo? sms;
+  /// What each kind of conversation offers (JSON key `messaging`). `null` =
+  /// the core predates it, or sent something that is not an object; the app
+  /// then reads every kind as a core that says nothing of it.
+  @JsonKey(fromJson: _messagingFromJson)
+  final MessagingInfo? messaging;
 
   factory CoreInfo.fromJson(Map<String, Object?> json) => _$CoreInfoFromJson(json);
 
@@ -119,6 +112,18 @@ MobileRemoteLoggingInfo? _mobileRemoteLoggingFromJson(Object? json) {
   if (json is! Map<String, Object?>) return null;
   try {
     return MobileRemoteLoggingInfo.fromJson(json);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Reads `messaging` the way [_mobileRemoteLoggingFromJson] reads its block.
+/// Each kind inside is read on its own, so one that cannot be read does not
+/// take the others with it.
+MessagingInfo? _messagingFromJson(Object? json) {
+  if (json is! Map<String, Object?>) return null;
+  try {
+    return MessagingInfo.fromJson(json);
   } catch (_) {
     return null;
   }
@@ -148,6 +153,38 @@ SmsInfo? _smsFromJson(Object? json) {
 
 /// A flag that is a bool or absent: anything else reads as absent.
 bool? _lenientBoolFromJson(Object? json) => json is bool ? json : null;
+
+/// What the core says about each kind of conversation, one object per kind.
+@JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
+class MessagingInfo {
+  const MessagingInfo({this.sms, this.groupMms});
+
+  /// What a one-to-one SMS may be sent from (JSON key `sms`). `null` = the
+  /// core predates it, or sent a block that cannot be read; the app then
+  /// allows every number of the user, and the core still refuses what it must.
+  @JsonKey(fromJson: _smsFromJson)
+  final SmsInfo? sms;
+
+  /// Whether the SMS provider sends group MMS, and to how many recipients
+  /// (JSON key `group_mms`). `null` = the core predates group MMS, or sent a
+  /// block that cannot be read; the app offers no groups for either.
+  @JsonKey(fromJson: _groupMmsFromJson)
+  final GroupMmsInfo? groupMms;
+
+  factory MessagingInfo.fromJson(Map<String, Object?> json) => _$MessagingInfoFromJson(json);
+
+  Map<String, Object?> toJson() => _$MessagingInfoToJson(this);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is MessagingInfo && other.sms == sms && other.groupMms == groupMms;
+
+  @override
+  int get hashCode => Object.hash(sms, groupMms);
+
+  @override
+  String toString() => 'MessagingInfo(sms: $sms, groupMms: $groupMms)';
+}
 
 /// What the core says about group MMS conversations.
 @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)

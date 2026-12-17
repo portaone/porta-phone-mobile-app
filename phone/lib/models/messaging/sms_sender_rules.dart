@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:webtrit_phone/utils/string_phone_utils.dart';
 
 /// Which of the user's own numbers a text may go from, by what the core says
-/// in system-info (`core.sms.toll_free_senders`, `core.group_mms.toll_free_senders`).
+/// in system-info (`toll_free_senders` of `core.messaging.sms` and of `core.messaging.group_mms`).
 ///
 /// A number the core does not let send is not offered as a sender and its
 /// conversations take no reply; the core refuses such a message anyway

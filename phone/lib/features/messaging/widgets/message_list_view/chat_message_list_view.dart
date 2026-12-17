@@ -14,9 +14,10 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
+import 'compose_bar.dart';
+import 'compose_controller.dart';
 import 'conversation_layout.dart';
 import 'exchange_bar.dart';
-import 'message_text_field.dart';
 import 'typing_indicator.dart';
 import '../message_view/chat_message_view.dart';
 
@@ -68,11 +69,14 @@ class ChatMessageListView extends StatefulWidget {
 
 class _ChatMessageListViewState extends State<ChatMessageListView> {
   late final chatsForwardingCubit = context.read<ChatsForwardingCubit>();
-  late final inputController = TextEditingController();
+  late final compose = ComposeController();
   late final scrollController = ScrollController();
 
   List<_ChatMessageListViewEntry> viewEntries = [];
   DateTime? computeTime;
+
+  /// The message the text will replace the content of, and the one it will
+  /// answer: only a chat has them, so they are this view's and not the bar's.
   ChatMessage? editingMessage;
   ChatMessage? replyingMessage;
 
@@ -96,6 +100,13 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
       if (this.scrolledAway != scrolledAway) setState(() => this.scrolledAway = scrolledAway);
     });
     computeViewEntries();
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    compose.dispose();
+    super.dispose();
   }
 
   @override
@@ -130,35 +141,41 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
 
   void handleSend() {
     final messageForForward = chatsForwardingCubit.state;
-    final content = inputController.text.trim();
-    if (content.isEmpty) return;
+    final content = compose.content;
+    if (content == null) return;
 
+    final replyingTo = replyingMessage;
+    final editing = editingMessage;
     if (messageForForward != null) {
       widget.onSendForward(content, messageForForward);
       chatsForwardingCubit.clear();
-    } else if (replyingMessage != null) {
-      widget.onSendReply(content, replyingMessage!);
+    } else if (replyingTo != null) {
+      widget.onSendReply(content, replyingTo);
       setState(() => replyingMessage = null);
-    } else if (editingMessage != null) {
-      widget.onSendEdit(content, editingMessage!);
+    } else if (editing != null) {
+      widget.onSendEdit(content, editing);
       setState(() => editingMessage = null);
     } else {
       widget.onSendMessage(content);
     }
 
-    inputController.text = '';
+    compose.clearText();
     scrollToBottom();
   }
 
   void handleSetForReply(ChatMessage message) {
     chatsForwardingCubit.clear();
-    setState(() => editingMessage = null);
-    setState(() => replyingMessage = message);
+    setState(() {
+      editingMessage = null;
+      replyingMessage = message;
+    });
   }
 
   void handleSetForForward(ChatMessage message) async {
-    setState(() => editingMessage = null);
-    setState(() => replyingMessage = null);
+    setState(() {
+      editingMessage = null;
+      replyingMessage = null;
+    });
     final cubitRef = chatsForwardingCubit;
     context.router.navigate(const MainScreenPageRoute(children: [ConversationsScreenPageRoute()]));
     await Future.delayed(const Duration(milliseconds: 300));
@@ -167,9 +184,11 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
 
   void handleSetForEdit(ChatMessage message) {
     chatsForwardingCubit.clear();
-    setState(() => replyingMessage = null);
-    setState(() => editingMessage = message);
-    inputController.text = message.content;
+    setState(() {
+      replyingMessage = null;
+      editingMessage = message;
+    });
+    compose.input.text = message.content;
   }
 
   void handleDelete(ChatMessage message) {
@@ -288,70 +307,61 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
 
   Widget field() {
     return BlocBuilder<ChatsForwardingCubit, ChatMessage?>(
-      builder: (context, state) {
-        final messageForForward = state;
-
-        Widget? exchangeWidget;
-        if (messageForForward != null) {
-          exchangeWidget = ExchangeBar(
-            kind: ExchangeKind.forward,
-            text: messageForForward.content,
-            onCancel: chatsForwardingCubit.clear,
-            onConfirm: () {
-              widget.onSendForward(messageForForward.content, messageForForward);
-              chatsForwardingCubit.clear();
-            },
-          );
-        }
-
-        if (replyingMessage != null) {
-          exchangeWidget = ExchangeBar(
-            kind: ExchangeKind.reply,
-            text: replyingMessage!.content,
-            onCancel: () {
-              setState(() => replyingMessage = null);
-              FocusScope.of(context).unfocus();
-            },
-          );
-        }
-
-        if (editingMessage != null) {
-          exchangeWidget = ExchangeBar(
-            kind: ExchangeKind.edit,
-            text: editingMessage!.content,
-            onCancel: () {
-              setState(() => editingMessage = null);
-              inputController.text = '';
-              FocusScope.of(context).unfocus();
-            },
-          );
-        }
-
-        return Column(
-          children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, animation) {
-                return FadeTransition(
-                  opacity: animation.drive(CurveTween(curve: Curves.linear)),
-                  child: SizeTransition(sizeFactor: animation, child: child),
-                );
-              },
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeOut,
-              child: exchangeWidget ?? const SizedBox(),
-            ),
-            if (messageForForward == null)
-              MessageTextField(
-                controller: inputController,
-                onSend: handleSend,
-                onChanged: (value) => context.read<ChatTypingCubit>().sendTyping(),
-                maxLength: kAppMessagingMaxLength,
-              ),
-          ],
+      builder: (context, messageForForward) {
+        return ComposeBar(
+          compose: compose,
+          onSend: handleSend,
+          onChanged: (value) => context.read<ChatTypingCubit>().sendTyping(),
+          maxLength: kAppMessagingMaxLength,
+          exchange: exchange(messageForForward),
+          showField: messageForForward == null,
         );
       },
     );
+  }
+
+  /// The bar above the field: a change of a message before an answer to one,
+  /// and either before a message being passed on, as they were told apart
+  /// before the three had one bar.
+  Widget? exchange(ChatMessage? messageForForward) {
+    final editing = editingMessage;
+    if (editing != null) {
+      return ExchangeBar(
+        kind: ExchangeKind.edit,
+        text: editing.content,
+        onCancel: () {
+          setState(() => editingMessage = null);
+          compose.clearText();
+          FocusScope.of(context).unfocus();
+        },
+      );
+    }
+
+    final replyingTo = replyingMessage;
+    if (replyingTo != null) {
+      return ExchangeBar(
+        kind: ExchangeKind.reply,
+        text: replyingTo.content,
+        onCancel: () {
+          setState(() => replyingMessage = null);
+          FocusScope.of(context).unfocus();
+        },
+      );
+    }
+
+    if (messageForForward != null) {
+      return ExchangeBar(
+        kind: ExchangeKind.forward,
+        text: messageForForward.content,
+        onCancel: chatsForwardingCubit.clear,
+        onConfirm: () {
+          widget.onSendForward(messageForForward.content, messageForForward);
+          chatsForwardingCubit.clear();
+        },
+      );
+    }
+
+    return null;
   }
 }
 
