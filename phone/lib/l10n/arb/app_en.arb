@@ -77,6 +77,18 @@
   "@audioClip_SemanticsLabel_speed": {
     "description": "Accessibility name of the speed button of the audio player; its value is the speed."
   },
+  "audioClip_Label_playbackError": "Playback failed",
+  "@audioClip_Label_playbackError": {
+    "description": "In place of the times of a clip that could not be played - a call recording that did not load."
+  },
+  "audioClip_Label_retry": "Try again",
+  "@audioClip_Label_retry": {
+    "description": "What the button of a clip that failed does when pressed."
+  },
+  "audioClip_SemanticsLabel_loading": "Loading",
+  "@audioClip_SemanticsLabel_loading": {
+    "description": "What a screen reader says while a clip is loading."
+  },
   "audioClip_SemanticsLabel_pause": "Pause",
   "@audioClip_SemanticsLabel_pause": {
     "description": "What the button of a playing clip does when pressed, for a screen reader."
@@ -825,6 +837,10 @@
   "@callPullBadge_dialogTitle": {},
   "callPullBadge_pickupButtonTitle": "Pick up",
   "@callPullBadge_pickupButtonTitle": {},
+  "callRecordings_Cache_description": "Playing a call recording keeps a local copy of it for instant replays. Clearing frees up space; a recording is downloaded again the next time it is played.",
+  "@callRecordings_Cache_description": {},
+  "callRecordings_Cache_title": "Call recordings",
+  "@callRecordings_Cache_title": {},
   "call_settings_additional_options": "Additional options",
   "@call_settings_additional_options": {},
   "callStatus_appUnregistered": "Unregistered",
@@ -897,6 +913,18 @@
   "@cdrs_noMissedCalls_message": {},
   "cdrs_noRecentCalls_message": "No recent calls",
   "@cdrs_noRecentCalls_message": {},
+  "cdrs_noRecordedCalls_message": "No recorded calls",
+  "@cdrs_noRecordedCalls_message": {
+    "description": "What the Recorded filter of Recents says when none of the calls it has were recorded."
+  },
+  "cdrs_SemanticsLabel_recorded": "Recorded",
+  "@cdrs_SemanticsLabel_recorded": {
+    "description": "What a screen reader says for the mark beside the length of a call that was recorded."
+  },
+  "cdrs_Text_recording": "Call recording",
+  "@cdrs_Text_recording": {
+    "description": "What a recording of a call is, under the other side's name in the mini player."
+  },
   "cdrs_refreshFailed_message": "Could not refresh call history - please try again",
   "@cdrs_refreshFailed_message": {},
   "common_Watch_openOnPhone_message": "Opens on your phone",
@@ -2775,6 +2803,14 @@
   "@recentsVisibilityFilter_outgoing": {},
   "recentsVisibilityFilter_outgoing_preposit": "outgoing",
   "@recentsVisibilityFilter_outgoing_preposit": {},
+  "recentsVisibilityFilter_recorded": "Recorded",
+  "@recentsVisibilityFilter_recorded": {
+    "description": "The Recents filter that shows only the calls that were recorded."
+  },
+  "recentsVisibilityFilter_recorded_preposit": "recorded",
+  "@recentsVisibilityFilter_recorded_preposit": {
+    "description": "The recorded filter as it stands before 'calls' inside a sentence, e.g. 'no recorded recent calls'."
+  },
   "recentTimeAfterMidnight": "{time}",
   "@recentTimeAfterMidnight": {
     "placeholders": {

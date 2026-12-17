@@ -102,6 +102,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get audioClip_SemanticsLabel_speed => 'Швидкість відтворення';
 
   @override
+  String get audioClip_Label_playbackError => 'Помилка відтворення';
+
+  @override
+  String get audioClip_Label_retry => 'Спробувати ще раз';
+
+  @override
+  String get audioClip_SemanticsLabel_loading => 'Завантаження';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'Пауза';
 
   @override
@@ -756,6 +765,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callPullBadge_pickupButtonTitle => 'Перехопити';
 
   @override
+  String get callRecordings_Cache_description =>
+      'Відтворення запису розмови зберігає його локальну копію для миттєвого повторного прослуховування. Очищення звільняє місце; запис завантажиться знову під час наступного відтворення.';
+
+  @override
+  String get callRecordings_Cache_title => 'Записи розмов';
+
+  @override
   String get call_settings_additional_options => 'Додаткові параметри';
 
   @override
@@ -821,6 +837,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get cdrs_noRecentCalls_message => 'Немає останніх дзвінків';
+
+  @override
+  String get cdrs_noRecordedCalls_message => 'Немає записаних дзвінків';
+
+  @override
+  String get cdrs_SemanticsLabel_recorded => 'Записано';
+
+  @override
+  String get cdrs_Text_recording => 'Запис розмови';
 
   @override
   String get cdrs_refreshFailed_message => 'Не вдалося оновити історію дзвінків - спробуйте ще раз';
@@ -2884,6 +2909,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get recentsVisibilityFilter_outgoing_preposit => 'вихідних';
+
+  @override
+  String get recentsVisibilityFilter_recorded => 'Записані';
+
+  @override
+  String get recentsVisibilityFilter_recorded_preposit => 'записаних';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {

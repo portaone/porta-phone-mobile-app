@@ -14,6 +14,7 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import '../cubit/cdrs_history_clear_cubit.dart';
 import '../cubit/full_recent_cdrs_cubit.dart';
 import '../cubit/missed_recent_cdrs_cubit.dart';
+import '../cubit/recorded_recent_cdrs_cubit.dart';
 import '../widgets/cdrs_refresh_indicator.dart';
 import '../widgets/recent_cdrs_list.dart';
 import 'recent_cdrs_screen_watch.dart';
@@ -26,6 +27,7 @@ class RecentCdrsScreen extends StatefulWidget {
     required this.videoEnabled,
     required this.chatsEnabled,
     required this.smssEnabled,
+    this.recordingsEnabled = false,
     this.layout = RecentsLayout.tabbed,
     super.key,
   });
@@ -37,6 +39,9 @@ class RecentCdrsScreen extends StatefulWidget {
   final bool videoEnabled;
   final bool chatsEnabled;
   final bool smssEnabled;
+
+  /// Whether recorded calls show that they were, with their player.
+  final bool recordingsEnabled;
 
   /// The title of the bar outside a watch: the name of the app, the same in
   /// every section of the bottom menu.
@@ -53,11 +58,20 @@ class RecentCdrsScreen extends StatefulWidget {
 class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProviderStateMixin {
   /// Filters this screen offers, in the order their tabs and their lists are
   /// built - one source for both, so a tab cannot end up naming a list it
-  /// does not open. The same filters the local-recents screen offers, hence
-  /// the same tab ids.
-  static const _filters = [RecentsVisibilityFilter.all, RecentsVisibilityFilter.missed];
+  /// does not open. All and Missed are the ones the local-recents screen
+  /// offers too, hence the same tab ids; Recorded only where the server keeps
+  /// recordings.
+  late final List<RecentsVisibilityFilter> _filters = [
+    RecentsVisibilityFilter.all,
+    RecentsVisibilityFilter.missed,
+    if (widget.recordingsEnabled) RecentsVisibilityFilter.recorded,
+  ];
 
   late final TabController _tabController = TabController(length: _filters.length, vsync: this);
+
+  /// A watch has no player for a recording, so it offers no Recorded filter.
+  List<RecentsVisibilityFilter> get _watchFilters =>
+      _filters.where((filter) => filter != RecentsVisibilityFilter.recorded).toList();
 
   bool scrolledAway = false;
 
@@ -89,8 +103,8 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
       handset: (context) => _handset(context, effectiveStyle),
       watch: (context) => RecentCdrsScreenWatch(
         title: widget.watchTitle,
-        filters: _filters,
-        selected: selected,
+        filters: _watchFilters,
+        selected: _watchFilters.contains(selected) ? selected : RecentsVisibilityFilter.all,
         onSelected: (filter) => _tabController.index = _filters.indexOf(filter),
         style: effectiveStyle,
       ),
@@ -171,26 +185,37 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
   /// are, so the pairing is by value rather than by position.
   Widget _listOf(RecentsVisibilityFilter filter) {
     final list = switch (filter) {
+      RecentsVisibilityFilter.recorded => RecentCdrsList<RecordedRecentCdrsCubit>(
+        emptyMessage: context.l10n.cdrs_noRecordedCalls_message,
+        transferEnabled: widget.transferEnabled,
+        videoEnabled: widget.videoEnabled,
+        chatsEnabled: widget.chatsEnabled,
+        smssEnabled: widget.smssEnabled,
+        recordingsEnabled: widget.recordingsEnabled,
+      ),
       RecentsVisibilityFilter.missed => RecentCdrsList<MissedRecentCdrsCubit>(
         emptyMessage: context.l10n.cdrs_noMissedCalls_message,
         transferEnabled: widget.transferEnabled,
         videoEnabled: widget.videoEnabled,
         chatsEnabled: widget.chatsEnabled,
         smssEnabled: widget.smssEnabled,
+        recordingsEnabled: widget.recordingsEnabled,
       ),
-      // The server answers one list of call records; only the missed filter
-      // has a narrowed variant, the rest show them all.
+      // The server answers one list of call records; only the missed and the
+      // recorded filter have a narrowed variant, the rest show them all.
       _ => RecentCdrsList<FullRecentCdrsCubit>(
         emptyMessage: context.l10n.cdrs_noRecentCalls_message,
         transferEnabled: widget.transferEnabled,
         videoEnabled: widget.videoEnabled,
         chatsEnabled: widget.chatsEnabled,
         smssEnabled: widget.smssEnabled,
+        recordingsEnabled: widget.recordingsEnabled,
       ),
     };
 
     final refresh = switch (filter) {
       RecentsVisibilityFilter.missed => context.read<MissedRecentCdrsCubit>().refresh,
+      RecentsVisibilityFilter.recorded => context.read<RecordedRecentCdrsCubit>().refresh,
       _ => context.read<FullRecentCdrsCubit>().refresh,
     };
 

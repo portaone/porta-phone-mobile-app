@@ -22,6 +22,7 @@ abstract class CdrsLocalRepository {
   /// [olderThan] - Optional; keeps records with an earlier connect time.
   /// [newerThan] - Optional; keeps records with a later connect time.
   /// [limit] - Optional parameter to limit the number of records returned.
+  /// [recordedOnly] - Keeps only the calls that have a recording.
   Future<List<CdrRecord>> getHistory({
     String? number,
     String? destination,
@@ -30,6 +31,7 @@ abstract class CdrsLocalRepository {
     DateTime? olderThan,
     DateTime? newerThan,
     int? limit,
+    bool recordedOnly = false,
   });
 
   /// Inserts or updates a list of Call Detail Records (CDRs) in the local database.
@@ -43,6 +45,10 @@ abstract class CdrsLocalRepository {
 
   /// Retrieves the timestamp of the last update made to the Call Detail Records (CDRs).
   Future<DateTime?> getLastUpdate();
+
+  /// When the earliest-starting of the calls that ended at [since] or later
+  /// started; null when none did.
+  Future<DateTime?> getEarliestStartOfCallsEndedSince(DateTime since);
 
   /// Retrieves the timestamp of the first record in the Call Detail Records (CDRs).
   Future<DateTime?> getFirstRecordTime();
@@ -115,6 +121,7 @@ class CdrsLocalRepositoryDriftImpl with CdrDriftMapper implements CdrsLocalRepos
     DateTime? olderThan,
     DateTime? newerThan,
     int? limit,
+    bool recordedOnly = false,
   }) async {
     final driftCdrs = await _dao.getHistory(
       number: number,
@@ -124,6 +131,7 @@ class CdrsLocalRepositoryDriftImpl with CdrDriftMapper implements CdrsLocalRepos
       limit: limit,
       status: status != null ? CdrStatusData.values.byName(status.name) : null,
       direction: direction != null ? CallDirectionData.values.byName(direction.name) : null,
+      recordedOnly: recordedOnly,
     );
     return driftCdrs.map(cdrFromDrift).toList();
   }
@@ -132,6 +140,9 @@ class CdrsLocalRepositoryDriftImpl with CdrDriftMapper implements CdrsLocalRepos
   Future<DateTime?> getLastUpdate() async {
     return await _dao.getLastUpdate();
   }
+
+  @override
+  Future<DateTime?> getEarliestStartOfCallsEndedSince(DateTime since) => _dao.getEarliestStartOfCallsEndedSince(since);
 
   @override
   Future<DateTime?> getFirstRecordTime() async {

@@ -131,6 +131,10 @@ class WebtritApiClient {
     failures: [voicemailNotConfiguredRule, voicemailMessageGoneRule],
   );
 
+  // A call recording: raw bytes, and optional like the voicemail endpoints - a
+  // backend without recordings answers 501.
+  static final _recordingEndpointBytes = ResponseOptions(responseType: ResponseType.bytes, optionalEndpoint: true);
+
   final Uri tenantUrl;
   final http.Client _httpClient;
   final bool isDebug;
@@ -1068,6 +1072,25 @@ class WebtritApiClient {
     );
 
     return responseJson;
+  }
+
+  /// The recording of a call, by the `recording_id` its record in the call
+  /// history carries: one MP3, or a ZIP of one MP3 per audio stream when the
+  /// call had two - each a full copy of the call. Which of the two the bytes
+  /// are is read from them.
+  Future<Uint8List> getUserRecording(
+    String token,
+    String recordingId, {
+    RequestOptions options = const RequestOptions(),
+  }) async {
+    final response = await _httpClientExecuteGet(
+      [..._apiBasePathSegmentsV1, 'user', 'recordings', recordingId],
+      null,
+      token,
+      requestOptions: options,
+      responseOptions: _recordingEndpointBytes,
+    );
+    return response;
   }
 
   String getVoicemailAttachmentUrl(String voicemailId, {String fileFormat = 'mp3'}) {

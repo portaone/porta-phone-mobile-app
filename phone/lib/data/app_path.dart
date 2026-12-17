@@ -39,4 +39,8 @@ class AppPath {
   String get nativeLogFilePath => logFiles.nativePath;
 
   String get mediaCacheBasePath => '$temporaryPath/media_cache';
+
+  /// Where the recordings of calls are kept once fetched; apart from the
+  /// voicemail audio, so each is sized and cleared on its own.
+  String get callRecordingsCacheBasePath => '$temporaryPath/call_recordings';
 }

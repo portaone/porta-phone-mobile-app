@@ -5,8 +5,8 @@
 // every row of a list under it would move down as it opens - under the finger
 // that has just pressed Play in one of them - and back up as it closes.
 //
-// Callers: the lists a clip is started from - the voicemail list - around
-// their scroll view, with its controller, which must be a
+// Callers: the lists a clip is started from - the voicemail list, the Recents
+// list - around their scroll view, with its controller, which must be a
 // [StripAnchoredScrollController].
 //
 // Steps: it follows the [SessionAppBarStrip] above it and, on every step of

@@ -17,6 +17,7 @@ extension RecentsVisibilityFilterTabX on RecentsVisibilityFilter {
     RecentsVisibilityFilter.missed => recentsTabMissedId,
     RecentsVisibilityFilter.incoming => recentsTabIncomingId,
     RecentsVisibilityFilter.outgoing => recentsTabOutgoingId,
+    RecentsVisibilityFilter.recorded => recentsTabRecordedId,
   };
 
   /// Widget key of the same tab - the constants themselves, so the widget
@@ -27,5 +28,6 @@ extension RecentsVisibilityFilterTabX on RecentsVisibilityFilter {
     RecentsVisibilityFilter.missed => recentsTabMissedKey,
     RecentsVisibilityFilter.incoming => recentsTabIncomingKey,
     RecentsVisibilityFilter.outgoing => recentsTabOutgoingKey,
+    RecentsVisibilityFilter.recorded => recentsTabRecordedKey,
   };
 }

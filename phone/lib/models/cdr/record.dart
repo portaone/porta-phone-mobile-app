@@ -38,7 +38,10 @@ class CdrRecord extends Equatable {
   final DateTime disconnectTime;
   final String disconnectReason;
   final Duration duration;
-  final dynamic recordingId;
+
+  /// The id the call's recording is fetched by; null for a call that was not
+  /// recorded. Opaque: the adapter makes it, and only the adapter reads it.
+  final String? recordingId;
 
   /// The other party in the call, depending on the call direction
   late final String participant = direction == CallDirection.outgoing ? callee : caller;
