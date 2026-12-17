@@ -10,6 +10,7 @@ import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/theme/theme.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
@@ -52,6 +53,25 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final leading = theme.extension<AppBarLeadingStyle>();
+    final leadingStyle = leading?.picture == null ? null : leading;
+    // A title the brand hides stays in the tree, unseen and on one line: the
+    // bar's title is the node a screen reader announces a newly opened tab
+    // by, so taking it out would leave every tab nameless. It keeps a real
+    // size, because a node with none is dropped from what a reader sees.
+    final hideTitle = leadingStyle != null && !leadingStyle.showTitle && this.title != null;
+    final title = hideTitle
+        ? Opacity(
+            opacity: 0,
+            alwaysIncludeSemantics: true,
+            child: DefaultTextStyle.merge(
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.clip,
+              child: this.title!,
+            ),
+          )
+        : this.title;
 
     // The smoothing of transient signaling states lives in SessionStatusCubit,
     // so the status is consumed directly: a second debouncer here would stack
@@ -62,6 +82,24 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
         builder: (context, sessionStatusState) {
           final status = sessionStatusState.status;
           return AppBar(
+            leading: leadingStyle == null
+                ? null
+                : AppBarLeadingSlot(
+                    style: leadingStyle,
+                    barHeight: kMinInteractiveDimension,
+                    barWidth: MediaQuery.sizeOf(context).width,
+                  ),
+            leadingWidth: leadingStyle == null
+                ? null
+                : AppBarLeadingSlot.widthFor(
+                    leadingStyle,
+                    barHeight: kMinInteractiveDimension,
+                    barWidth: MediaQuery.sizeOf(context).width,
+                  ),
+            // With a picture in the corner, the gap to the title is the
+            // picture's own right margin: one place to set it, and a title
+            // spacing tuned for bars without a picture does not move it.
+            titleSpacing: leadingStyle == null ? null : 0,
             title: Builder(
               builder: (context) {
                 Widget? widgetToShow;
@@ -88,7 +126,10 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ],
                   );
                 }
-                widgetToShow ??= Row(mainAxisSize: MainAxisSize.max, children: [title ?? SizedBox.shrink()]);
+                widgetToShow ??= Row(
+                  mainAxisSize: MainAxisSize.max,
+                  children: [hideTitle ? Flexible(child: title!) : title ?? SizedBox.shrink()],
+                );
 
                 // The session state rides on an empty node laid under the
                 // title: it carries the state as its id and nothing else, so a

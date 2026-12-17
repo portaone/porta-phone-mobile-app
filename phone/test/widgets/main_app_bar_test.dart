@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +36,13 @@ void main() {
     when(() => sessionStatusCubit.state).thenReturn(const SessionStatusState());
   });
 
-  Future<void> pumpBar(WidgetTester tester, {Widget? title}) async {
+  Future<void> pumpBar(
+    WidgetTester tester, {
+    Widget? title,
+    AppBarLeadingStyle? global,
+    AppBarLeadingStyle? page,
+    ThemeMode pageThemeMode = ThemeMode.system,
+  }) async {
     await tester.pumpWidget(
       ThemeProvider(
         settings: const ThemeSettings(),
@@ -55,8 +63,18 @@ void main() {
               systemNotificationsEnabled: false,
               pullableCallDialogs: const [],
               child: Builder(
-                builder: (context) => Scaffold(
-                  appBar: MainAppBar(context: context, title: title),
+                builder: (context) => Theme(
+                  data: global == null
+                      ? Theme.of(context)
+                      : Theme.of(context).copyWith(extensions: [...Theme.of(context).extensions.values, global]),
+                  child: Builder(
+                    builder: (context) => ThemedScaffold(
+                      contentThemeOverride: pageThemeMode,
+                      appBarLeading: page,
+                      appBar: MainAppBar(context: context, title: title),
+                      body: const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -140,5 +158,116 @@ void main() {
     }
 
     handle.dispose();
+  });
+
+  group('the brand picture in the corner', () {
+    final picture = ThemeSvgAsset.fromUri(
+      'memory:${base64Encode(utf8.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'))}',
+    );
+    const ready = SessionStatusState(status: SessionStatus(signalingStatus: CallStatus.ready));
+
+    setUp(() => when(() => sessionStatusCubit.state).thenReturn(ready));
+
+    testWidgets('the global picture is drawn before the title', (tester) async {
+      await pumpBar(
+        tester,
+        title: const Text('Recents'),
+        global: AppBarLeadingStyle(picture: picture, width: 32, height: 32),
+      );
+
+      final slot = tester.getRect(find.byType(AppBarLeadingSlot));
+      expect(slot.left, 0, reason: 'the slot is the bar leading widget, from the bar edge');
+      expect(tester.getRect(find.text('Recents')).left, greaterThanOrEqualTo(slot.right));
+    });
+
+    testWidgets('a page that hides the picture leaves the corner empty', (tester) async {
+      await pumpBar(
+        tester,
+        title: const Text('Recents'),
+        global: AppBarLeadingStyle(picture: picture, width: 32, height: 32),
+        page: AppBarLeadingStyle.none,
+      );
+
+      expect(find.byType(AppBarLeadingSlot), findsNothing);
+    });
+
+    testWidgets('a page that recolours its whole bar still draws its own picture', (tester) async {
+      await pumpBar(
+        tester,
+        title: const Text('Keypad'),
+        page: AppBarLeadingStyle(picture: picture, width: 48, height: 32),
+        pageThemeMode: ThemeMode.dark,
+      );
+
+      expect(tester.getSize(find.byType(AppBarLeadingSlot)).width, 48);
+    });
+
+    testWidgets('a title the brand hides behind its picture still names the screen', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await pumpBar(
+        tester,
+        title: const Text('Recents'),
+        global: AppBarLeadingStyle(picture: picture, width: 40, height: 40, showTitle: false),
+      );
+
+      // TalkBack announces a newly opened tab by the node flagged as naming
+      // the route; with the name hidden that node must still carry it.
+      final header = find.semantics.byPredicate((node) => node.getSemanticsData().flagsCollection.namesRoute);
+      expect(header.evaluate().single.getSemanticsData().label, 'Recents');
+      expect(tester.takeException(), isNull);
+
+      handle.dispose();
+    });
+
+    testWidgets('a picture wider than the bar can give it does not reach the account button', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpBar(
+        tester,
+        title: const Text('Recents'),
+        global: AppBarLeadingStyle(picture: picture, width: 300, height: 36, showTitle: false),
+      );
+
+      expect(tester.getRect(find.byType(AppBarLeadingSlot)).width, lessThanOrEqualTo(160));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('AppBarLeadingSlot.boxSize', () {
+    const bar = (barHeight: 48.0, barWidth: 360.0);
+    Size box(AppBarLeadingStyle style) =>
+        AppBarLeadingSlot.boxSize(style, barHeight: bar.barHeight, barWidth: bar.barWidth);
+
+    test('a box that fits is kept as configured, padding included', () {
+      expect(box(const AppBarLeadingStyle(width: 28, height: 28, padding: EdgeInsets.all(4))), const Size(36, 36));
+    });
+
+    test('a box taller than the bar shrinks whole, keeping its proportions', () {
+      expect(box(const AppBarLeadingStyle(width: 64, height: 64)), const Size(48, 48));
+    });
+
+    test('a box wider than half the bar gives up width only', () {
+      final size = box(const AppBarLeadingStyle(width: 300, height: 32, margin: EdgeInsets.only(left: 12, right: 8)));
+
+      expect(size, const Size(360 / 2 - 20, 32));
+    });
+
+    test('a margin that leaves no room shrinks the box to nothing, never below', () {
+      expect(
+        box(const AppBarLeadingStyle(width: 32, height: 32, margin: EdgeInsets.symmetric(vertical: 30))),
+        Size.zero,
+      );
+      expect(
+        box(const AppBarLeadingStyle(width: 32, height: 32, margin: EdgeInsets.symmetric(horizontal: 100))),
+        const Size(0, 32),
+      );
+    });
+
+    test('with no height the box takes the bar height less the margin', () {
+      expect(box(const AppBarLeadingStyle(margin: EdgeInsets.symmetric(vertical: 4))), const Size(40, 40));
+    });
   });
 }

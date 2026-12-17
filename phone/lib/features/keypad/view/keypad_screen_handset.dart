@@ -31,6 +31,7 @@ class KeypadScreenHandset extends StatelessWidget {
       contentThemeOverride: style?.contentThemeOverride,
       applyToAppBar: style?.applyToAppBar ?? true,
       appBarTheme: style?.appBarTheme,
+      appBarLeading: style?.appBarLeading,
       extendBodyBehindAppBar: true,
       appBar: MainAppBar(
         title: title,

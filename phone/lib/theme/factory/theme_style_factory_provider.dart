@@ -13,6 +13,7 @@ import 'package:webtrit_phone/theme/factory/styles/voicemail_screen_style_factor
 
 import './styles/styles.dart';
 import '../models/models.dart';
+import '../styles/styles.dart';
 
 import 'theme_data/theme_data.dart';
 
@@ -170,6 +171,7 @@ class ThemeStyleFactoryProvider {
       config: _pages.keypad,
       textTheme: defaultTextTheme,
       appBarTheme: _pageAppBarTheme(_pages.keypad.appBarStyle),
+      appBarLeading: _pageAppBarLeading(_pages.keypad.appBarStyle),
     );
     final loginOtpSigninVerifyScreenStyleFactory = LoginOtpSigninVerifyScreenStyleFactory(
       colorScheme,
@@ -210,21 +212,25 @@ class ThemeStyleFactoryProvider {
       colorScheme,
       _pages.contacts,
       appBarTheme: _pageAppBarTheme(_pages.contacts.appBarStyle),
+      appBarLeading: _pageAppBarLeading(_pages.contacts.appBarStyle),
     );
     final recentsScreenStyleFactory = RecentsScreenStyleFactory(
       colorScheme,
       _pages.recents,
       appBarTheme: _pageAppBarTheme(_pages.recents.appBarStyle),
+      appBarLeading: _pageAppBarLeading(_pages.recents.appBarStyle),
     );
     final favoritesScreenStyleFactory = FavoritesScreenStyleFactory(
       colorScheme,
       _pages.favorites,
       appBarTheme: _pageAppBarTheme(_pages.favorites.appBarStyle),
+      appBarLeading: _pageAppBarLeading(_pages.favorites.appBarStyle),
     );
     final conversationsScreenStyleFactory = ConversationsScreenStyleFactory(
       colorScheme,
       _pages.conversations,
       appBarTheme: _pageAppBarTheme(_pages.conversations.appBarStyle),
+      appBarLeading: _pageAppBarLeading(_pages.conversations.appBarStyle),
     );
     final voicemailScreenStyleFactory = VoicemailScreenStyleFactory(
       colorScheme,
@@ -281,6 +287,7 @@ class ThemeStyleFactoryProvider {
       leadingAvatarStyleFactory.create(),
       keypadStyleFactory.create(),
       embeddedRequestErrorDialogFactory.create(),
+      AppBarLeadingStyleFactory(widgetConfig.bar.appBarConfig.leading).create(),
 
       /// Screen-specific styles
       keypadScreenStyleFactory.create(),
@@ -312,6 +319,14 @@ class ThemeStyleFactoryProvider {
       pageStyle.mergeOver(widgetConfig.bar.appBarConfig),
       defaultTextTheme.bodyMedium?.fontFamily,
     ).create();
+  }
+
+  /// The leading picture of a page's bar: the page's override cascaded over
+  /// the global bar config, or null when the page has none and the global
+  /// picture stands.
+  AppBarLeadingStyle? _pageAppBarLeading(AppBarConfig? pageStyle) {
+    if (pageStyle == null) return null;
+    return AppBarLeadingStyleFactory(pageStyle.mergeOver(widgetConfig.bar.appBarConfig).leading).create();
   }
 
   /// Like [_pageAppBarTheme], but a screen's design default sits UNDER the

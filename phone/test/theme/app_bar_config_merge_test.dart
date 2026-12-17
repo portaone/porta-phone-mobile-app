@@ -59,4 +59,48 @@ void main() {
       expect(theme.backgroundColor, const Color(0xFF14284B));
     });
   });
+
+  group('AppBarConfig.mergeOver, the leading picture', () {
+    const image = ImageSource(uri: 'asset://assets/images/primary_onboarding_logo.svg');
+    const brandGlobal = AppBarConfig(
+      leading: AppBarLeadingConfig(
+        image: image,
+        width: 32,
+        height: 32,
+        margin: PaddingConfig(left: 16, right: 8),
+        showTitle: true,
+      ),
+    );
+
+    test('a page with no picture of its own keeps the global one', () {
+      final merged = const AppBarConfig(backgroundColor: '#00000000').mergeOver(brandGlobal);
+
+      expect(merged.leading, brandGlobal.leading);
+    });
+
+    test('a page changes single fields and keeps the rest', () {
+      const page = AppBarConfig(leading: AppBarLeadingConfig(showTitle: false, width: 40));
+      final merged = page.mergeOver(brandGlobal);
+
+      expect(merged.leading?.image, image);
+      expect(merged.leading?.width, 40);
+      expect(merged.leading?.height, 32);
+      expect(merged.leading?.showTitle, false);
+    });
+
+    test('a margin set on a page replaces the global margin whole', () {
+      const page = AppBarConfig(leading: AppBarLeadingConfig(margin: PaddingConfig(right: 4)));
+      final merged = page.mergeOver(brandGlobal);
+
+      expect(merged.leading?.margin, const PaddingConfig(right: 4));
+    });
+
+    test('a page hides the global picture', () {
+      const page = AppBarConfig(leading: AppBarLeadingConfig(hidden: true));
+      final merged = page.mergeOver(brandGlobal);
+
+      expect(merged.leading?.hidden, true);
+      expect(merged.leading?.image, image);
+    });
+  });
 }

@@ -20,6 +20,7 @@ class KeypadScreenStyleFactory implements ThemeStyleFactory<KeypadScreenStyles> 
     required this.config,
     required this.textTheme,
     this.appBarTheme,
+    this.appBarLeading,
   });
 
   final ColorScheme colors;
@@ -27,6 +28,7 @@ class KeypadScreenStyleFactory implements ThemeStyleFactory<KeypadScreenStyles> 
   final TextTheme textTheme;
   final String? defaultFontFamily;
   final AppBarTheme? appBarTheme;
+  final AppBarLeadingStyle? appBarLeading;
 
   @override
   KeypadScreenStyles create() {
@@ -39,6 +41,7 @@ class KeypadScreenStyleFactory implements ThemeStyleFactory<KeypadScreenStyles> 
         contentThemeOverride: config.themeOverride.mode.toThemeMode(),
         applyToAppBar: config.themeOverride.applyToAppBar,
         appBarTheme: appBarTheme,
+        appBarLeading: appBarLeading,
         inputField: config.textField?.toStyle(colors: colors, defaultFontFamily: defaultFontFamily),
         contactNameField: config.contactName?.toStyle(
           colors: colors,
