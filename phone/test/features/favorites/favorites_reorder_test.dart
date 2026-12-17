@@ -7,11 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/features/call_routing/call_routing.dart';
 import 'package:webtrit_phone/features/favorites/favorites.dart';
+import 'package:webtrit_phone/widgets/session_app_bar.dart';
 import 'package:webtrit_phone/features/session_status/session_status.dart';
 import 'package:webtrit_phone/features/user_info/user_info.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -84,7 +86,12 @@ void main() {
     when(() => sessionStatusCubit.state).thenReturn(const SessionStatusState());
   });
 
-  Future<void> pumpScreen(WidgetTester tester, {int count = 3, Stream<FavoritesState>? updates}) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    int count = 3,
+    Stream<FavoritesState>? updates,
+    SessionAppBarStrip? player,
+  }) async {
     whenListen(
       favoritesBloc,
       updates ?? const Stream<FavoritesState>.empty(),
@@ -120,13 +127,16 @@ void main() {
                 ],
                 child: RepositoryProvider<SmsRepository>.value(
                   value: smsRepository,
-                  child: const FavoritesScreen(
-                    watchTitle: 'Favorites',
-                    transferEnabled: false,
-                    videoEnabled: false,
-                    chatsEnabled: false,
-                    smssEnabled: false,
-                    cdrsEnabled: false,
+                  child: ChangeNotifierProvider<SessionAppBarStrip?>.value(
+                    value: player,
+                    child: const FavoritesScreen(
+                      watchTitle: 'Favorites',
+                      transferEnabled: false,
+                      videoEnabled: false,
+                      chatsEnabled: false,
+                      smssEnabled: false,
+                      cdrsEnabled: false,
+                    ),
                   ),
                 ),
               ),
@@ -175,6 +185,15 @@ void main() {
     final screenBottom = tester.getSize(find.byType(FavoritesScreen)).height;
 
     expect(screenBottom - button.bottom, greaterThanOrEqualTo(_shellBarRoom));
+  });
+
+  testWidgets('the first favorite starts below the mini player under the title', (tester) async {
+    final player = SessionAppBarStrip(child: const SizedBox())..extent = 1;
+    addTearDown(player.dispose);
+    await pumpScreen(tester, player: player);
+
+    final bar = tester.getBottomLeft(find.byType(AppBar)).dy;
+    expect(tester.getTopLeft(find.text('1000').first).dy, greaterThanOrEqualTo(bar));
   });
 
   testWidgets('a pair of favorites can be rearranged', (tester) async {

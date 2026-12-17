@@ -5,8 +5,10 @@ import 'package:auto_route/auto_route.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/widgets/session_app_bar.dart';
 import 'package:webtrit_phone/features/settings/features/media_settings/media_settings.dart';
 import 'package:webtrit_phone/features/settings/features/media_settings/view/components/audio_processing_content.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -95,6 +97,50 @@ void main() {
     expect(find.bySemanticsIdentifier(offId), findsOneWidget);
 
     handle.dispose();
+  });
+
+  testWidgets('the list starts below the mini player under the title', (tester) async {
+    when(() => cubit.state).thenReturn(_state(AudioProcessingSettings.blank()));
+    final router = _MockStackRouter();
+    when(
+      () => router.canPop(
+        ignoreChildRoutes: any(named: 'ignoreChildRoutes'),
+        ignoreParentRoutes: any(named: 'ignoreParentRoutes'),
+        ignorePagelessRoutes: any(named: 'ignorePagelessRoutes'),
+      ),
+    ).thenReturn(false);
+    when(() => router.topPage).thenReturn(null);
+    when(() => router.pagelessRoutesObserver).thenReturn(PagelessRoutesObserver());
+    final player = SessionAppBarStrip(child: const SizedBox())..extent = 1;
+    addTearDown(player.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: RouterScope(
+          controller: router,
+          inheritableObserversBuilder: () => const [],
+          stateHash: 0,
+          navigatorObservers: const [],
+          child: StackRouterScope(
+            controller: router,
+            stateHash: 0,
+            child: ChangeNotifierProvider<SessionAppBarStrip?>.value(
+              value: player,
+              child: BlocProvider<MediaSettingsCubit>.value(value: cubit, child: const MediaSettingsScreen()),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final bar = tester.getBottomLeft(find.byType(AppBar)).dy;
+    expect(bar, greaterThan(kToolbarHeight));
+    expect(
+      tester.getTopLeft(find.bySemanticsIdentifier(mediaSettingsAudioProcessingSectionId)).dy,
+      greaterThanOrEqualTo(bar),
+    );
   });
 
   testWidgets('voice noise reduction has only off and on, and shows the choice over the deployment value', (

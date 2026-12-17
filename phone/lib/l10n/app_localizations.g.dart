@@ -157,6 +157,36 @@ abstract class AppLocalizations {
   /// **'Yes'**
   String get alertDialogActions_yes;
 
+  /// Toggle under the audio player that plays the clip on the loudspeaker; off plays it on the earpiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get audioClip_Label_speaker;
+
+  /// The playback speed shown on the speed button of the audio player, e.g. 1.5×.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}×'**
+  String audioClip_Label_speed(String speed);
+
+  /// Accessibility name of the bar under the toolbar that shows the clip that plays or is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get audioClip_SemanticsLabel_nowPlaying;
+
+  /// Accessibility name of the close button of that bar: stops the clip and hides the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and close'**
+  String get audioClip_SemanticsLabel_stopAndClose;
+
+  /// Accessibility name of the speed button of the audio player; its value is the speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get audioClip_SemanticsLabel_speed;
+
   /// What the button of a playing clip does when pressed, for a screen reader.
   ///
   /// In en, this message translates to:

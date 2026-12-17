@@ -29,6 +29,12 @@ extension AppLocalizationsExtension on AppLocalizations {
       'alertDialogActions_no' => alertDialogActions_no,
       'alertDialogActions_ok' => alertDialogActions_ok,
       'alertDialogActions_yes' => alertDialogActions_yes,
+      'audioClip_Label_speaker' => audioClip_Label_speaker,
+      'audioClip_SemanticsLabel_nowPlaying' =>
+        audioClip_SemanticsLabel_nowPlaying,
+      'audioClip_SemanticsLabel_stopAndClose' =>
+        audioClip_SemanticsLabel_stopAndClose,
+      'audioClip_SemanticsLabel_speed' => audioClip_SemanticsLabel_speed,
       'audioClip_SemanticsLabel_pause' => audioClip_SemanticsLabel_pause,
       'audioClip_SemanticsLabel_play' => audioClip_SemanticsLabel_play,
       'audioClip_SemanticsLabel_playAgain' =>
@@ -2180,6 +2186,10 @@ extension AppLocalizationsExtension on AppLocalizations {
       'agoTicker_secondsAgo' => switch (args) {
         [final num seconds] => agoTicker_secondsAgo(seconds),
         _ => throw ArgumentError('agoTicker_secondsAgo requires 1 arguments'),
+      },
+      'audioClip_Label_speed' => switch (args) {
+        [final String speed] => audioClip_Label_speed(speed),
+        _ => throw ArgumentError('audioClip_Label_speed requires 1 arguments'),
       },
       'audioClip_SemanticsValue_position' => switch (args) {
         [final String position, final String duration] =>

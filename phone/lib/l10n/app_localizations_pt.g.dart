@@ -77,6 +77,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get alertDialogActions_yes => 'Sim';
 
   @override
+  String get audioClip_Label_speaker => 'Alto-falante';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'Reproduzindo agora';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'Parar e fechar';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'Velocidade de reprodução';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'Pausar';
 
   @override
