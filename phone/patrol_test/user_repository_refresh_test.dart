@@ -71,7 +71,7 @@ void main() {
     expect(reopenedLocal.getInfo(), UserRepositoryIntegrationHarness.updatedUser);
     expect(updates, [UserRepositoryIntegrationHarness.cachedUser, UserRepositoryIntegrationHarness.updatedUser]);
     expect(streamErrors, isEmpty);
-    expect(harness.sessionGuard.errors, isEmpty);
+    expect(harness.sessionRejections, isEmpty);
   });
 
   patrolTest('a rejected user session fails refresh and retains the native cache', ($) async {
@@ -82,8 +82,8 @@ void main() {
     await expectLater(task.runNow(), throwsA(isA<api.UnauthorizedException>()));
 
     expect(task.state.phase, PollingTaskPhase.failed);
-    expect(harness.sessionGuard.errors, hasLength(1));
-    expect(task.state.error, same(harness.sessionGuard.errors.single));
+    expect(harness.sessionRejections, hasLength(1));
+    expect(task.state.error, same(harness.sessionRejections.single));
     expect(harness.requests, hasLength(1));
     final preferences = await SharedPreferences.getInstance();
     await preferences.reload();
