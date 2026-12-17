@@ -11,8 +11,7 @@ import 'package:webtrit_phone/data/app_time.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/features/call_routing/call_routing.dart';
 import 'package:webtrit_phone/features/cdrs/cdrs.dart';
-import 'package:webtrit_phone/features/cdrs/widgets/full_recent_cdrs_list.dart';
-import 'package:webtrit_phone/features/cdrs/widgets/missed_recent_cdrs_list.dart';
+import 'package:webtrit_phone/features/cdrs/widgets/recent_cdrs_list.dart';
 import 'package:webtrit_phone/features/recents/recents.dart';
 import 'package:webtrit_phone/features/session_status/session_status.dart';
 import 'package:webtrit_phone/features/user_info/user_info.dart';
@@ -203,7 +202,7 @@ void main() {
     );
     await tester.pumpWidget(app());
 
-    final dynamic fullState = tester.state(find.byType(FullRecentCdrsList));
+    final dynamic fullState = tester.state(find.byType(RecentCdrsList<FullRecentCdrsCubit>));
     final fullScrollController = fullState.scrollController as ScrollController;
     fullScrollController.jumpTo(-50);
     expect(fullScrollController.position.pixels, lessThan(0));
@@ -217,7 +216,7 @@ void main() {
     await tester.tap(find.text('Missed'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    final dynamic missedState = tester.state(find.byType(MissedRecentCdrsList));
+    final dynamic missedState = tester.state(find.byType(RecentCdrsList<MissedRecentCdrsCubit>));
     final missedScrollController = missedState.scrollController as ScrollController;
     missedScrollController.jumpTo(-50);
     expect(missedScrollController.position.pixels, lessThan(0));
@@ -241,7 +240,7 @@ void main() {
     );
     await tester.pumpWidget(app());
 
-    final dynamic fullState = tester.state(find.byType(FullRecentCdrsList));
+    final dynamic fullState = tester.state(find.byType(RecentCdrsList<FullRecentCdrsCubit>));
     final scrollController = fullState.scrollController as ScrollController;
     scrollController.jumpTo(50);
 
@@ -259,7 +258,7 @@ void main() {
     );
     await tester.pumpWidget(app());
 
-    final dynamic fullState = tester.state(find.byType(FullRecentCdrsList));
+    final dynamic fullState = tester.state(find.byType(RecentCdrsList<FullRecentCdrsCubit>));
     final scrollController = fullState.scrollController as ScrollController;
     // The extent is an estimate until the rows near the end are laid out.
     for (var i = 0; i < 3; i++) {
