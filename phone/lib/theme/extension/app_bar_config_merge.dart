@@ -27,6 +27,7 @@ extension AppBarConfigMerge on AppBarConfig {
       titleTextStyle: _mergeTextStyle(titleTextStyle, base.titleTextStyle),
       toolbarTextStyle: _mergeTextStyle(toolbarTextStyle, base.toolbarTextStyle),
       systemOverlayStyle: _mergeOverlayStyle(systemOverlayStyle, base.systemOverlayStyle),
+      leading: _mergeLeading(leading, base.leading),
     );
   }
 }
@@ -74,5 +75,26 @@ OverlayStyleModel? _mergeOverlayStyle(OverlayStyleModel? page, OverlayStyleModel
     systemNavigationBarIconBrightness: page.systemNavigationBarIconBrightness ?? base.systemNavigationBarIconBrightness,
     statusBarIconBrightness: page.statusBarIconBrightness ?? base.statusBarIconBrightness,
     statusBarBrightness: page.statusBarBrightness ?? base.statusBarBrightness,
+  );
+}
+
+// The nested geometry (padding, margin, corners) comes over whole: a box is
+// shaped by all four of its sides together, and a page that sets one side of
+// a margin means a margin, not one side on top of the global three.
+AppBarLeadingConfig? _mergeLeading(AppBarLeadingConfig? page, AppBarLeadingConfig? base) {
+  if (page == null) return base;
+  if (base == null) return page;
+  return AppBarLeadingConfig(
+    hidden: page.hidden ?? base.hidden,
+    image: page.image ?? base.image,
+    width: page.width ?? base.width,
+    height: page.height ?? base.height,
+    fit: page.fit ?? base.fit,
+    alignment: page.alignment ?? base.alignment,
+    padding: page.padding ?? base.padding,
+    margin: page.margin ?? base.margin,
+    borderRadius: page.borderRadius ?? base.borderRadius,
+    backgroundColor: page.backgroundColor ?? base.backgroundColor,
+    showTitle: page.showTitle ?? base.showTitle,
   );
 }

@@ -16,6 +16,7 @@ class ThemedScaffold extends StatelessWidget {
     this.contentThemeOverride = ThemeMode.system,
     this.applyToAppBar = true,
     this.appBarTheme,
+    this.appBarLeading,
     this.appBar,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
@@ -58,6 +59,11 @@ class ThemedScaffold extends StatelessWidget {
   /// global bar config). When set, every [AppBar] under this scaffold resolves
   /// against it instead of the global [ThemeData.appBarTheme].
   final AppBarTheme? appBarTheme;
+
+  /// The page-level leading picture of the main tabs' bar, layered the same
+  /// way as [appBarTheme] and for the same reason left out under an override
+  /// theme that covers the bar.
+  final AppBarLeadingStyle? appBarLeading;
 
   final PreferredSizeWidget? appBar;
   final Widget? floatingActionButton;
@@ -144,17 +150,27 @@ class ThemedScaffold extends StatelessWidget {
     // The page-level [appBarTheme] is NOT layered here: it was baked against
     // the ambient brightness's color scheme, so putting it on top of the
     // opposite-brightness override would paint wrong-brightness bar colors.
-    // The override theme carries its own bar theme instead.
+    // The override theme carries its own bar theme instead. The page's
+    // [appBarLeading] is layered all the same: a picture and its fill are
+    // not derived from the color scheme, and a page that darkens its bar is
+    // the very page that needs its own, lighter picture.
     if (overrideTheme != null && applyToAppBar) {
-      scaffold = Theme(data: overrideTheme, child: scaffold);
-    } else if (appBarTheme != null) {
+      scaffold = Theme(data: _withLeading(overrideTheme), child: scaffold);
+    } else if (appBarTheme != null || appBarLeading != null) {
       scaffold = Theme(
-        data: Theme.of(context).copyWith(appBarTheme: appBarTheme),
+        data: _withLeading(Theme.of(context).copyWith(appBarTheme: appBarTheme)),
         child: scaffold,
       );
     }
 
     return scaffold;
+  }
+
+  // Extensions are keyed by type, so the page's picture replaces the global one.
+  ThemeData _withLeading(ThemeData theme) {
+    final leading = appBarLeading;
+    if (leading == null) return theme;
+    return theme.copyWith(extensions: [...theme.extensions.values, leading]);
   }
 }
 

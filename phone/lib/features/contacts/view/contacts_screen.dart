@@ -142,6 +142,7 @@ class _ContactsScreenState extends State<ContactsScreen> with SingleTickerProvid
         contentThemeOverride: effectiveStyle?.contentThemeOverride ?? ThemeMode.system,
         applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
         appBarTheme: effectiveStyle?.appBarTheme,
+        appBarLeading: effectiveStyle?.appBarLeading,
         extendBodyBehindAppBar: true,
         appBar: appBar,
         // No inset of its own: the body runs behind the bar, and Scaffold

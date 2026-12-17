@@ -6,15 +6,17 @@ import 'package:webtrit_phone/features/favorites/view/favorites_screen_style.dar
 import 'package:webtrit_phone/features/favorites/view/favorites_screen_styles.dart';
 
 import 'package:webtrit_phone/theme/extension/extension.dart';
+import 'package:webtrit_phone/theme/styles/styles.dart';
 
 import '../theme_style_factory.dart';
 
 class FavoritesScreenStyleFactory implements ThemeStyleFactory<FavoritesScreenStyles> {
-  FavoritesScreenStyleFactory(this.colors, this.config, {this.appBarTheme});
+  FavoritesScreenStyleFactory(this.colors, this.config, {this.appBarTheme, this.appBarLeading});
 
   final ColorScheme colors;
   final FavoritesPageConfig config;
   final AppBarTheme? appBarTheme;
+  final AppBarLeadingStyle? appBarLeading;
 
   @override
   FavoritesScreenStyles create() {
@@ -27,6 +29,7 @@ class FavoritesScreenStyleFactory implements ThemeStyleFactory<FavoritesScreenSt
         contentThemeOverride: config.themeOverride.mode.toThemeMode(),
         applyToAppBar: config.themeOverride.applyToAppBar,
         appBarTheme: appBarTheme,
+        appBarLeading: appBarLeading,
       ),
     );
   }
