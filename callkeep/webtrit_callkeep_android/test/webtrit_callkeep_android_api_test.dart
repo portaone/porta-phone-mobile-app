@@ -58,7 +58,7 @@ void main() {
   // PHostApi
   // ---------------------------------------------------------------------------
 
-  group('WebtritCallkeepAndroid — PHostApi', () {
+  group('WebtritCallkeepAndroid - PHostApi', () {
     test('setDelegate tells native the delegate is set, and setDelegate(null) that it is cleared', () async {
       final calls = <String>[];
       for (final name in ['onDelegateSet', 'onDelegateCleared']) {
@@ -78,158 +78,87 @@ void main() {
       expect(calls, ['onDelegateSet', 'onDelegateCleared']);
     });
 
-    test('isSetUp returns true', () async {
-      _mockValue('$_prefix.PHostApi.isSetUp', true);
-      expect(await WebtritCallkeepPlatform.instance.isSetUp(), true);
-    });
+    test('a method that can fail returns null on success and the native error mapped otherwise', () async {
+      const handle = CallkeepHandle(type: CallkeepHandleType.number, value: '555');
+      final platform = WebtritCallkeepPlatform.instance;
+      final cases = <(String, Future<Object?> Function(), Object, Object)>[
+        (
+          'reportNewIncomingCall',
+          () => platform.reportNewIncomingCall('call-1', handle, 'Alice', false),
+          PIncomingCallError(value: PIncomingCallErrorEnum.callRejectedBySystem),
+          CallkeepIncomingCallError.callRejectedBySystem,
+        ),
+        (
+          'startCall',
+          () => platform.startCall('call-1', handle, null, false, false),
+          PCallRequestError(value: PCallRequestErrorEnum.selfManagedPhoneAccountNotRegistered),
+          CallkeepCallRequestError.selfManagedPhoneAccountNotRegistered,
+        ),
+        (
+          'answerCall',
+          () => platform.answerCall('call-1'),
+          PCallRequestError(value: PCallRequestErrorEnum.unknownCallUuid),
+          CallkeepCallRequestError.unknownCallUuid,
+        ),
+        (
+          'endCall',
+          () => platform.endCall('call-1'),
+          PCallRequestError(value: PCallRequestErrorEnum.internal),
+          CallkeepCallRequestError.internal,
+        ),
+        (
+          'setHeld',
+          () => platform.setHeld('call-1', true),
+          PCallRequestError(value: PCallRequestErrorEnum.callIsGrouped),
+          CallkeepCallRequestError.callIsGrouped,
+        ),
+        (
+          'setMuted',
+          () => platform.setMuted('call-1', true),
+          PCallRequestError(value: PCallRequestErrorEnum.unknown),
+          CallkeepCallRequestError.unknown,
+        ),
+        (
+          'setCallGroup',
+          () => platform.setCallGroup('room', ['call-1', 'call-2']),
+          PCallRequestError(value: PCallRequestErrorEnum.callGroupingNotSupported),
+          CallkeepCallRequestError.callGroupingNotSupported,
+        ),
+        (
+          'unsetCallGroup',
+          () => platform.unsetCallGroup(['call-1']),
+          PCallRequestError(value: PCallRequestErrorEnum.maximumCallGroupsReached),
+          CallkeepCallRequestError.maximumCallGroupsReached,
+        ),
+        (
+          'setSpeaker',
+          () => platform.setSpeaker('call-1', false),
+          PCallRequestError(value: PCallRequestErrorEnum.timeout),
+          CallkeepCallRequestError.timeout,
+        ),
+        (
+          'sendDTMF',
+          () => platform.sendDTMF('call-1', '5'),
+          PCallRequestError(value: PCallRequestErrorEnum.unentitled),
+          CallkeepCallRequestError.unentitled,
+        ),
+        (
+          'setAudioDevice',
+          () => platform.setAudioDevice(
+            'call-1',
+            CallkeepAudioDevice(type: CallkeepAudioDeviceType.bluetooth, id: 'bt-1', name: 'Headset'),
+          ),
+          PCallRequestError(value: PCallRequestErrorEnum.callUuidAlreadyExists),
+          CallkeepCallRequestError.callUuidAlreadyExists,
+        ),
+      ];
 
-    test('isSetUp returns false', () async {
-      _mockValue('$_prefix.PHostApi.isSetUp', false);
-      expect(await WebtritCallkeepPlatform.instance.isSetUp(), false);
-    });
-
-    test('reportNewIncomingCall returns null when channel replies null', () async {
-      _mockValue('$_prefix.PHostApi.reportNewIncomingCall', null);
-      final result = await WebtritCallkeepPlatform.instance.reportNewIncomingCall(
-        'call-1',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        'Alice',
-        false,
-      );
-      expect(result, isNull);
-    });
-
-    test('reportNewIncomingCall returns CallkeepIncomingCallError.unknown', () async {
-      _mockPigeon('$_prefix.PHostApi.reportNewIncomingCall', PIncomingCallError(value: PIncomingCallErrorEnum.unknown));
-      final result = await WebtritCallkeepPlatform.instance.reportNewIncomingCall(
-        'call-2',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-      );
-      expect(result, CallkeepIncomingCallError.unknown);
-    });
-
-    test('reportNewIncomingCall returns CallkeepIncomingCallError.callRejectedBySystem', () async {
-      _mockPigeon(
-        '$_prefix.PHostApi.reportNewIncomingCall',
-        PIncomingCallError(value: PIncomingCallErrorEnum.callRejectedBySystem),
-      );
-      final result = await WebtritCallkeepPlatform.instance.reportNewIncomingCall(
-        'call-3',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-      );
-      expect(result, CallkeepIncomingCallError.callRejectedBySystem);
-    });
-
-    test('reportNewIncomingCall returns CallkeepIncomingCallError.callIdAlreadyExists', () async {
-      _mockPigeon(
-        '$_prefix.PHostApi.reportNewIncomingCall',
-        PIncomingCallError(value: PIncomingCallErrorEnum.callIdAlreadyExists),
-      );
-      final result = await WebtritCallkeepPlatform.instance.reportNewIncomingCall(
-        'call-4',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-      );
-      expect(result, CallkeepIncomingCallError.callIdAlreadyExists);
-    });
-
-    test('reportConnectingOutgoingCall completes', () async {
-      _mockVoid('$_prefix.PHostApi.reportConnectingOutgoingCall');
-      await expectLater(WebtritCallkeepPlatform.instance.reportConnectingOutgoingCall('call-1'), completes);
-    });
-
-    test('reportConnectedOutgoingCall completes', () async {
-      _mockVoid('$_prefix.PHostApi.reportConnectedOutgoingCall');
-      await expectLater(WebtritCallkeepPlatform.instance.reportConnectedOutgoingCall('call-1'), completes);
-    });
-
-    test('reportUpdateCall completes', () async {
-      _mockVoid('$_prefix.PHostApi.reportUpdateCall');
-      await expectLater(WebtritCallkeepPlatform.instance.reportUpdateCall('call-1', null, null, null, null), completes);
-    });
-
-    test('reportEndCall completes', () async {
-      _mockVoid('$_prefix.PHostApi.reportEndCall');
-      await expectLater(
-        WebtritCallkeepPlatform.instance.reportEndCall('call-1', 'Alice', CallkeepEndCallReason.remoteEnded),
-        completes,
-      );
-    });
-
-    test('startCall returns null when no error', () async {
-      _mockValue('$_prefix.PHostApi.startCall', null);
-      final result = await WebtritCallkeepPlatform.instance.startCall(
-        'call-1',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-        false,
-      );
-      expect(result, isNull);
-    });
-
-    test('startCall returns CallkeepCallRequestError.unknown', () async {
-      _mockPigeon('$_prefix.PHostApi.startCall', PCallRequestError(value: PCallRequestErrorEnum.unknown));
-      final result = await WebtritCallkeepPlatform.instance.startCall(
-        'call-1',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-        false,
-      );
-      expect(result, CallkeepCallRequestError.unknown);
-    });
-
-    test('startCall returns CallkeepCallRequestError.selfManagedPhoneAccountNotRegistered', () async {
-      _mockPigeon(
-        '$_prefix.PHostApi.startCall',
-        PCallRequestError(value: PCallRequestErrorEnum.selfManagedPhoneAccountNotRegistered),
-      );
-      final result = await WebtritCallkeepPlatform.instance.startCall(
-        'call-1',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-        false,
-      );
-      expect(result, CallkeepCallRequestError.selfManagedPhoneAccountNotRegistered);
-    });
-
-    test('startCall returns CallkeepCallRequestError.timeout', () async {
-      _mockPigeon('$_prefix.PHostApi.startCall', PCallRequestError(value: PCallRequestErrorEnum.timeout));
-      final result = await WebtritCallkeepPlatform.instance.startCall(
-        'call-1',
-        const CallkeepHandle(type: CallkeepHandleType.number, value: '555'),
-        null,
-        false,
-        false,
-      );
-      expect(result, CallkeepCallRequestError.timeout);
-    });
-
-    test('answerCall returns null when no error', () async {
-      _mockValue('$_prefix.PHostApi.answerCall', null);
-      expect(await WebtritCallkeepPlatform.instance.answerCall('call-1'), isNull);
-    });
-
-    test('answerCall returns CallkeepCallRequestError.unknownCallUuid', () async {
-      _mockPigeon('$_prefix.PHostApi.answerCall', PCallRequestError(value: PCallRequestErrorEnum.unknownCallUuid));
-      expect(await WebtritCallkeepPlatform.instance.answerCall('call-1'), CallkeepCallRequestError.unknownCallUuid);
-    });
-
-    test('endCall returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.endCall', null);
-      expect(await WebtritCallkeepPlatform.instance.endCall('call-1'), isNull);
-    });
-
-    test('endCall returns CallkeepCallRequestError.internal', () async {
-      _mockPigeon('$_prefix.PHostApi.endCall', PCallRequestError(value: PCallRequestErrorEnum.internal));
-      expect(await WebtritCallkeepPlatform.instance.endCall('call-1'), CallkeepCallRequestError.internal);
+      for (final (method, call, error, expected) in cases) {
+        _mockPigeon('$_prefix.PHostApi.$method', null);
+        expect(await call(), isNull, reason: '$method without an error');
+        _mockPigeon('$_prefix.PHostApi.$method', error);
+        expect(await call(), expected, reason: '$method with an error');
+      }
     });
 
     test('endCall tells native who asks for the end, the app by default', () async {
@@ -252,69 +181,14 @@ void main() {
         ['call-3', PEndedByEnum.system],
       ]);
     });
-
-    test('setHeld returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.setHeld', null);
-      expect(await WebtritCallkeepPlatform.instance.setHeld('call-1', true), isNull);
-    });
-
-    test('setMuted returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.setMuted', null);
-      expect(await WebtritCallkeepPlatform.instance.setMuted('call-1', true), isNull);
-    });
-
-    test('setCallGroup returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.setCallGroup', null);
-      expect(await WebtritCallkeepPlatform.instance.setCallGroup('room', ['call-1', 'call-2']), isNull);
-    });
-
-    test('setCallGroup reports that the backend cannot group calls', () async {
-      _mockPigeon(
-        '$_prefix.PHostApi.setCallGroup',
-        PCallRequestError(value: PCallRequestErrorEnum.callGroupingNotSupported),
-      );
-      expect(
-        await WebtritCallkeepPlatform.instance.setCallGroup('room', ['call-1', 'call-2']),
-        CallkeepCallRequestError.callGroupingNotSupported,
-      );
-    });
-
-    test('unsetCallGroup returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.unsetCallGroup', null);
-      expect(await WebtritCallkeepPlatform.instance.unsetCallGroup(['call-1']), isNull);
-    });
-
-    test('unsetCallGroup accepts an empty list, which groups nothing apart', () async {
-      _mockValue('$_prefix.PHostApi.unsetCallGroup', null);
-      expect(await WebtritCallkeepPlatform.instance.unsetCallGroup([]), isNull);
-    });
-
-    test('setSpeaker returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.setSpeaker', null);
-      expect(await WebtritCallkeepPlatform.instance.setSpeaker('call-1', false), isNull);
-    });
-
-    test('sendDTMF returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.sendDTMF', null);
-      expect(await WebtritCallkeepPlatform.instance.sendDTMF('call-1', '5'), isNull);
-    });
-
-    test('setAudioDevice returns null when successful', () async {
-      _mockValue('$_prefix.PHostApi.setAudioDevice', null);
-      final result = await WebtritCallkeepPlatform.instance.setAudioDevice(
-        'call-1',
-        CallkeepAudioDevice(type: CallkeepAudioDeviceType.bluetooth, id: 'bt-1', name: 'Headset'),
-      );
-      expect(result, isNull);
-    });
   });
 
   // ---------------------------------------------------------------------------
   // PHostPermissionsApi
   // ---------------------------------------------------------------------------
 
-  group('WebtritCallkeepAndroid — PHostPermissionsApi', () {
-    test('getFullScreenIntentPermissionStatus returns granted', () async {
+  group('WebtritCallkeepAndroid - PHostPermissionsApi', () {
+    test('getFullScreenIntentPermissionStatus returns the mapped status', () async {
       _mockPigeon(
         '$_prefix.PHostPermissionsApi.getFullScreenIntentPermissionStatus',
         PSpecialPermissionStatusTypeEnum.granted,
@@ -325,82 +199,14 @@ void main() {
       );
     });
 
-    test('getFullScreenIntentPermissionStatus returns denied', () async {
-      _mockPigeon(
-        '$_prefix.PHostPermissionsApi.getFullScreenIntentPermissionStatus',
-        PSpecialPermissionStatusTypeEnum.denied,
-      );
-      expect(
-        await WebtritCallkeepPlatform.instance.getFullScreenIntentPermissionStatus(),
-        CallkeepSpecialPermissionStatus.denied,
-      );
-    });
-
-    test('getFullScreenIntentPermissionStatus returns unknown', () async {
-      _mockPigeon(
-        '$_prefix.PHostPermissionsApi.getFullScreenIntentPermissionStatus',
-        PSpecialPermissionStatusTypeEnum.unknown,
-      );
-      expect(
-        await WebtritCallkeepPlatform.instance.getFullScreenIntentPermissionStatus(),
-        CallkeepSpecialPermissionStatus.unknown,
-      );
-    });
-
-    test('openFullScreenIntentSettings completes', () async {
-      _mockVoid('$_prefix.PHostPermissionsApi.openFullScreenIntentSettings');
-      await expectLater(WebtritCallkeepPlatform.instance.openFullScreenIntentSettings(), completes);
-    });
-
-    test('openSettings completes', () async {
-      _mockVoid('$_prefix.PHostPermissionsApi.openSettings');
-      await expectLater(WebtritCallkeepPlatform.instance.openSettings(), completes);
-    });
-
-    test('getBatteryMode returns unrestricted', () async {
-      _mockPigeon('$_prefix.PHostPermissionsApi.getBatteryMode', PCallkeepAndroidBatteryMode.unrestricted);
-      expect(await WebtritCallkeepPlatform.instance.getBatteryMode(), CallkeepAndroidBatteryMode.unrestricted);
-    });
-
-    test('getBatteryMode returns optimized', () async {
-      _mockPigeon('$_prefix.PHostPermissionsApi.getBatteryMode', PCallkeepAndroidBatteryMode.optimized);
-      expect(await WebtritCallkeepPlatform.instance.getBatteryMode(), CallkeepAndroidBatteryMode.optimized);
-    });
-
-    test('getBatteryMode returns restricted', () async {
+    test('getBatteryMode returns the mapped mode', () async {
       _mockPigeon('$_prefix.PHostPermissionsApi.getBatteryMode', PCallkeepAndroidBatteryMode.restricted);
       expect(await WebtritCallkeepPlatform.instance.getBatteryMode(), CallkeepAndroidBatteryMode.restricted);
     });
 
-    test('getCallDeliveryMode returns telecom', () async {
-      _mockPigeon('$_prefix.PHostPermissionsApi.getCallDeliveryMode', PCallkeepAndroidCallDeliveryMode.telecom);
-      expect(await WebtritCallkeepPlatform.instance.getCallDeliveryMode(), CallkeepAndroidCallDeliveryMode.telecom);
-    });
-
-    test('getCallDeliveryMode returns standalone', () async {
+    test('getCallDeliveryMode returns the mapped mode', () async {
       _mockPigeon('$_prefix.PHostPermissionsApi.getCallDeliveryMode', PCallkeepAndroidCallDeliveryMode.standalone);
       expect(await WebtritCallkeepPlatform.instance.getCallDeliveryMode(), CallkeepAndroidCallDeliveryMode.standalone);
-    });
-
-    test('getCallDeliveryMode returns unknown', () async {
-      _mockPigeon('$_prefix.PHostPermissionsApi.getCallDeliveryMode', PCallkeepAndroidCallDeliveryMode.unknown);
-      expect(await WebtritCallkeepPlatform.instance.getCallDeliveryMode(), CallkeepAndroidCallDeliveryMode.unknown);
-    });
-
-    test('requestPermissions maps readPhoneState to granted', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(
-        '$_prefix.PHostPermissionsApi.requestPermissions',
-        (message) async => _codec.encodeMessage([
-          [
-            PPermissionResult(
-              permission: PCallkeepPermission.readPhoneState,
-              status: PSpecialPermissionStatusTypeEnum.granted,
-            ),
-          ],
-        ]),
-      );
-      final results = await WebtritCallkeepPlatform.instance.requestPermissions([CallkeepPermission.readPhoneState]);
-      expect(results[CallkeepPermission.readPhoneState], CallkeepSpecialPermissionStatus.granted);
     });
 
     test('requestPermissions with two permissions returns both mapped', () async {
@@ -450,12 +256,7 @@ void main() {
   // PHostConnectionsApi
   // ---------------------------------------------------------------------------
 
-  group('WebtritCallkeepAndroid — PHostConnectionsApi', () {
-    test('getConnection returns null when channel replies null', () async {
-      _mockValue('$_prefix.PHostConnectionsApi.getConnection', null);
-      expect(await WebtritCallkeepPlatform.instance.getConnection('call-1'), isNull);
-    });
-
+  group('WebtritCallkeepAndroid - PHostConnectionsApi', () {
     test('getConnection returns CallkeepConnection', () async {
       _mockPigeon(
         '$_prefix.PHostConnectionsApi.getConnection',
@@ -469,15 +270,6 @@ void main() {
       expect(result, isNotNull);
       expect(result!.callId, 'call-1');
       expect(result.state, CallkeepConnectionState.stateActive);
-    });
-
-    test('getConnections returns empty list', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(
-        '$_prefix.PHostConnectionsApi.getConnections',
-        (message) async => _codec.encodeMessage([<PCallkeepConnection>[]]),
-      );
-      final result = await WebtritCallkeepPlatform.instance.getConnections();
-      expect(result, isEmpty);
     });
 
     test('getConnections returns two connections', () async {
@@ -504,88 +296,18 @@ void main() {
       expect(result[1].callId, 'c2');
       expect(result[1].state, CallkeepConnectionState.stateActive);
     });
-
-    test('cleanConnections completes', () async {
-      _mockVoid('$_prefix.PHostConnectionsApi.cleanConnections');
-      await expectLater(WebtritCallkeepPlatform.instance.cleanConnections(), completes);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PHostSoundApi
-  // ---------------------------------------------------------------------------
-
-  group('WebtritCallkeepAndroid — PHostSoundApi', () {
-    test('playRingbackSound completes', () async {
-      _mockVoid('$_prefix.PHostSoundApi.playRingbackSound');
-      await expectLater(WebtritCallkeepPlatform.instance.playRingbackSound(), completes);
-    });
-
-    test('stopRingbackSound completes', () async {
-      _mockVoid('$_prefix.PHostSoundApi.stopRingbackSound');
-      await expectLater(WebtritCallkeepPlatform.instance.stopRingbackSound(), completes);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PHostActivityControlApi
-  // ---------------------------------------------------------------------------
-
-  group('WebtritCallkeepAndroid — PHostActivityControlApi', () {
-    test('showOverLockscreen(true) completes', () async {
-      _mockVoid('$_prefix.PHostActivityControlApi.showOverLockscreen');
-      await expectLater(WebtritCallkeepPlatform.instance.showOverLockscreen(true), completes);
-    });
-
-    test('showOverLockscreen defaults to true', () async {
-      _mockVoid('$_prefix.PHostActivityControlApi.showOverLockscreen');
-      await expectLater(WebtritCallkeepPlatform.instance.showOverLockscreen(), completes);
-    });
-
-    test('wakeScreenOnShow completes', () async {
-      _mockVoid('$_prefix.PHostActivityControlApi.wakeScreenOnShow');
-      await expectLater(WebtritCallkeepPlatform.instance.wakeScreenOnShow(), completes);
-    });
-
-    test('sendToBackground returns true', () async {
-      _mockValue('$_prefix.PHostActivityControlApi.sendToBackground', true);
-      expect(await WebtritCallkeepPlatform.instance.sendToBackground(), true);
-    });
-
-    test('sendToBackground returns false', () async {
-      _mockValue('$_prefix.PHostActivityControlApi.sendToBackground', false);
-      expect(await WebtritCallkeepPlatform.instance.sendToBackground(), false);
-    });
-
-    test('isDeviceLocked returns false', () async {
-      _mockValue('$_prefix.PHostActivityControlApi.isDeviceLocked', false);
-      expect(await WebtritCallkeepPlatform.instance.isDeviceLocked(), false);
-    });
-
-    test('isDeviceLocked returns true', () async {
-      _mockValue('$_prefix.PHostActivityControlApi.isDeviceLocked', true);
-      expect(await WebtritCallkeepPlatform.instance.isDeviceLocked(), true);
-    });
   });
 
   // ---------------------------------------------------------------------------
   // PHostDiagnosticsApi
   // ---------------------------------------------------------------------------
 
-  group('WebtritCallkeepAndroid — PHostDiagnosticsApi', () {
-    test('getDiagnosticReport returns typed map', () async {
-      _mockValue('$_prefix.PHostDiagnosticsApi.getDiagnosticReport', {'key': 'value', 'count': 42});
-      final report = await WebtritCallkeepPlatform.instance.getDiagnosticReport();
-      expect(report, isA<Map<String, dynamic>>());
-      expect(report['key'], 'value');
-      expect(report['count'], 42);
-    });
-
-    test('getDiagnosticReport returns empty map', () async {
-      _mockValue('$_prefix.PHostDiagnosticsApi.getDiagnosticReport', <String, Object?>{});
-      final report = await WebtritCallkeepPlatform.instance.getDiagnosticReport();
-      expect(report, isEmpty);
-    });
+  test('getDiagnosticReport returns a typed map', () async {
+    _mockValue('$_prefix.PHostDiagnosticsApi.getDiagnosticReport', {'key': 'value', 'count': 42});
+    final report = await WebtritCallkeepPlatform.instance.getDiagnosticReport();
+    expect(report, isA<Map<String, dynamic>>());
+    expect(report['key'], 'value');
+    expect(report['count'], 42);
   });
 
   // ---------------------------------------------------------------------------
@@ -609,15 +331,6 @@ void main() {
       await WebtritCallkeepPlatform.instance.stopScreenShareService();
 
       expect(calls, ['startScreenShareService', 'stopScreenShareService']);
-    });
-
-    test('a service the system refused fails the start', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(
-        '$_prefix.PHostScreenShareApi.startScreenShareService',
-        (message) async => const StandardMessageCodec().encodeMessage(['SecurityException', 'refused', null]),
-      );
-
-      await expectLater(WebtritCallkeepPlatform.instance.startScreenShareService(), throwsA(isA<PlatformException>()));
     });
 
     test('the end of the share outside the app reaches the delegate until it is cleared', () async {

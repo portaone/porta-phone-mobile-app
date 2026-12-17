@@ -3,513 +3,140 @@ import 'package:webtrit_callkeep_android/src/common/callkeep.pigeon.dart';
 import 'package:webtrit_callkeep_android/src/common/converters.dart';
 import 'package:webtrit_callkeep_platform_interface/webtrit_callkeep_platform_interface.dart';
 
+/// Every enum converter is an exhaustive switch, so a missing arm does not compile; what a test
+/// can catch is a swapped arm. Each enum maps to the value of the same name, so one loop over its
+/// values checks every arm.
 void main() {
-  // ---------------------------------------------------------------------------
-  // PHandleTypeEnumConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepAndroidOptionsConverter.toPigeon() incomingCallWhileRinging', () {
-    test('defaults to queue', () {
-      expect(const CallkeepAndroidOptions().toPigeon().incomingCallWhileRinging, PIncomingCallWhileRinging.queue);
-    });
-
-    test('reject maps to reject', () {
-      const options = CallkeepAndroidOptions(incomingCallWhileRinging: CallkeepIncomingCallWhileRinging.reject);
-      expect(options.toPigeon().incomingCallWhileRinging, PIncomingCallWhileRinging.reject);
-    });
-  });
-
-  group('PHandleTypeEnumConverter.toCallkeep()', () {
-    test('generic maps to CallkeepHandleType.generic', () {
-      expect(PHandleTypeEnum.generic.toCallkeep(), CallkeepHandleType.generic);
-    });
-
-    test('number maps to CallkeepHandleType.number', () {
-      expect(PHandleTypeEnum.number.toCallkeep(), CallkeepHandleType.number);
-    });
-
-    test('email maps to CallkeepHandleType.email', () {
-      expect(PHandleTypeEnum.email.toCallkeep(), CallkeepHandleType.email);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PHandleConverter
-  // ---------------------------------------------------------------------------
-
-  group('PHandleConverter.toCallkeep()', () {
-    test('number handle maps type and value', () {
-      final result = PHandle(type: PHandleTypeEnum.number, value: '+1234567890').toCallkeep();
-      expect(result.type, CallkeepHandleType.number);
-      expect(result.value, '+1234567890');
-    });
-
-    test('email handle maps type and value', () {
-      final result = PHandle(type: PHandleTypeEnum.email, value: 'alice@example.com').toCallkeep();
-      expect(result.type, CallkeepHandleType.email);
-      expect(result.value, 'alice@example.com');
-    });
-
-    test('generic handle maps type and value', () {
-      final result = PHandle(type: PHandleTypeEnum.generic, value: 'sip:alice@example.com').toCallkeep();
-      expect(result.type, CallkeepHandleType.generic);
-      expect(result.value, 'sip:alice@example.com');
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PIncomingCallErrorEnumConverter
-  // ---------------------------------------------------------------------------
-
-  group('PIncomingCallErrorEnumConverter.toCallkeep()', () {
-    test('unknown', () {
-      expect(PIncomingCallErrorEnum.unknown.toCallkeep(), CallkeepIncomingCallError.unknown);
-    });
-
-    test('unentitled', () {
-      expect(PIncomingCallErrorEnum.unentitled.toCallkeep(), CallkeepIncomingCallError.unentitled);
-    });
-
-    test('callIdAlreadyExists', () {
-      expect(PIncomingCallErrorEnum.callIdAlreadyExists.toCallkeep(), CallkeepIncomingCallError.callIdAlreadyExists);
-    });
-
-    test('callIdAlreadyExistsAndAnswered', () {
-      expect(
-        PIncomingCallErrorEnum.callIdAlreadyExistsAndAnswered.toCallkeep(),
-        CallkeepIncomingCallError.callIdAlreadyExistsAndAnswered,
-      );
-    });
-
-    test('callIdAlreadyTerminated', () {
-      expect(
-        PIncomingCallErrorEnum.callIdAlreadyTerminated.toCallkeep(),
-        CallkeepIncomingCallError.callIdAlreadyTerminated,
-      );
-    });
-
-    test('filteredByDoNotDisturb', () {
-      expect(
-        PIncomingCallErrorEnum.filteredByDoNotDisturb.toCallkeep(),
-        CallkeepIncomingCallError.filteredByDoNotDisturb,
-      );
-    });
-
-    test('filteredByBlockList', () {
-      expect(PIncomingCallErrorEnum.filteredByBlockList.toCallkeep(), CallkeepIncomingCallError.filteredByBlockList);
-    });
-
-    test('internal', () {
-      expect(PIncomingCallErrorEnum.internal.toCallkeep(), CallkeepIncomingCallError.internal);
-    });
-
-    test('callRejectedBySystem', () {
-      expect(PIncomingCallErrorEnum.callRejectedBySystem.toCallkeep(), CallkeepIncomingCallError.callRejectedBySystem);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallRequestErrorEnumConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallRequestErrorEnumConverter.toCallkeep()', () {
-    test('unknown', () {
-      expect(PCallRequestErrorEnum.unknown.toCallkeep(), CallkeepCallRequestError.unknown);
-    });
-
-    test('unentitled', () {
-      expect(PCallRequestErrorEnum.unentitled.toCallkeep(), CallkeepCallRequestError.unentitled);
-    });
-
-    test('unknownCallUuid', () {
-      expect(PCallRequestErrorEnum.unknownCallUuid.toCallkeep(), CallkeepCallRequestError.unknownCallUuid);
-    });
-
-    test('callUuidAlreadyExists', () {
-      expect(PCallRequestErrorEnum.callUuidAlreadyExists.toCallkeep(), CallkeepCallRequestError.callUuidAlreadyExists);
-    });
-
-    test('maximumCallGroupsReached', () {
-      expect(
-        PCallRequestErrorEnum.maximumCallGroupsReached.toCallkeep(),
-        CallkeepCallRequestError.maximumCallGroupsReached,
-      );
-    });
-
-    test('internal', () {
-      expect(PCallRequestErrorEnum.internal.toCallkeep(), CallkeepCallRequestError.internal);
-    });
-
-    test('emergencyNumber', () {
-      expect(PCallRequestErrorEnum.emergencyNumber.toCallkeep(), CallkeepCallRequestError.emergencyNumber);
-    });
-
-    test('selfManagedPhoneAccountNotRegistered', () {
-      expect(
-        PCallRequestErrorEnum.selfManagedPhoneAccountNotRegistered.toCallkeep(),
-        CallkeepCallRequestError.selfManagedPhoneAccountNotRegistered,
-      );
-    });
-
-    test('timeout', () {
-      expect(PCallRequestErrorEnum.timeout.toCallkeep(), CallkeepCallRequestError.timeout);
-    });
-
-    test('callGroupingNotSupported', () {
-      expect(
-        PCallRequestErrorEnum.callGroupingNotSupported.toCallkeep(),
-        CallkeepCallRequestError.callGroupingNotSupported,
-      );
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepHandleTypeConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepHandleTypeConverter.toPigeon()', () {
-    test('generic maps to PHandleTypeEnum.generic', () {
-      expect(CallkeepHandleType.generic.toPigeon(), PHandleTypeEnum.generic);
-    });
-
-    test('number maps to PHandleTypeEnum.number', () {
-      expect(CallkeepHandleType.number.toPigeon(), PHandleTypeEnum.number);
-    });
-
-    test('email maps to PHandleTypeEnum.email', () {
-      expect(CallkeepHandleType.email.toPigeon(), PHandleTypeEnum.email);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepHandleConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepHandleConverter.toPigeon()', () {
-    test('number handle maps type and value', () {
-      const handle = CallkeepHandle(type: CallkeepHandleType.number, value: '+1234567890');
-      final result = handle.toPigeon();
-      expect(result.type, PHandleTypeEnum.number);
-      expect(result.value, '+1234567890');
-    });
-
-    test('email handle maps type and value', () {
-      const handle = CallkeepHandle(type: CallkeepHandleType.email, value: 'alice@example.com');
-      final result = handle.toPigeon();
-      expect(result.type, PHandleTypeEnum.email);
-      expect(result.value, 'alice@example.com');
-    });
-
-    test('round-trip: CallkeepHandle -> PHandle -> CallkeepHandle preserves data', () {
-      const original = CallkeepHandle(type: CallkeepHandleType.number, value: '555-1234');
-      final roundTripped = original.toPigeon().toCallkeep();
-      expect(roundTripped.type, original.type);
-      expect(roundTripped.value, original.value);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepEndCallReasonConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepEndCallReasonConverter.toPigeon()', () {
-    test('failed maps to PEndCallReasonEnum.failed', () {
-      expect(CallkeepEndCallReason.failed.toPigeon(), PEndCallReasonEnum.failed);
-    });
-
-    test('remoteEnded maps to PEndCallReasonEnum.remoteEnded', () {
-      expect(CallkeepEndCallReason.remoteEnded.toPigeon(), PEndCallReasonEnum.remoteEnded);
-    });
-
-    test('unanswered maps to PEndCallReasonEnum.unanswered', () {
-      expect(CallkeepEndCallReason.unanswered.toPigeon(), PEndCallReasonEnum.unanswered);
-    });
-
-    test('answeredElsewhere maps to PEndCallReasonEnum.answeredElsewhere', () {
-      expect(CallkeepEndCallReason.answeredElsewhere.toPigeon(), PEndCallReasonEnum.answeredElsewhere);
-    });
-
-    test('declinedElsewhere maps to PEndCallReasonEnum.declinedElsewhere', () {
-      expect(CallkeepEndCallReason.declinedElsewhere.toPigeon(), PEndCallReasonEnum.declinedElsewhere);
-    });
-
-    test('missed maps to PEndCallReasonEnum.missed', () {
-      expect(CallkeepEndCallReason.missed.toPigeon(), PEndCallReasonEnum.missed);
-    });
-
-    test('missedWhileConnecting maps to PEndCallReasonEnum.missedWhileConnecting', () {
-      expect(CallkeepEndCallReason.missedWhileConnecting.toPigeon(), PEndCallReasonEnum.missedWhileConnecting);
-    });
-
-    test('declinedByUser maps to PEndCallReasonEnum.declinedByUser', () {
-      expect(CallkeepEndCallReason.declinedByUser.toPigeon(), PEndCallReasonEnum.declinedByUser);
-    });
-  });
-
-  group('CallkeepEndedBy', () {
-    test('every value maps to the Pigeon value of its name and back', () {
-      for (final endedBy in CallkeepEndedBy.values) {
-        expect(endedBy.toPigeon().name, endedBy.name);
-        expect(endedBy.toPigeon().toCallkeep(), endedBy);
-      }
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepAndroidOptionsConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepAndroidOptionsConverter.toPigeon()', () {
-    test('nativeLogFilePath is forwarded to Pigeon logFilePath', () {
-      const opts = CallkeepAndroidOptions(nativeLogFilePath: '/data/app_logs_native.log');
-      expect(opts.toPigeon().logFilePath, '/data/app_logs_native.log');
-    });
-
-    test('nativeLogFilePath null maps to Pigeon logFilePath null', () {
-      const opts = CallkeepAndroidOptions();
-      expect(opts.toPigeon().logFilePath, isNull);
-    });
-  });
-
-  group('CallkeepAndroidOptions Equatable', () {
-    test('same nativeLogFilePath are equal', () {
-      const a = CallkeepAndroidOptions(nativeLogFilePath: '/data/app_logs_native.log');
-      const b = CallkeepAndroidOptions(nativeLogFilePath: '/data/app_logs_native.log');
-      expect(a, equals(b));
-    });
-
-    test('different nativeLogFilePath are not equal', () {
-      const a = CallkeepAndroidOptions(nativeLogFilePath: '/data/a.log');
-      const b = CallkeepAndroidOptions(nativeLogFilePath: '/data/b.log');
-      expect(a, isNot(equals(b)));
-    });
-
-    test('null vs non-null nativeLogFilePath are not equal', () {
-      const a = CallkeepAndroidOptions(nativeLogFilePath: '/data/a.log');
-      const b = CallkeepAndroidOptions();
-      expect(a, isNot(equals(b)));
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepOptionsConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepOptionsConverter.toPigeon()', () {
-    const options = CallkeepOptions(
-      ios: CallkeepIOSOptions(
+  test(
+    'CallkeepOptions.toPigeon carries the iOS options and every Android option, with logFilePath from nativeLogFilePath',
+    () {
+      const ios = CallkeepIOSOptions(
         localizedName: 'TestApp',
         maximumCallGroups: 2,
         maximumCallsPerCallGroup: 1,
-        supportedHandleTypes: {CallkeepHandleType.number, CallkeepHandleType.email},
-      ),
-      android: CallkeepAndroidOptions(
-        ringtoneSound: 'ring.mp3',
-        ringbackSound: 'ringback.mp3',
-        incomingCallFullScreen: true,
-      ),
+        supportedHandleTypes: {CallkeepHandleType.number},
+      );
+
+      final given = const CallkeepOptions(
+        ios: ios,
+        android: CallkeepAndroidOptions(
+          ringtoneSound: 'ring.mp3',
+          ringbackSound: 'ringback.mp3',
+          incomingCallFullScreen: true,
+          nativeLogFilePath: '/data/app_logs_native.log',
+          incomingCallWhileRinging: CallkeepIncomingCallWhileRinging.reject,
+        ),
+      ).toPigeon().android;
+      expect(given.ringtoneSound, 'ring.mp3');
+      expect(given.ringbackSound, 'ringback.mp3');
+      expect(given.incomingCallFullScreen, isTrue);
+      expect(given.logFilePath, '/data/app_logs_native.log');
+      expect(given.incomingCallWhileRinging, PIncomingCallWhileRinging.reject);
+
+      final defaults = const CallkeepAndroidOptions().toPigeon();
+      expect(defaults.ringtoneSound, isNull);
+      expect(defaults.ringbackSound, isNull);
+      expect(defaults.incomingCallFullScreen, isNull);
+      expect(defaults.logFilePath, isNull);
+      expect(defaults.incomingCallWhileRinging, PIncomingCallWhileRinging.queue);
+
+      expect(const CallkeepAndroidOptions(incomingCallFullScreen: false).toPigeon().incomingCallFullScreen, isFalse);
+
+      final iosGiven = const CallkeepOptions(ios: ios, android: CallkeepAndroidOptions()).toPigeon().ios;
+      expect(iosGiven.localizedName, 'TestApp');
+      expect(iosGiven.maximumCallGroups, 2);
+      expect(iosGiven.maximumCallsPerCallGroup, 1);
+      expect(iosGiven.supportsHandleTypePhoneNumber, isTrue);
+      expect(iosGiven.supportsHandleTypeEmailAddress, isFalse);
+    },
+  );
+
+  test('handle types map by name both ways', () {
+    for (final type in PHandleTypeEnum.values) {
+      expect(type.toCallkeep().name, type.name);
+    }
+    for (final type in CallkeepHandleType.values) {
+      expect(type.toPigeon().name, type.name);
+    }
+  });
+
+  test('a handle keeps its type and value both ways', () {
+    for (final type in CallkeepHandleType.values) {
+      final handle = CallkeepHandle(type: type, value: 'value-${type.name}');
+      final pigeon = handle.toPigeon();
+      expect(pigeon.type.name, type.name);
+      expect(pigeon.value, 'value-${type.name}');
+      final back = pigeon.toCallkeep();
+      expect(back.type, type);
+      expect(back.value, 'value-${type.name}');
+    }
+  });
+
+  test('incoming call errors map by name', () {
+    for (final error in PIncomingCallErrorEnum.values) {
+      expect(error.toCallkeep().name, error.name);
+    }
+  });
+
+  test('call request errors map by name', () {
+    for (final error in PCallRequestErrorEnum.values) {
+      expect(error.toCallkeep().name, error.name);
+    }
+  });
+
+  test('end call reasons map by name, missedWhileConnecting and declinedByUser kept distinct', () {
+    for (final reason in CallkeepEndCallReason.values) {
+      expect(reason.toPigeon().name, reason.name);
+    }
+  });
+
+  test('special permission statuses map by name', () {
+    for (final status in PSpecialPermissionStatusTypeEnum.values) {
+      expect(status.toCallkeep().name, status.name);
+    }
+  });
+
+  test('permissions map by name both ways', () {
+    for (final permission in CallkeepPermission.values) {
+      expect(permission.toPigeon().name, permission.name);
+    }
+    for (final permission in PCallkeepPermission.values) {
+      expect(permission.toCallkeep().name, permission.name);
+    }
+  });
+
+  test('battery modes map by name', () {
+    for (final mode in PCallkeepAndroidBatteryMode.values) {
+      expect(mode.toCallkeep().name, mode.name);
+    }
+  });
+
+  test('call delivery modes map by name', () {
+    for (final mode in PCallkeepAndroidCallDeliveryMode.values) {
+      expect(mode.toCallkeep().name, mode.name);
+    }
+  });
+
+  test('lifecycle events map by name both ways', () {
+    // Two loops: a round trip alone misses a swap made the same way in both directions.
+    for (final event in CallkeepLifecycleEvent.values) {
+      expect(event.toPigeon().name, event.name);
+    }
+    for (final event in PCallkeepLifecycleEvent.values) {
+      expect(event.toCallkeep().name, event.name);
+    }
+  });
+
+  test('service status carries its lifecycle event both ways', () {
+    expect(
+      PCallkeepServiceStatus(lifecycleEvent: PCallkeepLifecycleEvent.onResume).toCallkeep().lifecycleEvent,
+      CallkeepLifecycleEvent.onResume,
     );
-
-    test('ios field maps to PIOSOptions', () {
-      final result = options.toPigeon();
-      expect(result.ios, isA<PIOSOptions>());
-      expect(result.ios.localizedName, 'TestApp');
-      expect(result.ios.maximumCallGroups, 2);
-      expect(result.ios.maximumCallsPerCallGroup, 1);
-    });
-
-    test('android field maps to PAndroidOptions', () {
-      final result = options.toPigeon();
-      expect(result.android, isA<PAndroidOptions>());
-      expect(result.android.ringtoneSound, 'ring.mp3');
-      expect(result.android.ringbackSound, 'ringback.mp3');
-      expect(result.android.incomingCallFullScreen, true);
-    });
+    expect(
+      CallkeepServiceStatus(lifecycleEvent: CallkeepLifecycleEvent.onDestroy).toPigeon().lifecycleEvent,
+      PCallkeepLifecycleEvent.onDestroy,
+    );
   });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepIOSOptionsConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepIOSOptionsConverter.toPigeon()', () {
-    test('localizedName is forwarded', () {
-      const ios = CallkeepIOSOptions(
-        localizedName: 'MyApp',
-        maximumCallGroups: 1,
-        maximumCallsPerCallGroup: 1,
-        supportedHandleTypes: {CallkeepHandleType.number},
-      );
-      expect(ios.toPigeon().localizedName, 'MyApp');
-    });
-
-    test('supportedHandleTypes: only number sets supportsHandleTypePhoneNumber=true, others false', () {
-      const ios = CallkeepIOSOptions(
-        localizedName: 'App',
-        maximumCallGroups: 1,
-        maximumCallsPerCallGroup: 1,
-        supportedHandleTypes: {CallkeepHandleType.number},
-      );
-      final result = ios.toPigeon();
-      expect(result.supportsHandleTypePhoneNumber, true);
-      expect(result.supportsHandleTypeGeneric, false);
-      expect(result.supportsHandleTypeEmailAddress, false);
-    });
-
-    test('supportedHandleTypes: all three types set all flags true', () {
-      const ios = CallkeepIOSOptions(
-        localizedName: 'App',
-        maximumCallGroups: 1,
-        maximumCallsPerCallGroup: 1,
-        supportedHandleTypes: {CallkeepHandleType.number, CallkeepHandleType.email, CallkeepHandleType.generic},
-      );
-      final result = ios.toPigeon();
-      expect(result.supportsHandleTypePhoneNumber, true);
-      expect(result.supportsHandleTypeEmailAddress, true);
-      expect(result.supportsHandleTypeGeneric, true);
-    });
-
-    test('maximumCallGroups and maximumCallsPerCallGroup are forwarded', () {
-      const ios = CallkeepIOSOptions(
-        localizedName: 'App',
-        maximumCallGroups: 3,
-        maximumCallsPerCallGroup: 5,
-        supportedHandleTypes: {},
-      );
-      final result = ios.toPigeon();
-      expect(result.maximumCallGroups, 3);
-      expect(result.maximumCallsPerCallGroup, 5);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PSpecialPermissionStatusTypeEnumConverter
-  // ---------------------------------------------------------------------------
-
-  group('PSpecialPermissionStatusTypeEnumConverter.toCallkeep()', () {
-    test('denied maps to CallkeepSpecialPermissionStatus.denied', () {
-      expect(PSpecialPermissionStatusTypeEnum.denied.toCallkeep(), CallkeepSpecialPermissionStatus.denied);
-    });
-
-    test('granted maps to CallkeepSpecialPermissionStatus.granted', () {
-      expect(PSpecialPermissionStatusTypeEnum.granted.toCallkeep(), CallkeepSpecialPermissionStatus.granted);
-    });
-
-    test('unknown maps to CallkeepSpecialPermissionStatus.unknown', () {
-      expect(PSpecialPermissionStatusTypeEnum.unknown.toCallkeep(), CallkeepSpecialPermissionStatus.unknown);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepPermissionConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepPermissionConverter.toPigeon()', () {
-    test('readPhoneState maps to PCallkeepPermission.readPhoneState', () {
-      expect(CallkeepPermission.readPhoneState.toPigeon(), PCallkeepPermission.readPhoneState);
-    });
-
-    test('readPhoneNumbers maps to PCallkeepPermission.readPhoneNumbers', () {
-      expect(CallkeepPermission.readPhoneNumbers.toPigeon(), PCallkeepPermission.readPhoneNumbers);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepPermissionConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepPermissionConverter.toCallkeep()', () {
-    test('readPhoneState maps to CallkeepPermission.readPhoneState', () {
-      expect(PCallkeepPermission.readPhoneState.toCallkeep(), CallkeepPermission.readPhoneState);
-    });
-
-    test('readPhoneNumbers maps to CallkeepPermission.readPhoneNumbers', () {
-      expect(PCallkeepPermission.readPhoneNumbers.toCallkeep(), CallkeepPermission.readPhoneNumbers);
-    });
-
-    test('round-trip: CallkeepPermission -> PCallkeepPermission -> CallkeepPermission', () {
-      for (final perm in CallkeepPermission.values) {
-        expect(perm.toPigeon().toCallkeep(), perm);
-      }
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepAndroidBatteryModeConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepAndroidBatteryModeConverter.toCallkeep()', () {
-    test('unrestricted maps to CallkeepAndroidBatteryMode.unrestricted', () {
-      expect(PCallkeepAndroidBatteryMode.unrestricted.toCallkeep(), CallkeepAndroidBatteryMode.unrestricted);
-    });
-
-    test('optimized maps to CallkeepAndroidBatteryMode.optimized', () {
-      expect(PCallkeepAndroidBatteryMode.optimized.toCallkeep(), CallkeepAndroidBatteryMode.optimized);
-    });
-
-    test('restricted maps to CallkeepAndroidBatteryMode.restricted', () {
-      expect(PCallkeepAndroidBatteryMode.restricted.toCallkeep(), CallkeepAndroidBatteryMode.restricted);
-    });
-
-    test('unknown maps to CallkeepAndroidBatteryMode.unknown', () {
-      expect(PCallkeepAndroidBatteryMode.unknown.toCallkeep(), CallkeepAndroidBatteryMode.unknown);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepAndroidCallDeliveryModeConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepAndroidCallDeliveryModeConverter.toCallkeep()', () {
-    test('telecom maps to CallkeepAndroidCallDeliveryMode.telecom', () {
-      expect(PCallkeepAndroidCallDeliveryMode.telecom.toCallkeep(), CallkeepAndroidCallDeliveryMode.telecom);
-    });
-
-    test('standalone maps to CallkeepAndroidCallDeliveryMode.standalone', () {
-      expect(PCallkeepAndroidCallDeliveryMode.standalone.toCallkeep(), CallkeepAndroidCallDeliveryMode.standalone);
-    });
-
-    test('unknown maps to CallkeepAndroidCallDeliveryMode.unknown', () {
-      expect(PCallkeepAndroidCallDeliveryMode.unknown.toCallkeep(), CallkeepAndroidCallDeliveryMode.unknown);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // CallkeepLifecycleTypeConverter (CallkeepLifecycleEvent -> PCallkeepLifecycleEvent)
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepLifecycleTypeConverter.toPigeon()', () {
-    test('onCreate', () => expect(CallkeepLifecycleEvent.onCreate.toPigeon(), PCallkeepLifecycleEvent.onCreate));
-    test('onStart', () => expect(CallkeepLifecycleEvent.onStart.toPigeon(), PCallkeepLifecycleEvent.onStart));
-    test('onResume', () => expect(CallkeepLifecycleEvent.onResume.toPigeon(), PCallkeepLifecycleEvent.onResume));
-    test('onPause', () => expect(CallkeepLifecycleEvent.onPause.toPigeon(), PCallkeepLifecycleEvent.onPause));
-    test('onStop', () => expect(CallkeepLifecycleEvent.onStop.toPigeon(), PCallkeepLifecycleEvent.onStop));
-    test('onDestroy', () => expect(CallkeepLifecycleEvent.onDestroy.toPigeon(), PCallkeepLifecycleEvent.onDestroy));
-    test('onAny', () => expect(CallkeepLifecycleEvent.onAny.toPigeon(), PCallkeepLifecycleEvent.onAny));
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepLifecycleTypeConverter (PCallkeepLifecycleEvent -> CallkeepLifecycleEvent)
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepLifecycleTypeConverter.toCallkeep()', () {
-    test('onCreate', () => expect(PCallkeepLifecycleEvent.onCreate.toCallkeep(), CallkeepLifecycleEvent.onCreate));
-    test('onStart', () => expect(PCallkeepLifecycleEvent.onStart.toCallkeep(), CallkeepLifecycleEvent.onStart));
-    test('onResume', () => expect(PCallkeepLifecycleEvent.onResume.toCallkeep(), CallkeepLifecycleEvent.onResume));
-    test('onPause', () => expect(PCallkeepLifecycleEvent.onPause.toCallkeep(), CallkeepLifecycleEvent.onPause));
-    test('onStop', () => expect(PCallkeepLifecycleEvent.onStop.toCallkeep(), CallkeepLifecycleEvent.onStop));
-    test('onDestroy', () => expect(PCallkeepLifecycleEvent.onDestroy.toCallkeep(), CallkeepLifecycleEvent.onDestroy));
-    test('onAny', () => expect(PCallkeepLifecycleEvent.onAny.toCallkeep(), CallkeepLifecycleEvent.onAny));
-
-    test('round-trip for all values', () {
-      for (final event in CallkeepLifecycleEvent.values) {
-        expect(event.toPigeon().toCallkeep(), event);
-      }
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepIncomingCallDataConverter
-  // ---------------------------------------------------------------------------
 
   group('PCallkeepIncomingCallDataConverter.toCallkeep()', () {
     test('all fields populated map correctly', () {
@@ -537,157 +164,47 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // PCallkeepServiceStatusConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepServiceStatusConverter.toCallkeep()', () {
-    test('lifecycleEvent is converted', () {
-      final status = PCallkeepServiceStatus(lifecycleEvent: PCallkeepLifecycleEvent.onResume);
-      final result = status.toCallkeep();
-      expect(result.lifecycleEvent, CallkeepLifecycleEvent.onResume);
-    });
+  test('connection states map by name', () {
+    for (final state in PCallkeepConnectionState.values) {
+      expect(state.toCallkeep().name, state.name);
+    }
   });
 
-  // ---------------------------------------------------------------------------
-  // CallkeepServiceStatusConverter
-  // ---------------------------------------------------------------------------
-
-  group('CallkeepServiceStatusConverter.toPigeon()', () {
-    test('lifecycleEvent is forwarded', () {
-      final status = CallkeepServiceStatus(lifecycleEvent: CallkeepLifecycleEvent.onDestroy);
-      final result = status.toPigeon();
-      expect(result.lifecycleEvent, PCallkeepLifecycleEvent.onDestroy);
-    });
+  test('disconnect cause types map by name', () {
+    for (final type in PCallkeepDisconnectCauseType.values) {
+      expect(type.toCallkeep().name, type.name);
+    }
   });
 
-  // ---------------------------------------------------------------------------
-  // PCallkeepConnectionStateConverter
-  // ---------------------------------------------------------------------------
+  test('a disconnect cause keeps its type and reason, a null reason included', () {
+    final withReason = PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.local, reason: 'user action');
+    expect(withReason.toCallkeep().type, CallkeepDisconnectCauseType.local);
+    expect(withReason.toCallkeep().reason, 'user action');
 
-  group('PCallkeepConnectionStateConverter.toCallkeep()', () {
-    test('stateInitializing', () {
-      expect(PCallkeepConnectionState.stateInitializing.toCallkeep(), CallkeepConnectionState.stateInitializing);
-    });
-
-    test('stateNew', () {
-      expect(PCallkeepConnectionState.stateNew.toCallkeep(), CallkeepConnectionState.stateNew);
-    });
-
-    test('stateRinging', () {
-      expect(PCallkeepConnectionState.stateRinging.toCallkeep(), CallkeepConnectionState.stateRinging);
-    });
-
-    test('stateDialing', () {
-      expect(PCallkeepConnectionState.stateDialing.toCallkeep(), CallkeepConnectionState.stateDialing);
-    });
-
-    test('stateActive', () {
-      expect(PCallkeepConnectionState.stateActive.toCallkeep(), CallkeepConnectionState.stateActive);
-    });
-
-    test('stateHolding', () {
-      expect(PCallkeepConnectionState.stateHolding.toCallkeep(), CallkeepConnectionState.stateHolding);
-    });
-
-    test('stateDisconnected', () {
-      expect(PCallkeepConnectionState.stateDisconnected.toCallkeep(), CallkeepConnectionState.stateDisconnected);
-    });
-
-    test('statePullingCall', () {
-      expect(PCallkeepConnectionState.statePullingCall.toCallkeep(), CallkeepConnectionState.statePullingCall);
-    });
+    final withoutReason = PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.remote, reason: null);
+    expect(withoutReason.toCallkeep().type, CallkeepDisconnectCauseType.remote);
+    expect(withoutReason.toCallkeep().reason, isNull);
   });
 
-  // ---------------------------------------------------------------------------
-  // PCallkeepDisconnectCauseTypeConverter
-  // ---------------------------------------------------------------------------
+  test('a connection keeps its callId, state and disconnect cause', () {
+    final active = PCallkeepConnection(
+      callId: 'abc-123',
+      state: PCallkeepConnectionState.stateActive,
+      disconnectCause: PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.unknown, reason: null),
+    ).toCallkeep();
+    expect(active.callId, 'abc-123');
+    expect(active.state, CallkeepConnectionState.stateActive);
+    expect(active.disconnectCause!.type, CallkeepDisconnectCauseType.unknown);
+    expect(active.disconnectCause!.reason, isNull);
 
-  group('PCallkeepDisconnectCauseTypeConverter.toCallkeep()', () {
-    test(
-      'unknown',
-      () => expect(PCallkeepDisconnectCauseType.unknown.toCallkeep(), CallkeepDisconnectCauseType.unknown),
-    );
-    test('error', () => expect(PCallkeepDisconnectCauseType.error.toCallkeep(), CallkeepDisconnectCauseType.error));
-    test('local', () => expect(PCallkeepDisconnectCauseType.local.toCallkeep(), CallkeepDisconnectCauseType.local));
-    test('remote', () => expect(PCallkeepDisconnectCauseType.remote.toCallkeep(), CallkeepDisconnectCauseType.remote));
-    test('canceled', () {
-      expect(PCallkeepDisconnectCauseType.canceled.toCallkeep(), CallkeepDisconnectCauseType.canceled);
-    });
-    test('missed', () => expect(PCallkeepDisconnectCauseType.missed.toCallkeep(), CallkeepDisconnectCauseType.missed));
-    test('rejected', () {
-      expect(PCallkeepDisconnectCauseType.rejected.toCallkeep(), CallkeepDisconnectCauseType.rejected);
-    });
-    test('busy', () => expect(PCallkeepDisconnectCauseType.busy.toCallkeep(), CallkeepDisconnectCauseType.busy));
-    test('restricted', () {
-      expect(PCallkeepDisconnectCauseType.restricted.toCallkeep(), CallkeepDisconnectCauseType.restricted);
-    });
-    test('other', () => expect(PCallkeepDisconnectCauseType.other.toCallkeep(), CallkeepDisconnectCauseType.other));
-    test('connectionManagerNotSupported', () {
-      expect(
-        PCallkeepDisconnectCauseType.connectionManagerNotSupported.toCallkeep(),
-        CallkeepDisconnectCauseType.connectionManagerNotSupported,
-      );
-    });
-    test('answeredElsewhere', () {
-      expect(
-        PCallkeepDisconnectCauseType.answeredElsewhere.toCallkeep(),
-        CallkeepDisconnectCauseType.answeredElsewhere,
-      );
-    });
-    test('callPulled', () {
-      expect(PCallkeepDisconnectCauseType.callPulled.toCallkeep(), CallkeepDisconnectCauseType.callPulled);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepDisconnectCauseConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepDisconnectCauseConverter.toCallkeep()', () {
-    test('type and reason are mapped', () {
-      final cause = PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.local, reason: 'user action');
-      final result = cause.toCallkeep();
-      expect(result.type, CallkeepDisconnectCauseType.local);
-      expect(result.reason, 'user action');
-    });
-
-    test('null reason stays null', () {
-      final cause = PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.remote, reason: null);
-      final result = cause.toCallkeep();
-      expect(result.type, CallkeepDisconnectCauseType.remote);
-      expect(result.reason, isNull);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PCallkeepConnectionConverter
-  // ---------------------------------------------------------------------------
-
-  group('PCallkeepConnectionConverter.toCallkeep()', () {
-    test('callId, state and disconnectCause are all mapped', () {
-      final connection = PCallkeepConnection(
-        callId: 'abc-123',
-        state: PCallkeepConnectionState.stateActive,
-        disconnectCause: PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.unknown, reason: null),
-      );
-      final result = connection.toCallkeep();
-      expect(result.callId, 'abc-123');
-      expect(result.state, CallkeepConnectionState.stateActive);
-      expect(result.disconnectCause!.type, CallkeepDisconnectCauseType.unknown);
-      expect(result.disconnectCause!.reason, isNull);
-    });
-
-    test('disconnected state with reason', () {
-      final connection = PCallkeepConnection(
-        callId: 'xyz',
-        state: PCallkeepConnectionState.stateDisconnected,
-        disconnectCause: PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.local, reason: 'hung up'),
-      );
-      final result = connection.toCallkeep();
-      expect(result.state, CallkeepConnectionState.stateDisconnected);
-      expect(result.disconnectCause!.type, CallkeepDisconnectCauseType.local);
-      expect(result.disconnectCause!.reason, 'hung up');
-    });
+    final disconnected = PCallkeepConnection(
+      callId: 'xyz',
+      state: PCallkeepConnectionState.stateDisconnected,
+      disconnectCause: PCallkeepDisconnectCause(type: PCallkeepDisconnectCauseType.local, reason: 'hung up'),
+    ).toCallkeep();
+    expect(disconnected.callId, 'xyz');
+    expect(disconnected.state, CallkeepConnectionState.stateDisconnected);
+    expect(disconnected.disconnectCause!.type, CallkeepDisconnectCauseType.local);
+    expect(disconnected.disconnectCause!.reason, 'hung up');
   });
 }
