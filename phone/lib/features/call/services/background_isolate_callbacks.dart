@@ -152,6 +152,20 @@ Future<void> onPushNotificationSyncCallback(CallkeepIncomingCallMetadata? metada
     return;
   }
 
+  try {
+    await _runSession(context, metadata);
+  } finally {
+    // The session's last record is written: the next push isolate takes the log file, and
+    // what remote logging holds is sent before the isolate is gone. This runs before the
+    // callback returns, not after the teardown, which may never finish (see [_runSession]);
+    // what the teardown logs from here on reaches only the console.
+    await context.releaseLogs();
+  }
+}
+
+/// The session of one push: a persistent-session device recovers its service; a pushBound one
+/// runs the call over its own WebSocket and starts the teardown.
+Future<void> _runSession(PushIsolateContext context, CallkeepIncomingCallMetadata? metadata) async {
   final incomingCallType = context.incomingCallTypeRepository.getIncomingCallType();
 
   if (incomingCallType == IncomingCallType.socket) {

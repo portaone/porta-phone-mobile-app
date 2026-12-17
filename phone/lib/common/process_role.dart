@@ -55,6 +55,15 @@ class ProcessRole {
     return _pendingAcquire ??= _acquireIfFreeOrAbandoned().whenComplete(() => _pendingAcquire = null);
   }
 
+  /// Claims the role only when nobody is recorded as its holder; never probes.
+  /// Returns whether the role is held.
+  bool tryAcquireFree() {
+    if (isHeld) return true;
+    final claimed = _registerOwnPort();
+    if (claimed) _roleLogger.info('$name: claimed by ${Isolate.current.debugName} (was free)');
+    return claimed;
+  }
+
   /// Gives the role up. Leaves the mapping alone when someone else has taken it since.
   Future<void> release() async {
     await _pendingAcquire;

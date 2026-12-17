@@ -3,7 +3,7 @@
 How the app sends its logs to WebTrit Core: the core decides through its system
 info, the app buffers until it knows, and the decision outlives logout.
 
-Last reviewed: 2026-12-11
+Last reviewed: 2026-12-17
 
 ## Where it lives
 
@@ -124,6 +124,12 @@ records (default 100), or 10 seconds after its first record. The records held
 while the config was unknown go out the same way, in full batches. `dispose`
 sends what is still batched and waits for it before it closes the HTTP client;
 `discard` (logging switched off or expired) drops it.
+
+An isolate can be gone before the 10 seconds are up: the push isolate of an
+incoming call usually ends within a few seconds. Its session therefore ends with
+`IsolateContext.releaseLogs`, which disposes the logger and so sends what is
+still batched. The isolate of the Firebase handler stays up long enough for its
+batches to leave on their own.
 
 ## Anonymization
 

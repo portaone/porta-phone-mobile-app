@@ -45,11 +45,12 @@ import 'app/startup_wave.dart';
 import 'firebase_options.dart';
 import 'services/services.dart';
 
-// Initialised once per Firebase background isolate lifetime. Shared as the run, not as the
-// result: two pushes a third of a second apart both enter the handler before the first init
-// resolves, and the second must wait on it rather than start an init of its own.
+// Initialised once per Firebase background isolate lifetime, on Android only (see
+// _handleBackgroundMessage). Shared as the run, not as the result: two pushes a third of a
+// second apart both enter the handler before the first init resolves, and the second must
+// wait on it rather than start an init of its own.
 // Dart isolates do not share memory -- each background isolate gets its own instance.
-final _isolateContext = AsyncOnce(IsolateContext.init);
+final _isolateContext = AsyncOnce(() => IsolateContext.init(role: 'fcm'));
 
 /// A source of the [AppThemes] the app starts on. See [bootstrap].
 typedef AppThemesLoader = Future<AppThemes> Function();
@@ -614,8 +615,13 @@ String _pushSummary(AppRemotePush appPush) =>
 
 /// Core logic for processing background messages.
 Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) async {
-  // Initialise shared isolate dependencies once per isolate lifetime.
-  final isolateContext = await _isolateContext();
+  // On Android the handler runs in an isolate of its own, set up here once per isolate
+  // lifetime, its log file included; a context that fails has logged why to that file.
+  // On iOS and macOS firebase_messaging runs it in the UI isolate, which bootstrap has
+  // set up already: setting it up again would write the UI's records to a second file
+  // and replace the UI's logging, and the native callkeep log the context forwards
+  // exists only on Android (iOS cannot watch a file at all).
+  final appPath = Platform.isAndroid ? (await _isolateContext()).appPath : await AppPath.init();
 
   final appPush = AppRemotePush.fromFCM(message);
 
@@ -625,7 +631,7 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
   if (!kIsWeb && appPush is PendingCallPush && Platform.isAndroid) {
     // Known issue: [SqliteException] with code 5 (database is locked) may occur
     // due to concurrent database access from multiple isolates.
-    final displayName = await _resolveContactDisplayNameWithFallback(appPush, logger, isolateContext.appPath);
+    final displayName = await _resolveContactDisplayNameWithFallback(appPush, logger, appPath);
 
     final error = await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
         .reportNewIncomingCall(
@@ -651,7 +657,6 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
       time: DateTime.now(),
     );
 
-    final appPath = isolateContext.appPath;
     if (appPath != null) {
       await DatabaseScope(appPath)
           .onError((e, _) => logger.warning('MessagePush DB write failed: $e'))
