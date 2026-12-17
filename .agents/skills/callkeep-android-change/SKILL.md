@@ -53,7 +53,7 @@ the manifest, or its docs. Paths below are relative to that package unless they 
 - `(cd android && ./gradlew ktlintCheck)` or `ktlint` on the changed `.kt` files, never on `Generated.kt`.
 - `flutter analyze` and `flutter test` in this package; `dart format --line-length 120 --set-exit-if-changed $(git ls-files 'lib/*.dart' 'test/*.dart' ':!:*.pigeon.dart')`.
 - `npx markdownlint-cli2 <changed .md>` from `callkeep/`; tables stay aligned by hand.
-- A `callkeep/` change also runs the phone suite in Jenkins: `cd phone && flutter test`.
+- A change to callkeep Dart code (`lib/`, a pubspec) also runs the phone suite in Jenkins: `cd phone && bash tool/scripts/test-as-one-suite.sh`.
 
 ## Traps
 

@@ -117,9 +117,12 @@ pre-push:
       glob: "tools/**"
       run: dart test
 
+    # The analyzer and the Dart tests read Dart and the package manifests only, and the
+    # JVM tests only the Gradle module: a change to docs, Objective-C or the example app
+    # runs none of them, as in the Jenkins check.
     callkeep-analyze:
       root: callkeep/
-      glob: "callkeep/**"
+      glob: ["callkeep/**/*.dart", "callkeep/**/pubspec.yaml", "callkeep/**/analysis_options.yaml"]
       run: |
         for dir in webtrit_callkeep webtrit_callkeep_platform_interface webtrit_callkeep_android webtrit_callkeep_ios; do
           if [ -d "$dir" ]; then
@@ -130,12 +133,15 @@ pre-push:
 
     callkeep-test:
       root: callkeep/
-      glob: "callkeep/**"
+      glob:
+        - "callkeep/webtrit_callkeep_android/{lib,test}/**"
+        - "callkeep/webtrit_callkeep_android/pubspec.yaml"
+        - "callkeep/webtrit_callkeep_platform_interface/lib/**"
       run: (cd webtrit_callkeep_android && flutter test test/)
 
     callkeep-android-test:
       root: callkeep/
-      glob: "callkeep/**"
+      glob: "callkeep/webtrit_callkeep_android/android/**"
       # The module resolves the Flutter SDK through a local.properties that is not
       # in the repository; CI writes one before running this. Without it the build
       # fails on io.flutter being unresolvable, which says nothing about the change
