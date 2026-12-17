@@ -11,7 +11,7 @@ import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/models/models.dart';
 
 import 'anonymizing_formatter.dart';
-import 'filtered_logz_io_appender.dart';
+import 'remote_log_appender.dart';
 import 'remote_formatter.dart';
 import 'remote_logging_config.dart';
 import 'remote_logging_config_store.dart';
@@ -20,7 +20,7 @@ import 'remote_logging_service.dart';
 final _logger = Logger('CoreRemoteLoggingService');
 
 /// Builds the appender that posts records to [endpoint].
-typedef RemoteLogAppenderFactory = FilteredLogzIoAppender Function({
+typedef RemoteLogAppenderFactory = RemoteLogAppender Function({
   required Uri endpoint,
   required Level minLevel,
   required LogRecordFormatter formatter,
@@ -61,7 +61,7 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
     this.bufferCapacity = defaultBufferCapacity,
     this.bufferUntilConfigured = true,
     RemoteLogAppenderFactory? appenderFactory,
-    int appenderBatchSize = FilteredLogzIoAppender.defaultBatchSize,
+    int appenderBatchSize = RemoteLogAppender.defaultBatchSize,
   }) : _appenderFactory = appenderFactory ?? _defaultAppenderFactory(appenderBatchSize) {
     final stored = _readStored();
     if (stored != null) {
@@ -126,7 +126,7 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
   /// The record of [detailsLabelKeys], empty when none was given.
   String _details = '';
   StreamSubscription<LogRecord>? _subscription;
-  FilteredLogzIoAppender? _appender;
+  RemoteLogAppender? _appender;
   Timer? _expiryTimer;
   bool _disposed = false;
   Level _notifiedMinLevel = Level.OFF;
@@ -357,10 +357,10 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
 
   static RemoteLogAppenderFactory _defaultAppenderFactory(int batchSize) {
     return ({required endpoint, required minLevel, required formatter, required labels, required identityFields}) {
-      return FilteredLogzIoAppender(
+      return RemoteLogAppender(
         formatter: formatter,
         url: endpoint.toString(),
-        batchSize: batchSize > 0 ? batchSize : FilteredLogzIoAppender.defaultBatchSize,
+        batchSize: batchSize > 0 ? batchSize : RemoteLogAppender.defaultBatchSize,
         labels: labels,
         identityFields: identityFields,
         minLevel: minLevel,
