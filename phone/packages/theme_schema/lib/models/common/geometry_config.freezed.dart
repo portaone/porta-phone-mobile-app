@@ -975,4 +975,198 @@ case _:
 
 }
 
+
+/// @nodoc
+mixin _$BorderRadiusConfig {
+
+
+/// Create a copy of BorderRadiusConfig
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BorderRadiusConfigCopyWith<BorderRadiusConfig> get copyWith => _$BorderRadiusConfigCopyWithImpl<BorderRadiusConfig>(this as BorderRadiusConfig, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as BorderRadiusConfig;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BorderRadiusConfig&&(identical(other.topLeft, _this.topLeft) || other.topLeft == _this.topLeft)&&(identical(other.topRight, _this.topRight) || other.topRight == _this.topRight)&&(identical(other.bottomLeft, _this.bottomLeft) || other.bottomLeft == _this.bottomLeft)&&(identical(other.bottomRight, _this.bottomRight) || other.bottomRight == _this.bottomRight));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as BorderRadiusConfig;
+  return Object.hash(runtimeType,_this.topLeft,_this.topRight,_this.bottomLeft,_this.bottomRight);
+}
+
+@override
+String toString() {
+  final _this = this as BorderRadiusConfig;
+  return 'BorderRadiusConfig(topLeft: ${_this.topLeft}, topRight: ${_this.topRight}, bottomLeft: ${_this.bottomLeft}, bottomRight: ${_this.bottomRight})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $BorderRadiusConfigCopyWith<$Res>  {
+  factory $BorderRadiusConfigCopyWith(BorderRadiusConfig value, $Res Function(BorderRadiusConfig) _then) = _$BorderRadiusConfigCopyWithImpl;
+@useResult
+$Res call({
+ double topLeft, double topRight, double bottomLeft, double bottomRight
+});
+
+
+
+
+}
+/// @nodoc
+class _$BorderRadiusConfigCopyWithImpl<$Res>
+    implements $BorderRadiusConfigCopyWith<$Res> {
+  _$BorderRadiusConfigCopyWithImpl(this._self, this._then);
+
+  final BorderRadiusConfig _self;
+  final $Res Function(BorderRadiusConfig) _then;
+
+/// Create a copy of BorderRadiusConfig
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? topLeft = null,Object? topRight = null,Object? bottomLeft = null,Object? bottomRight = null,}) {
+  return _then(BorderRadiusConfig(
+topLeft: null == topLeft ? _self.topLeft : topLeft // ignore: cast_nullable_to_non_nullable
+as double,topRight: null == topRight ? _self.topRight : topRight // ignore: cast_nullable_to_non_nullable
+as double,bottomLeft: null == bottomLeft ? _self.bottomLeft : bottomLeft // ignore: cast_nullable_to_non_nullable
+as double,bottomRight: null == bottomRight ? _self.bottomRight : bottomRight // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [BorderRadiusConfig].
+extension BorderRadiusConfigPatterns on BorderRadiusConfig {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
 // dart format on
