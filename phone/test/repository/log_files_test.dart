@@ -24,11 +24,15 @@ void main() {
       ]);
     });
 
-    test('attachments are the native log, when it exists', () async {
+    test('attachments are the native log and its backup, when they exist', () async {
       expect(await files.attachments(), isEmpty);
       File(files.nativePath).writeAsStringSync('n\n');
+      File('${files.nativePath}.1').writeAsStringSync('n\n');
 
-      expect(await files.attachments(), [(path: files.nativePath, label: 'callkeep')]);
+      expect(await files.attachments(), [
+        (path: files.nativePath, label: 'callkeep'),
+        (path: '${files.nativePath}.1', label: 'callkeep.1'),
+      ]);
     });
 
     test('deleteNative deletes the native files and leaves the main one', () async {
