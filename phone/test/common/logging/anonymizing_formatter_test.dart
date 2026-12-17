@@ -5,7 +5,7 @@ import 'package:logging_appenders/base_remote_appender.dart';
 import 'package:webtrit_phone/common/logging/anonymizing_formatter.dart';
 import 'package:webtrit_phone/common/logging/logging.dart';
 
-class _CapturingAppender extends FilteredLogzIoAppender {
+class _CapturingAppender extends RemoteLogAppender {
   _CapturingAppender(AnonymizingFormatter formatter)
     : super(formatter: formatter, url: 'https://core.example.com/mobile-logs', minLevel: Level.ALL);
 

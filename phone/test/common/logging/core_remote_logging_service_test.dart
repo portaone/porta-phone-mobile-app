@@ -9,7 +9,7 @@ import 'package:webtrit_phone/common/logging/logging.dart';
 import 'package:webtrit_phone/models/models.dart';
 
 /// Records what would be sent instead of sending it.
-class _FakeAppender extends FilteredLogzIoAppender {
+class _FakeAppender extends RemoteLogAppender {
   _FakeAppender({
     required this.endpoint,
     required super.minLevel,
