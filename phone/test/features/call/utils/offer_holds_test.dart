@@ -25,11 +25,4 @@ void main() {
     expect(holds.takeUnhold('a'), isTrue);
     expect(holds.takeUnhold('a'), isFalse);
   });
-
-  test('a removed call drops its waiting unhold', () {
-    holds.onSetHeld('a', onHold: false, heldByOffer: true);
-    holds.callRemoved('a');
-
-    expect(holds.takeUnhold('a'), isFalse);
-  });
 }

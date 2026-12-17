@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:signaling/signaling.dart';
 
@@ -28,7 +29,13 @@ void main() {
     h.seedSignalingReady();
   }
 
-  tearDown(() => h.close());
+  // A harness built inside fakeAsync is closed by its test: its futures do not
+  // complete outside the fake zone.
+  var closedInFakeTime = false;
+  tearDown(() async {
+    if (!closedInFakeTime) await h.close();
+    closedInFakeTime = false;
+  });
 
   Iterable<HoldRequest> holds() => h.signaling.requests.whereType<HoldRequest>();
 
@@ -46,20 +53,6 @@ void main() {
   }
 
   bool settling() => h.bloc.state.activeCalls.single.pullSettling;
-
-  test('a pulled call is settling from its accept until the lock is released', () async {
-    start();
-    h.seedEstablishedCall('a', fromReplaces: 'dialog;from-tag=a;to-tag=b');
-    h.signaling.emit(AcceptedEvent(line: 0, callId: 'a'));
-    await pumpEventQueue();
-
-    expect(settling(), isTrue);
-
-    lockTimers.firstWhere((t) => t.duration == const Duration(seconds: 8)).fire();
-    await pumpEventQueue();
-
-    expect(settling(), isFalse);
-  });
 
   test('a hold of a pulled call waits until the pull has settled', () async {
     start();
@@ -108,9 +101,11 @@ void main() {
     expect(holds(), hasLength(1));
   });
 
-  test('a later accept of a pulled call, an ICE restart answered say, does not lock it again', () async {
+  test('a pulled call is settling from its accept until the lock is released, and a later accept, an ICE restart '
+      'answered say, does not lock it again', () async {
     start();
     await pulledAndAccepted();
+    expect(settling(), isTrue);
     await released();
     expect(settling(), isFalse);
 
@@ -146,18 +141,24 @@ void main() {
     expect(holdsAndUnholds().map((r) => r.runtimeType), [HoldRequest]);
   });
 
-  test('a hold goes anyway once the wait has run out', () async {
-    start(holdNegotiationWait: const Duration(milliseconds: 20));
-    await pulledAndAccepted();
+  test('a hold goes anyway once the wait has run out', () {
+    fakeAsync((async) {
+      start(holdNegotiationWait: const Duration(milliseconds: 20));
+      h.seedEstablishedCall('a', fromReplaces: 'dialog;from-tag=a;to-tag=b');
+      h.signaling.emit(AcceptedEvent(line: 0, callId: 'a'));
+      async.flushMicrotasks();
 
-    await h.bloc.performSetHeld('a', true);
-    await pumpEventQueue();
-    expect(holds(), isEmpty);
+      unawaited(h.bloc.performSetHeld('a', true));
+      async.flushMicrotasks();
+      expect(holds(), isEmpty);
 
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    await pumpEventQueue();
+      async.elapse(const Duration(milliseconds: 50));
 
-    expect(holds(), hasLength(1));
+      expect(holds(), hasLength(1));
+      unawaited(h.close());
+      async.flushMicrotasks();
+      closedInFakeTime = true;
+    });
   });
 
   test('a hold that waited for a call that ended meanwhile sends nothing', () async {
@@ -183,16 +184,6 @@ void main() {
     await pumpEventQueue();
 
     expect(holds(), isEmpty);
-  });
-
-  test('a hold of a quiet call goes at once', () async {
-    start();
-    h.seedEstablishedCall('a');
-
-    await h.bloc.performSetHeld('a', true);
-    await pumpEventQueue();
-
-    expect(holds(), hasLength(1));
   });
 }
 

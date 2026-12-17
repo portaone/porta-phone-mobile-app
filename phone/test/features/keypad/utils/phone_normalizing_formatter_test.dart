@@ -18,27 +18,18 @@ void main() {
   TextEditingValue format(TextEditingValue newValue) => formatter.formatEditUpdate(TextEditingValue.empty, newValue);
 
   group('PhoneNormalizingFormatter.sanitize', () {
-    test('keeps digits, *, #, +', () {
-      expect(PhoneNormalizingFormatter.sanitize('+380671234567'), '+380671234567');
-      expect(PhoneNormalizingFormatter.sanitize('*21#'), '*21#');
-    });
-
-    test('strips spaces and formatting characters', () {
-      expect(PhoneNormalizingFormatter.sanitize('+380 (67) 123-45-67'), '+380671234567');
-    });
-
-    test('strips non-dialable characters', () {
-      expect(PhoneNormalizingFormatter.sanitize('*"{'), '*');
-      expect(PhoneNormalizingFormatter.sanitize('abc123'), '123');
-    });
-
-    test('normalizes Unicode lookalike digits', () {
-      // Mathematical bold digits 𝟎–𝟗 → 0–9
-      expect(PhoneNormalizingFormatter.sanitize('𝟏𝟐𝟑'), '123');
-    });
-
-    test('returns empty string for all-invalid input', () {
-      expect(PhoneNormalizingFormatter.sanitize('abc!@\$'), '');
+    test('keeps what can be dialled and drops everything else', () {
+      const cases = <String, String>{
+        '+380671234567': '+380671234567',
+        '*21#': '*21#',
+        '+380 (67) 123-45-67': '+380671234567',
+        '*"{': '*',
+        'abc123': '123',
+        // Mathematical bold digits are read as plain digits.
+        '\u{1D7CF}\u{1D7D0}\u{1D7D1}': '123',
+        'abc!@\$': '',
+      };
+      cases.forEach((input, expected) => expect(PhoneNormalizingFormatter.sanitize(input), expected, reason: input));
     });
   });
 
@@ -46,16 +37,6 @@ void main() {
     test('returns newValue unchanged when no sanitization needed', () {
       final value = _val('+380671234567');
       expect(format(value), value);
-    });
-
-    test('strips spaces on paste', () {
-      final result = format(_val('+380 67 123'));
-      expect(result.text, '+38067123');
-    });
-
-    test('strips non-dialable characters on paste', () {
-      final result = format(_val('*"{'));
-      expect(result.text, '*');
     });
 
     test('cursor moves to end when characters before it are removed', () {

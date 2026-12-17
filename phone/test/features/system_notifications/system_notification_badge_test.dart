@@ -26,47 +26,29 @@ void main() {
     );
   }
 
-  testWidgets('with unseen items the bell announces the count as part of its name', (tester) async {
+  testWidgets('the bell is targetable by id and names the unseen count only when there is one', (tester) async {
     final handle = tester.ensureSemantics();
 
-    final cubit = _MockCounterCubit();
-    whenListen(cubit, const Stream<int>.empty(), initialState: 3);
-    await tester.pumpWidget(buildTestable(cubit));
+    for (final (count, label) in [(3, 'Notifications, 3'), (0, 'Notifications')]) {
+      final cubit = _MockCounterCubit();
+      whenListen(cubit, const Stream<int>.empty(), initialState: count);
+      await tester.pumpWidget(buildTestable(cubit));
 
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(systemNotificationsBadgeId),
-      label: 'Notifications, 3',
-      identifier: systemNotificationsBadgeId,
-      isButton: true,
-    );
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(systemNotificationsBadgeId),
+        label: label,
+        identifier: systemNotificationsBadgeId,
+        isButton: true,
+      );
 
-    handle.dispose();
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 20));
-  });
-
-  testWidgets('bell is announced as "Notifications" and is targetable by id', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    final cubit = _MockCounterCubit();
-    whenListen(cubit, const Stream<int>.empty(), initialState: 0);
-    await tester.pumpWidget(buildTestable(cubit));
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(systemNotificationsBadgeId),
-      label: 'Notifications',
-      identifier: systemNotificationsBadgeId,
-      isButton: true,
-    );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
 
     handle.dispose();
 
     // Let the widget's unseen-count polling loop notice the disposal and stop,
     // so no timer outlives the test.
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 20));
   });
 }

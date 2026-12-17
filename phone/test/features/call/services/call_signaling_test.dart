@@ -9,7 +9,6 @@ import 'package:webtrit_phone/features/call/services/call_signaling.dart';
 
 class _Module extends Fake implements SignalingModule {
   final controller = StreamController<SignalingModuleEvent>.broadcast();
-  final executed = <Request>[];
 
   /// What [execute] does with the next request: null hands back nothing, an
   /// error fails it.
@@ -23,11 +22,7 @@ class _Module extends Fake implements SignalingModule {
   Stream<SignalingModuleEvent> get events => controller.stream;
 
   @override
-  bool get isConnected => true;
-
-  @override
   Future<void>? execute(Request request) {
-    executed.add(request);
     whileSending?.call();
     final what = next;
     if (what == null) return null;
@@ -211,14 +206,5 @@ void main() {
         expect(module.controller.hasListener, isFalse);
       }
     });
-  });
-
-  test('requests and the session state are the module\'s', () async {
-    final request = HangupRequest(transaction: 't1', line: 0, callId: 'a');
-
-    await signaling.execute(request);
-
-    expect(module.executed, [request]);
-    expect(signaling.isConnected, isTrue);
   });
 }

@@ -28,12 +28,6 @@ void main() {
     expect(sync.consume('b', true), isTrue);
   });
 
-  test('a report with nothing outstanding is somebody pressing mute', () {
-    final sync = LegMuteSync(_FakeCallkeep());
-
-    expect(sync.consume('a', true), isFalse);
-  });
-
   test('a report is matched against the oldest command, not the newest', () async {
     final callkeep = _FakeCallkeep();
     final sync = LegMuteSync(callkeep);

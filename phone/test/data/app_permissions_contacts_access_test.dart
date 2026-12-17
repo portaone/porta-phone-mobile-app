@@ -29,36 +29,21 @@ void main() {
 
   Future<AppPermissions> permissions() => AppPermissions.init(() => const []);
 
-  test('a selection of contacts is access to read them', () async {
-    answerWith(_limited);
-    final appPermissions = await permissions();
-
-    final access = await appPermissions.contactsAccess();
-
-    expect(access, ContactsAccess.selected);
-    expect(access.canRead, isTrue);
-  });
-
-  test('full access reads the whole address book', () async {
-    answerWith(_granted);
-    final appPermissions = await permissions();
-
-    expect(await appPermissions.contactsAccess(), ContactsAccess.all);
-  });
-
-  for (final (name, status) in [
-    ('not asked or refused', _denied),
-    ('restricted by the device', _restricted),
-    ('refused for good', _permanentlyDenied),
-  ]) {
-    test('$name is no access', () async {
+  test('the permission status decides how much of the address book is read', () async {
+    for (final (name, status, expected, canRead) in [
+      ('a selection of contacts', _limited, ContactsAccess.selected, true),
+      ('full access', _granted, ContactsAccess.all, true),
+      ('not asked or refused', _denied, ContactsAccess.none, false),
+      ('restricted by the device', _restricted, ContactsAccess.none, false),
+      ('refused for good', _permanentlyDenied, ContactsAccess.none, false),
+    ]) {
       answerWith(status);
       final appPermissions = await permissions();
 
       final access = await appPermissions.contactsAccess();
 
-      expect(access, ContactsAccess.none);
-      expect(access.canRead, isFalse);
-    });
-  }
+      expect(access, expected, reason: name);
+      expect(access.canRead, canRead, reason: name);
+    }
+  });
 }

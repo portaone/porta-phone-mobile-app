@@ -43,15 +43,13 @@ void main() {
     strategy.disposeForTesting();
   });
 
-  test('does not inject if only setData is called (no controller)', () {
+  test('does not inject with a payload alone (no controller) or a controller alone (no payload)', () {
     strategy.setPayload({'foo': 'bar'});
-
     verifyNever(() => controller.runJavaScript(any()));
-  });
 
-  test('does not inject if only onPageReady is called (no payload)', () {
-    strategy.onPageReadyForTesting(controller, context);
-
+    final withoutPayload = DefaultPayloadInjectionStrategy();
+    addTearDown(withoutPayload.disposeForTesting);
+    withoutPayload.onPageReadyForTesting(controller, context);
     verifyNever(() => controller.runJavaScript(any()));
   });
 

@@ -34,38 +34,20 @@ void main() {
     exportFilenamePrefix: 'log',
   );
 
-  test('the records show once they are read', () async {
-    final cubit = build();
-    addTearDown(cubit.close);
+  test('a read that answers or fails after the screen is left breaks nothing', () async {
+    for (final answer in <void Function(Completer<List<String>>)>[
+      (read) => read.complete(['first']),
+      (read) => read.completeError(StateError('the log file is gone')),
+    ]) {
+      records = Completer<List<String>>();
+      final cubit = build();
 
-    cubit.load();
-    expect(cubit.state, isA<LogRecordsConsoleStateLoading>());
+      cubit.load();
+      await cubit.close();
+      answer(records);
+      await pumpEventQueue();
 
-    records.complete(['first', 'second']);
-    await pumpEventQueue();
-
-    expect(cubit.state, const LogRecordsConsoleStateSuccess(['first', 'second']));
-  });
-
-  test('records read after the screen is left break nothing', () async {
-    final cubit = build();
-
-    cubit.load();
-    await cubit.close();
-    records.complete(['first']);
-    await pumpEventQueue();
-
-    expect(cubit.state, isA<LogRecordsConsoleStateLoading>());
-  });
-
-  test('a read that fails after the screen is left breaks nothing', () async {
-    final cubit = build();
-
-    cubit.load();
-    await cubit.close();
-    records.completeError(StateError('the log file is gone'));
-    await pumpEventQueue();
-
-    expect(cubit.state, isA<LogRecordsConsoleStateLoading>());
+      expect(cubit.state, isA<LogRecordsConsoleStateLoading>());
+    }
   });
 }

@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/contact/widgets/presence_info_view.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/theme/styles/styles.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
+
+import '../../../helpers/helpers.dart';
 
 void main() {
   // The "ago" text is counted from the real clock, so the times are too. Read
@@ -57,30 +60,23 @@ void main() {
 
   group('a contact nobody publishes a status for', () {
     testWidgets('is described by the registration of their phone, named as the source', (tester) async {
-      await pump(tester, registered: true, at: now.subtract(const Duration(minutes: 12)));
+      for (final (registered, text) in [(true, 'Registered'), (false, 'Not registered')]) {
+        await pump(tester, registered: registered, at: now.subtract(const Duration(minutes: 12)));
 
-      // The fact, not the conclusion drawn from it: a registered phone says
-      // the device is reachable, not that the person is there.
-      expect(find.text('Registered'), findsOneWidget);
-      expect(find.text('Source: PBX registration'), findsOneWidget);
-      expect(find.text('Available'), findsNothing);
+        // The fact, not the conclusion drawn from it: a registered phone says
+        // the device is reachable, not that the person is there.
+        expect(find.text(text), findsOneWidget, reason: '$registered');
+        expect(find.text('Source: PBX registration'), findsOneWidget, reason: '$registered');
+        expect(find.text('Available'), findsNothing, reason: '$registered');
+      }
     });
 
-    testWidgets('is described as not registered when their phone is not', (tester) async {
-      await pump(tester, registered: false, at: now);
-
-      expect(find.text('Not registered'), findsOneWidget);
-      expect(find.text('Source: PBX registration'), findsOneWidget);
-    });
-
-    testWidgets('carries the time the registration was read', (tester) async {
+    testWidgets('carries the time the registration was read, and none when it is not known', (tester) async {
       await pump(tester, registered: true, at: now.subtract(const Duration(minutes: 12)));
 
       expect(find.text('Updated:'), findsOneWidget);
       expect(find.text('12 minutes ago'), findsOneWidget);
-    });
 
-    testWidgets('carries no time when it is not known', (tester) async {
       await pump(tester, registered: true);
 
       expect(find.text('Registered'), findsOneWidget);
@@ -206,9 +202,18 @@ void main() {
 
   group('the explanation behind the info button', () {
     testWidgets('opens, names the sources and shows a mark for each case, and closes', (tester) async {
+      final handle = tester.ensureSemantics();
       await pump(tester, registered: true, at: now);
 
-      await tester.tap(find.byIcon(Icons.info_outline));
+      // The button is reached by its id and says what it opens.
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(contactPresenceLegendId),
+        label: 'What the status marks mean',
+        identifier: contactPresenceLegendId,
+      );
+
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(contactPresenceLegendId));
       await tester.pumpAndSettle();
 
       expect(find.text('How to read the status'), findsOneWidget);
@@ -222,10 +227,14 @@ void main() {
         findsNWidgets(7),
       );
 
-      await tester.tap(find.widgetWithText(TextButton, 'Ok'));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      await tapViaSemantics(tester, find.widgetWithText(TextButton, 'Ok'));
       await tester.pumpAndSettle();
 
       expect(find.text('How to read the status'), findsNothing);
+
+      handle.dispose();
     });
   });
 

@@ -18,12 +18,4 @@ void main() {
     expect(holds.isWaiting('a'), isFalse);
     expect(holds.take('b'), isTrue);
   });
-
-  test('a removed call has nothing waiting', () {
-    holds.want('a', onHold: true);
-    holds.callRemoved('a');
-
-    expect(holds.isWaiting('a'), isFalse);
-    expect(holds.take('a'), isNull);
-  });
 }

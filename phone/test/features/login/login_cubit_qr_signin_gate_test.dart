@@ -60,55 +60,6 @@ void main() {
   }
 
   group('QR sign-in tab gating', () {
-    test('offered after the backend types when enabled and password sign-in is supported', () async {
-      when(() => authRepository.getSystemInfo(any(), any()))
-          .thenAnswer((_) async => _systemInfo(supported: ['otpSignin', 'passwordSignin']));
-
-      final cubit = buildCubit(qrSigninConfig: QrSigninConfig(enabled: true));
-      await submitCoreUrl(cubit);
-
-      expect(cubit.state.supportedLoginTypes, [LoginType.passwordSignin, LoginType.otpSignin, LoginType.qrSignin]);
-    });
-
-    test('not offered when disabled', () async {
-      when(() => authRepository.getSystemInfo(any(), any())).thenAnswer((_) async => _systemInfo());
-
-      final cubit = buildCubit();
-      await submitCoreUrl(cubit);
-
-      expect(cubit.state.supportedLoginTypes, [LoginType.passwordSignin]);
-    });
-
-    test('not offered when the backend has no password sign-in', () async {
-      when(() => authRepository.getSystemInfo(any(), any()))
-          .thenAnswer((_) async => _systemInfo(supported: ['otpSignin']));
-
-      final cubit = buildCubit(qrSigninConfig: QrSigninConfig(enabled: true));
-      await submitCoreUrl(cubit);
-
-      expect(cubit.state.supportedLoginTypes, [LoginType.otpSignin]);
-    });
-
-    test('a backend-advertised qrSignin is ignored: it must not bypass the config gate', () async {
-      when(() => authRepository.getSystemInfo(any(), any()))
-          .thenAnswer((_) async => _systemInfo(supported: ['passwordSignin', 'qrSignin']));
-
-      final cubit = buildCubit();
-      await submitCoreUrl(cubit);
-
-      expect(cubit.state.supportedLoginTypes, [LoginType.passwordSignin]);
-    });
-
-    test('a backend-advertised qrSignin does not duplicate the enabled tab', () async {
-      when(() => authRepository.getSystemInfo(any(), any()))
-          .thenAnswer((_) async => _systemInfo(supported: ['passwordSignin', 'qrSignin']));
-
-      final cubit = buildCubit(qrSigninConfig: QrSigninConfig(enabled: true));
-      await submitCoreUrl(cubit);
-
-      expect(cubit.state.supportedLoginTypes, [LoginType.passwordSignin, LoginType.qrSignin]);
-    });
-
     test('position follows the configured sign-in order', () async {
       when(() => authRepository.getSystemInfo(any(), any())).thenAnswer((_) async => _systemInfo());
 

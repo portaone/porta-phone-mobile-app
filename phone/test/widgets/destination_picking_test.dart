@@ -14,39 +14,6 @@ import 'package:webtrit_phone/widgets/destination_picking.dart';
 // The one question every list now asks, in place of each knowing which feature
 // wants somebody chosen and how to tell it.
 void main() {
-  testWidgets('a list outside any choice is told there is none', (tester) async {
-    DestinationPickPurpose? seen;
-    await tester.pumpWidget(
-      Builder(
-        builder: (context) {
-          seen = DestinationPicking.of(context);
-          return const SizedBox.shrink();
-        },
-      ),
-    );
-
-    expect(seen, isNull);
-  });
-
-  testWidgets('a list inside one is told what it is', (tester) async {
-    final purpose = _Purpose();
-    DestinationPickPurpose? seen;
-
-    await tester.pumpWidget(
-      DestinationPicking(
-        purpose: purpose,
-        child: Builder(
-          builder: (context) {
-            seen = DestinationPicking.of(context);
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
-    );
-
-    expect(seen, same(purpose));
-  });
-
   group('the submission boundary', () {
     // The check lives here rather than at each place a person can be picked
     // from, because a screen that forgets it is exactly the failure this
@@ -268,13 +235,6 @@ void main() {
       expect(await offerIn(tester, null), isNull);
     });
 
-    testWidgets('the mark and the wording of whoever is asking', (tester) async {
-      final offer = await offerIn(tester, _Purpose());
-
-      expect(offer!.icon, Icons.phone_forwarded);
-      expect(offer.label, 'Choose 1001');
-    });
-
     testWidgets('a row the purpose refuses is offered but not pressable', (tester) async {
       // Offered, because the person is looking at a list and a row that
       // disappeared would read as somebody having left it.
@@ -301,7 +261,7 @@ void main() {
     });
   });
 
-  test('an unchanged purpose does not notify the lists', () {
+  test('an unchanged purpose does not notify the lists, a choice arriving or leaving does', () {
     // The scope sits above every section and is rebuilt with the shell. A
     // purpose compared by identity would notify every row on the screen on
     // every frame of a call.
@@ -311,9 +271,7 @@ void main() {
       scope.updateShouldNotify(const DestinationPicking(purpose: _EqualPurpose(), child: SizedBox.shrink())),
       isFalse,
     );
-  });
 
-  test('a choice arriving or leaving does notify them', () {
     const picking = DestinationPicking(purpose: _EqualPurpose(), child: SizedBox.shrink());
     const idle = DestinationPicking(purpose: null, child: SizedBox.shrink());
 

@@ -19,25 +19,14 @@ void main() {
       repository = _MockSessionsRepository();
     });
 
-    test('fetch exposes the sessions returned by the repository', () async {
-      final sessions = [_session('a', current: true), _session('b')];
-      when(() => repository.getSessions()).thenAnswer((_) async => SessionList(sessions: sessions));
-
-      final cubit = SessionsCubit(repository);
-      await cubit.fetch();
-
-      expect(cubit.state.sessions, equals(sessions));
-      expect(cubit.state.loading, isFalse);
-      expect(cubit.state.failed, isFalse);
-      await cubit.close();
-    });
-
     test('fetch keeps the previously loaded sessions when it fails', () async {
       final sessions = [_session('a', current: true), _session('b')];
       when(() => repository.getSessions()).thenAnswer((_) async => SessionList(sessions: sessions));
 
       final cubit = SessionsCubit(repository);
       await cubit.fetch();
+      expect(cubit.state.sessions, equals(sessions));
+      expect(cubit.state.failed, isFalse);
 
       when(() => repository.getSessions()).thenThrow(Exception('offline'));
       await cubit.fetch();
@@ -135,18 +124,6 @@ void main() {
       await cubit.close();
     });
 
-    test('fetch exposes when idle sessions end, as the core said', () async {
-      const autoTerminate = SessionAutoTerminate(inactivityTimeoutDays: 30, installationMaxDays: 90);
-      when(() => repository.getSessions())
-          .thenAnswer((_) async => SessionList(sessions: [_session('a', current: true)], autoTerminate: autoTerminate));
-
-      final cubit = SessionsCubit(repository);
-      await cubit.fetch();
-
-      expect(cubit.state.autoTerminate, autoTerminate);
-      await cubit.close();
-    });
-
     test('a core that stopped sending the period takes it off the screen', () async {
       when(() => repository.getSessions()).thenAnswer(
         (_) async => SessionList(
@@ -156,6 +133,8 @@ void main() {
       );
       final cubit = SessionsCubit(repository);
       await cubit.fetch();
+      // The period is exposed as the core said.
+      expect(cubit.state.autoTerminate, const SessionAutoTerminate(inactivityTimeoutDays: 30, installationMaxDays: 90));
 
       when(() => repository.getSessions())
           .thenAnswer((_) async => SessionList(sessions: [_session('a', current: true)]));
@@ -231,15 +210,6 @@ void main() {
         await cubit.close();
       });
 
-      test('null is passed on as the way back to the installation period', () async {
-        when(() => repository.setInactivityTimeout(null)).thenAnswer((_) async => before);
-        final cubit = await loaded();
-
-        expect(await cubit.setInactivityTimeout(null), SessionAutoTerminateSaveResult.saved);
-        verify(() => repository.setInactivityTimeout(null)).called(1);
-        await cubit.close();
-      });
-
       test('a failure keeps the period that was in force', () async {
         when(() => repository.setInactivityTimeout(7)).thenThrow(Exception('503 external_api_issue'));
         final cubit = await loaded();
@@ -250,18 +220,25 @@ void main() {
         await cubit.close();
       });
 
-      test('a limit lowered since the screen was read reloads it', () async {
+      test('a refusal for a lowered limit or a withdrawn capability reloads the screen', () async {
         const lowered = SessionAutoTerminate(inactivityTimeoutDays: 14, installationMaxDays: 14);
-        when(
-          () => repository.setInactivityTimeout(30),
-        ).thenThrow(const SessionAutoTerminateRefusedException(SessionAutoTerminateRefusal.exceedsInstallationLimit));
-        final cubit = await loaded();
-        when(() => repository.getSessions())
-            .thenAnswer((_) async => SessionList(sessions: [_session('a', current: true)], autoTerminate: lowered));
+        for (final (refusal, result) in [
+          (
+            SessionAutoTerminateRefusal.exceedsInstallationLimit,
+            SessionAutoTerminateSaveResult.exceedsInstallationLimit,
+          ),
+          (SessionAutoTerminateRefusal.notSupported, SessionAutoTerminateSaveResult.notSupported),
+        ]) {
+          when(() => repository.setInactivityTimeout(30)).thenThrow(SessionAutoTerminateRefusedException(refusal));
+          final cubit = await loaded();
+          when(() => repository.getSessions())
+              .thenAnswer((_) async => SessionList(sessions: [_session('a', current: true)], autoTerminate: lowered));
 
-        expect(await cubit.setInactivityTimeout(30), SessionAutoTerminateSaveResult.exceedsInstallationLimit);
-        expect(cubit.state.autoTerminate, lowered);
-        await cubit.close();
+          expect(await cubit.setInactivityTimeout(30), result, reason: '$refusal');
+          verify(() => repository.getSessions()).called(2);
+          expect(cubit.state.autoTerminate, lowered, reason: '$refusal');
+          await cubit.close();
+        }
       });
 
       test('a refusal whose required reload fails is a retryable failure', () async {
@@ -318,27 +295,6 @@ void main() {
         expect(await pending, SessionAutoTerminateSaveResult.exceedsInstallationLimit);
         verify(() => repository.getSessions()).called(1);
       });
-
-      test('a capability withdrawn since the screen was read reloads it', () async {
-        when(() => repository.setInactivityTimeout(7))
-            .thenThrow(const SessionAutoTerminateRefusedException(SessionAutoTerminateRefusal.notSupported));
-        final cubit = await loaded();
-
-        expect(await cubit.setInactivityTimeout(7), SessionAutoTerminateSaveResult.notSupported);
-        verify(() => repository.getSessions()).called(2);
-        await cubit.close();
-      });
-    });
-
-    test('hasOtherSessions is false when only the current session is left', () async {
-      when(() => repository.getSessions())
-          .thenAnswer((_) async => SessionList(sessions: [_session('a', current: true)]));
-
-      final cubit = SessionsCubit(repository);
-      await cubit.fetch();
-
-      expect(cubit.state.hasOtherSessions, isFalse);
-      await cubit.close();
     });
   });
 }

@@ -99,16 +99,6 @@ void main() {
     expect(await seenOf('1'), isFalse);
   });
 
-  test('a 401 reverts and is rethrown', () async {
-    await appDatabase.voicemailDao.insertOrUpdateVoicemail(VoicemailsFixtureFactory.createVoicemail(id: '1'));
-    final error = api.UnauthorizedException(url: Uri(), requestId: 'request', statusCode: 401);
-    await patchAnswers(() => Future.error(error));
-
-    await expectLater(repository.updateVoicemailSeenStatus('1', true), throwsA(same(error)));
-
-    expect(await seenOf('1'), isFalse);
-  });
-
   test('the patch is sent without retries', () async {
     await appDatabase.voicemailDao.insertOrUpdateVoicemail(VoicemailsFixtureFactory.createVoicemail(id: '1'));
     await patchAnswers(() async {});

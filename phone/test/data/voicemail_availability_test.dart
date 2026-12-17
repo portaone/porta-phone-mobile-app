@@ -58,48 +58,21 @@ void main() {
       );
     }
 
-    test('a configured row on a core that advertises voicemail makes it available', () {
-      final featureAccess = access(settingsRow: true, flags: [kVoicemailFeatureFlag]);
+    test('availability is the core flag and either placement; the settings row names the row alone', () {
+      // The two placements are configured independently, and the data layer is
+      // one for both - so either of them alone has to keep it running.
+      for (final (settingsRow, bottomMenuTab, flags, rowEnabled, available, why) in [
+        (true, false, [kVoicemailFeatureFlag], true, true, 'a configured row on a core that advertises voicemail'),
+        (true, false, <String>[], false, false, 'a core that does not advertise voicemail'),
+        (false, false, [kVoicemailFeatureFlag], false, false, 'no configured placement'),
+        (false, true, [kVoicemailFeatureFlag], false, true, 'the bottom-menu tab alone'),
+        (true, true, <String>[], null, false, 'a core without voicemail, however it is placed'),
+      ]) {
+        final featureAccess = access(settingsRow: settingsRow, bottomMenuTab: bottomMenuTab, flags: flags);
 
-      expect(featureAccess.settingsConfig.voicemailsEnabled, isTrue);
-      expect(featureAccess.voicemailAvailable, isTrue);
-    });
-
-    test('a core that does not advertise voicemail keeps it unavailable', () {
-      final featureAccess = access(settingsRow: true, flags: const []);
-
-      expect(featureAccess.settingsConfig.voicemailsEnabled, isFalse);
-      expect(featureAccess.voicemailAvailable, isFalse);
-    });
-
-    test('no configured placement keeps it unavailable', () {
-      final featureAccess = access(settingsRow: false, flags: [kVoicemailFeatureFlag]);
-
-      expect(featureAccess.settingsConfig.voicemailsEnabled, isFalse);
-      expect(featureAccess.voicemailAvailable, isFalse);
-    });
-
-    test('the settings row stays about the row: dropping it drops the row, not the core capability', () {
-      final featureAccess = access(settingsRow: false, flags: [kVoicemailFeatureFlag]);
-      final flavors = featureAccess.settingsConfig.sections.expand((section) => section.items).map((i) => i.flavor);
-
-      expect(flavors, isNot(contains(SettingsFlavor.voicemail)));
-      expect(featureAccess.coreSupport.supportsVoicemail, isTrue);
-    });
-
-    // The two placements are configured independently, and the data layer is
-    // one for both - so either of them alone has to keep it running.
-    test('the bottom-menu tab alone makes it available', () {
-      final featureAccess = access(settingsRow: false, bottomMenuTab: true, flags: [kVoicemailFeatureFlag]);
-
-      expect(featureAccess.settingsConfig.voicemailsEnabled, isFalse);
-      expect(featureAccess.voicemailAvailable, isTrue);
-    });
-
-    test('a core without voicemail keeps it unavailable however it is placed', () {
-      final featureAccess = access(settingsRow: true, bottomMenuTab: true, flags: const []);
-
-      expect(featureAccess.voicemailAvailable, isFalse);
+        if (rowEnabled != null) expect(featureAccess.settingsConfig.voicemailsEnabled, rowEnabled, reason: why);
+        expect(featureAccess.voicemailAvailable, available, reason: why);
+      }
     });
 
     test('the route guard follows availability, not the settings row', () {
@@ -140,49 +113,43 @@ void main() {
       );
     }
 
-    test('each control follows its own flag', () {
-      final featureAccess = access([kVoicemailFeatureFlag, kVoicemailSaveFeatureFlag, kVoicemailForwardFeatureFlag]);
+    test('each control follows its own flag and dies with voicemail', () {
+      for (final (flags, voicemail, save, trash, forward, why) in [
+        (
+          [kVoicemailFeatureFlag, kVoicemailSaveFeatureFlag, kVoicemailForwardFeatureFlag],
+          true,
+          true,
+          false,
+          true,
+          'each control follows its own flag',
+        ),
+        (
+          [kVoicemailFeatureFlag, kVoicemailSaveFeatureFlag, kVoicemailTrashFeatureFlag, kVoicemailForwardFeatureFlag],
+          true,
+          true,
+          true,
+          true,
+          'all three when the core offers all three',
+        ),
+        // The backend withdraws the three with voicemail, but the client does not
+        // rely on that: a control cannot be offered where the feature does not run.
+        (
+          [kVoicemailSaveFeatureFlag, kVoicemailTrashFeatureFlag, kVoicemailForwardFeatureFlag],
+          false,
+          false,
+          false,
+          false,
+          'none survives voicemail itself being withdrawn',
+        ),
+        ([kVoicemailFeatureFlag], true, false, false, false, 'voicemail alone offers none of the three'),
+      ]) {
+        final featureAccess = access(flags);
 
-      expect(featureAccess.voicemailSaveAvailable, isTrue);
-      expect(featureAccess.voicemailForwardAvailable, isTrue);
-      expect(featureAccess.voicemailTrashAvailable, isFalse);
-    });
-
-    test('all three are on when the core offers all three', () {
-      final featureAccess = access([
-        kVoicemailFeatureFlag,
-        kVoicemailSaveFeatureFlag,
-        kVoicemailTrashFeatureFlag,
-        kVoicemailForwardFeatureFlag,
-      ]);
-
-      expect(featureAccess.voicemailSaveAvailable, isTrue);
-      expect(featureAccess.voicemailTrashAvailable, isTrue);
-      expect(featureAccess.voicemailForwardAvailable, isTrue);
-    });
-
-    test('none of them survives voicemail itself being withdrawn', () {
-      // The backend withdraws the three with voicemail, but the client does not
-      // rely on that: a control cannot be offered where the feature does not run.
-      final featureAccess = access([
-        kVoicemailSaveFeatureFlag,
-        kVoicemailTrashFeatureFlag,
-        kVoicemailForwardFeatureFlag,
-      ]);
-
-      expect(featureAccess.voicemailAvailable, isFalse);
-      expect(featureAccess.voicemailSaveAvailable, isFalse);
-      expect(featureAccess.voicemailTrashAvailable, isFalse);
-      expect(featureAccess.voicemailForwardAvailable, isFalse);
-    });
-
-    test('a core that offers voicemail alone offers none of the three', () {
-      final featureAccess = access([kVoicemailFeatureFlag]);
-
-      expect(featureAccess.voicemailAvailable, isTrue);
-      expect(featureAccess.voicemailSaveAvailable, isFalse);
-      expect(featureAccess.voicemailTrashAvailable, isFalse);
-      expect(featureAccess.voicemailForwardAvailable, isFalse);
+        expect(featureAccess.voicemailAvailable, voicemail, reason: why);
+        expect(featureAccess.voicemailSaveAvailable, save, reason: why);
+        expect(featureAccess.voicemailTrashAvailable, trash, reason: why);
+        expect(featureAccess.voicemailForwardAvailable, forward, reason: why);
+      }
     });
   });
 }

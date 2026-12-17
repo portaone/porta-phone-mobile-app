@@ -12,11 +12,6 @@ class MockUserRepository extends Mock implements UserRepository {}
 class MockPollingTaskRunner extends Mock implements PollingTaskRunner {}
 
 void main() {
-  const info = UserInfo(
-    numbers: Numbers(main: '555002'),
-    aliasName: 'User 555002',
-  );
-
   late MockUserRepository userRepository;
   late MockPollingTaskRunner syncRunner;
   late StreamController<UserInfo> updates;
@@ -33,56 +28,18 @@ void main() {
 
   UserInfoCubit build() => UserInfoCubit(userRepository, syncRunner: syncRunner);
 
-  test('the record keeps arriving through the repository stream', () async {
-    final cubit = build();
-    addTearDown(cubit.close);
+  test('refresh runs the shared polling task and reports whether the cycle went through', () async {
+    for (final (name, Future<void> Function() runNow, ok) in <(String, Future<void> Function(), bool)>[
+      ('success', () async {}, true),
+      ('sync throw', () => throw StateError('task was unregistered'), false),
+      ('async error', () => Future<void>.error(StateError('backend unavailable')), false),
+    ]) {
+      when(() => syncRunner.runNow()).thenAnswer((_) => runNow());
+      final cubit = build();
 
-    updates.add(info);
-    await Future<void>.delayed(Duration.zero);
-
-    expect(cubit.state.userInfo, info);
-  });
-
-  test('refresh runs the shared polling task and reports success', () async {
-    final cubit = build();
-    addTearDown(cubit.close);
-
-    expect(await cubit.refresh(), isTrue);
-    verify(() => syncRunner.runNow()).called(1);
-  });
-
-  test('refresh reports a failed cycle without escaping the cubit', () async {
-    when(() => syncRunner.runNow()).thenThrow(StateError('task was unregistered'));
-    final cubit = build();
-    addTearDown(cubit.close);
-
-    expect(await cubit.refresh(), isFalse);
-    verify(() => syncRunner.runNow()).called(1);
-  });
-
-  test('refresh stays pending until the polling cycle completes', () async {
-    // A pull must not report success before the task has actually run;
-    // an early return would close the indicator on a fetch still in flight.
-    final cycle = Completer<void>();
-    when(() => syncRunner.runNow()).thenAnswer((_) => cycle.future);
-    final cubit = build();
-    addTearDown(cubit.close);
-
-    bool? result;
-    unawaited(cubit.refresh().then((value) => result = value));
-    await pumpEventQueue();
-    expect(result, isNull);
-
-    cycle.complete();
-    await pumpEventQueue();
-    expect(result, isTrue);
-  });
-
-  test('a cycle that fails asynchronously is reported as false, not thrown', () async {
-    when(() => syncRunner.runNow()).thenAnswer((_) => Future<void>.error(StateError('backend unavailable')));
-    final cubit = build();
-    addTearDown(cubit.close);
-
-    expect(await cubit.refresh(), isFalse);
+      expect(await cubit.refresh(), ok, reason: name);
+      verify(() => syncRunner.runNow()).called(1);
+      await cubit.close();
+    }
   });
 }

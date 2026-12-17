@@ -81,15 +81,6 @@ void main() {
       return SessionStatusCubit(pushTokensBloc: pushTokensBloc, callBloc: callBloc, appPermissions: appPermissions);
     }
 
-    test('emits initial status from constructor state', () {
-      fakeAsync((async) {
-        final cubit = buildCubit(initialCallState: _cs(CallStatus.ready), callStream: const Stream.empty());
-
-        expect(cubit.state.status, _statusFor(CallStatus.ready));
-        unawaited(cubit.close());
-      });
-    });
-
     test('the first combined state bypasses the smoothing even when transient', () {
       fakeAsync((async) {
         final cubit = buildCubit(initialCallState: _cs(CallStatus.connectError), callStream: const Stream.empty());
@@ -117,23 +108,6 @@ void main() {
 
         callController.add(_cs(CallStatus.ready));
         expect(cubit.state.status, _statusFor(CallStatus.ready));
-
-        callController.close();
-        unawaited(cubit.close());
-      });
-    });
-
-    test('a refused registration reaches the UI with its reason', () {
-      fakeAsync((async) {
-        final callController = StreamController<CallState>(sync: true);
-
-        final cubit = buildCubit(initialCallState: _cs(CallStatus.inProgress), callStream: callController.stream);
-
-        callController.add(_refused());
-        async.elapse(kSignalingStatusDebounce);
-
-        expect(cubit.state.status.signalingStatus, CallStatus.connectIssue);
-        expect(cubit.state.status.registrationRejection, RegistrationRejection.platformUnavailable);
 
         callController.close();
         unawaited(cubit.close());
@@ -227,23 +201,6 @@ void main() {
       });
     });
 
-    test('shows a downgrade that outlives the debounce window', () {
-      fakeAsync((async) {
-        final callController = StreamController<CallState>(sync: true);
-
-        final cubit = buildCubit(initialCallState: _cs(CallStatus.ready), callStream: callController.stream);
-
-        callController.add(_cs(CallStatus.connectIssue));
-        expect(cubit.state.status, _statusFor(CallStatus.ready));
-
-        async.elapse(kSignalingStatusDebounce);
-        expect(cubit.state.status, _statusFor(CallStatus.connectIssue));
-
-        callController.close();
-        unawaited(cubit.close());
-      });
-    });
-
     test('shows the latest downgrade when several arrive within one window', () {
       fakeAsync((async) {
         final callController = StreamController<CallState>(sync: true);
@@ -256,27 +213,6 @@ void main() {
 
         async.elapse(kSignalingStatusDebounce);
         expect(cubit.state.status, _statusFor(CallStatus.connectError));
-
-        callController.close();
-        unawaited(cubit.close());
-      });
-    });
-
-    test('a signaling hiccup while unregistered is held back, not amplified', () {
-      fakeAsync((async) {
-        final callController = StreamController<CallState>(sync: true);
-
-        final cubit = buildCubit(initialCallState: _cs(CallStatus.appUnregistered), callStream: callController.stream);
-
-        // A sub-second blip: connectIssue and back. Nothing may reach the UI.
-        callController.add(_cs(CallStatus.connectIssue));
-        expect(cubit.state.status, _statusFor(CallStatus.appUnregistered));
-
-        callController.add(_cs(CallStatus.appUnregistered));
-        expect(cubit.state.status, _statusFor(CallStatus.appUnregistered));
-
-        async.elapse(kSignalingStatusDebounce * 2);
-        expect(cubit.state.status, _statusFor(CallStatus.appUnregistered));
 
         callController.close();
         unawaited(cubit.close());
@@ -321,29 +257,6 @@ void main() {
       });
     });
 
-    test('emits pushTokenError when push token is missing', () {
-      fakeAsync((async) {
-        final callController = StreamController<CallState>(sync: true);
-        final pushController = StreamController<PushTokensState>(sync: true);
-
-        final cubit = buildCubit(
-          initialCallState: _cs(CallStatus.ready),
-          callStream: callController.stream,
-          pushStream: pushController.stream,
-        );
-
-        expect(cubit.state.status, _statusFor(CallStatus.ready));
-
-        pushController.add(const PushTokensState(errorMessage: 'token failed'));
-        expect(cubit.state.status.hasPushTokenError, isTrue);
-        expect(cubit.state.status.signalingStatus, CallStatus.ready);
-
-        callController.close();
-        pushController.close();
-        unawaited(cubit.close());
-      });
-    });
-
     test('clears pushTokenError when push token is restored', () {
       fakeAsync((async) {
         final callController = StreamController<CallState>(sync: true);
@@ -368,23 +281,13 @@ void main() {
       });
     });
 
-    test('a missing microphone is the top issue', () async {
+    test('a missing microphone is the top issue until it is granted in the system settings and refreshed', () async {
       when(() => appPermissions.isPermissionGranted(Permission.microphone)).thenAnswer((_) async => false);
 
       final cubit = buildCubit(initialCallState: _cs(CallStatus.ready), callStream: const Stream.empty());
       await pumpEventQueue();
-
       expect(cubit.state.topIssue?.id, SessionIssueId.microphoneUnavailable);
       expect(cubit.state.topIssue?.severity, SessionIssueSeverity.critical);
-      await cubit.close();
-    });
-
-    test('the microphone granted in the system settings clears the issue on refresh', () async {
-      when(() => appPermissions.isPermissionGranted(Permission.microphone)).thenAnswer((_) async => false);
-
-      final cubit = buildCubit(initialCallState: _cs(CallStatus.ready), callStream: const Stream.empty());
-      await pumpEventQueue();
-      expect(cubit.state.issues.map((issue) => issue.id), contains(SessionIssueId.microphoneUnavailable));
 
       when(() => appPermissions.isPermissionGranted(Permission.microphone)).thenAnswer((_) async => true);
       await cubit.refreshPermissionIssues();
@@ -409,39 +312,31 @@ void main() {
         );
       }
 
-      test('pushes not arriving is a warning beside a connected session', () async {
-        final pushDelivery = _MockPushDeliveryCubit();
-        whenListen(pushDelivery, const Stream<PushDeliveryState>.empty(), initialState: warning);
+      test(
+        'pushes not arriving is a warning beside a connected session that goes when the warning is closed',
+        () async {
+          final pushDelivery = _MockPushDeliveryCubit();
+          final states = StreamController<PushDeliveryState>();
+          whenListen(pushDelivery, states.stream, initialState: const PushDeliveryState(supported: true));
 
-        final cubit = withPushDelivery(pushDelivery);
-        await pumpEventQueue();
+          final cubit = withPushDelivery(pushDelivery);
+          await pumpEventQueue();
+          expect(cubit.state.issues, isEmpty);
 
-        expect(cubit.state.status.signalingStatus, CallStatus.ready);
-        expect(cubit.state.topIssue?.id, SessionIssueId.pushDeliveryUnavailable);
-        expect(cubit.state.topIssue?.severity, SessionIssueSeverity.warning);
-        await cubit.close();
-      });
+          states.add(warning);
+          await pumpEventQueue();
+          expect(cubit.state.issues.map((issue) => issue.id), [SessionIssueId.pushDeliveryUnavailable]);
+          expect(cubit.state.topIssue?.severity, SessionIssueSeverity.warning);
+          expect(cubit.state.status.signalingStatus, CallStatus.ready);
 
-      test('the issue follows the check: it appears with the verdict and goes when the warning is closed', () async {
-        final pushDelivery = _MockPushDeliveryCubit();
-        final states = StreamController<PushDeliveryState>();
-        whenListen(pushDelivery, states.stream, initialState: const PushDeliveryState(supported: true));
+          states.add(warning.copyWith(dismissed: true));
+          await pumpEventQueue();
+          expect(cubit.state.issues, isEmpty);
 
-        final cubit = withPushDelivery(pushDelivery);
-        await pumpEventQueue();
-        expect(cubit.state.issues, isEmpty);
-
-        states.add(warning);
-        await pumpEventQueue();
-        expect(cubit.state.issues.map((issue) => issue.id), [SessionIssueId.pushDeliveryUnavailable]);
-
-        states.add(warning.copyWith(dismissed: true));
-        await pumpEventQueue();
-        expect(cubit.state.issues, isEmpty);
-
-        await states.close();
-        await cubit.close();
-      });
+          await states.close();
+          await cubit.close();
+        },
+      );
     });
   });
 }

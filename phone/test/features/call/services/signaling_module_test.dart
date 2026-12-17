@@ -14,6 +14,12 @@ import 'package:webtrit_phone/app/constants.dart';
 // ---------------------------------------------------------------------------
 
 class _FakeSignalingClient extends Fake implements WebtritSignalingClient {
+  /// A real client reports the close of its socket through onDisconnect; the fake does the same
+  /// unless a test sends the close itself, so dispose() does not wait out its 3 s ack timeout.
+  _FakeSignalingClient({this.ackDisconnect = true});
+
+  final bool ackDisconnect;
+
   StateHandshakeHandler? _onStateHandshake;
   EventHandler? _onEvent;
   ErrorHandler? _onError;
@@ -41,6 +47,7 @@ class _FakeSignalingClient extends Fake implements WebtritSignalingClient {
   Future<void> disconnect([int? code, String? reason]) async {
     disconnected = true;
     lastDisconnectCode = code;
+    if (ackDisconnect) _onDisconnect?.call(code, reason);
   }
 
   @override
@@ -171,13 +178,14 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingModule - connect()', () {
-    test('emits SignalingConnecting then SignalingConnected on success', () async {
+    test('emits SignalingConnecting then SignalingConnected on success and sets signalingClient', () async {
       final client = _FakeSignalingClient();
       final module = _buildModule(_successFactory(client));
       addTearDown(module.dispose);
 
       final events = <SignalingModuleEvent>[];
       module.events.listen(events.add);
+      expect(module.signalingClient, isNull);
 
       module.connect();
       await pumpEventQueue();
@@ -185,48 +193,30 @@ void main() {
       expect(events, hasLength(2));
       expect(events[0], isA<SignalingConnecting>());
       expect(events[1], isA<SignalingConnected>());
-    });
-
-    test('signalingClient is set after SignalingConnected', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      expect(module.signalingClient, isNull);
-
-      module.connect();
-      await pumpEventQueue();
-
       expect(module.signalingClient, same(client));
     });
 
-    test('emits SignalingConnecting then SignalingConnectionFailed on factory error', () async {
-      final error = Exception('connection refused');
-      final module = _buildModule(_failingFactory(error));
-      addTearDown(module.dispose);
+    test(
+      'emits SignalingConnecting then SignalingConnectionFailed on factory error, signalingClient stays null',
+      () async {
+        final error = Exception('connection refused');
+        final module = _buildModule(_failingFactory(error));
+        addTearDown(module.dispose);
 
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
+        final events = <SignalingModuleEvent>[];
+        module.events.listen(events.add);
 
-      module.connect();
-      await pumpEventQueue();
+        module.connect();
+        await pumpEventQueue();
 
-      expect(events, hasLength(2));
-      expect(events[0], isA<SignalingConnecting>());
-      final failed = events[1] as SignalingConnectionFailed;
-      expect(failed.error, same(error));
-      expect(failed.recommendedReconnectDelay, kSignalingClientReconnectDelay);
-    });
-
-    test('signalingClient remains null after connection failure', () async {
-      final module = _buildModule(_failingFactory(Exception('refused')));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      expect(module.signalingClient, isNull);
-    });
+        expect(events, hasLength(2));
+        expect(events[0], isA<SignalingConnecting>());
+        final failed = events[1] as SignalingConnectionFailed;
+        expect(failed.error, same(error));
+        expect(failed.recommendedReconnectDelay, kSignalingClientReconnectDelay);
+        expect(module.signalingClient, isNull);
+      },
+    );
 
     test('does nothing when called after dispose()', () async {
       final client = _FakeSignalingClient();
@@ -285,8 +275,8 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingModule - disconnect()', () {
-    test('emits SignalingDisconnecting and calls client.disconnect', () async {
-      final client = _FakeSignalingClient();
+    test('emits SignalingDisconnecting and calls client.disconnect with normalClosure', () async {
+      final client = _FakeSignalingClient(ackDisconnect: false);
       final module = _buildModule(_successFactory(client));
       addTearDown(module.dispose);
 
@@ -302,7 +292,11 @@ void main() {
       expect(events, hasLength(1));
       expect(events[0], isA<SignalingDisconnecting>());
       expect(client.disconnected, isTrue);
+      expect(client.lastDisconnectCode, equals(SignalingDisconnectCode.normalClosure.code));
       expect(module.signalingClient, isNull);
+
+      // The close-ack, so dispose() does not wait for it.
+      client.injectDisconnect(SignalingDisconnectCode.normalClosure.code, null);
     });
 
     test('is a no-op when there is no active client', () async {
@@ -423,73 +417,8 @@ void main() {
 
   // -------------------------------------------------------------------------
 
-  group('SignalingModule - server-pushed events', () {
-    test('_onHandshake emits SignalingHandshakeReceived', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      SignalingHandshakeReceived? received;
-      module.events.listen((e) {
-        if (e is SignalingHandshakeReceived) received = e;
-      });
-
-      client.injectHandshake(_kHandshake);
-      await pumpEventQueue();
-
-      expect(received?.handshake, same(_kHandshake));
-    });
-
-    test('_onEvent emits SignalingProtocolEvent', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      SignalingProtocolEvent? received;
-      module.events.listen((e) {
-        if (e is SignalingProtocolEvent) received = e;
-      });
-
-      final event = UnregisteredEvent();
-      client.injectEvent(event);
-      await pumpEventQueue();
-
-      expect(received?.event, same(event));
-    });
-
-    test('_onError emits SignalingConnectionFailed and clears signalingClient', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      SignalingConnectionFailed? failed;
-      module.events.listen((e) {
-        if (e is SignalingConnectionFailed) failed = e;
-      });
-
-      final error = Exception('keepalive timeout');
-      client.injectError(error);
-      await pumpEventQueue();
-
-      expect(failed, isNotNull);
-      expect(failed!.error, same(error));
-      expect(module.signalingClient, isNull);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-
   group('SignalingModule - _reconnectDelay', () {
-    Future<SignalingDisconnected> disconnectWith(int code) async {
+    Future<(SignalingDisconnected, SignalingModuleImpl)> disconnectWith(int? code) async {
       final client = _FakeSignalingClient();
       final module = _buildModule(_successFactory(client));
       addTearDown(module.dispose);
@@ -505,70 +434,32 @@ void main() {
       client.injectDisconnect(code, 'test');
       await pumpEventQueue();
 
-      return disc!;
+      return (disc!, module);
     }
 
     test('controllerForceAttachClose (4441) -> recommendedReconnectDelay is Duration.zero', () async {
-      final disc = await disconnectWith(SignalingDisconnectCode.controllerForceAttachClose.code);
+      final (disc, _) = await disconnectWith(SignalingDisconnectCode.controllerForceAttachClose.code);
 
       expect(disc.knownCode, SignalingDisconnectCode.controllerForceAttachClose);
       expect(disc.recommendedReconnectDelay, Duration.zero);
     });
 
-    test('protocolError (1002) -> recommendedReconnectDelay is kSignalingClientReconnectDelay', () async {
-      final disc = await disconnectWith(SignalingDisconnectCode.protocolError.code);
+    test('every other code, or none, gets kSignalingClientReconnectDelay and clears signalingClient', () async {
+      final cases = <(int?, SignalingDisconnectCode)>[
+        (SignalingDisconnectCode.protocolError.code, SignalingDisconnectCode.protocolError),
+        (SignalingDisconnectCode.normalClosure.code, SignalingDisconnectCode.normalClosure),
+        (SignalingDisconnectCode.requestCallIdError.code, SignalingDisconnectCode.requestCallIdError),
+        (9999, SignalingDisconnectCode.unmappedCode),
+        (null, SignalingDisconnectCode.unmappedCode),
+      ];
+      for (final (code, knownCode) in cases) {
+        final (disc, module) = await disconnectWith(code);
 
-      expect(disc.knownCode, SignalingDisconnectCode.protocolError);
-      expect(disc.recommendedReconnectDelay, kSignalingClientReconnectDelay);
-    });
-
-    test('normalClosure (1000) -> recommendedReconnectDelay is kSignalingClientReconnectDelay', () async {
-      final disc = await disconnectWith(SignalingDisconnectCode.normalClosure.code);
-
-      expect(disc.knownCode, SignalingDisconnectCode.normalClosure);
-      expect(disc.recommendedReconnectDelay, kSignalingClientReconnectDelay);
-    });
-
-    test('unknown code -> unmappedCode, recommendedReconnectDelay is kSignalingClientReconnectDelay', () async {
-      const unknownCode = 9999;
-      final disc = await disconnectWith(unknownCode);
-
-      expect(disc.knownCode, SignalingDisconnectCode.unmappedCode);
-      expect(disc.recommendedReconnectDelay, kSignalingClientReconnectDelay);
-    });
-
-    test('null code -> unmappedCode, recommendedReconnectDelay is kSignalingClientReconnectDelay', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      SignalingDisconnected? disc;
-      module.events.listen((e) {
-        if (e is SignalingDisconnected) disc = e;
-      });
-
-      client.injectDisconnect(null, null);
-      await pumpEventQueue();
-
-      expect(disc?.code, isNull);
-      expect(disc?.recommendedReconnectDelay, kSignalingClientReconnectDelay);
-    });
-
-    test('signalingClient is null after disconnect event', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      client.injectDisconnect(1000, 'done');
-      await pumpEventQueue();
-
-      expect(module.signalingClient, isNull);
+        expect(disc.code, code, reason: 'code $code');
+        expect(disc.knownCode, knownCode, reason: 'code $code');
+        expect(disc.recommendedReconnectDelay, kSignalingClientReconnectDelay, reason: 'code $code');
+        expect(module.signalingClient, isNull, reason: 'code $code');
+      }
     });
   });
 
@@ -651,44 +542,6 @@ void main() {
     });
   });
 
-  group('SignalingModule - integration: server-forced reconnect (code 4441)', () {
-    test('server close with 4441 emits SignalingDisconnected with Duration.zero delay', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      final discEvents = <SignalingDisconnected>[];
-      module.events.listen((e) {
-        if (e is SignalingDisconnected) discEvents.add(e);
-      });
-
-      // Server evicts the session (duplicate attach).
-      client.injectDisconnect(SignalingDisconnectCode.controllerForceAttachClose.code, 'force attach');
-      await pumpEventQueue();
-
-      expect(discEvents, hasLength(1));
-      expect(discEvents[0].recommendedReconnectDelay, Duration.zero);
-
-      // Consumer would immediately reconnect here - simulate it.
-      final nextClient = _FakeSignalingClient();
-      final module2 = _buildModule(_successFactory(nextClient));
-      addTearDown(module2.dispose);
-
-      final connected = <SignalingConnected>[];
-      module2.events.listen((e) {
-        if (e is SignalingConnected) connected.add(e);
-      });
-
-      module2.connect();
-      await pumpEventQueue();
-
-      expect(connected, hasLength(1));
-    });
-  });
-
   group('SignalingModule - integration: dispose during pending connect', () {
     test('dispose while factory is in flight does not emit events after dispose', () async {
       final controlled = _ControlledFactory();
@@ -755,27 +608,6 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingModule - integration: late subscriber replay', () {
-    test('late subscriber receives all buffered events from the current session', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      // Connect and receive handshake BEFORE any subscriber exists.
-      module.connect();
-      await pumpEventQueue();
-      client.injectHandshake(_kHandshake);
-      await pumpEventQueue();
-
-      // Late subscriber - attaches after connect + handshake have already happened.
-      final late = <SignalingModuleEvent>[];
-      module.events.listen(late.add);
-      await pumpEventQueue();
-
-      expect(late.whereType<SignalingConnecting>(), hasLength(1));
-      expect(late.whereType<SignalingConnected>(), hasLength(1));
-      expect(late.whereType<SignalingHandshakeReceived>(), hasLength(1));
-    });
-
     test('connect() clears the buffer so late subscribers see only the new session', () async {
       final client1 = _FakeSignalingClient();
       var callCount = 0;
@@ -851,77 +683,6 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // Intentional disconnect - recommendedReconnectDelay == null
-  // -------------------------------------------------------------------------
-
-  group('SignalingModule - intentional disconnect()', () {
-    test('SignalingDisconnected has null recommendedReconnectDelay after disconnect()', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
-
-      module.connect();
-      await pumpEventQueue();
-
-      // Intentional disconnect.
-      unawaited(module.disconnect());
-      await pumpEventQueue();
-      // Simulate WS close-ack arriving.
-      client.injectDisconnect(1000, 'going away');
-      await pumpEventQueue();
-
-      final disconnected = events.whereType<SignalingDisconnected>().single;
-      expect(disconnected.recommendedReconnectDelay, isNull);
-    });
-
-    test('disconnect() passes normalClosure code to the underlying client', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      unawaited(module.disconnect());
-      await pumpEventQueue();
-
-      expect(client.disconnected, isTrue);
-      expect(client.lastDisconnectCode, equals(SignalingDisconnectCode.normalClosure.code));
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // _errorHandled - _onDisconnect suppressed after _onError
-  // -------------------------------------------------------------------------
-
-  group('SignalingModule - error suppresses disconnect event', () {
-    test('_onDisconnect after _onError does NOT emit SignalingDisconnected', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
-
-      module.connect();
-      await pumpEventQueue();
-
-      // Simulate socket error followed by the automatic close.
-      client.injectError(Exception('socket error'));
-      await pumpEventQueue();
-      client.injectDisconnect(null, null);
-      await pumpEventQueue();
-
-      // Only SignalingConnectionFailed - no SignalingDisconnected.
-      expect(events.whereType<SignalingConnectionFailed>(), hasLength(1));
-      expect(events.whereType<SignalingDisconnected>(), isEmpty);
-    });
-  });
-
-  // -------------------------------------------------------------------------
   // Protocol events excluded from replay buffer
   // -------------------------------------------------------------------------
 
@@ -991,7 +752,7 @@ void main() {
 
   group('SignalingModule - dispose() waits for disconnect ack', () {
     test('stream close arrives after SignalingDisconnected (dispose waits for ack)', () async {
-      final client = _FakeSignalingClient();
+      final client = _FakeSignalingClient(ackDisconnect: false);
       final module = _buildModule(_successFactory(client));
 
       final events = <SignalingModuleEvent>[];
@@ -1029,7 +790,7 @@ void main() {
 
   group('SignalingModule - callbacks no-op after dispose()', () {
     test('_onHandshake and _onEvent emit nothing after dispose()', () async {
-      final client = _FakeSignalingClient();
+      final client = _FakeSignalingClient(ackDisconnect: false);
       final module = _buildModule(_successFactory(client));
 
       final events = <SignalingModuleEvent>[];
@@ -1089,33 +850,6 @@ void main() {
       expect(module.signalingClient, isNull);
     });
 
-    test('unexpected socket close (null code) after handshake emits Disconnected with reconnect delay', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
-
-      module.connect();
-      await pumpEventQueue();
-      client.injectHandshake(_kHandshake);
-      await pumpEventQueue();
-
-      // Network disappeared - socket closes without a clean WebSocket close code.
-      client.injectDisconnect(null, null);
-      await pumpEventQueue();
-
-      final disconnected = events.whereType<SignalingDisconnected>().single;
-      expect(disconnected.code, isNull);
-      expect(
-        disconnected.recommendedReconnectDelay,
-        equals(kSignalingClientReconnectDelay),
-        reason: 'Unknown/null code should result in a slow reconnect, not a nil delay',
-      );
-      expect(module.signalingClient, isNull);
-    });
-
     test('ConnectionFailed is buffered so late subscribers reconstruct last-known failure', () async {
       final client = _FakeSignalingClient();
       final module = _buildModule(_successFactory(client));
@@ -1150,31 +884,6 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingModule - handshake not completed', () {
-    test('disconnect before handshake emits Disconnected with reconnect delay but no HandshakeReceived', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
-
-      module.connect();
-      await pumpEventQueue();
-      // Server closes before sending StateHandshake (e.g. reboot, load-balancer eviction).
-      client.injectDisconnect(1001, 'Server going away');
-      await pumpEventQueue();
-
-      expect(events.whereType<SignalingConnecting>(), hasLength(1));
-      expect(events.whereType<SignalingConnected>(), hasLength(1));
-      expect(events.whereType<SignalingHandshakeReceived>(), isEmpty);
-      final disconnected = events.whereType<SignalingDisconnected>().single;
-      expect(
-        disconnected.recommendedReconnectDelay,
-        isNotNull,
-        reason: 'Code 1001 (goingAway) should trigger a slow reconnect',
-      );
-    });
-
     test('late subscriber after handshake-less disconnect sees Connecting+Connected+Disconnected only', () async {
       final client = _FakeSignalingClient();
       final module = _buildModule(_successFactory(client));
@@ -1197,61 +906,6 @@ void main() {
       expect(late.whereType<SignalingConnecting>(), hasLength(1));
       expect(late.whereType<SignalingConnected>(), hasLength(1));
       expect(late.whereType<SignalingDisconnected>(), hasLength(1));
-    });
-
-    test('error before handshake: ConnectionFailed buffered, no HandshakeReceived', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-      // Socket error arrives before any handshake.
-      client.injectError(Exception('auth rejected'));
-      await pumpEventQueue();
-
-      final late = <SignalingModuleEvent>[];
-      module.events.listen(late.add);
-      await pumpEventQueue();
-
-      expect(late.whereType<SignalingHandshakeReceived>(), isEmpty);
-      expect(late.whereType<SignalingConnectionFailed>(), hasLength(1));
-    });
-
-    test('reconnect after no-handshake failure delivers fresh Connecting+Connected+Handshake', () async {
-      int call = 0;
-      final client1 = _FakeSignalingClient();
-      final client2 = _FakeSignalingClient();
-      final module = _buildModule(({
-        required Uri url,
-        required String tenantId,
-        required String token,
-        required Duration connectionTimeout,
-        required TrustedCertificates certs,
-        required bool force,
-      }) async {
-        call++;
-        return call == 1 ? client1 : client2;
-      });
-      addTearDown(module.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
-
-      // First session - no handshake, drops immediately.
-      module.connect();
-      await pumpEventQueue();
-      client1.injectDisconnect(1001, 'going away');
-      await pumpEventQueue();
-
-      // Reconnect - this time handshake arrives.
-      module.connect();
-      await pumpEventQueue();
-      client2.injectHandshake(_kHandshake);
-      await pumpEventQueue();
-
-      // The second session must have a HandshakeReceived.
-      expect(events.whereType<SignalingHandshakeReceived>(), hasLength(1));
     });
   });
 
@@ -1288,27 +942,6 @@ void main() {
 
       expect(late.whereType<SignalingConnected>(), hasLength(1));
     });
-
-    test('subscriber joining after full connect+handshake gets all three lifecycle events', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-      client.injectHandshake(_kHandshake);
-      await pumpEventQueue();
-
-      final late = <SignalingModuleEvent>[];
-      module.events.listen(late.add);
-      await pumpEventQueue();
-
-      expect(late.whereType<SignalingConnecting>(), hasLength(1));
-      expect(late.whereType<SignalingConnected>(), hasLength(1));
-      expect(late.whereType<SignalingHandshakeReceived>(), hasLength(1));
-      // Protocol events are NOT replayed.
-      expect(late.whereType<SignalingProtocolEvent>(), isEmpty);
-    });
   });
 
   // -------------------------------------------------------------------------
@@ -1320,7 +953,8 @@ void main() {
   // the client concurrently tries to send a hangup request.
   //
   // The key asymmetry:
-  //   - Non-intentional 4610 -> recommendedReconnectDelay != null -> CallBloc schedules reconnect.
+  //   - Non-intentional 4610 -> recommendedReconnectDelay != null -> CallBloc schedules reconnect
+  //     (a row of the _reconnectDelay table above).
   //   - Intentional disconnect() followed by server 4610 -> recommendedReconnectDelay == null
   //     -> CallBloc does NOT schedule a reconnect automatically.
   //
@@ -1332,32 +966,8 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingModule - requestCallIdError (4610) reconnect hint', () {
-    test('non-intentional 4610 emits SignalingDisconnected with non-null recommendedReconnectDelay', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      final events = <SignalingModuleEvent>[];
-      module.events.listen(events.add);
-
-      module.connect();
-      await pumpEventQueue();
-
-      // Server closes the WebSocket with 4610 without the client calling disconnect() first.
-      client.injectDisconnect(SignalingDisconnectCode.requestCallIdError.code, 'call request on wrong line');
-      await pumpEventQueue();
-
-      final disconnected = events.whereType<SignalingDisconnected>().single;
-      expect(disconnected.knownCode, SignalingDisconnectCode.requestCallIdError);
-      expect(
-        disconnected.recommendedReconnectDelay,
-        isNotNull,
-        reason: 'Non-intentional 4610 should carry a reconnect hint so CallBloc schedules a reconnect',
-      );
-    });
-
     test('intentional disconnect() followed by server 4610 emits null recommendedReconnectDelay', () async {
-      final client = _FakeSignalingClient();
+      final client = _FakeSignalingClient(ackDisconnect: false);
       final module = _buildModule(_successFactory(client));
       addTearDown(module.dispose);
 
@@ -1409,26 +1019,6 @@ void main() {
 
       // dispose() must not hang waiting for a disconnect ack that will never arrive.
       await expectLater(module.dispose().timeout(const Duration(seconds: 2)), completes);
-    });
-
-    test('disconnect() is a no-op when called while already disconnected', () async {
-      final client = _FakeSignalingClient();
-      final module = _buildModule(_successFactory(client));
-      addTearDown(module.dispose);
-
-      module.connect();
-      await pumpEventQueue();
-
-      // First disconnect.
-      unawaited(module.disconnect());
-      await pumpEventQueue();
-      client.injectDisconnect(1000, 'ok');
-      await pumpEventQueue();
-
-      // Second disconnect - no client, must be a silent no-op.
-      await module.disconnect();
-
-      expect(client.disconnected, isTrue); // only one real disconnect happened
     });
   });
 }

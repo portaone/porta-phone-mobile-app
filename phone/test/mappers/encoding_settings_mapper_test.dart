@@ -10,7 +10,7 @@ void main() {
   final mapper = _Mapper();
 
   group('conference audio profiles', () {
-    test('are kept through a save and a load, order and switches included', () {
+    test('are kept through a save and a load, and are unset in settings saved before they existed', () {
       final settings = EncodingSettings(
         conferenceAudioProfiles: [
           (option: RTPCodecProfile.pcma, enabled: true),
@@ -22,13 +22,11 @@ void main() {
 
       expect(loaded.conferenceAudioProfiles, settings.conferenceAudioProfiles);
       expect(loaded, settings);
-    });
 
-    test('are unset in settings saved before they existed', () {
-      final loaded = mapper.encodingSettingsFromJson('{"audioProfiles":[{"profile":"opus","enabled":true}]}');
+      final legacy = mapper.encodingSettingsFromJson('{"audioProfiles":[{"profile":"opus","enabled":true}]}');
 
-      expect(loaded.conferenceAudioProfiles, isNull);
-      expect(loaded.audioProfiles, [(option: RTPCodecProfile.opus, enabled: true)]);
+      expect(legacy.conferenceAudioProfiles, isNull);
+      expect(legacy.audioProfiles, [(option: RTPCodecProfile.opus, enabled: true)]);
     });
 
     test('leave out a profile this build does not know', () {

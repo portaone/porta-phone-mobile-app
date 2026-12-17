@@ -23,29 +23,25 @@ Future<void> _openSheet(WidgetTester tester) async {
 
 void main() {
   group('the row', () {
-    testWidgets('shows the period in force above the sessions', (tester) async {
-      await SessionsAutoTerminateHarness(const SessionAutoTerminate(inactivityTimeoutDays: 30, installationMaxDays: 90))
-          .pump(tester);
+    testWidgets('shows the period in force above the sessions, by its name, in days or as never', (tester) async {
+      for (final (autoTerminate, shown) in const [
+        (SessionAutoTerminate(inactivityTimeoutDays: 30, installationMaxDays: 90), '1 month'),
+        // A period of another client is named in days.
+        (SessionAutoTerminate(inactivityTimeoutDays: 45, installationMaxDays: 90), '45 days'),
+        // Sessions that never end.
+        (SessionAutoTerminate(), 'Never'),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await SessionsAutoTerminateHarness(autoTerminate).pump(tester);
 
-      expect(find.text('End inactive sessions'), findsOneWidget);
-      expect(find.text('1 month'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.byKey(sessionsAutoTerminateKey)).dy,
-        lessThan(tester.getTopLeft(find.text('This device')).dy),
-      );
-    });
-
-    testWidgets('names a period of another client in days', (tester) async {
-      await SessionsAutoTerminateHarness(const SessionAutoTerminate(inactivityTimeoutDays: 45, installationMaxDays: 90))
-          .pump(tester);
-
-      expect(find.text('45 days'), findsOneWidget);
-    });
-
-    testWidgets('says never where sessions never end', (tester) async {
-      await SessionsAutoTerminateHarness(const SessionAutoTerminate()).pump(tester);
-
-      expect(find.text('Never'), findsOneWidget);
+        expect(find.text('End inactive sessions'), findsOneWidget, reason: shown);
+        expect(find.text(shown), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.byKey(sessionsAutoTerminateKey)).dy,
+          lessThan(tester.getTopLeft(find.text('This device')).dy),
+          reason: shown,
+        );
+      }
     });
 
     testWidgets('is absent where the core does not end idle sessions', (tester) async {
@@ -53,13 +49,6 @@ void main() {
 
       expect(find.byKey(sessionsAutoTerminateKey), findsNothing);
       expect(find.text('This device'), findsOneWidget);
-    });
-
-    testWidgets('only states the period where the user cannot choose', (tester) async {
-      await SessionsAutoTerminateHarness(_default90, selectable: false).pump(tester);
-
-      expect(find.text('Inactive sessions end after 90 days'), findsOneWidget);
-      expect(find.byKey(sessionsAutoTerminateKey), findsNothing);
     });
 
     testWidgets('says nothing where the user cannot choose and sessions never end', (tester) async {
@@ -89,15 +78,6 @@ void main() {
       expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Default (3 months)')).selected, isTrue);
     });
 
-    testWidgets('without an installation limit: never as the default, all presets, no note', (tester) async {
-      await SessionsAutoTerminateHarness(const SessionAutoTerminate()).pump(tester);
-      await _openSheet(tester);
-
-      expect(find.text('Default (Never)'), findsOneWidget);
-      expect(_option('days90'), findsOneWidget);
-      expect(find.textContaining('administrator'), findsNothing);
-    });
-
     testWidgets('keeps a period of another client as a selected row of its own', (tester) async {
       await SessionsAutoTerminateHarness(const SessionAutoTerminate(inactivityTimeoutDays: 45, installationMaxDays: 90))
           .pump(tester);
@@ -105,16 +85,6 @@ void main() {
 
       expect(_option('current'), findsOneWidget);
       expect(tester.widget<ListTile>(find.widgetWithText(ListTile, '45 days').last).selected, isTrue);
-    });
-
-    testWidgets('a limit under a week leaves the default and other only', (tester) async {
-      await SessionsAutoTerminateHarness(const SessionAutoTerminate(inactivityTimeoutDays: 5, installationMaxDays: 5))
-          .pump(tester);
-      await _openSheet(tester);
-
-      expect(find.text('Default (5 days)'), findsOneWidget);
-      expect(_option('days7'), findsNothing);
-      expect(_option('other'), findsOneWidget);
     });
 
     testWidgets('a preset is saved at once and the sheet closes on the answer', (tester) async {

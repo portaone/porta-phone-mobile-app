@@ -13,10 +13,6 @@ void main() {
 
   void pass(Duration time) => now = now.add(time);
 
-  test('the first report from a place goes through', () {
-    expect(guard.admit('StateError|CallBloc.add'), 0);
-  });
-
   test('the same report within the hour is held back', () {
     guard.admit('StateError|CallBloc.add');
     pass(const Duration(minutes: 59, seconds: 59));

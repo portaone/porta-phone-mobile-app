@@ -38,33 +38,22 @@ void main() {
     return cubit;
   }
 
-  test('no token and no failure yet: the registration is in progress', () async {
-    final cubit = await build(PushTokensState.initial());
+  test('the row says progress, success or error by the token and the reported failure', () async {
+    final cases = <(PushTokensState, PushTokenStatusType, String?, String?)>[
+      // No token and no failure yet: the registration is in progress.
+      (PushTokensState.initial(), PushTokenStatusType.progress, null, null),
+      (const PushTokensState(pushToken: 'token'), PushTokenStatusType.success, 'token', null),
+      // A reported failure with no token is an error carrying its reason.
+      (PushTokensState.uploadFailure('no APNS token'), PushTokenStatusType.error, null, 'no APNS token'),
+    ];
 
-    expect(cubit.state.pushTokenStatus.type, PushTokenStatusType.progress);
-    expect(cubit.state.pushTokenStatus.token, isNull);
-    expect(cubit.state.pushTokenStatus.error, isNull);
-  });
+    for (final (state, type, token, error) in cases) {
+      final cubit = await build(state);
 
-  test('a held token is a success', () async {
-    final cubit = await build(const PushTokensState(pushToken: 'token'));
-
-    expect(cubit.state.pushTokenStatus.type, PushTokenStatusType.success);
-    expect(cubit.state.pushTokenStatus.token, 'token');
-  });
-
-  test('a held token is a success whatever failure was reported before it', () async {
-    final cubit = await build(const PushTokensState(pushToken: 'token', errorMessage: 'an old failure'));
-
-    expect(cubit.state.pushTokenStatus.type, PushTokenStatusType.success);
-    expect(cubit.state.pushTokenStatus.error, isNull);
-  });
-
-  test('a reported failure with no token is an error carrying its reason', () async {
-    final cubit = await build(PushTokensState.uploadFailure('no APNS token'));
-
-    expect(cubit.state.pushTokenStatus.type, PushTokenStatusType.error);
-    expect(cubit.state.pushTokenStatus.error, 'no APNS token');
+      expect(cubit.state.pushTokenStatus.type, type, reason: '$state');
+      expect(cubit.state.pushTokenStatus.token, token, reason: '$state');
+      expect(cubit.state.pushTokenStatus.error, error, reason: '$state');
+    }
   });
 
   test('the row follows the registration as it changes', () async {

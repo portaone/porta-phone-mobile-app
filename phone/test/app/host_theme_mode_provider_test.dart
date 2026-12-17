@@ -36,47 +36,22 @@ Widget _tree(ConfigSource<ThemeMode>? source, List<int> mounts) {
 
 void main() {
   group('hostThemeModeProvider', () {
-    testWidgets('provides null when no host supplies a mode', (tester) async {
-      await tester.pumpWidget(_tree(null, []));
-
-      expect(find.text('null'), findsOneWidget);
-    });
-
-    testWidgets('provides the host mode and follows its updates', (tester) async {
+    testWidgets('keeps one shape, so gaining or losing a host mode does not remount what is below', (tester) async {
       final controller = StreamController<ThemeMode>.broadcast();
       addTearDown(controller.close);
+      final ConfigSource<ThemeMode> host = (initial: ThemeMode.dark, updates: () => controller.stream);
 
-      await tester.pumpWidget(_tree((initial: ThemeMode.light, updates: () => controller.stream), []));
-      expect(find.text('ThemeMode.light'), findsOneWidget);
+      for (final (before, after) in [(null, host), (host, null)]) {
+        final mounts = <int>[];
+        // A fresh root per direction, so the first pump mounts anew.
+        await tester.pumpWidget(const SizedBox.shrink());
 
-      controller.add(ThemeMode.dark);
-      await tester.pump(Duration.zero);
+        await tester.pumpWidget(_tree(before, mounts));
+        await tester.pumpWidget(_tree(after, mounts));
+        await tester.pump(Duration.zero);
 
-      expect(find.text('ThemeMode.dark'), findsOneWidget);
-    });
-
-    testWidgets('keeps one shape, so gaining a host mode does not remount what is below', (tester) async {
-      final mounts = <int>[];
-      final controller = StreamController<ThemeMode>.broadcast();
-      addTearDown(controller.close);
-
-      await tester.pumpWidget(_tree(null, mounts));
-      await tester.pumpWidget(_tree((initial: ThemeMode.dark, updates: () => controller.stream), mounts));
-      await tester.pump(Duration.zero);
-
-      expect(mounts, hasLength(1));
-    });
-
-    testWidgets('keeps one shape, so losing a host mode does not remount what is below', (tester) async {
-      final mounts = <int>[];
-      final controller = StreamController<ThemeMode>.broadcast();
-      addTearDown(controller.close);
-
-      await tester.pumpWidget(_tree((initial: ThemeMode.dark, updates: () => controller.stream), mounts));
-      await tester.pumpWidget(_tree(null, mounts));
-      await tester.pump(Duration.zero);
-
-      expect(mounts, hasLength(1));
+        expect(mounts, hasLength(1), reason: before == null ? 'gaining' : 'losing');
+      }
     });
   });
 }

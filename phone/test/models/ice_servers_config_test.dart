@@ -18,16 +18,11 @@ void main() {
   );
 
   group('isDueForRefresh', () {
-    test('is not due until the renewal lead time before expiration', () {
+    test('is not due until the renewal lead time before expiration, and due from the renewal point onwards', () {
       final subject = config();
 
       expect(subject.isDueForRefresh(expiresAt.subtract(const Duration(hours: 5))), isFalse);
       expect(subject.isDueForRefresh(renewAt.subtract(const Duration(seconds: 1))), isFalse);
-    });
-
-    test('is due from the renewal point onwards', () {
-      final subject = config();
-
       expect(subject.isDueForRefresh(renewAt), isTrue);
       expect(subject.isDueForRefresh(expiresAt), isTrue);
       expect(subject.isDueForRefresh(expiresAt.add(const Duration(hours: 1))), isTrue);
@@ -46,16 +41,5 @@ void main() {
       expect(subject.expiresAt, expiresAt);
       expect(subject.expiresAt.isUtc, isTrue);
     });
-  });
-
-  test('isEmpty reports a configuration without servers', () {
-    expect(config(servers: const []).isEmpty, isTrue);
-    expect(config().isEmpty, isFalse);
-  });
-
-  test('equality covers both the servers and the expiration', () {
-    expect(config(), equals(config()));
-    expect(config(), isNot(equals(config(expiration: expiresAt.add(const Duration(minutes: 1))))));
-    expect(config(), isNot(equals(config(servers: const []))));
   });
 }

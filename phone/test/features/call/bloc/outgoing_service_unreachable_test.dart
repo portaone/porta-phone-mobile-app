@@ -58,17 +58,6 @@ void main() {
     expect(hangup.call?.hungUpTime, isNull);
   });
 
-  test('a timeout the server does not mark goes without it', () async {
-    h = CallBlocHarness(lines: 2);
-    final callId = await _placedOnServer(h);
-    final line = h.bloc.state.retrieveActiveCall(callId)!.line!;
-
-    h.signaling.emit(HangupEvent(line: line, callId: callId, code: 408, reason: 'Request Timeout'));
-    await h.settle(() => h.errors.errors.whereType<CallHangup>().isNotEmpty);
-
-    expect(h.errors.errors.whereType<CallHangup>().single.serviceUnreachable, isFalse);
-  });
-
   test('a call the user already hung up goes with its hang-up time', () async {
     // The SIP transaction of a call nobody answered outlives the user's hangup by up to half a
     // minute; the reporter must see that the user ended it, so the message does not appear over

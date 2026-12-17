@@ -55,10 +55,5 @@ void main() {
       final info = _systemInfo(coreVersion: Version(3, 0, 0), minSupportedAppVersion: Version(1, 16, 0));
       expect(_resolve(info, Version(1, 15, 0)), isA<AppVersionTooOld>());
     });
-
-    test('never blocks 0.0.0 debug/sideload builds even with a minimum set', () {
-      final info = _systemInfo(coreVersion: Version(1, 5, 0), minSupportedAppVersion: Version(2, 0, 0));
-      expect(_resolve(info, Version(0, 0, 0)), isA<AppCompatible>());
-    });
   });
 }

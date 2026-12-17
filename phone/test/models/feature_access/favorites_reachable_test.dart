@@ -23,66 +23,48 @@ BottomMenuTab _contacts({required ContactsLayout layout, bool enabled = true}) =
 /// all. The two arrangements are configured separately, so this is the one
 /// question both of them answer.
 void main() {
-  group('favourites are reachable', () {
-    test('when they have a section of their own', () {
-      final config = BottomMenuConfig(
-        tabs: [
-          _favorites(enabled: true),
-          _contacts(layout: const ContactsTabbedLayout()),
-        ],
-      );
-
-      expect(config.favoritesReachable, isTrue);
-    });
-
-    test('and when the contacts list filters by them instead', () {
+  test('favourites are reachable only where something shows them', () {
+    final cases = <(String, bool, BottomMenuTab, bool)>[
+      ('reachable when they have a section of their own', true, _contacts(layout: const ContactsTabbedLayout()), true),
       // The arrangement this install ships: no section, a star on the
       // contacts screen. Marking someone has to stay possible, or the filter
       // is a control over a list nobody can fill.
-      final config = BottomMenuConfig(
-        tabs: [
-          _favorites(enabled: false),
-          _contacts(layout: const ContactsUnifiedLayout()),
-        ],
-      );
-
-      expect(config.favoritesReachable, isTrue);
-    });
-    test('but not when that list is told to leave them out', () {
+      (
+        'reachable when the contacts list filters by them instead',
+        false,
+        _contacts(layout: const ContactsUnifiedLayout()),
+        true,
+      ),
       // The arrangement has a place for favourites and the deployment chose
       // not to use it: nothing shows them, so nothing offers to mark one.
+      (
+        'out of reach when that list is told to leave them out',
+        false,
+        _contacts(layout: const ContactsUnifiedLayout(favorites: false)),
+        false,
+      ),
+      (
+        'out of reach when the section is off and the list does not filter by them',
+        false,
+        _contacts(layout: const ContactsTabbedLayout()),
+        false,
+      ),
+      (
+        'out of reach when the contacts tab that would filter is itself off',
+        false,
+        _contacts(layout: const ContactsUnifiedLayout(), enabled: false),
+        false,
+      ),
+    ];
+    for (final (reason, section, contacts, expected) in cases) {
       final config = BottomMenuConfig(
         tabs: [
-          _favorites(enabled: false),
-          _contacts(layout: const ContactsUnifiedLayout(favorites: false)),
+          _favorites(enabled: section),
+          contacts,
         ],
       );
 
-      expect(config.favoritesReachable, isFalse);
-    });
-  });
-
-  group('favourites are out of reach', () {
-    test('when the section is off and the list does not filter by them', () {
-      final config = BottomMenuConfig(
-        tabs: [
-          _favorites(enabled: false),
-          _contacts(layout: const ContactsTabbedLayout()),
-        ],
-      );
-
-      expect(config.favoritesReachable, isFalse);
-    });
-
-    test('and when the contacts tab that would filter is itself off', () {
-      final config = BottomMenuConfig(
-        tabs: [
-          _favorites(enabled: false),
-          _contacts(layout: const ContactsUnifiedLayout(), enabled: false),
-        ],
-      );
-
-      expect(config.favoritesReachable, isFalse);
-    });
+      expect(config.favoritesReachable, expected, reason: reason);
+    }
   });
 }

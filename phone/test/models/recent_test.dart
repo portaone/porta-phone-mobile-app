@@ -23,82 +23,27 @@ Contact _makeContact({String? aliasName, String? firstName, String? lastName}) =
 );
 
 void main() {
-  group('Recent.name — no contact', () {
-    test('username null → falls back to number', () {
-      final recent = Recent(callLogEntry: _makeEntry(username: null), contact: null);
-      expect(recent.name, '555024');
-    });
-
-    test('username empty string → falls back to number', () {
-      final recent = Recent(callLogEntry: _makeEntry(username: ''), contact: null);
-      expect(recent.name, '555024');
-    });
-
-    test('username non-empty → returns username', () {
-      final recent = Recent(callLogEntry: _makeEntry(username: 'John'), contact: null);
-      expect(recent.name, 'John');
-    });
-
-    test('username whitespace-only → returns whitespace (not empty, so kept)', () {
-      final recent = Recent(callLogEntry: _makeEntry(username: ' '), contact: null);
-      expect(recent.name, ' ');
-    });
-  });
-
-  group('Recent.name — contact with name', () {
-    test('contact aliasName wins over username', () {
+  test('Recent.name: contact name, then username, then number', () {
+    final cases = <(String, String?, Contact?, String)>[
+      ('no contact, username null falls back to number', null, null, '555024'),
+      ('no contact, username empty falls back to number', '', null, '555024'),
+      ('no contact, username non-empty is the name', 'John', null, 'John'),
+      ('no contact, whitespace-only username is not empty, so kept', ' ', null, ' '),
+      ('contact aliasName wins over username', 'John', _makeContact(aliasName: 'Alias'), 'Alias'),
+      ('contact aliasName wins even when username is empty', '', _makeContact(aliasName: 'Alias'), 'Alias'),
+      ('contact firstName + lastName combined', null, _makeContact(firstName: 'John', lastName: 'Doe'), 'John Doe'),
+      ('contact firstName only', null, _makeContact(firstName: 'John'), 'John'),
+      ('nameless contact + username non-empty is the username', 'John', _makeContact(), 'John'),
+      ('nameless contact + username empty falls back to number', '', _makeContact(), '555024'),
+      ('nameless contact + username null falls back to number', null, _makeContact(), '555024'),
+    ];
+    for (final (reason, username, contact, expected) in cases) {
       final recent = Recent(
-        callLogEntry: _makeEntry(username: 'John'),
-        contact: _makeContact(aliasName: 'Alias'),
+        callLogEntry: _makeEntry(username: username),
+        contact: contact,
       );
-      expect(recent.name, 'Alias');
-    });
 
-    test('contact aliasName wins even when username is empty', () {
-      final recent = Recent(
-        callLogEntry: _makeEntry(username: ''),
-        contact: _makeContact(aliasName: 'Alias'),
-      );
-      expect(recent.name, 'Alias');
-    });
-
-    test('contact firstName + lastName combined', () {
-      final recent = Recent(
-        callLogEntry: _makeEntry(username: null),
-        contact: _makeContact(firstName: 'John', lastName: 'Doe'),
-      );
-      expect(recent.name, 'John Doe');
-    });
-
-    test('contact firstName only', () {
-      final recent = Recent(
-        callLogEntry: _makeEntry(username: null),
-        contact: _makeContact(firstName: 'John'),
-      );
-      expect(recent.name, 'John');
-    });
-  });
-
-  group('Recent.name — contact without name', () {
-    test('contact maybeName null + username non-empty → returns username', () {
-      final recent = Recent(
-        callLogEntry: _makeEntry(username: 'John'),
-        contact: _makeContact(),
-      );
-      expect(recent.name, 'John');
-    });
-
-    test('contact maybeName null + username empty → falls back to number', () {
-      final recent = Recent(
-        callLogEntry: _makeEntry(username: ''),
-        contact: _makeContact(),
-      );
-      expect(recent.name, '555024');
-    });
-
-    test('contact maybeName null + username null → falls back to number', () {
-      final recent = Recent(callLogEntry: _makeEntry(username: null), contact: _makeContact());
-      expect(recent.name, '555024');
-    });
+      expect(recent.name, expected, reason: reason);
+    }
   });
 }

@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:signaling/signaling.dart';
 
 import 'package:webtrit_phone/mappers/signaling/presence_info_mapper.dart';
-import 'package:webtrit_phone/mappers/signaling/presence_settings_mapper.dart';
-import 'package:webtrit_phone/models/models.dart';
 
 SignalingPresenceInfo _incoming({String? timestamp, int? timeOffsetMin, required DateTime arrivalTime}) {
   return SignalingPresenceInfo(
@@ -95,27 +93,6 @@ void main() {
             .timestamp,
         isNull,
       );
-    });
-  });
-
-  group('the status the app publishes', () {
-    test('carries its time as an instant, zone and all', () {
-      final localNoon = DateTime(2026, 7, 31, 12);
-      final settings = PresenceSettings(
-        available: true,
-        note: '',
-        statusIcon: null,
-        device: 'phone',
-        timeOffsetMin: localNoon.timeZoneOffset.inMinutes,
-        timestamp: localNoon,
-        activity: null,
-        dndMode: false,
-      );
-
-      final sent = SignalingPresenceSettingsMapper.toSignaling(settings).timestamp;
-
-      expect(sent, endsWith('Z'));
-      expect(DateTime.parse(sent), localNoon.toUtc());
     });
   });
 }

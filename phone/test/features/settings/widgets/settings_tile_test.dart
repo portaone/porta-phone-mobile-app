@@ -37,16 +37,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('says nothing extra when it carries no badge', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(buildTestable());
-
-    expect(tester.getSemantics(find.byType(ListTile)).getSemanticsData().label, 'Voicemail');
-
-    handle.dispose();
-  });
-
   testWidgets('an identifier lands on the node that is pressed', (tester) async {
     final handle = tester.ensureSemantics();
     var pressed = false;

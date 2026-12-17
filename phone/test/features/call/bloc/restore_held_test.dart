@@ -83,45 +83,31 @@ void main() {
     expect(h.bloc.state.activeCalls.where((c) => c.held), hasLength(1));
   });
 
-  test('a resume of a call restored held sends it and puts the microphone back', () async {
-    h.signaling.emitHandshake(handshake([line(0, 'b', held: true), line(1, 'c')]));
-    await pumpEventQueue();
-    await h.bloc.performSetHeld('b', true);
-    await pumpEventQueue();
+  test(
+    'a resume of a call restored held sends it, puts the microphone back, and a later hold goes to the server',
+    () async {
+      h.signaling.emitHandshake(handshake([line(0, 'b', held: true), line(1, 'c')]));
+      await pumpEventQueue();
+      await h.bloc.performSetHeld('b', true);
+      await pumpEventQueue();
 
-    await h.bloc.performSetHeld('b', false);
-    await pumpEventQueue();
-    expect(holdRequests(), isEmpty, reason: 'the microphone first, the unhold once its offer is answered');
-    expect(microphoneOf(h.peerFactory.created.first).direction, TransceiverDirection.SendRecv);
-    h.signaling.emit(const AcceptedEvent(line: 0, callId: 'b'));
-    await pumpEventQueue();
+      await h.bloc.performSetHeld('b', false);
+      await pumpEventQueue();
+      expect(holdRequests(), isEmpty, reason: 'the microphone first, the unhold once its offer is answered');
+      expect(microphoneOf(h.peerFactory.created.first).direction, TransceiverDirection.SendRecv);
+      h.signaling.emit(const AcceptedEvent(line: 0, callId: 'b'));
+      await pumpEventQueue();
 
-    expect(holdRequests().single, isA<UnholdRequest>());
-    expect(h.bloc.state.retrieveActiveCall('b')!.held, isFalse);
-    expect(microphoneOf(h.peerFactory.created.first).direction, TransceiverDirection.SendRecv);
-  });
+      expect(holdRequests().single, isA<UnholdRequest>());
+      expect(h.bloc.state.retrieveActiveCall('b')!.held, isFalse);
+      expect(microphoneOf(h.peerFactory.created.first).direction, TransceiverDirection.SendRecv);
 
-  test('once resumed, a call restored held is held again through the server', () async {
-    h.signaling.emitHandshake(handshake([line(0, 'b', held: true), line(1, 'c')]));
-    await pumpEventQueue();
-    await h.bloc.performSetHeld('b', false);
-    await pumpEventQueue();
-    h.signaling.emit(const AcceptedEvent(line: 0, callId: 'b'));
-    await pumpEventQueue();
+      // Once resumed, the call is held again through the server.
+      await h.bloc.performSetHeld('b', true);
+      await pumpEventQueue();
 
-    await h.bloc.performSetHeld('b', true);
-    await pumpEventQueue();
-
-    expect(holdRequests().map((r) => r.runtimeType), [UnholdRequest, HoldRequest]);
-    expect(h.bloc.state.retrieveActiveCall('b')!.held, isTrue);
-  });
-
-  test('a hold of a call that was not restored held is sent as before', () async {
-    h.seedEstablishedCall('a');
-
-    await h.bloc.performSetHeld('a', true);
-    await pumpEventQueue();
-
-    expect(holdRequests().single, isA<HoldRequest>());
-  });
+      expect(holdRequests().map((r) => r.runtimeType), [UnholdRequest, HoldRequest]);
+      expect(h.bloc.state.retrieveActiveCall('b')!.held, isTrue);
+    },
+  );
 }

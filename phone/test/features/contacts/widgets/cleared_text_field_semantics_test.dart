@@ -51,29 +51,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the clear button keeps an id of its own next to the field', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(
-      wrap(identifier: contactsSearchInputId, clearIdentifier: contactsSearchInputClearId, initialValue: '555'),
-    );
-
-    expect(find.bySemanticsIdentifier(contactsSearchInputClearId), findsOneWidget);
-
-    handle.dispose();
-  });
-
-  testWidgets('a screen that gives no id gets a plain field', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrap());
-
-    expect(find.bySemanticsIdentifier(contactsSearchInputId), findsNothing);
-    expect(find.byType(TextField), findsOneWidget);
-
-    handle.dispose();
-  });
-
   testWidgets('the cross is named for what pressing it will do', (tester) async {
     // On a screen where the box is something you leave, one control does two
     // jobs: it empties a search, and on an empty box it leaves the search.

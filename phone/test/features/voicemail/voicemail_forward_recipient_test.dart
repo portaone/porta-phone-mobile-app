@@ -20,40 +20,28 @@ void main() {
     isCurrentUser: isCurrentUser,
   );
 
-  test('a colleague from the backend with an id of their own can receive a forward', () {
-    expect(contact().canReceiveForwardedVoicemail, isTrue);
-  });
-
-  test('a contact from the phone cannot', () {
-    // A device contact has no account on the backend, so there is nothing to
-    // address even when the person behind it is a colleague.
-    expect(contact(sourceType: ContactSourceType.local).canReceiveForwardedVoicemail, isFalse);
-  });
-
-  test('a contact the app gave an id to cannot', () {
-    // The prefixed forms are what this app invents when the server sent no id.
-    // Sending one of them as a user id addresses nobody.
-    for (final sourceId in ['number_1001', 'email_ada@example.test', 'hash_-12345']) {
-      expect(contact(sourceId: sourceId).canReceiveForwardedVoicemail, isFalse, reason: sourceId);
-    }
-  });
-
-  test('a contact with no id at all cannot', () {
-    expect(contact(sourceId: null).canReceiveForwardedVoicemail, isFalse);
-    expect(contact(sourceId: '').canReceiveForwardedVoicemail, isFalse);
-  });
-
-  test('the person doing the forwarding cannot', () {
-    // The backend accepts it and answers with a second copy in the same
-    // mailbox, counted against the same quota.
-    expect(contact(isCurrentUser: true).canReceiveForwardedVoicemail, isFalse);
-  });
-
-  test('a backend that does not say who the user is hides everyone', () {
-    // Strict `== false`: without the flag there is no way to rule out
-    // forwarding to oneself, and an absent row is a smaller failure than a
-    // duplicate nobody asked for.
-    expect(contact(isCurrentUser: null).canReceiveForwardedVoicemail, isFalse);
+  test('only a colleague from the backend with an id of their own, who is not the user, can receive a forward', () {
+    final cases = <String, (Contact, bool)>{
+      'a colleague from the backend': (contact(), true),
+      // A device contact has no account on the backend, so there is nothing to
+      // address even when the person behind it is a colleague.
+      'a contact from the phone': (contact(sourceType: ContactSourceType.local), false),
+      // The prefixed forms are what this app invents when the server sent no id.
+      // Sending one of them as a user id addresses nobody.
+      'a number id the app gave': (contact(sourceId: 'number_1001'), false),
+      'an email id the app gave': (contact(sourceId: 'email_ada@example.test'), false),
+      'a hash id the app gave': (contact(sourceId: 'hash_-12345'), false),
+      'no id': (contact(sourceId: null), false),
+      'an empty id': (contact(sourceId: ''), false),
+      // The backend accepts it and answers with a second copy in the same
+      // mailbox, counted against the same quota.
+      'the person doing the forwarding': (contact(isCurrentUser: true), false),
+      // Strict `== false`: without the flag there is no way to rule out
+      // forwarding to oneself, and an absent row is a smaller failure than a
+      // duplicate nobody asked for.
+      'a backend that does not say who the user is': (contact(isCurrentUser: null), false),
+    };
+    cases.forEach((name, c) => expect(c.$1.canReceiveForwardedVoicemail, c.$2, reason: name));
   });
 
   test('the synthetic prefixes are the ones the model actually produces', () {

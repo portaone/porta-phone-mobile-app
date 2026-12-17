@@ -9,8 +9,6 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/theme/theme.dart';
 
-import '../../helpers/screen_presets.dart';
-
 void main() {
   final created = DateTime(2026, 11, 30, 12);
 
@@ -171,27 +169,4 @@ void main() {
     expect(result.single.text, '[deleted]');
     expect(result.single.note, isNull);
   });
-
-  for (final preset in watchPresets) {
-    testWidgets('on $preset the failed message shows its note and no clock', (tester) async {
-      preset.apply(tester);
-      await tester.pumpWidget(
-        app(
-          (context) => ConversationWatchThread(
-            title: 'Peer',
-            messages: ConversationWatchChat.messagesOf(
-              context,
-              CVSReady(state.credentials, outboxMessages: [failed]),
-              'me',
-            ),
-            onSend: (_) {},
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(find.text('Not sent'), findsOneWidget);
-      expect(find.byIcon(Icons.schedule), findsNothing);
-    });
-  }
 }

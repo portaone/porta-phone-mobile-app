@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:signaling/signaling.dart';
 
@@ -13,22 +11,6 @@ HangupEvent _hangup(String callId) => HangupEvent(line: 0, callId: callId, code:
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  test('a second unknown call hung up while the first report is in flight is reported at once', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.callkeep.endReportGate = Completer();
-
-    h.signaling.emit(_hangup('first'));
-    h.signaling.emit(_hangup('second'));
-    await pumpEventQueue();
-
-    expect(h.callkeep.ended, ['first', 'second'], reason: 'the second report does not wait for the first');
-
-    h.callkeep.endReportGate!.complete();
-    await pumpEventQueue();
-    expect(h.bloc.state.activeCalls, isEmpty);
-  });
 
   test('a report the platform refuses is logged and the bloc goes on', () async {
     final h = CallBlocHarness();

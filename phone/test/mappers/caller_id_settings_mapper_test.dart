@@ -15,16 +15,18 @@ void main() {
   // (+1 is the US, Canada and the Caribbean), so the country picked for it
   // travels with the rule for the flag to show the pick and not a guess.
   group('the country of a rule', () {
-    test('comes from the backend with the rule', () {
+    test('comes from the backend and goes back with the rule, and is absent where the backend does not store it', () {
       final matcher = mapper.prefixMatcherFromApi(const api.PrefixMatcher(prefix: '+1', number: '100', country: 'CA'));
 
       expect(matcher, PrefixMatcher('+1', '100', country: 'CA'));
-    });
 
-    test('goes to the backend with the rule', () {
       final json = mapper.prefixMatcherToApi(PrefixMatcher('+1', '100', country: 'CA')).toJson();
 
       expect(json, {'prefix': '+1', 'number': '100', 'country': 'CA'});
+
+      final legacy = mapper.prefixMatcherFromApi(api.PrefixMatcher.fromJson({'prefix': '+1', 'number': '100'}));
+
+      expect(legacy, PrefixMatcher('+1', '100'));
     });
 
     test('is left out of the request when unknown, so the backend keeps the one it has', () {
@@ -35,19 +37,11 @@ void main() {
       expect(json, {'prefix': '+1', 'number': '100'});
     });
 
-    test('is absent from a rule of a backend that does not store it', () {
-      final matcher = mapper.prefixMatcherFromApi(api.PrefixMatcher.fromJson({'prefix': '+1', 'number': '100'}));
-
-      expect(matcher, PrefixMatcher('+1', '100'));
-    });
-
-    test('survives the local cache', () {
+    test('survives the local cache, and is absent from a rule cached before it was kept', () {
       final settings = CallerIdSettings(matchers: [PrefixMatcher('+1', '100', country: 'CA')]);
 
       expect(mapper.callerIdSettingsFromJson(mapper.callerIdSettingsToJson(settings)), settings);
-    });
 
-    test('is absent from a rule cached before it was kept', () {
       const cached = '{"defaultNumber":null,"matchers":[{"type":"prefix_matcher","prefix":"+1","number":"100"}]}';
 
       expect(mapper.callerIdSettingsFromJson(cached), CallerIdSettings(matchers: [PrefixMatcher('+1', '100')]));

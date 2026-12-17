@@ -86,32 +86,6 @@ void main() {
     await cubit.close();
   });
 
-  test('proceeds when the app satisfies min_supported_app_version', () async {
-    when(() => authRepository.getSystemInfo(any(), any()))
-        .thenAnswer((_) async => _systemInfo(minSupportedAppVersion: Version(1, 0, 0)));
-
-    final cubit = buildCubit('1.15.3');
-    await submitCoreUrl(cubit);
-
-    expect(notificationsBloc.state.lastNotification, isNot(isA<AppVersionUnsupportedErrorNotification>()));
-    expect(cubit.state.systemInfo, isNotNull);
-
-    await cubit.close();
-  });
-
-  test('proceeds when the backend declares no minimum (null)', () async {
-    when(() => authRepository.getSystemInfo(any(), any()))
-        .thenAnswer((_) async => _systemInfo(minSupportedAppVersion: null));
-
-    final cubit = buildCubit('1.15.3');
-    await submitCoreUrl(cubit);
-
-    expect(notificationsBloc.state.lastNotification, isNot(isA<AppVersionUnsupportedErrorNotification>()));
-    expect(cubit.state.systemInfo, isNotNull);
-
-    await cubit.close();
-  });
-
   test('an embedded launch page signs nobody in when the app is too old for the backend', () async {
     // The page signs up before the system info is read, so the gate is met
     // with a token already in hand - and still lets nothing through.

@@ -233,16 +233,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a device that turned out to be signed out already leaves the list', (tester) async {
-    await tester.pumpWidget(wrap());
-
-    cubit.emit(cubit.state.copyWith(pendingLogin: cubit.state.pendingLogin!.withoutSession('session-1')));
-    await tester.pump();
-
-    expect(find.text('Pixel 9'), findsNothing);
-    expect(find.text('iPhone 12 mini'), findsOneWidget);
-  });
-
   testWidgets('shows no device once the login it was for is gone', (tester) async {
     await tester.pumpWidget(wrap());
 

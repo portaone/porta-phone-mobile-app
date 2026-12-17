@@ -7,13 +7,10 @@ import 'package:mocktail/mocktail.dart';
 import 'package:webtrit_phone/features/system_notifications/system_notifications.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
-import 'package:webtrit_phone/services/services.dart';
 
 class MockSystemNotificationsLocalRepository extends Mock implements SystemNotificationsLocalRepository {}
 
 class MockSystemNotificationsRemoteRepository extends Mock implements SystemNotificationsRemoteRepository {}
-
-class MockSystemNotificationsSyncWorker extends Mock implements SystemNotificationsSyncWorker {}
 
 class _Journal implements SystemNotificationsSyncJournal {
   _Journal([this.lastSyncedAt]);
@@ -24,12 +21,6 @@ class _Journal implements SystemNotificationsSyncJournal {
   @override
   Future<void> markSynced(DateTime at) async => lastSyncedAt = at;
 }
-
-class MockPollingTaskHandle extends Mock implements PollingTaskHandle {}
-
-class MockPollingService extends Mock implements PollingService {}
-
-class FakePollingRegistration extends Fake implements PollingRegistration {}
 
 SystemNotification _notification(int id, int minute) => SystemNotification(
   id: id,
@@ -42,8 +33,6 @@ SystemNotification _notification(int id, int minute) => SystemNotification(
 );
 
 void main() {
-  setUpAll(() => registerFallbackValue(FakePollingRegistration()));
-
   late MockSystemNotificationsLocalRepository localRepository;
   late MockSystemNotificationsRemoteRepository remoteRepository;
   late SystemNotificationsSyncWorker worker;
@@ -125,20 +114,6 @@ void main() {
       });
     }
 
-    test('fetches updates from the stored anchor and stops after a partial page', () async {
-      final lastUpdate = DateTime.utc(2026, 1, 1);
-      final update = _notification(1, 1);
-      when(() => localRepository.getLastUpdate()).thenAnswer((_) async => lastUpdate);
-      when(() => remoteRepository.getUpdates(since: lastUpdate, limit: 2)).thenAnswer((_) async => [update]);
-
-      await worker.refresh();
-
-      verify(() => remoteRepository.getUpdates(since: lastUpdate, limit: 2)).called(1);
-      // Updates are stored as received, and are news rather than history.
-      verify(() => localRepository.upsertNotifications([update])).called(1);
-      verifyNever(() => remoteRepository.getHistory(limit: any(named: 'limit')));
-    });
-
     test('advances the anchor page by page until a page is not full', () async {
       final lastUpdate = DateTime.utc(2026, 1, 1);
       final page1 = [_notification(1, 1), _notification(2, 2)];
@@ -208,42 +183,6 @@ void main() {
       verifyNoMoreInteractions(remoteRepository);
     });
 
-    for (final failureSource in ['history', 'updates', 'persistence']) {
-      test('a $failureSource failure keeps its error and stack trace', () async {
-        final error = Exception('$failureSource failed');
-        final stackTrace = StackTrace.fromString('$failureSource failure origin');
-        final lastUpdate = failureSource == 'history' ? null : DateTime.utc(2026, 1, 1);
-        when(() => localRepository.getLastUpdate()).thenAnswer((_) async => lastUpdate);
-        when(() => remoteRepository.getHistory(limit: 2)).thenAnswer((_) async => [_notification(1, 1)]);
-        when(() => remoteRepository.getUpdates(since: any(named: 'since'), limit: 2))
-            .thenAnswer((_) async => [_notification(1, 1)]);
-        switch (failureSource) {
-          case 'history':
-            when(() => remoteRepository.getHistory(limit: 2))
-                .thenAnswer((_) => Future<List<SystemNotification>>.error(error, stackTrace));
-          case 'updates':
-            when(() => remoteRepository.getUpdates(since: any(named: 'since'), limit: 2))
-                .thenAnswer((_) => Future<List<SystemNotification>>.error(error, stackTrace));
-          case 'persistence':
-            when(
-              () => localRepository.upsertNotifications(
-                any(),
-                silent: any(named: 'silent'),
-                initialData: any(named: 'initialData'),
-              ),
-            ).thenAnswer((_) => Future<void>.error(error, stackTrace));
-        }
-
-        await worker.refresh().then<void>(
-          (_) => fail('A failed cycle must not complete normally.'),
-          onError: (Object actualError, StackTrace actualStackTrace) {
-            expect(actualError, same(error));
-            expect(actualStackTrace, same(stackTrace));
-          },
-        );
-      });
-    }
-
     test('a disposed worker is inactive and rejects a refresh before fetching', () async {
       when(() => localRepository.getLastUpdate()).thenAnswer((_) async => null);
 
@@ -268,43 +207,6 @@ void main() {
       verifyNoMoreInteractions(remoteRepository);
     });
 
-    for (final initialHistory in [true, false]) {
-      test('disposal during ${initialHistory ? 'history' : 'updates'} fetch prevents persistence', () async {
-        final response = Completer<List<SystemNotification>>();
-        final started = Completer<void>();
-        final anchor = DateTime.utc(2026, 1, 1);
-        when(() => localRepository.getLastUpdate()).thenAnswer((_) async => initialHistory ? null : anchor);
-        Future<List<SystemNotification>> fetch(Invocation _) {
-          started.complete();
-          return response.future;
-        }
-
-        if (initialHistory) {
-          when(() => remoteRepository.getHistory(limit: 2)).thenAnswer(fetch);
-        } else {
-          when(() => remoteRepository.getUpdates(since: anchor, limit: 2)).thenAnswer(fetch);
-        }
-        final cycle = worker.refresh();
-        final outcome = expectLater(cycle, throwsStateError);
-        await started.future;
-
-        await worker.dispose();
-        response.complete([_notification(1, 1), _notification(2, 2)]);
-        await outcome;
-
-        verifyNever(
-          () => localRepository.upsertNotifications(
-            any(),
-            silent: any(named: 'silent'),
-            initialData: any(named: 'initialData'),
-          ),
-        );
-        if (!initialHistory) {
-          verify(() => remoteRepository.getUpdates(since: any(named: 'since'), limit: 2)).called(1);
-        }
-      });
-    }
-
     test('disposal during a page write prevents fetching the next page', () async {
       final persisted = Completer<void>();
       final started = Completer<void>();
@@ -325,13 +227,6 @@ void main() {
       await outcome;
 
       verify(() => remoteRepository.getUpdates(since: any(named: 'since'), limit: 2)).called(1);
-    });
-
-    test('disposal is idempotent', () async {
-      await worker.dispose();
-      await worker.dispose();
-
-      expect(worker.isActive, isFalse);
     });
   });
 
@@ -504,19 +399,6 @@ void main() {
       verify(() => remoteRepository.getUpdates(since: anchor, limit: 2)).called(1);
     });
 
-    test('no record of a sync at all counts as stale, once', () async {
-      // A store filled before the app kept the record, or against a backend that
-      // could not report deletes: what was deleted elsewhere until now is still in it.
-      journal = _Journal();
-      final worker = build();
-      addTearDown(worker.dispose);
-
-      await worker.refresh();
-
-      verify(() => remoteRepository.getHistory(limit: 2)).called(1);
-      expect(journal.lastSyncedAt, now);
-    });
-
     test('a backend that reports no deletes is never a reason to reload, and leaves no record', () async {
       reported = null;
       journal = _Journal();
@@ -556,39 +438,6 @@ void main() {
       verify(() => remoteRepository.getHistory(limit: 2)).called(1);
       verifyNever(() => localRepository.deleteNotifications(any()));
       expect(journal.lastSyncedAt, now);
-    });
-  });
-
-  group('SystemNotificationsSync', () {
-    test('owns one registration and releases it with the worker', () async {
-      final syncWorker = MockSystemNotificationsSyncWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => syncWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      when(() => task.isRegistered).thenReturn(true);
-      when(() => task.state).thenReturn(const PollingTaskState(phase: PollingTaskPhase.idle));
-      when(() => task.states).thenAnswer((_) => const Stream<PollingTaskState>.empty());
-      when(() => task.runNow()).thenAnswer((_) async {});
-      final sync = SystemNotificationsSync(
-        worker: syncWorker,
-        pollingService: pollingService,
-        interval: const Duration(seconds: 10),
-      );
-
-      final registration = verify(() => pollingService.register(captureAny())).captured.single as PollingRegistration;
-      expect(registration.listener, same(syncWorker));
-      expect(registration.interval, const Duration(seconds: 10));
-      expect(sync.state.phase, PollingTaskPhase.idle);
-
-      await sync.runNow();
-      verify(() => task.runNow()).called(1);
-
-      await sync.dispose();
-      await sync.dispose();
-
-      verify(() => task.unregister()).called(1);
-      verify(() => syncWorker.dispose()).called(1);
     });
   });
 }

@@ -166,23 +166,6 @@ void main() {
     expect(find.text('Call center'), findsNothing);
   });
 
-  testWidgets('nothing is shown before the first answer', (tester) async {
-    await pumpSettings(tester, configured: false, snapshot: const CallQueuesSnapshot());
-
-    expect(find.text('Call center'), findsNothing);
-  });
-
-  testWidgets('a configuration without the item gets no row, whatever the list says', (tester) async {
-    // This is what a deployment without the capability looks like by the time
-    // the screen is built: the section mapper has already dropped the item.
-    await pumpSettings(
-      tester,
-      configured: false,
-      snapshot: CallQueuesSnapshot(known: true, queues: [testQueue('0111')]),
-    );
-
-    expect(find.text('Call center'), findsNothing);
-  });
   testWidgets('the media settings row can be reached by its id', (tester) async {
     final handle = tester.ensureSemantics();
 

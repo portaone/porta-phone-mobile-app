@@ -28,55 +28,34 @@ void main() {
 
   const config = BottomMenuConfig(tabs: [keypad, recents, help, shop]);
 
-  group('findInitialTab', () {
-    test('restores the very embedded section that was open, not the first one', () {
-      expect(config.findInitialTab(shop.routePath), same(shop));
-    });
-
-    test('restores a fixed tab by its path', () {
-      expect(config.findInitialTab(recents.routePath), same(recents));
-    });
-
-    test('a kind-only value saved by an older build falls back to the first embedded section', () {
-      expect(config.findInitialTab('embedded'), same(help));
-    });
-
-    test('a section no longer configured falls back to the first one of its kind', () {
-      expect(config.findInitialTab('embedded/gone'), same(help));
-    });
-
-    test('with nothing saved the configuration decides', () {
-      expect(config.findInitialTab(null), same(keypad));
-    });
-
-    test('an unknown value falls back to the configured initial tab', () {
-      expect(config.findInitialTab('what-is-this'), same(keypad));
-    });
-
-    test('with neither a match nor an initial flag the first tab wins', () {
-      const bare = BottomMenuConfig(tabs: [recents, help]);
-      expect(bare.findInitialTab(null), same(recents));
-    });
-
-    // The recents tab is the one fixed tab whose path grows a segment with a
-    // capability, so a saved value can stop matching exactly when the
-    // capability flips between runs - the kind fallback has to catch both
-    // directions.
-    test('a saved cdrs path still restores recents after the capability went away', () {
-      expect(config.findInitialTab('recents/cdrs'), same(recents));
-    });
-
-    test('a saved plain recents path still restores recents after cdrs appeared', () {
-      const cdrsRecents = RecentsBottomMenuTab(
-        supportsCallHistory: true,
-        enabled: true,
-        initial: false,
-        titleL10n: 'main_BottomNavigationBarItemLabel_recents',
-        icon: Icons.history,
-      );
-      const cdrsConfig = BottomMenuConfig(tabs: [keypad, cdrsRecents, help]);
-      expect(cdrsConfig.findInitialTab('recents'), same(cdrsRecents));
-    });
+  test('findInitialTab', () {
+    const cdrsRecents = RecentsBottomMenuTab(
+      supportsCallHistory: true,
+      enabled: true,
+      initial: false,
+      titleL10n: 'main_BottomNavigationBarItemLabel_recents',
+      icon: Icons.history,
+    );
+    const bare = BottomMenuConfig(tabs: [recents, help]);
+    const cdrsConfig = BottomMenuConfig(tabs: [keypad, cdrsRecents, help]);
+    final cases = <(String, BottomMenuConfig, String?, BottomMenuTab)>[
+      ('restores the very embedded section that was open, not the first one', config, shop.routePath, shop),
+      ('restores a fixed tab by its path', config, recents.routePath, recents),
+      ('a kind-only value saved by an older build falls back to the first embedded section', config, 'embedded', help),
+      ('a section no longer configured falls back to the first one of its kind', config, 'embedded/gone', help),
+      ('with nothing saved the configuration decides', config, null, keypad),
+      ('an unknown value falls back to the configured initial tab', config, 'what-is-this', keypad),
+      ('with neither a match nor an initial flag the first tab wins', bare, null, recents),
+      // The recents tab is the one fixed tab whose path grows a segment with a
+      // capability, so a saved value can stop matching exactly when the
+      // capability flips between runs - the kind fallback has to catch both
+      // directions.
+      ('a saved cdrs path still restores recents after the capability went away', config, 'recents/cdrs', recents),
+      ('a saved plain recents path still restores recents after cdrs appeared', cdrsConfig, 'recents', cdrsRecents),
+    ];
+    for (final (reason, menu, saved, expected) in cases) {
+      expect(menu.findInitialTab(saved), same(expected), reason: reason);
+    }
   });
 
   group('routePath and flavorSegmentOf', () {

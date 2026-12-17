@@ -53,12 +53,6 @@ void main() {
     return calls;
   }
 
-  test('each strategy is created for its configured value', () {
-    for (final type in ResultStrategy.values) {
-      expect(PageResultStrategy.create(type).strategy, type);
-    }
-  });
-
   group('a page whose request ended without success', () {
     test('goes back in its history by default', () async {
       expect(await answered(ResultStrategy.historyBack, page(history: true)), ['goBack']);

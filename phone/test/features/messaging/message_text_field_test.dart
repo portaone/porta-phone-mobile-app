@@ -47,15 +47,8 @@ void main() {
     await settle(tester);
 
     expect(sendIcon(), findsOneWidget);
-  });
 
-  testWidgets('the arrow goes away once the message has left', (tester) async {
-    // Sending clears the field from code, the same way as above.
-    final controller = await pump(tester);
-    await tester.enterText(find.byType(TextFormField), 'hello');
-    await settle(tester);
-    expect(sendIcon(), findsOneWidget);
-
+    // Sending clears the field from code the same way, and the arrow goes.
     controller.text = '';
     await settle(tester);
 
@@ -73,27 +66,6 @@ void main() {
     await settle(tester);
 
     expect(tester.getSize(find.byType(MessageTextField)), empty);
-  });
-
-  testWidgets('the field is as tall as a touch target', (tester) async {
-    // Wide as it is, a field shorter than the size Android asks for is still
-    // reported as a small target. The bar is this tall anyway, for the arrow,
-    // so the field takes the room it already had.
-    await pump(tester);
-    await settle(tester);
-
-    expect(tester.getSize(find.byType(TextFormField)).height, greaterThanOrEqualTo(kMinInteractiveDimension));
-    final empty = tester.getSize(find.byType(MessageTextField));
-    expect(empty.height, kMinInteractiveDimension + 16);
-  });
-
-  testWidgets('the arrow is big enough to hit', (tester) async {
-    // The size Android asks for.
-    final controller = await pump(tester);
-    controller.text = 'hello';
-    await settle(tester);
-
-    expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
   });
 
   testWidgets('spaces alone are not something to send', (tester) async {

@@ -38,67 +38,60 @@ void main() {
   // route name, and every embedded section shares one - so it lands on the
   // first of them whichever was open. These pin the correction that puts the
   // user back.
-  group('reactivationIndex', () {
-    test('puts the user back on the embedded section they had open', () {
+  test('reactivationIndex puts the user back on the tab they had open, and only then', () {
+    final cases = <(String, List<BottomMenuTab>?, String?, List<BottomMenuTab>, int, int?)>[
       // A capability flip changed the recents tab, which replaces the routes;
       // the router landed on the first embedded section (index 1).
+      (
+        'back on the embedded section they had open',
+        const [recents, help, shop],
+        shop.routePath,
+        const [cdrsRecents, help, shop],
+        1,
+        2,
+      ),
+      (
+        'follows the open tab when the set is reordered',
+        const [help, shop],
+        shop.routePath,
+        const [keypad, shop, help],
+        2,
+        1,
+      ),
+      (
+        'leaves the router alone while the set is unchanged',
+        const [keypad, help, shop],
+        shop.routePath,
+        const [keypad, help, shop],
+        0,
+        null,
+      ),
+      (
+        'accepts the router\'s choice when the open tab is gone',
+        const [keypad, help, shop],
+        shop.routePath,
+        const [keypad, help],
+        1,
+        null,
+      ),
+      (
+        'no correction when the router already landed right',
+        const [recents, shop],
+        shop.routePath,
+        const [cdrsRecents, shop],
+        1,
+        null,
+      ),
+      ('nothing on the very first frame', null, null, const [keypad, help], 0, null),
+    ];
+    for (final (name, previousTabs, previousPath, tabs, activeIndex, expected) in cases) {
       final index = BottomMenuTabHandler.reactivationIndex(
-        previousTabs: const [recents, help, shop],
-        previousPath: shop.routePath,
-        tabs: const [cdrsRecents, help, shop],
-        activeIndex: 1,
+        previousTabs: previousTabs,
+        previousPath: previousPath,
+        tabs: tabs,
+        activeIndex: activeIndex,
       );
-      expect(index, 2);
-    });
-
-    test('follows the open tab to its new position when the set is reordered', () {
-      final index = BottomMenuTabHandler.reactivationIndex(
-        previousTabs: const [help, shop],
-        previousPath: shop.routePath,
-        tabs: const [keypad, shop, help],
-        activeIndex: 2,
-      );
-      expect(index, 1);
-    });
-
-    test('leaves the router alone while the tab set is unchanged', () {
-      final index = BottomMenuTabHandler.reactivationIndex(
-        previousTabs: const [keypad, help, shop],
-        previousPath: shop.routePath,
-        tabs: const [keypad, help, shop],
-        activeIndex: 0,
-      );
-      expect(index, isNull);
-    });
-
-    test('accepts the router\'s choice when the open tab is gone', () {
-      final index = BottomMenuTabHandler.reactivationIndex(
-        previousTabs: const [keypad, help, shop],
-        previousPath: shop.routePath,
-        tabs: const [keypad, help],
-        activeIndex: 1,
-      );
-      expect(index, isNull);
-    });
-
-    test('needs no correction when the router already landed right', () {
-      final index = BottomMenuTabHandler.reactivationIndex(
-        previousTabs: const [recents, shop],
-        previousPath: shop.routePath,
-        tabs: const [cdrsRecents, shop],
-        activeIndex: 1,
-      );
-      expect(index, isNull);
-    });
-
-    test('does nothing on the very first frame', () {
-      final index = BottomMenuTabHandler.reactivationIndex(
-        previousTabs: null,
-        previousPath: null,
-        tabs: const [keypad, help],
-        activeIndex: 0,
-      );
-      expect(index, isNull);
-    });
+      expect(index, expected, reason: name);
+    }
   });
 }

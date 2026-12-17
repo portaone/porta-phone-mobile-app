@@ -70,129 +70,41 @@ void main() {
   }
 
   group('ContactPhoneTileAdapter', () {
-    testWidgets('renders number and displayLabel', (tester) async {
-      await tester.pumpWidget(buildTestable(buildAdapter(number: '2002', displayLabel: 'main / sms')));
+    testWidgets('the star follows enableTileFavorite and favorite, and a press toggles it', (tester) async {
+      await tester.pumpWidget(buildTestable(buildAdapter(enableTileFavorite: false)));
+      expect(find.byKey(contactPhoneTileFavIconKey), findsNothing);
 
-      expect(find.text('2002'), findsOneWidget);
-      expect(find.text('main / sms'), findsOneWidget);
-    });
-
-    testWidgets('uses number as SizedBox key', (tester) async {
-      await tester.pumpWidget(buildTestable(buildAdapter(number: '3003')));
-
-      expect(find.byKey(const ValueKey('3003')), findsOneWidget);
-    });
-
-    group('favorite icon', () {
-      testWidgets('shown when enableTileFavorite is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileFavorite: true)));
-
-        expect(find.byKey(contactPhoneTileFavIconKey), findsOneWidget);
-      });
-
-      testWidgets('hidden when enableTileFavorite is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileFavorite: false)));
-
-        expect(find.byKey(contactPhoneTileFavIconKey), findsNothing);
-      });
-
-      testWidgets('shows filled star when favorite is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileFavorite: true, favorite: true)));
-
-        expect(find.byIcon(Icons.star), findsOneWidget);
-        expect(find.byIcon(Icons.star_border), findsNothing);
-      });
-
-      testWidgets('shows border star when favorite is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileFavorite: true, favorite: false)));
-
-        expect(find.byIcon(Icons.star_border), findsOneWidget);
-        expect(find.byIcon(Icons.star), findsNothing);
-      });
-
-      testWidgets('tapping star triggers onFavoriteChanged with toggled value', (tester) async {
-        bool? receivedValue;
+      for (final favorite in [true, false]) {
+        bool? received;
         await tester.pumpWidget(
           buildTestable(
-            buildAdapter(enableTileFavorite: true, favorite: false, onFavoriteChanged: (v) => receivedValue = v),
+            buildAdapter(enableTileFavorite: true, favorite: favorite, onFavoriteChanged: (v) => received = v),
           ),
         );
 
+        expect(find.byIcon(Icons.star), favorite ? findsOneWidget : findsNothing, reason: '$favorite');
+        expect(find.byIcon(Icons.star_border), favorite ? findsNothing : findsOneWidget, reason: '$favorite');
         await tester.tap(find.byKey(contactPhoneTileFavIconKey));
-        expect(receivedValue, isTrue);
-      });
+        expect(received, !favorite, reason: '$favorite');
+      }
     });
 
-    group('audio call icon', () {
-      testWidgets('shown when enableTileVoiceCall is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileVoiceCall: true)));
-
-        expect(find.byIcon(Icons.call), findsOneWidget);
-      });
-
-      testWidgets('hidden when enableTileVoiceCall is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileVoiceCall: false)));
-
-        expect(find.byIcon(Icons.call), findsNothing);
-      });
-
-      testWidgets('tapping audio icon triggers onAudioPressed', (tester) async {
+    testWidgets('each call and message icon shows by its flag and reports a press', (tester) async {
+      final cases = <(String, IconData, ContactPhoneTileAdapter Function(bool, VoidCallback))>[
+        ('audio', Icons.call, (on, cb) => buildAdapter(enableTileVoiceCall: on, onAudioPressed: cb)),
+        ('video', Icons.videocam, (on, cb) => buildAdapter(enableTileVideoCall: on, onVideoPressed: cb)),
+        ('message', Icons.message, (on, cb) => buildAdapter(isMessageEnabled: on, onMessagePressed: cb)),
+      ];
+      for (final (name, icon, build) in cases) {
         var called = false;
-        await tester.pumpWidget(
-          buildTestable(buildAdapter(enableTileVoiceCall: true, onAudioPressed: () => called = true)),
-        );
+        await tester.pumpWidget(buildTestable(build(false, () {})));
+        expect(find.byIcon(icon), findsNothing, reason: name);
 
-        await tester.tap(find.byIcon(Icons.call));
-        expect(called, isTrue);
-      });
-    });
-
-    group('video call icon', () {
-      testWidgets('shown when enableTileVideoCall is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileVideoCall: true)));
-
-        expect(find.byIcon(Icons.videocam), findsOneWidget);
-      });
-
-      testWidgets('hidden when enableTileVideoCall is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileVideoCall: false)));
-
-        expect(find.byIcon(Icons.videocam), findsNothing);
-      });
-
-      testWidgets('tapping video icon triggers onVideoPressed', (tester) async {
-        var called = false;
-        await tester.pumpWidget(
-          buildTestable(buildAdapter(enableTileVideoCall: true, onVideoPressed: () => called = true)),
-        );
-
-        await tester.tap(find.byIcon(Icons.videocam));
-        expect(called, isTrue);
-      });
-    });
-
-    group('message icon', () {
-      testWidgets('shown when isMessageEnabled is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(isMessageEnabled: true)));
-
-        expect(find.byIcon(Icons.message), findsOneWidget);
-      });
-
-      testWidgets('hidden when isMessageEnabled is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(isMessageEnabled: false)));
-
-        expect(find.byIcon(Icons.message), findsNothing);
-      });
-
-      testWidgets('tapping message icon triggers onMessagePressed', (tester) async {
-        var called = false;
-        await tester.pumpWidget(
-          buildTestable(buildAdapter(isMessageEnabled: true, onMessagePressed: () => called = true)),
-        );
-
-        await tester.tap(find.byIcon(Icons.message));
-        expect(called, isTrue);
-      });
+        await tester.pumpWidget(buildTestable(build(true, () => called = true)));
+        expect(find.byIcon(icon), findsOneWidget, reason: name);
+        await tester.tap(find.byIcon(icon));
+        expect(called, isTrue, reason: name);
+      }
     });
 
     group('the control that answers a choice', () {
@@ -274,114 +186,33 @@ void main() {
       });
     });
 
-    group('popup menu — transfer entry', () {
-      testWidgets('shown when enableTileTransfer and hasActiveCall are true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileTransfer: true, hasActiveCall: true)));
-
+    testWidgets('each menu entry shows by its flags and reports a press', (tester) async {
+      final cases = <(String, ContactPhoneTileAdapter Function(VoidCallback), ContactPhoneTileAdapter)>[
+        // A transfer needs a call to hand over: enabled alone it is not offered.
+        (
+          'Transfer current call',
+          (cb) => buildAdapter(enableTileTransfer: true, hasActiveCall: true, onTransferPressed: cb),
+          buildAdapter(enableTileTransfer: true, hasActiveCall: false),
+        ),
+        ('Send sms message', (cb) => buildAdapter(isSmsEnabled: true, onSmsPressed: cb), buildAdapter()),
+        ('History', (cb) => buildAdapter(enableTileCallLog: true, onCallLogPressed: cb), buildAdapter()),
+      ];
+      for (final (entry, shown, hidden) in cases) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(buildTestable(hidden));
         await tester.tap(find.byIcon(Icons.more_vert));
         await tester.pumpAndSettle();
+        expect(find.text(entry), findsNothing, reason: entry);
 
-        expect(find.text('Transfer current call'), findsOneWidget);
-      });
-
-      testWidgets('hidden when enableTileTransfer is true but hasActiveCall is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileTransfer: true, hasActiveCall: false)));
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Transfer current call'), findsNothing);
-      });
-
-      testWidgets('tapping transfer menu entry triggers onTransferPressed', (tester) async {
         var called = false;
-        await tester.pumpWidget(
-          buildTestable(
-            buildAdapter(enableTileTransfer: true, hasActiveCall: true, onTransferPressed: () => called = true),
-          ),
-        );
-
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(buildTestable(shown(() => called = true)));
         await tester.tap(find.byIcon(Icons.more_vert));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Transfer current call'));
+        await tester.tap(find.text(entry));
         await tester.pumpAndSettle();
-
-        expect(called, isTrue);
-      });
-    });
-
-    group('popup menu — SMS entry', () {
-      testWidgets('shown when isSmsEnabled is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(isSmsEnabled: true)));
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Send sms message'), findsOneWidget);
-      });
-
-      testWidgets('hidden when isSmsEnabled is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(isSmsEnabled: false)));
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Send sms message'), findsNothing);
-      });
-
-      testWidgets('tapping SMS menu entry triggers onSmsPressed', (tester) async {
-        var called = false;
-        await tester.pumpWidget(buildTestable(buildAdapter(isSmsEnabled: true, onSmsPressed: () => called = true)));
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Send sms message'));
-        await tester.pumpAndSettle();
-
-        expect(called, isTrue);
-      });
-    });
-
-    group('popup menu — call log entry', () {
-      testWidgets('shown when enableTileCallLog is true', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileCallLog: true)));
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-
-        expect(find.text('History'), findsOneWidget);
-      });
-
-      testWidgets('hidden when enableTileCallLog is false', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter(enableTileCallLog: false)));
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-
-        expect(find.text('History'), findsNothing);
-      });
-
-      testWidgets('tapping call log entry triggers onCallLogPressed', (tester) async {
-        var called = false;
-        await tester.pumpWidget(
-          buildTestable(buildAdapter(enableTileCallLog: true, onCallLogPressed: () => called = true)),
-        );
-
-        await tester.tap(find.byIcon(Icons.more_vert));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('History'));
-        await tester.pumpAndSettle();
-
-        expect(called, isTrue);
-      });
-    });
-
-    group('ContactPhoneTile key', () {
-      testWidgets('ContactPhoneTile is rendered with contactPhoneTileKey', (tester) async {
-        await tester.pumpWidget(buildTestable(buildAdapter()));
-
-        expect(find.byKey(contactPhoneTileKey), findsOneWidget);
-      });
+        expect(called, isTrue, reason: entry);
+      }
     });
   });
 }

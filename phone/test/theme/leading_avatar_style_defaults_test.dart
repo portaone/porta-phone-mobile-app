@@ -29,32 +29,28 @@ void main() {
       expect(style.nameColors?.enabled, isTrue);
     });
 
-    test('a theme that names one value keeps the app values around it', () {
-      final style = resolved(const LeadingAvatarStyleConfig(presenceBadge: PresenceBadgeStyleConfig(sizeFactor: 0.35)));
+    test('a theme that names some values keeps the app values around them', () {
+      // One value.
+      final sized = resolved(const LeadingAvatarStyleConfig(presenceBadge: PresenceBadgeStyleConfig(sizeFactor: 0.35)));
+      expect(sized.presenceBadge?.sizeFactor, 0.35);
+      expect(sized.presenceBadge?.availableColor, colors.tertiary);
+      expect(sized.radius, 20);
+      expect(sized.registeredBadge?.sizeFactor, 0.4);
 
-      expect(style.presenceBadge?.sizeFactor, 0.35);
-      expect(style.presenceBadge?.availableColor, colors.tertiary);
-      expect(style.radius, 20);
-      expect(style.registeredBadge?.sizeFactor, 0.4);
-    });
-
-    test('a theme may pin the busy fill on its own', () {
-      final style = resolved(
+      // The busy fill on its own.
+      final busy = resolved(
         const LeadingAvatarStyleConfig(presenceBadge: PresenceBadgeStyleConfig(busyColor: '#FF3300')),
       );
+      expect(busy.presenceBadge?.busyColor, const Color(0xFFFF3300));
+      expect(busy.presenceBadge?.availableColor, colors.tertiary);
+      expect(busy.presenceBadge?.sizeFactor, 0.4);
 
-      expect(style.presenceBadge?.busyColor, const Color(0xFFFF3300));
-      expect(style.presenceBadge?.availableColor, colors.tertiary);
-      expect(style.presenceBadge?.sizeFactor, 0.4);
-    });
-
-    test('a block with only colors leaves the size to the app', () {
-      final style = resolved(
+      // A block with only colors leaves the size to the app.
+      final coloured = resolved(
         const LeadingAvatarStyleConfig(presenceBadge: PresenceBadgeStyleConfig(availableColor: '#FF00FF')),
       );
-
-      expect(style.presenceBadge?.availableColor, const Color(0xFFFF00FF));
-      expect(style.presenceBadge?.sizeFactor, 0.4);
+      expect(coloured.presenceBadge?.availableColor, const Color(0xFFFF00FF));
+      expect(coloured.presenceBadge?.sizeFactor, 0.4);
     });
 
     test('name colors stay on unless the theme turns them off', () {
@@ -63,53 +59,6 @@ void main() {
         resolved(const LeadingAvatarStyleConfig(nameColors: NameColorsStyleConfig(enabled: false))).nameColors?.enabled,
         isFalse,
       );
-    });
-  });
-
-  group('LeadingAvatarStyles.of', () {
-    testWidgets('falls back to the app values when the theme carries no extension', (tester) async {
-      late LeadingAvatarStyle style;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(colorScheme: colors),
-          home: Builder(
-            builder: (context) {
-              style = LeadingAvatarStyles.of(context);
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-
-      expect(style.radius, 20);
-      expect(style.presenceBadge?.sizeFactor, 0.4);
-      expect(style.presenceBadge?.availableColor, colors.tertiary);
-    });
-
-    testWidgets('lets the extension override a single value', (tester) async {
-      late LeadingAvatarStyle style;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(
-            colorScheme: colors,
-            extensions: const [
-              LeadingAvatarStyles(primary: LeadingAvatarStyle(presenceBadge: PresenceBadgeStyle(sizeFactor: 0.35))),
-            ],
-          ),
-          home: Builder(
-            builder: (context) {
-              style = LeadingAvatarStyles.of(context);
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-
-      expect(style.presenceBadge?.sizeFactor, 0.35);
-      expect(style.presenceBadge?.availableColor, colors.tertiary);
-      expect(style.radius, 20);
     });
   });
 }

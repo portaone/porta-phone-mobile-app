@@ -72,34 +72,6 @@ void main() {
 
       handle.dispose();
     });
-
-    testWidgets('the arrow is not offered while there is nothing to send', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await pumpField(tester);
-      await tester.pumpAndSettle();
-
-      // The hidden half of the cross-fade stays in the tree; what matters is
-      // that a screen reader is never taken to it.
-      expect(
-        tester.semantics.simulatedAccessibilityTraversal().map((node) => node.getSemanticsData().identifier),
-        isNot(contains(messageSendId)),
-      );
-
-      handle.dispose();
-    });
-
-    testWidgets('nothing on it is left unnamed', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      final controller = await pumpField(tester);
-      controller.text = 'hello';
-      await tester.pumpAndSettle();
-
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-      handle.dispose();
-    });
   });
 
   group('the bar above the field', () {

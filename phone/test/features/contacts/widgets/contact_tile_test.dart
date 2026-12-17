@@ -62,16 +62,14 @@ void main() {
   }
 
   group('ContactTile expansion', () {
-    testWidgets('collapsed tile does not show the actions bar', (tester) async {
+    testWidgets('collapsed tile hides the actions bar, expanded shows actions for non-null callbacks', (tester) async {
       await tester.pumpWidget(buildTestable(buildTile(onVideoCallPressed: () {}, onCallLogPressed: () {})));
       await tester.pumpAndSettle();
 
       expect(find.text('Video call'), findsNothing);
       expect(find.text('History'), findsNothing);
       expect(find.text('More'), findsNothing);
-    });
 
-    testWidgets('expanded tile shows actions for non-null callbacks', (tester) async {
       await tester.pumpWidget(
         buildTestable(
           buildTile(
@@ -117,26 +115,6 @@ void main() {
       expect(tapped, isTrue);
       expect(dialed, isFalse);
     });
-
-    testWidgets('dial button calls onDialPressed', (tester) async {
-      var dialed = false;
-      await tester.pumpWidget(buildTestable(buildTile(onDialPressed: () => dialed = true)));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.call));
-      expect(dialed, isTrue);
-    });
-
-    testWidgets('expanded action buttons fire their callbacks', (tester) async {
-      var contactOpened = false;
-      await tester.pumpWidget(
-        buildTestable(buildTile(expanded: true, onViewContactPressed: () => contactOpened = true)),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Contact'));
-      expect(contactOpened, isTrue);
-    });
   });
 
   group('ContactTile favourites', () {
@@ -159,24 +137,19 @@ void main() {
       expect(star.center.dy, moreOrLessEquals(name.center.dy, epsilon: 2));
     });
 
-    testWidgets('leaves everyone else unmarked', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(const ContactTile(displayName: 'John Doe', favorite: false, markFavorite: true)),
-      );
-      await tester.pumpAndSettle();
+    testWidgets('leaves everyone else unmarked, and draws no star on the screen that keeps favourites apart', (
+      tester,
+    ) async {
+      // On that screen the section a person is looking at already says they
+      // are favourites, and a star on every row would say it a second time.
+      for (final (favorite, markFavorite) in [(false, true), (true, false)]) {
+        await tester.pumpWidget(
+          buildTestable(ContactTile(displayName: 'John Doe', favorite: favorite, markFavorite: markFavorite)),
+        );
+        await tester.pumpAndSettle();
 
-      expect(starOn(find.byType(ContactTile)), findsNothing);
-    });
-
-    testWidgets('draws no star on the screen that keeps favourites apart', (tester) async {
-      // There the section a person is looking at already says they are
-      // favourites, and a star on every row would say it a second time.
-      await tester.pumpWidget(
-        buildTestable(const ContactTile(displayName: 'John Doe', favorite: true, markFavorite: false)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(starOn(find.byType(ContactTile)), findsNothing);
+        expect(starOn(find.byType(ContactTile)), findsNothing, reason: 'favorite $favorite, mark $markFavorite');
+      }
     });
 
     testWidgets('keeps the star when the name is too long for the row', (tester) async {
@@ -197,40 +170,24 @@ void main() {
   });
 
   group('ContactTile call state', () {
-    testWidgets('a ringing call is not described as a conversation', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(
-          ContactTile(displayName: 'John Doe', dialogInfo: [dialog(DialogState.early)]),
-          blfViaSipSupport: true,
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets('only an established call names who the contact is talking to, ringing or not beside it', (
+      tester,
+    ) async {
+      final cases = [
+        // A ringing call is not described as a conversation.
+        ([dialog(DialogState.early)], findsNothing),
+        ([dialog(DialogState.confirmed)], findsOneWidget),
+        // A call still ringing next to an established one: the established one is picked.
+        ([dialog(DialogState.early), dialog(DialogState.confirmed)], findsOneWidget),
+      ];
+      for (final (dialogs, matcher) in cases) {
+        await tester.pumpWidget(
+          buildTestable(ContactTile(displayName: 'John Doe', dialogInfo: dialogs), blfViaSipSupport: true),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Jane Roe'), findsNothing);
-    });
-
-    testWidgets('an established call names who the contact is talking to', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(
-          ContactTile(displayName: 'John Doe', dialogInfo: [dialog(DialogState.confirmed)]),
-          blfViaSipSupport: true,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Jane Roe'), findsOneWidget);
-    });
-
-    testWidgets('a call that is still ringing next to an established one picks the established one', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(
-          ContactTile(displayName: 'John Doe', dialogInfo: [dialog(DialogState.early), dialog(DialogState.confirmed)]),
-          blfViaSipSupport: true,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Jane Roe'), findsOneWidget);
+        expect(find.textContaining('Jane Roe'), matcher, reason: '${dialogs.map((d) => d.state.name)}');
+      }
     });
   });
 }

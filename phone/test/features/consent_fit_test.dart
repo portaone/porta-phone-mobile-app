@@ -44,15 +44,9 @@ void main() {
         preset.apply(tester);
 
         expect(await pumpCollectingOverflows(tester, wrap(screen)), isEmpty);
-      });
-    }
-
-    for (final preset in watchPresets) {
-      testWidgets('on $preset the $name screen has its main action along the bottom of the face', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, wrap(screen));
-
-        expect(find.byType(WatchEdgeButton), findsOneWidget);
+        if (watchPresets.contains(preset)) {
+          expect(find.byType(WatchEdgeButton), findsOneWidget, reason: 'the main action along the bottom of the face');
+        }
       });
     }
   }

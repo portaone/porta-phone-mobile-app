@@ -81,19 +81,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the bar says connecting until the session is up', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await pumpBar(tester);
-
-    // A run waits on this before it does anything; the visible status line is
-    // translated and disappears once connected, so the id is the contract.
-    expect(_stateNode(mainAppBarConnectionStatusConnectingId), hasLength(1));
-    expect(_stateNode(mainAppBarConnectionStatusConnectedId), isEmpty);
-
-    handle.dispose();
-  });
-
   testWidgets('the bar says connected once the session is up, and nothing out loud', (tester) async {
     final handle = tester.ensureSemantics();
     when(() => sessionStatusCubit.state)

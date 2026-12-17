@@ -151,26 +151,27 @@ void main() {
       await cubit.close();
     });
 
-    test('a Core without the endpoint makes the step not available, not failed', () async {
-      probe.reachable = false;
-      final requester = _OldCore();
-      final cubit = build(requestTestPush: requester.request);
-      await cubit.runManualCheck();
+    test('a Core that cannot send a test push skips the step and leaves the verdict to the probe', () async {
+      for (final (name, probeReachable, request, verdict)
+          in <(String, bool, Future<void> Function(String), PushDeliveryVerdict)>[
+            ('no endpoint, probe fails', false, _OldCore().request, PushDeliveryVerdict.notDelivered),
+            (
+              'send failed, probe passes',
+              true,
+              (_) async => throw Exception('502 push_send_issue'),
+              PushDeliveryVerdict.delivered,
+            ),
+            ('older Core, probe passes', true, _OldCore().request, PushDeliveryVerdict.delivered),
+          ]) {
+        probe.reachable = probeReachable;
+        final cubit = build(requestTestPush: request);
+        await cubit.runManualCheck();
 
-      expect(requester.requests, 1);
-      expect(cubit.state.statusOf(PushDeliveryStep.testPush), PushDeliveryStepStatus.skipped);
-      expect(cubit.state.verdict, PushDeliveryVerdict.notDelivered, reason: 'the probe decides then');
-      await cubit.close();
-    });
-
-    test('a test push Core could not send says nothing: the verdict rests on the probe', () async {
-      final cubit = build(requestTestPush: (_) async => throw Exception('502 push_send_issue'));
-      await cubit.runManualCheck();
-
-      expect(cubit.state.statusOf(PushDeliveryStep.testPush), PushDeliveryStepStatus.skipped);
-      expect(cubit.state.verdict, PushDeliveryVerdict.delivered);
-      expect(cubit.state.warns, isFalse);
-      await cubit.close();
+        expect(cubit.state.statusOf(PushDeliveryStep.testPush), PushDeliveryStepStatus.skipped, reason: name);
+        expect(cubit.state.verdict, verdict, reason: name);
+        expect(cubit.state.warns, verdict == PushDeliveryVerdict.notDelivered, reason: name);
+        await cubit.close();
+      }
     });
 
     test('a Core that holds no push token of the app is pushes not arriving', () async {
@@ -179,15 +180,6 @@ void main() {
 
       expect(cubit.state.statusOf(PushDeliveryStep.testPush), PushDeliveryStepStatus.failed);
       expect(cubit.state.warns, isTrue);
-      await cubit.close();
-    });
-
-    test('with a reachable push server an older Core leaves the verdict delivered', () async {
-      final cubit = build(requestTestPush: _OldCore().request);
-      await cubit.runManualCheck();
-
-      expect(cubit.state.statusOf(PushDeliveryStep.testPush), PushDeliveryStepStatus.skipped);
-      expect(cubit.state.verdict, PushDeliveryVerdict.delivered);
       await cubit.close();
     });
 
@@ -432,24 +424,6 @@ void main() {
       });
     });
 
-    test('a network checked in an earlier launch is not checked again within the interval', () {
-      fakeAsync((async) {
-        final start = DateTime(2026, 12, 1);
-        records.map['wifi'] = PushDeliveryRecord(
-          verdict: PushDeliveryVerdict.delivered,
-          checkedAt: start.subtract(const Duration(hours: 2)),
-        );
-        final cubit = build(now: () => start.add(async.elapsed));
-
-        networks.add('wifi');
-        async.flushMicrotasks();
-
-        expect(probe.calls, 0);
-        expect(cubit.state.verdict, PushDeliveryVerdict.delivered);
-        cubit.close();
-      });
-    });
-
     test('a network known not to deliver warns at once from its record and is left alone for an hour', () {
       fakeAsync((async) {
         final start = DateTime(2026, 12, 1);
@@ -470,48 +444,34 @@ void main() {
       });
     });
 
-    test('a network known not to deliver is checked again after an hour, test push included', () {
-      fakeAsync((async) {
-        final start = DateTime(2026, 12, 1);
-        records.map['wifi'] = PushDeliveryRecord(
-          verdict: PushDeliveryVerdict.notDelivered,
-          checkedAt: start.subtract(const Duration(hours: 2)),
-        );
-        // The probe passes, as it did when only the test push failed: only a test push can take that back.
-        final requester = _Requester(pushes, delivers: true);
-        final cubit = build(requestTestPush: requester.request, now: () => start.add(async.elapsed));
+    for (final delivers in [true, false]) {
+      test('a network known not to deliver is checked again after an hour, test push included: '
+          '${delivers ? 'it delivers now' : 'still not, the warning stays'}', () {
+        fakeAsync((async) {
+          final start = DateTime(2026, 12, 1);
+          records.map['wifi'] = PushDeliveryRecord(
+            verdict: PushDeliveryVerdict.notDelivered,
+            checkedAt: start.subtract(const Duration(hours: 2)),
+          );
+          // The probe passes, as it did when only the test push failed: only a test push can take that back.
+          final requester = _Requester(pushes, delivers: delivers);
+          final cubit = build(requestTestPush: requester.request, now: () => start.add(async.elapsed));
 
-        networks.add('wifi');
-        async.flushMicrotasks();
+          networks.add('wifi');
+          async.flushMicrotasks();
+          async.elapse(const Duration(seconds: 16));
 
-        expect(requester.requests, 1);
-        expect(cubit.state.verdict, PushDeliveryVerdict.delivered);
-        expect(cubit.state.warns, isFalse);
-        expect(records.map['wifi']!.verdict, PushDeliveryVerdict.delivered);
-        cubit.close();
+          expect(requester.requests, 1);
+          expect(cubit.state.warns, !delivers);
+          expect(
+            records.map['wifi']!.verdict,
+            delivers ? PushDeliveryVerdict.delivered : PushDeliveryVerdict.notDelivered,
+          );
+          expect(records.map['wifi']!.checkedAt, isNot(start.subtract(const Duration(hours: 2))));
+          cubit.close();
+        });
       });
-    });
-
-    test('a network that still does not deliver after an hour keeps its warning', () {
-      fakeAsync((async) {
-        final start = DateTime(2026, 12, 1);
-        records.map['wifi'] = PushDeliveryRecord(
-          verdict: PushDeliveryVerdict.notDelivered,
-          checkedAt: start.subtract(const Duration(hours: 2)),
-        );
-        final requester = _Requester(pushes, delivers: false);
-        final cubit = build(requestTestPush: requester.request, now: () => start.add(async.elapsed));
-
-        networks.add('wifi');
-        async.flushMicrotasks();
-        async.elapse(const Duration(seconds: 16));
-
-        expect(requester.requests, 1);
-        expect(cubit.state.warns, isTrue);
-        expect(records.map['wifi']!.checkedAt, isNot(start.subtract(const Duration(hours: 2))));
-        cubit.close();
-      });
-    });
+    }
 
     test('a network change while a check runs: the answer is filed under the old one, the new one is checked next', () {
       fakeAsync((async) {

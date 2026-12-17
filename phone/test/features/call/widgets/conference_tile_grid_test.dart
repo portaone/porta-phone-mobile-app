@@ -14,22 +14,31 @@ void main() {
       chooseConferenceGridLayout(area: size, aspects: aspects, gap: 8, minRowHeight: 160);
 
   group('chooseConferenceGridLayout', () {
-    test('two landscape pictures on an upright phone go one over the other', () {
-      expect(choose([landscape, landscape]), ConferenceGridLayout.inOrder(2, columns: 1));
-    });
-
-    test('two landscape pictures on a phone turned sideways go side by side', () {
-      expect(choose([landscape, landscape], size: const Size(780, 280)), ConferenceGridLayout.inOrder(2, columns: 2));
-    });
-
-    test('four phone cameras make two by two', () {
-      expect(choose([portrait, portrait, portrait, portrait]), ConferenceGridLayout.inOrder(4, columns: 2));
-    });
-
-    test('two tall phone cameras on a tall phone go one over the other, not as two strips', () {
-      // Side by side shows a hair more of them (0.996 against 0.973), not enough for strips.
+    test('the column count shows the most of the pictures', () {
+      // Two tall phone cameras on a tall phone: side by side shows a hair
+      // more of them (0.996 against 0.973), not enough for strips.
       const tall = 9 / 16;
-      expect(choose([tall, tall], size: const Size(400, 700)), ConferenceGridLayout.inOrder(2, columns: 1));
+      final cases = <String, (ConferenceGridLayout, ConferenceGridLayout)>{
+        'two landscape pictures on an upright phone go one over the other': (
+          choose([landscape, landscape]),
+          ConferenceGridLayout.inOrder(2, columns: 1),
+        ),
+        'two landscape pictures on a phone turned sideways go side by side': (
+          choose([landscape, landscape], size: const Size(780, 280)),
+          ConferenceGridLayout.inOrder(2, columns: 2),
+        ),
+        'four phone cameras make two by two': (
+          choose([portrait, portrait, portrait, portrait]),
+          ConferenceGridLayout.inOrder(4, columns: 2),
+        ),
+        'two tall phone cameras on a tall phone go one over the other, not as two strips': (
+          choose([tall, tall], size: const Size(400, 700)),
+          ConferenceGridLayout.inOrder(2, columns: 1),
+        ),
+      };
+      for (final MapEntry(key: name, value: (actual, expected)) in cases.entries) {
+        expect(actual, expected, reason: name);
+      }
     });
 
     test('a picture not known yet counts as an upright phone camera', () {
@@ -46,12 +55,6 @@ void main() {
 
     test('equal pictures keep their order, the leftover last', () {
       expect(choose([portrait, portrait, portrait]).order, [0, 1, 2]);
-    });
-
-    test('the visible part is the smaller proportion over the larger', () {
-      expect(conferenceVisibleFraction(1, 1), 1);
-      expect(conferenceVisibleFraction(0.5, 1), 0.5);
-      expect(conferenceVisibleFraction(2, 1), 0.5);
     });
   });
 

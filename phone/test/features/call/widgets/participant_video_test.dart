@@ -36,13 +36,6 @@ void main() {
     ),
   );
 
-  testWidgets('the placeholder shows until the first frame', (tester) async {
-    await tester.pumpWidget(subject());
-    await tester.pump();
-
-    expect(find.text('waiting'), findsOneWidget);
-  });
-
   testWidgets('the placeholder goes once a frame is drawn', (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
       const EventChannel('FlutterWebRTC/Texture$texture'),

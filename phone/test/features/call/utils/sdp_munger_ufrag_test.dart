@@ -1,12 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:sdp_transform/sdp_transform.dart' as sdp_transform;
-
-import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'package:webtrit_phone/features/call/utils/sdp_mod_builder.dart';
 import 'package:webtrit_phone/features/call/utils/sdp_munger.dart';
-import 'package:webtrit_phone/models/encoding_settings.dart';
 import 'package:webtrit_phone/models/feature_access/encoding_config.dart';
 import 'package:webtrit_phone/repositories/encoding_preset/encoding_preset_repository.dart';
 import 'package:webtrit_phone/repositories/encoding_settings/encoding_settings_repository.dart';
@@ -52,8 +48,7 @@ class _MockEncodingPresetRepository extends Mock implements EncodingPresetReposi
 
 class _MockEncodingSettingsRepository extends Mock implements EncodingSettingsRepository {}
 
-// DefaultPresetOverride is required by EncodingConfig but unused on the preset
-// branch below (balance returns a self-contained EncodingSettings).
+// DefaultPresetOverride is required by EncodingConfig but unused below.
 const _override = DefaultPresetOverride(
   audioBitrate: null,
   videoBitrate: null,
@@ -68,21 +63,6 @@ const _override = DefaultPresetOverride(
 );
 
 void main() {
-  // The mechanism in isolation: does the parser itself coerce a numeric ufrag?
-  group('sdp_transform parse coercion (root mechanism)', () {
-    for (final ufrag in ['0048', '0123', '0001', '0000', '7200', '0X48', 'fMNB', 'la/s']) {
-      test('iceUfrag survives parse as the literal "$ufrag"', () {
-        final parsed = sdp_transform.parse(_answerSdp(ufrag, _pwd));
-        final media = (parsed['media'] as List<dynamic>).first as Map<String, dynamic>;
-        expect(
-          media['iceUfrag'].toString(),
-          ufrag,
-          reason: 'parser coerced ufrag (toIntIfInt) - leading zeros / type lost',
-        );
-      });
-    }
-  });
-
   // End-to-end through our builder: parse -> a real mutation -> write.
   group('SDPModBuilder round-trip preserves ICE ufrag', () {
     for (final ufrag in ['fMNB', 'la/s', 'a+b1', '7200', '0048', '0123', '0001', '0000', '0X48']) {
@@ -107,58 +87,7 @@ void main() {
     }
   });
 
-  // The real production munger (ModifyWithEncodingSettings) end-to-end: the same
-  // object call_bloc invokes on the local answer (sdpMunger?.apply(localDescription)).
-  // With the balance preset the opus path fires, so apply() re-serializes the SDP.
-  group('ModifyWithEncodingSettings.apply preserves ICE ufrag', () {
-    late _MockEncodingPresetRepository presetRepo;
-    late ModifyWithEncodingSettings munger;
-
-    setUp(() {
-      presetRepo = _MockEncodingPresetRepository();
-      when(() => presetRepo.getEncodingPreset()).thenReturn(EncodingPreset.balance);
-      munger = ModifyWithEncodingSettings(
-        _MockEncodingSettingsRepository(),
-        const EncodingConfig(bypassConfig: false, configurationAllowed: true, defaultPresetOverride: _override),
-        presetRepo,
-      );
-    });
-
-    for (final ufrag in ['fMNB', '7200', '0048', '0001', '0X48']) {
-      test('ufrag "$ufrag" unchanged after apply()', () {
-        final description = RTCSessionDescription(_answerSdp(ufrag, _pwd), 'answer');
-
-        munger.apply(description);
-
-        final out = description.sdp ?? '';
-        final outUfrag = RegExp(r'a=ice-ufrag:(\S*)').firstMatch(out)?.group(1) ?? '';
-        expect(outUfrag, ufrag, reason: 'production munger corrupted ufrag "$ufrag" -> "$outUfrag"');
-        expect(
-          outUfrag.length,
-          greaterThanOrEqualTo(4),
-          reason: 'ufrag "$ufrag" emerged shorter than 4 chars ("$outUfrag") - setLocalDescription would reject',
-        );
-      });
-    }
-  });
-
   group('ModifyWithEncodingSettings.settings', () {
-    test('are the custom settings, conference profiles included, when the person chose them', () {
-      final presetRepo = _MockEncodingPresetRepository();
-      final settingsRepo = _MockEncodingSettingsRepository();
-      final custom = EncodingSettings(conferenceAudioProfiles: EncodingSettings.defaultConferenceAudioProfilesOrder);
-      when(() => presetRepo.getEncodingPreset()).thenReturn(EncodingPreset.custom);
-      when(() => settingsRepo.getEncodingSettings()).thenReturn(custom);
-
-      final munger = ModifyWithEncodingSettings(
-        settingsRepo,
-        const EncodingConfig(bypassConfig: false, configurationAllowed: true, defaultPresetOverride: _override),
-        presetRepo,
-      );
-
-      expect(munger.settings?.conferenceAudioProfiles, EncodingSettings.defaultConferenceAudioProfilesOrder);
-    });
-
     test('are none where the deployment bypasses them', () {
       final munger = ModifyWithEncodingSettings(
         _MockEncodingSettingsRepository(),

@@ -117,29 +117,6 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('no row of the room carries the frame', (tester) async {
-      // The frame marks the conversation in use among several; the room's
-      // participants are one conversation, and while the room stands aside the
-      // frame belongs to the call outside it.
-      for (final parked in [false, true]) {
-        await tester.pumpWidget(subject(roomParked: parked));
-        final frames = tester.widgetList<CallRowFrame>(find.byType(CallRowFrame));
-        expect(frames.any((frame) => frame.focused), isFalse, reason: 'parked: $parked');
-      }
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('any row of the room is the way back into it', (tester) async {
-      // The room's rows used to do nothing at all, so the only way back from a
-      // call outside it was pressing Hold on that call.
-      await tester.pumpWidget(subject(roomParked: true));
-
-      await tester.tap(find.text('Anna Marchenko'));
-      await tester.pump();
-      expect(switched, ['a'], reason: 'a leg row names its own leg');
-      await tester.pumpWidget(const SizedBox());
-    });
-
     testWidgets('a row of the room in use opens the full screen; its mute and menu keep their own taps', (
       tester,
     ) async {
@@ -186,33 +163,6 @@ void main() {
       await tester.tap(control);
       await tester.pump();
       expect(fullScreens, 1);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('says the host is elsewhere while the room stands aside', (tester) async {
-      // The room neither hears him nor is heard (CallState.conferenceMustPark);
-      // a list that said nothing would read as a conference that had quietly died.
-      await tester.pumpWidget(subject());
-      final context = tester.element(find.byType(ConferencePanel));
-      expect(find.text(context.l10n.call_ConferencePanel_parkedNote), findsNothing);
-      expect(find.bySemanticsIdentifier(conferenceParkedNoteId), findsNothing);
-
-      await tester.pumpWidget(subject(roomParked: true));
-      expect(find.text(context.l10n.call_ConferencePanel_parkedNote), findsOneWidget);
-      expect(
-        find.bySemanticsIdentifier(conferenceParkedNoteId),
-        findsOneWidget,
-        reason: 'automation tells a room standing aside from one in use without reading the words',
-      );
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('every row leads with a picture', (tester) async {
-      // The panel and the roster are the same kind of list, so a leg says who
-      // it is with the same way a call outside the room does.
-      await tester.pumpWidget(subject());
-
-      expect(find.byType(CallRowAvatar), findsNWidgets(2), reason: 'one per leg');
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -532,17 +482,6 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('a participant is dropped by ending their call', (tester) async {
-      await tester.pumpWidget(subject());
-
-      await tester.tap(find.bySemanticsIdentifier(numberedId(conferenceParticipantMenuId, 1)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsIdentifier(numberedId(conferenceParticipantHangupId, 1)));
-      await tester.pumpAndSettle();
-      expect(hangups, ['b']);
-      await tester.pumpWidget(const SizedBox());
-    });
-
     testWidgets('the speaker\'s row has a thin border, and the row stays as it was', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(subject(fullScreen: true));
@@ -565,14 +504,9 @@ void main() {
       await tester.tap(frame, warnIfMissed: false);
       expect(fullScreens, 1, reason: 'a tap goes through the border to the row');
 
-      semantics.dispose();
-    });
-
-    testWidgets('two participants talking at once both have the border on their rows', (tester) async {
-      final semantics = tester.ensureSemantics();
-      // Anna, on line 0, is feed 2; Boris, on line 1, feed 3.
+      // Two participants talking at once both have the border: Anna, on
+      // line 0, is feed 2.
       await tester.pumpWidget(subject(fullScreen: true, conference: _room().copyWith(speaking: {2, 3})));
-
       expect(find.bySemanticsIdentifier(numberedId(conferenceParticipantSpeakingId, 0)), findsOneWidget);
       expect(find.bySemanticsIdentifier(numberedId(conferenceParticipantSpeakingId, 1)), findsOneWidget);
 

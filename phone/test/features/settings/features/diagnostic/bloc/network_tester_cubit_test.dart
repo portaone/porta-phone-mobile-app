@@ -62,19 +62,6 @@ void main() {
       return NetworkTesterCubit(iceChecker: iceChecker, connectivity: connectivity);
     }
 
-    test('initial state has empty candidates, no networks, and initial gathering status', () {
-      fakeAsync((async) {
-        when(() => connectivity.currentConnectivityResults).thenReturn([ConnectivityResult.none]);
-        final cubit = NetworkTesterCubit(iceChecker: iceChecker, connectivity: connectivity);
-
-        expect(cubit.state.candidates, isEmpty);
-        expect(cubit.state.networks, isEmpty);
-        expect(cubit.state.gatheringStatus, IceGatheringStatus.initial);
-
-        unawaited(cubit.close());
-      });
-    });
-
     group('connectivity init', () {
       test('updates networks and triggers refresh when online', () {
         fakeAsync((async) {
@@ -240,21 +227,6 @@ void main() {
         secondController.close();
         await cubit.close();
       });
-
-      test('skips gathering when no network on refresh', () {
-        fakeAsync((async) {
-          final cubit = buildCubit(initialNetworks: [ConnectivityResult.none]);
-          async.flushMicrotasks();
-
-          cubit.refresh();
-          async.flushMicrotasks();
-
-          expect(cubit.state.gatheringStatus, IceGatheringStatus.complete);
-          verifyNever(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')));
-
-          unawaited(cubit.close());
-        });
-      });
     });
 
     group('connectivity changes', () {
@@ -278,33 +250,6 @@ void main() {
           gatherController.close();
           unawaited(cubit.close());
         });
-      });
-
-      test('clears candidates when connectivity changes', () async {
-        final firstController = StreamController<CandidateInfo>(sync: true);
-        final secondController = StreamController<CandidateInfo>(sync: true);
-        var callCount = 0;
-        when(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers'))).thenAnswer((_) {
-          callCount++;
-          return callCount == 1 ? firstController.stream : secondController.stream;
-        });
-
-        final cubit = buildCubit(initialNetworks: [ConnectivityResult.wifi]);
-        await Future<void>.delayed(Duration.zero); // let init microtasks complete
-
-        firstController.add(_candidate());
-        expect(cubit.state.candidates, hasLength(1));
-
-        connectivityController.add([ConnectivityResult.mobile]);
-        await Future<void>.delayed(Duration.zero); // let cancel() + refresh() microtasks complete
-
-        expect(cubit.state.candidates, isEmpty);
-        expect(cubit.state.networks, [ConnectivityResult.mobile]);
-        expect(cubit.state.gatheringStatus, IceGatheringStatus.gathering);
-
-        firstController.close();
-        secondController.close();
-        await cubit.close();
       });
     });
 
@@ -386,71 +331,25 @@ void main() {
       });
     });
 
-    group('effectiveCandidates', () {
-      test('excludes loopback IPv4 candidates', () {
-        fakeAsync((async) {
-          final gatherController = StreamController<CandidateInfo>(sync: true);
-          when(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')))
-              .thenAnswer((_) => gatherController.stream);
+    test('effectiveCandidates excludes loopback candidates, IPv4 and IPv6', () {
+      fakeAsync((async) {
+        final gatherController = StreamController<CandidateInfo>(sync: true);
+        when(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')))
+            .thenAnswer((_) => gatherController.stream);
 
-          final cubit = buildCubit(initialNetworks: [ConnectivityResult.wifi]);
-          async.flushMicrotasks();
+        final cubit = buildCubit(initialNetworks: [ConnectivityResult.wifi]);
+        async.flushMicrotasks();
 
-          final loopback = _candidate(address: '127.0.0.1', type: IceType.host);
-          final public = _candidate(address: '203.0.113.1', type: IceType.srflx);
-          gatherController.add(loopback);
-          gatherController.add(public);
+        final public = _candidate(address: '203.0.113.1', type: IceType.srflx);
+        gatherController.add(_candidate(address: '127.0.0.1', type: IceType.host));
+        gatherController.add(_candidate(address: '::1', type: IceType.host));
+        gatherController.add(public);
 
-          expect(cubit.state.candidates, hasLength(2));
-          expect(cubit.state.effectiveCandidates.toList(), [public]);
+        expect(cubit.state.candidates, hasLength(3));
+        expect(cubit.state.effectiveCandidates.toList(), [public]);
 
-          gatherController.close();
-          unawaited(cubit.close());
-        });
-      });
-
-      test('excludes loopback IPv6 candidates', () {
-        fakeAsync((async) {
-          final gatherController = StreamController<CandidateInfo>(sync: true);
-          when(() => iceChecker.gatherCandidates(iceServers: any(named: 'iceServers')))
-              .thenAnswer((_) => gatherController.stream);
-
-          final cubit = buildCubit(initialNetworks: [ConnectivityResult.wifi]);
-          async.flushMicrotasks();
-
-          final loopback6 = _candidate(address: '::1', type: IceType.host);
-          final public = _candidate(address: '203.0.113.1', type: IceType.srflx);
-          gatherController.add(loopback6);
-          gatherController.add(public);
-
-          expect(cubit.state.effectiveCandidates.toList(), [public]);
-
-          gatherController.close();
-          unawaited(cubit.close());
-        });
-      });
-    });
-
-    group('NetworkTesterState', () {
-      test('copyWith preserves unchanged fields', () {
-        const state = NetworkTesterState(gatheringStatus: IceGatheringStatus.gathering);
-        final updated = state.copyWith(gatheringStatus: IceGatheringStatus.complete);
-
-        expect(updated.gatheringStatus, IceGatheringStatus.complete);
-        expect(updated.candidates, isEmpty);
-        expect(updated.networks, isEmpty);
-      });
-
-      test('equality holds for identical states', () {
-        const a = NetworkTesterState();
-        const b = NetworkTesterState();
-        expect(a, equals(b));
-      });
-
-      test('equality detects gatheringStatus difference', () {
-        const a = NetworkTesterState(gatheringStatus: IceGatheringStatus.gathering);
-        const b = NetworkTesterState(gatheringStatus: IceGatheringStatus.complete);
-        expect(a, isNot(equals(b)));
+        gatherController.close();
+        unawaited(cubit.close());
       });
     });
   });

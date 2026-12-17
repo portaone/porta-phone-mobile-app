@@ -36,40 +36,25 @@ void main() {
       );
     }
 
-    test('a core that advertises the mute alongside chats offers the control', () {
-      final featureAccess = access(flags: [kChatMessagingFeatureFlag, kConversationMuteFeatureFlag]);
-
-      expect(featureAccess.coreSupport.supportsConversationMute, isTrue);
-      expect(featureAccess.conversationMuteAvailable, isTrue);
-    });
-
-    test('sms alone is enough: the control lives in an sms thread too', () {
-      final featureAccess = access(flags: [kSmsMessagingFeatureFlag, kConversationMuteFeatureFlag]);
-
-      expect(featureAccess.messagingConfig.chatsPresent, isFalse);
-      expect(featureAccess.conversationMuteAvailable, isTrue);
-    });
-
-    test('a core that does not advertise the mute keeps the control away', () {
-      final featureAccess = access(flags: [kChatMessagingFeatureFlag, kSmsMessagingFeatureFlag]);
-
-      expect(featureAccess.messagingConfig.anyMessagingEnabled, isTrue);
-      expect(featureAccess.conversationMuteAvailable, isFalse);
-    });
-
-    test('the mute without messaging placed anywhere has nothing to mute', () {
-      final featureAccess = access(
-        flags: [kChatMessagingFeatureFlag, kConversationMuteFeatureFlag],
-        messagingTab: false,
-      );
-
-      expect(featureAccess.conversationMuteAvailable, isFalse);
-    });
-
-    test('a core that advertises nothing keeps the control away', () {
-      final featureAccess = access(flags: const []);
-
-      expect(featureAccess.conversationMuteAvailable, isFalse);
+    test('the control is offered only for a core that advertises the mute, with messaging placed', () {
+      for (final (flags, messagingTab, available, why) in [
+        ([kChatMessagingFeatureFlag, kConversationMuteFeatureFlag], true, true, 'the mute alongside chats'),
+        (
+          [kSmsMessagingFeatureFlag, kConversationMuteFeatureFlag],
+          true,
+          true,
+          'sms alone: the control lives there too',
+        ),
+        ([kChatMessagingFeatureFlag, kSmsMessagingFeatureFlag], true, false, 'a core that does not advertise the mute'),
+        ([kChatMessagingFeatureFlag, kConversationMuteFeatureFlag], false, false, 'no messaging placed anywhere'),
+        (<String>[], true, false, 'a core that advertises nothing'),
+      ]) {
+        expect(
+          access(flags: flags, messagingTab: messagingTab).conversationMuteAvailable,
+          available,
+          reason: why,
+        );
+      }
     });
   });
 }

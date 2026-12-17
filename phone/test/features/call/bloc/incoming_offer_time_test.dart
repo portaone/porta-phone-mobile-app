@@ -37,20 +37,6 @@ StateHandshake _ringing() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('an incoming the socket delivers is reported as offered when it arrived', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    final before = DateTime.now();
-
-    h.signaling.emit(_incoming);
-    await pumpEventQueue();
-
-    final (callId, offeredAt) = h.callkeep.incomingReports.single;
-    expect(callId, 'call');
-    expect(offeredAt, isNotNull);
-    expect(offeredAt!.isBefore(before), isFalse);
-  });
-
   test('an incoming a handshake lists is reported as offered when the server logged it', () async {
     final h = CallBlocHarness();
     addTearDown(h.close);

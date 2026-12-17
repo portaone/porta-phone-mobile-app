@@ -18,38 +18,24 @@ class _AnyNotification extends MessageNotification {
 void main() {
   bool Function(String) activeRoutes(Set<String> names) => names.contains;
 
-  test('a settings sub-screen counts as being in the main part of the app', () {
-    // The case that was silently dropping everything: voicemail is reached
-    // through settings, so neither the main screen nor the settings screen
-    // itself is what is on screen.
-    final active = activeRoutes({MainShellRoute.name, SettingsRouterPageRoute.name, VoicemailScreenPageRoute.name});
-
-    expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue);
-  });
-
-  test('so does the settings screen it starts from', () {
-    final active = activeRoutes({MainShellRoute.name, SettingsRouterPageRoute.name, SettingsScreenPageRoute.name});
-
-    expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue);
-  });
-
-  test('and so does a bottom-menu section', () {
-    final active = activeRoutes({MainShellRoute.name, MainScreenPageRoute.name});
-
-    expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue);
-  });
-
-  test('the text page a watch opens over any screen counts too', () {
-    final active = activeRoutes({WatchTextScreenPageRoute.name});
-
-    expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue);
-  });
-
-  test('a route belonging to none of the scopes is not', () {
-    // Nothing of the app's own is on screen - a notification here would land on
-    // whatever the person is looking at instead.
-    final active = activeRoutes({'SomeOtherPageRoute'});
-
-    expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isFalse);
+  test('a notification is in scope on the screens of the app and nowhere else', () {
+    for (final (names, inScope, why) in [
+      // The case that was silently dropping everything: voicemail is reached
+      // through settings, so neither the main screen nor the settings screen
+      // itself is what is on screen.
+      (
+        {MainShellRoute.name, SettingsRouterPageRoute.name, VoicemailScreenPageRoute.name},
+        true,
+        'a settings sub-screen',
+      ),
+      ({MainShellRoute.name, SettingsRouterPageRoute.name, SettingsScreenPageRoute.name}, true, 'the settings screen'),
+      ({MainShellRoute.name, MainScreenPageRoute.name}, true, 'a bottom-menu section'),
+      ({WatchTextScreenPageRoute.name}, true, 'the text page a watch opens over any screen'),
+      // Nothing of the app's own is on screen - a notification here would land on
+      // whatever the person is looking at instead.
+      ({'SomeOtherPageRoute'}, false, 'a route belonging to none of the scopes'),
+    ]) {
+      expect(AppShell.isNotificationInScope(const _AnyNotification(), activeRoutes(names)), inScope, reason: why);
+    }
   });
 }

@@ -9,51 +9,44 @@ SignalingFailureInfo _closedWith(SignalingDisconnectCode code) {
 }
 
 void main() {
-  group('a failure that is not worth a report', () {
-    test('a connect attempt that never got a socket has no code to report', () {
-      const SignalingFailureInfo failure = (knownCode: null, systemCode: null, systemReason: null);
-
-      expect(isUnexpectedSignalingFailure(failure), isFalse);
-    });
-
-    test('a keepalive that timed out reconnects by itself', () {
-      final failure = _closedWith(SignalingDisconnectCode.signalingKeepaliveTimeoutError);
-
-      expect(isUnexpectedSignalingFailure(failure), isFalse);
-    });
-
-    test('a session closed for a newer one of the same client reconnects by itself', () {
-      final failure = _closedWith(SignalingDisconnectCode.controllerForceAttachClose);
-
-      expect(isUnexpectedSignalingFailure(failure), isFalse);
-    });
-
-    test('an unregistration the person asked for is not a failure', () {
-      final failure = _closedWith(SignalingDisconnectCode.appUnregisteredError);
-
-      expect(isUnexpectedSignalingFailure(failure), isFalse);
-    });
-
-    test('a controller still starting answers on the next attempt', () {
-      final failure = _closedWith(SignalingDisconnectCode.controllerUnknownError);
-
-      expect(isUnexpectedSignalingFailure(failure), isFalse);
-    });
+  test('a failure that is not worth a report', () {
+    final cases = <String, SignalingFailureInfo>{
+      'a connect attempt that never got a socket has no code to report': (
+        knownCode: null,
+        systemCode: null,
+        systemReason: null,
+      ),
+      'a keepalive that timed out reconnects by itself': _closedWith(
+        SignalingDisconnectCode.signalingKeepaliveTimeoutError,
+      ),
+      'a session closed for a newer one of the same client reconnects by itself': _closedWith(
+        SignalingDisconnectCode.controllerForceAttachClose,
+      ),
+      'an unregistration the person asked for is not a failure': _closedWith(
+        SignalingDisconnectCode.appUnregisteredError,
+      ),
+      'a controller still starting answers on the next attempt': _closedWith(
+        SignalingDisconnectCode.controllerUnknownError,
+      ),
+    };
+    for (final MapEntry(key: reason, value: failure) in cases.entries) {
+      expect(isUnexpectedSignalingFailure(failure), isFalse, reason: reason);
+    }
   });
 
-  group('a failure that is reported', () {
-    test('a close the server gave a code the app has no rule for', () {
-      expect(isUnexpectedSignalingFailure(_closedWith(SignalingDisconnectCode.controllerExitError)), isTrue);
-    });
-
-    test('a close with a code the app does not know', () {
-      const SignalingFailureInfo failure = (
+  test('a failure that is reported', () {
+    final cases = <String, SignalingFailureInfo>{
+      'a close the server gave a code the app has no rule for': _closedWith(
+        SignalingDisconnectCode.controllerExitError,
+      ),
+      'a close with a code the app does not know': (
         knownCode: SignalingDisconnectCode.unmappedCode,
         systemCode: 4999,
         systemReason: 'something new',
-      );
-
-      expect(isUnexpectedSignalingFailure(failure), isTrue);
-    });
+      ),
+    };
+    for (final MapEntry(key: reason, value: failure) in cases.entries) {
+      expect(isUnexpectedSignalingFailure(failure), isTrue, reason: reason);
+    }
   });
 }

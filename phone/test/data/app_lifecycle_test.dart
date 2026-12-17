@@ -127,11 +127,9 @@ void main() {
   });
 
   group('AppLifecycleSnapshot', () {
-    test('reads nothing when no main isolate wrote a state', () async {
+    test('reads nothing when no main isolate wrote a state, nor for a value it does not know', () async {
       expect(await AppLifecycleSnapshot.read(), isNull);
-    });
 
-    test('reads nothing for a value it does not know', () async {
       SharedPreferences.setMockInitialValues({'app_lifecycle_state': 'gone'});
       expect(await AppLifecycleSnapshot.read(), isNull);
     });

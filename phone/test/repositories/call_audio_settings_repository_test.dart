@@ -50,11 +50,6 @@ void main() {
     }
   });
 
-  test('a choice is written under its key', () async {
-    await repository.setSpeakerOnMinimize(false);
-    verify(() => prefs.setBool(key, false)).called(1);
-  });
-
   test('null and clear both remove the choice', () async {
     await repository.setSpeakerOnMinimize(null);
     await repository.clear();

@@ -126,26 +126,20 @@ void main() {
       expect(find.text('Source: PBX registration'), findsOneWidget);
     });
 
-    testWidgets('is absent when nothing is known about the contact', (tester) async {
-      await harness.pump(tester, contact: buildContact(), presenceViaSip: true);
+    testWidgets('is absent when nothing is known, for a phone-book contact, and without presence support', (
+      tester,
+    ) async {
+      final cases = [
+        ('nothing known', buildContact(), true),
+        // The registration of a phone-book contact means nothing.
+        ('phone book', buildContact(registered: true, sourceType: ContactSourceType.local), true),
+        ('no presence support', buildContact(registered: true), false),
+      ];
+      for (final (name, contact, presenceViaSip) in cases) {
+        await harness.pump(tester, contact: contact, presenceViaSip: presenceViaSip);
 
-      expect(find.byType(PresenceInfoView), findsNothing);
-    });
-
-    testWidgets('is absent for a contact of the phone book, whose registration means nothing', (tester) async {
-      await harness.pump(
-        tester,
-        contact: buildContact(registered: true, sourceType: ContactSourceType.local),
-        presenceViaSip: true,
-      );
-
-      expect(find.byType(PresenceInfoView), findsNothing);
-    });
-
-    testWidgets('is absent where the backend has no presence support', (tester) async {
-      await harness.pump(tester, contact: buildContact(registered: true));
-
-      expect(find.byType(PresenceInfoView), findsNothing);
+        expect(find.byType(PresenceInfoView), findsNothing, reason: name);
+      }
     });
   });
 

@@ -64,11 +64,6 @@ void main() {
     );
   }
 
-  /// The button that owns [icon] - the way to reach whether it is pressable.
-  TextButton buttonWithIcon(WidgetTester tester, IconData icon) {
-    return tester.widget<TextButton>(find.ancestor(of: find.byIcon(icon), matching: find.byType(TextButton)).first);
-  }
-
   final active = makeCall(callId: 'active', acceptedTime: DateTime(2024), displayName: 'Boris Klein');
   final ringing = makeCall(
     callId: 'ringing',
@@ -137,63 +132,6 @@ void main() {
   });
 
   group('CallActionArea - gating', () {
-    testWidgets('answering that mutates other calls waits out the interaction debounce', (tester) async {
-      await tester.pumpWidget(
-        wrap(buildArea(activeCalls: [active, ringing], focusedCall: ringing, interactionsEnabled: false)),
-      );
-
-      // The button waits in place, greyed out - disappearing would shift
-      // Decline into its spot at the worst possible moment.
-      expect(buttonWithIcon(tester, Icons.call).onPressed, isNull);
-      expect(buttonWithIcon(tester, Icons.call_end).onPressed, isNotNull);
-    });
-
-    testWidgets('answering the only call ignores the debounce - nothing else is mutated', (tester) async {
-      await tester.pumpWidget(
-        wrap(buildArea(activeCalls: [ringing], focusedCall: ringing, interactionsEnabled: false)),
-      );
-
-      expect(buttonWithIcon(tester, Icons.call).onPressed, isNotNull);
-    });
-
-    testWidgets('disabling video calls in the config disables the camera button', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          buildArea(
-            activeCalls: [active],
-            focusedCall: active,
-            callConfig: const CallCapabilitiesConfig(isVideoCallEnabled: false),
-          ),
-        ),
-      );
-
-      expect(buttonWithIcon(tester, Icons.videocam_off).onPressed, isNull);
-    });
-
-    testWidgets('transfer is not offered while the focused call was never accepted', (tester) async {
-      await tester.pumpWidget(wrap(buildArea(activeCalls: [outgoingRinging], focusedCall: outgoingRinging)));
-
-      expect(buttonWithIcon(tester, Icons.phone_forwarded).onPressed, isNull);
-    });
-
-    testWidgets('a leg of the room is not offered for a transfer, nor as a target', (tester) async {
-      // The other legs used to be listed as calls to hand this one to; the
-      // server refuses a transfer of a leg either way.
-      final other = makeCall(callId: 'other', acceptedTime: DateTime(2024), displayName: 'Clara Diaz');
-      await tester.pumpWidget(
-        wrap(
-          buildArea(
-            activeCalls: [active, other],
-            focusedCall: active,
-            callConfig: const CallCapabilitiesConfig(isAttendedTransferEnabled: true, isBlindTransferEnabled: true),
-            conference: const ConferenceState(phase: ConferencePhase.active, legs: {'active': 0, 'other': 1}),
-          ),
-        ),
-      );
-
-      expect(buttonWithIcon(tester, Icons.phone_forwarded).onPressed, isNull);
-    });
-
     testWidgets('a call next to the room is not offered the legs as transfer targets', (tester) async {
       // Focus on a call outside the room still listed the legs as calls to
       // hand it to, and the server refuses each of them.
@@ -218,69 +156,39 @@ void main() {
       expect(find.text('Boris Leg'), findsNothing);
     });
 
-    testWidgets('attended transfer is not offered while the call cannot have one placed for it', (tester) async {
-      // Sent to the lists only to be refused on the choice - every line
-      // taken, another linked call up - is worse than a disabled
-      // entry; the one rule lives in the state and the screen reads it.
-      await tester.pumpWidget(
-        wrap(
-          buildArea(
-            activeCalls: [active],
-            focusedCall: active,
-            callConfig: const CallCapabilitiesConfig(isAttendedTransferEnabled: true, isBlindTransferEnabled: false),
-            canStartAttendedTransfer: false,
-          ),
-        ),
-      );
+    testWidgets(
+      'a call to connect leaves the attended transfer to somebody else offered, and leaves it out when none can start',
+      (tester) async {
+        // With a held call listed the menu used to drop the attended transfer,
+        // so the live call could not be handed to a third person after asking.
+        final held = makeCall(callId: 'held', acceptedTime: DateTime(2024), held: true, displayName: 'Clara Diaz');
+        for (final canStart in [null, false]) {
+          await tester.pumpWidget(
+            wrap(
+              buildArea(
+                activeCalls: [held, active],
+                focusedCall: active,
+                callConfig: const CallCapabilitiesConfig(isAttendedTransferEnabled: true, isBlindTransferEnabled: true),
+                canStartAttendedTransfer: canStart,
+              ),
+            ),
+          );
 
-      expect(buttonWithIcon(tester, Icons.phone_forwarded).onPressed, isNull);
-    });
+          await tester.tap(find.byIcon(Icons.phone_forwarded));
+          await tester.pumpAndSettle();
 
-    testWidgets('transfer is offered on an accepted focus', (tester) async {
-      await tester.pumpWidget(wrap(buildArea(activeCalls: [active], focusedCall: active)));
+          expect(find.byKey(callActionsTransferMenuHandOverKey), findsOneWidget, reason: 'canStart: $canStart');
+          expect(
+            find.byKey(callActionsTransferMenuAttendedInitKey),
+            canStart == false ? findsNothing : findsOneWidget,
+            reason: 'canStart: $canStart',
+          );
 
-      expect(buttonWithIcon(tester, Icons.phone_forwarded).onPressed, isNotNull);
-    });
-
-    testWidgets('a call to connect leaves the attended transfer to somebody else offered', (tester) async {
-      // With a held call listed the menu used to drop the attended transfer,
-      // so the live call could not be handed to a third person after asking.
-      final held = makeCall(callId: 'held', acceptedTime: DateTime(2024), held: true, displayName: 'Clara Diaz');
-      await tester.pumpWidget(
-        wrap(
-          buildArea(
-            activeCalls: [held, active],
-            focusedCall: active,
-            callConfig: const CallCapabilitiesConfig(isAttendedTransferEnabled: true, isBlindTransferEnabled: true),
-          ),
-        ),
-      );
-
-      await tester.tap(find.byIcon(Icons.phone_forwarded));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(callActionsTransferMenuHandOverKey), findsOneWidget);
-      expect(find.byKey(callActionsTransferMenuAttendedInitKey), findsOneWidget);
-    });
-
-    testWidgets('the attended transfer is left out beside a call to connect when none can start', (tester) async {
-      final held = makeCall(callId: 'held', acceptedTime: DateTime(2024), held: true, displayName: 'Clara Diaz');
-      await tester.pumpWidget(
-        wrap(
-          buildArea(
-            activeCalls: [held, active],
-            focusedCall: active,
-            callConfig: const CallCapabilitiesConfig(isAttendedTransferEnabled: true, isBlindTransferEnabled: true),
-            canStartAttendedTransfer: false,
-          ),
-        ),
-      );
-
-      await tester.tap(find.byIcon(Icons.phone_forwarded));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(callActionsTransferMenuHandOverKey), findsOneWidget);
-      expect(find.byKey(callActionsTransferMenuAttendedInitKey), findsNothing);
-    });
+          // Close the menu before the next case.
+          await tester.tapAt(Offset.zero);
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   });
 }

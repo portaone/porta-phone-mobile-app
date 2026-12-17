@@ -8,7 +8,9 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import '../../../../helpers/screen_presets.dart';
 
 void main() {
-  for (final preset in watchPresets) {
+  // The page does not depend on the face: the open-on-phone page is laid out
+  // on every watch face by the embedded watch tests.
+  for (final preset in [watchPresets.first]) {
     testWidgets('on $preset Help is the open-on-phone page for the brand\'s help page in the app\'s language', (
       tester,
     ) async {

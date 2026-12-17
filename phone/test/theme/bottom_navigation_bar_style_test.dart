@@ -79,14 +79,14 @@ void main() {
       .style
       ?.color;
 
-  testWidgets('paints the background the brand named, and nothing over it', (tester) async {
+  testWidgets('paints the background the brand named, and nothing over it, see-through alpha kept', (tester) async {
     await pumpBar(tester, themeFrom(const BottomNavigationBarWidgetConfig(backgroundColor: '#0F1822')));
 
     expect(backgroundOf(tester), brandBackground);
-  });
 
-  testWidgets('lets a brand ask for a see-through bar in the colour itself', (tester) async {
     await pumpBar(tester, themeFrom(const BottomNavigationBarWidgetConfig(backgroundColor: '#CC0F1822')));
+    // The new theme is animated in; read it once the change has finished.
+    await tester.pump(const Duration(seconds: 1));
 
     expect(backgroundOf(tester)?.a, closeTo(0xCC / 0xFF, 0.01));
   });

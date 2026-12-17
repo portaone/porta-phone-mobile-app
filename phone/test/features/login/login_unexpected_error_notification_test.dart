@@ -32,25 +32,22 @@ void main() {
     return action;
   }
 
-  testWidgets('a rejected request keeps its details one tap away', (tester) async {
-    final action = await actionFor(
-      tester,
+  testWidgets('a rejected request or a transport failure keeps its details one tap away', (tester) async {
+    final errors = <Object>[
       RequestFailure(
         url: Uri.parse('https://demo.example.com/api/v1/session'),
         statusCode: 401,
         requestId: 'test-request-id',
         error: const ErrorResponse(message: 'User authentication error'),
       ),
-    );
+      const SocketException('no route to host'),
+    ];
+    for (final error in errors) {
+      final action = await actionFor(tester, error);
 
-    expect(action, isNotNull);
-    expect(action!.label, 'Details');
-  });
-
-  testWidgets('a transport failure does too', (tester) async {
-    final action = await actionFor(tester, const SocketException('no route to host'));
-
-    expect(action, isNotNull);
+      expect(action, isNotNull, reason: '$error');
+      expect(action!.label, 'Details', reason: '$error');
+    }
   });
 
   testWidgets('an error with no fields to show offers no empty screen', (tester) async {

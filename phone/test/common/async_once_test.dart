@@ -6,7 +6,7 @@ import 'package:webtrit_phone/common/async_once.dart';
 
 void main() {
   group('AsyncOnce', () {
-    test('callers that arrive while the first run is pending share that run', () async {
+    test('callers that arrive while the first run is pending share it, and later callers keep it', () async {
       var runs = 0;
       final gate = Completer<void>();
       final once = AsyncOnce<Object>(() async {
@@ -20,16 +20,9 @@ void main() {
       expect(runs, 1, reason: 'the second caller must wait on the first run, not start another');
 
       gate.complete();
-      expect(identical(await first, await second), isTrue);
-      expect(runs, 1);
-    });
-
-    test('a run that succeeded is kept for later callers', () async {
-      var runs = 0;
-      final once = AsyncOnce<int>(() async => ++runs);
-
-      expect(await once(), 1);
-      expect(await once(), 1);
+      final result = await first;
+      expect(identical(result, await second), isTrue);
+      expect(identical(result, await once()), isTrue, reason: 'a run that succeeded is kept for later callers');
       expect(runs, 1);
     });
 

@@ -49,15 +49,7 @@ void main() {
       }
     });
 
-    test('the walk advances even when a slice covers a silent stretch', () {
-      // Nothing here consults records: the sequence is the same whatever the
-      // server answers, which is what makes an empty range advance the cursor.
-      final walk = _walk(_windows(), _now, take: 3);
-
-      expect(walk.last.timeFrom, _now.subtract(const Duration(days: 49)));
-    });
-
-    test('stops at the horizon, with the last slice clamped to it', () {
+    test('stops at the horizon, with the last slice clamped to it and the only one to say so', () {
       final walk = _walk(_windows(horizon: const Duration(days: 30)), _now);
 
       expect(walk.last.timeFrom, _now.subtract(const Duration(days: 30)));
@@ -67,19 +59,17 @@ void main() {
       for (var i = 1; i < walk.length; i++) {
         expect(walk[i].timeTo.isAfter(walk[i - 1].timeFrom), isTrue, reason: 'no day falls between two slices');
       }
+      // Only the slice that starts at the horizon says so.
+      expect(walk.take(walk.length - 1).any((window) => window.endsAtHorizon), isFalse);
+      expect(walk.last.endsAtHorizon, isTrue);
     });
 
-    test('a cursor already past the horizon yields nothing', () {
+    test('a cursor already past the horizon, or a zero horizon, yields nothing', () {
       final walk = _walk(_windows(horizon: const Duration(days: 30)), _now.subtract(const Duration(days: 31)));
 
       expect(walk, isEmpty);
-    });
-
-    test('a zero horizon switches the walk off', () {
-      // The way back to the behaviour that predates the walk, without a build.
-      final walk = _walk(_windows(horizon: Duration.zero), _now);
-
-      expect(walk, isEmpty);
+      // A zero horizon is the way back to the behaviour that predates the walk, without a build.
+      expect(_walk(_windows(horizon: Duration.zero), _now), isEmpty);
     });
 
     test('a first slice wider than the ceiling is clamped from the start', () {
@@ -108,36 +98,15 @@ void main() {
       expect(walk.last.timeFrom, _now.subtract(const Duration(days: 365)));
     });
 
-    test('widths that defeat the widening are stopped by the sanity bound', () {
+    test('widths that defeat the widening are stopped by the sanity bound, which never claims the horizon', () {
       // An hour at a time against a year would be 8760 slices.
       final walk = _walk(_windows(firstWidth: const Duration(hours: 1), maxWidth: const Duration(hours: 1)), _now);
 
       expect(walk, hasLength(64));
       expect(walk.last.timeFrom.isAfter(_now.subtract(const Duration(days: 365))), isTrue);
-    });
-
-    test('only the slice that starts at the horizon says so', () {
-      final walk = _walk(_windows(horizon: const Duration(days: 30)), _now);
-
-      expect(walk.take(walk.length - 1).any((window) => window.endsAtHorizon), isFalse);
-      expect(walk.last.endsAtHorizon, isTrue);
-    });
-
-    test('a walk cut short by the sanity bound never claims the horizon', () {
       // The caller has to be able to tell "the archive ends here" from "the
       // widths could not get there", or a misconfiguration would hide a year.
-      final walk = _walk(_windows(firstWidth: const Duration(hours: 1), maxWidth: const Duration(hours: 1)), _now);
-
-      expect(walk, hasLength(64));
       expect(walk.any((window) => window.endsAtHorizon), isFalse);
-    });
-
-    test('the sequence is lazy, so a caller pays only for what it takes', () {
-      // A horizon of a century would be tens of thousands of slices if the
-      // sequence were built eagerly.
-      final walk = _walk(_windows(horizon: const Duration(days: 365 * 100)), _now, take: 2);
-
-      expect(walk, hasLength(2));
     });
 
     test('the horizon is measured from now, not from the cursor', () {

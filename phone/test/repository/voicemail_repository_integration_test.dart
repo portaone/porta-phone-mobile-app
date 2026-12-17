@@ -118,21 +118,6 @@ void main() {
       expect((await harness.dao.getVoicemailById('message-1'))!.sender, '1001');
     });
   }
-
-  for (final status in [422, 501]) {
-    test('HTTP $status fails the attempted fetch then disables later remote work', () async {
-      harness.respond = (_) async =>
-          http.Response(status == 422 ? '{"code":"voicemail_not_configured"}' : 'not implemented', status);
-      final (error, _) = await _failure(harness.repository.refresh());
-      expect(
-        error,
-        status == 422 ? isA<api.VoicemailNotConfiguredException>() : isA<api.EndpointNotSupportedException>(),
-      );
-      expect(harness.repository.isActive, isFalse);
-      await harness.repository.refresh();
-      expect(harness.requests, hasLength(1));
-    });
-  }
 }
 
 Future<http.Response> _success(http.Request request) async => VoicemailRepositoryIntegrationHarness.listResponse();

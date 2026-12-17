@@ -15,21 +15,18 @@ ActiveCall _call(String number, {String? displayName}) => ActiveCall(
 );
 
 void main() {
-  group('ActiveCall.nameAndNumber', () {
-    test('a name is said with the number after it', () {
-      expect(_call('555011', displayName: 'Operator 1').nameAndNumber, 'Operator 1, 555011');
-    });
-
-    test('no name says the number once', () {
-      expect(_call('555011').nameAndNumber, '555011');
-    });
-
-    test('a blank name says the number once', () {
-      expect(_call('555011', displayName: '  ').nameAndNumber, '555011');
-    });
-
-    test('a name that is the number written another way says the number once', () {
-      expect(_call('380445550110', displayName: '+380 44 555 0110').nameAndNumber, '380445550110');
-    });
+  test('ActiveCall.nameAndNumber says a name with the number after it, and the number once otherwise', () {
+    final cases = <(ActiveCall, String)>[
+      (_call('555011', displayName: 'Operator 1'), 'Operator 1, 555011'),
+      // No name.
+      (_call('555011'), '555011'),
+      // A blank name.
+      (_call('555011', displayName: '  '), '555011'),
+      // A name that is the number written another way.
+      (_call('380445550110', displayName: '+380 44 555 0110'), '380445550110'),
+    ];
+    for (final (call, expected) in cases) {
+      expect(call.nameAndNumber, expected, reason: call.displayName);
+    }
   });
 }

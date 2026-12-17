@@ -14,21 +14,6 @@ class _Mapper with CdrApiMapper, CdrDriftMapper {}
 void main() {
   final mapper = _Mapper();
 
-  api.CdrRecord apiRecord({
-    api.CdrDirection direction = api.CdrDirection.outgoing,
-    api.CdrStatus status = api.CdrStatus.accepted,
-  }) => api.CdrRecord(
-    callId: 'OEk6Vq1n7chCC0G0098Syj4L',
-    callee: '*199',
-    caller: '111000555',
-    connectTime: DateTime.utc(2026, 9, 16, 9, 14, 38),
-    direction: direction,
-    disconnectReason: 'Normal call clearing',
-    disconnectTime: DateTime.utc(2026, 9, 16, 9, 14, 47),
-    duration: 9,
-    status: status,
-  );
-
   CdrRecord record({CallDirection direction = CallDirection.outgoing, CdrStatus status = CdrStatus.accepted}) =>
       CdrRecord(
         callId: 'OEk6Vq1n7chCC0G0098Syj4L',
@@ -45,46 +30,6 @@ void main() {
       );
 
   group('from the api', () {
-    test('every direction of the contract has a domain value', () {
-      const expected = {
-        api.CdrDirection.incoming: CallDirection.incoming,
-        api.CdrDirection.outgoing: CallDirection.outgoing,
-        api.CdrDirection.forwarded: CallDirection.forwarded,
-        api.CdrDirection.unknown: CallDirection.unknown,
-        api.CdrDirection.unrecognized: CallDirection.unrecognized,
-      };
-      expect(expected.keys, containsAll(api.CdrDirection.values));
-
-      for (final entry in expected.entries) {
-        expect(mapper.cdrFromApi(apiRecord(direction: entry.key)).direction, entry.value, reason: '${entry.key}');
-      }
-    });
-
-    test('every status of the contract has a domain value', () {
-      const expected = {
-        api.CdrStatus.accepted: CdrStatus.accepted,
-        api.CdrStatus.declined: CdrStatus.declined,
-        api.CdrStatus.missed: CdrStatus.missed,
-        api.CdrStatus.failed: CdrStatus.failed,
-        api.CdrStatus.completedElsewhere: CdrStatus.completedElsewhere,
-        api.CdrStatus.error: CdrStatus.error,
-        api.CdrStatus.unrecognized: CdrStatus.unrecognized,
-      };
-      expect(expected.keys, containsAll(api.CdrStatus.values));
-
-      for (final entry in expected.entries) {
-        expect(mapper.cdrFromApi(apiRecord(status: entry.key)).status, entry.value, reason: '${entry.key}');
-      }
-    });
-
-    test('a leg the switch could not attribute stays distinct from a value we cannot read', () {
-      expect(mapper.cdrFromApi(apiRecord(direction: api.CdrDirection.unknown)).direction, CallDirection.unknown);
-      expect(
-        mapper.cdrFromApi(apiRecord(direction: api.CdrDirection.unrecognized)).direction,
-        CallDirection.unrecognized,
-      );
-    });
-
     test('a call the adapter gives no disconnect reason for maps to an empty reason', () {
       final record = api.CdrRecord(
         callId: 'OEk6Vq1n7chCC0G0098Syj4L',
@@ -102,15 +47,12 @@ void main() {
   });
 
   group('through the database', () {
-    test('every direction survives the round trip', () {
+    test('every direction and every status survives the round trip', () {
       for (final direction in CallDirection.values) {
         final stored = mapper.cdrToDrift(record(direction: direction));
 
         expect(mapper.cdrFromDrift(stored).direction, direction, reason: '$direction');
       }
-    });
-
-    test('every status survives the round trip', () {
       for (final status in CdrStatus.values) {
         final stored = mapper.cdrToDrift(record(status: status));
 

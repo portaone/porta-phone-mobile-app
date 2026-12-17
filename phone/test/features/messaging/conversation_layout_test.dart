@@ -136,18 +136,6 @@ void main() {
     expect(newestBottom(tester), barTop(tester));
   });
 
-  testWidgets('the newest message moves up as the field grows by lines', (tester) async {
-    await pump(tester);
-    final oneLine = barTop(tester);
-
-    controller.text = 'one\ntwo\nthree\nfour';
-    await tester.pumpAndSettle();
-
-    // The field did grow - otherwise the line below would hold for nothing.
-    expect(barTop(tester), lessThan(oneLine));
-    expect(newestBottom(tester), barTop(tester));
-  });
-
   testWidgets('the newest message comes back down once the text is gone', (tester) async {
     await pump(tester);
     final oneLine = barTop(tester);
@@ -159,17 +147,6 @@ void main() {
 
     expect(barTop(tester), oneLine);
     expect(newestBottom(tester), oneLine);
-  });
-
-  testWidgets('the newest message clears what a conversation puts above the field', (tester) async {
-    await pump(tester);
-    final oneLine = barTop(tester);
-
-    above.value = 56;
-    await tester.pumpAndSettle();
-
-    expect(barTop(tester), oneLine - 56);
-    expect(newestBottom(tester), barTop(tester));
   });
 
   testWidgets('the bar stands above the system navigation and the list above the bar', (tester) async {
@@ -187,18 +164,27 @@ void main() {
     final button = tester.getRect(find.byIcon(Icons.expand_circle_down_outlined));
     expect(button.bottom, lessThan(barTop(tester)));
   });
+
   testWidgets('a bar that changes height does not build the messages again', (tester) async {
     // The list holds every loaded message, and the bar changes height on
     // each frame of the quoted message sliding in above the field.
+    // On the way the newest message clears what a conversation puts above
+    // the field, and moves up as the field grows by lines.
     await pump(tester);
+    final oneLine = barTop(tester);
     final built = builds.value;
     expect(built, greaterThan(0));
 
     above.value = 56;
     await tester.pumpAndSettle();
+    expect(barTop(tester), oneLine - 56);
+    expect(newestBottom(tester), barTop(tester));
+
     controller.text = 'one\ntwo\nthree\nfour';
     await tester.pumpAndSettle();
 
+    // The field did grow - otherwise the line below would hold for nothing.
+    expect(barTop(tester), lessThan(oneLine - 56));
     expect(newestBottom(tester), barTop(tester));
     expect(builds.value, built);
   });

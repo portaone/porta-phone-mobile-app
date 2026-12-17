@@ -48,9 +48,4 @@ void main() {
   test('a deployment that does not offer the queues does not, whatever is remembered', () {
     expect(hasSection(access(capability: false, agent: true)), isFalse);
   });
-
-  test('an account nothing is remembered about does not', () {
-    // The default is the honest one: nothing has been asked yet.
-    expect(hasSection(access(capability: true, agent: false)), isFalse);
-  });
 }

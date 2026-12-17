@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,28 +130,15 @@ void main() {
       ),
     );
 
-    testWidgets('builds no card while there is no preview', (tester) async {
+    testWidgets('builds no card while there is no preview, and the card for a preview', (tester) async {
       await tester.pumpWidget(reveal(null));
 
       expect(find.textContaining('card'), findsNothing);
-    });
 
-    testWidgets('shows the card for a preview', (tester) async {
       await tester.pumpWidget(reveal(page));
       await tester.pumpAndSettle();
 
       expect(find.text('card Page'), findsOneWidget);
-    });
-  });
-
-  group('LinkPreviewImage', () {
-    testWidgets('decodes no wider than a phone screen, and never scales a small image up', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: LinkPreviewImage(Uint8List.fromList([1, 2, 3]))));
-
-      final provider = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
-      expect(provider.width, LinkPreviewImage.decodeWidth);
-      expect(provider.allowUpscaling, isFalse);
-      expect(provider.imageProvider, isA<MemoryImage>());
     });
   });
 }

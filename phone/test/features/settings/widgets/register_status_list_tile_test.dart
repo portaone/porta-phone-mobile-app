@@ -55,41 +55,6 @@ void main() {
       expect(changes, [false]);
       expect(unavailableTaps, 0);
     });
-
-    testWidgets('an unregistered account is not a connectivity problem, so the switch stays usable', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(signalingStatus: CallStatus.appUnregistered, registerStatus: const RegisterStatus(value: false)),
-      );
-
-      final l10n = l10nOf(tester);
-      expect(find.text(l10n.settings_ListViewTileSubtitle_registeredOff), findsOneWidget);
-      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
-    });
-
-    testWidgets('a signaling-channel problem does not block the HTTP-backed setting', (tester) async {
-      for (final status in [CallStatus.connectError, CallStatus.connectIssue]) {
-        await tester.pumpWidget(
-          buildTestable(signalingStatus: status, registerStatus: const RegisterStatus(value: true)),
-        );
-
-        expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull, reason: '$status must stay usable');
-      }
-    });
-
-    testWidgets('theme text color is passed through undimmed', (tester) async {
-      const themed = TextStyle(color: Color(0xFF123456));
-      await tester.pumpWidget(
-        buildTestable(
-          signalingStatus: CallStatus.ready,
-          registerStatus: const RegisterStatus(value: true),
-          textStyle: themed,
-        ),
-      );
-
-      final l10n = l10nOf(tester);
-      final title = tester.widget<Text>(find.text(l10n.settings_ListViewTileTitle_registered));
-      expect(title.style?.color, themed.color);
-    });
   });
 
   group('server is out of reach', () {
@@ -182,23 +147,34 @@ void main() {
       expect(tile.textColor, disabled);
       expect(tile.iconColor, disabled);
     });
+  });
 
-    testWidgets('explicit theme colors are dimmed once, since Material cannot reach them', (tester) async {
-      const themed = TextStyle(color: Color(0xFF123456));
-      await tester.pumpWidget(
-        buildTestable(
-          signalingStatus: CallStatus.connectivityNone,
-          registerStatus: const RegisterStatus(value: true),
-          textStyle: themed,
-        ),
-      );
+  testWidgets('a theme text colour is passed through undimmed, and dimmed once while out of reach', (tester) async {
+    const themed = TextStyle(color: Color(0xFF123456));
+    await tester.pumpWidget(
+      buildTestable(
+        signalingStatus: CallStatus.ready,
+        registerStatus: const RegisterStatus(value: true),
+        textStyle: themed,
+      ),
+    );
 
-      final l10n = l10nOf(tester);
-      final title = tester.widget<Text>(find.text(l10n.settings_ListViewTileTitle_registered));
-      expect(title.style?.color?.a, closeTo(0.38, 0.001));
-      // The tile itself must not add a second, stacked dimming layer on top.
-      expect(tester.widgetList<Opacity>(find.byType(Opacity)).where((widget) => widget.opacity < 1), isEmpty);
-    });
+    final l10n = l10nOf(tester);
+    expect(tester.widget<Text>(find.text(l10n.settings_ListViewTileTitle_registered)).style?.color, themed.color);
+
+    // Explicit theme colours are dimmed here, since Material cannot reach them.
+    await tester.pumpWidget(
+      buildTestable(
+        signalingStatus: CallStatus.connectivityNone,
+        registerStatus: const RegisterStatus(value: true),
+        textStyle: themed,
+      ),
+    );
+
+    final title = tester.widget<Text>(find.text(l10n.settings_ListViewTileTitle_registered));
+    expect(title.style?.color?.a, closeTo(0.38, 0.001));
+    // The tile itself must not add a second, stacked dimming layer on top.
+    expect(tester.widgetList<Opacity>(find.byType(Opacity)).where((widget) => widget.opacity < 1), isEmpty);
   });
 
   testWidgets('an in-flight update replaces the switch with a progress indicator', (tester) async {

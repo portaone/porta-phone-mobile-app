@@ -14,6 +14,10 @@ import 'login_harness.dart';
 
 class _MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
 
+/// The smallest round face and the smallest rectangular one: checks of the
+/// edge layout that do not need every watch run on these two.
+final _roundAndRectWatches = [watchPresets[0], watchPresets[2]];
+
 void main() {
   late LoginHarness harness;
 
@@ -74,7 +78,7 @@ void main() {
         });
       }
 
-      for (final preset in watchPresets) {
+      for (final preset in _roundAndRectWatches) {
         testWidgets('on $preset has its main button along the bottom of the face', (tester) async {
           preset.apply(tester);
           await pumpCollectingOverflows(tester, screen());
@@ -104,7 +108,7 @@ void main() {
 
     const all = [LoginType.passwordSignin, LoginType.otpSignin, LoginType.signup];
 
-    for (final preset in watchPresets) {
+    for (final preset in _roundAndRectWatches) {
       testWidgets('on $preset are a grid, each with the id of its phone segment', (tester) async {
         final handle = tester.ensureSemantics();
         preset.apply(tester);

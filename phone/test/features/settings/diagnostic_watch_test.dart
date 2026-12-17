@@ -192,32 +192,21 @@ void main() {
 
   // A permission is granted on the system settings screen, which the fix of a
   // failing check opens: the statuses are read again when the user is back.
-  group('coming back to the app', () {
-    testWidgets('reads the statuses again', (tester) async {
-      watchPresets.last.apply(tester);
-      await tester.pumpWidget(app());
-      verifyNever(() => diagnostic.fetchStatuses());
+  testWidgets('coming back to the app reads the statuses again; leaving the front reads nothing', (tester) async {
+    watchPresets.last.apply(tester);
+    await tester.pumpWidget(app());
 
-      lifecycle.current = AppLifecycleState.paused;
-      lifecycle.current = AppLifecycleState.resumed;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.detached,
+    ]) {
+      lifecycle.current = state;
+    }
+    verifyNever(() => diagnostic.fetchStatuses());
 
-      verify(() => diagnostic.fetchStatuses()).called(1);
-    });
-
-    testWidgets('and leaving the front reads nothing: inactive, hidden, paused, detached', (tester) async {
-      watchPresets.last.apply(tester);
-      await tester.pumpWidget(app());
-
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.detached,
-      ]) {
-        lifecycle.current = state;
-      }
-
-      verifyNever(() => diagnostic.fetchStatuses());
-    });
+    lifecycle.current = AppLifecycleState.resumed;
+    verify(() => diagnostic.fetchStatuses()).called(1);
   });
 }

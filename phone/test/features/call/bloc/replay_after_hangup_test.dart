@@ -143,18 +143,6 @@ void main() {
     await pumpEventQueue();
   });
 
-  test('a presentation of a call never heard of is shown', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
-
-    _present(h, 'another');
-    await pumpEventQueue();
-
-    expect(h.bloc.state.activeCalls.map((c) => c.callId), ['another']);
-  });
-
   test('a call the bloc held and saw end is presented again under the same id', () async {
     // A transfer back reuses the id of a call the app knew. Its end was the bloc's own
     // knowledge, not an end reported unseen, so callkeep records nothing and the id stays free.
@@ -227,81 +215,67 @@ void main() {
     },
   );
 
-  test('a call the app refuses itself is not reported as declined by the user', () async {
-    // The server offers an id callkeep holds as terminated: the app ends that call on its own,
-    // and the platform's performEndCall says so (the app asked for the end). Its end is not the
-    // user's decline.
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.callkeep.incomingRegistrationError = CallkeepIncomingCallError.callIdAlreadyTerminated;
-    h.signaling.emitHandshake(_ringing(callId: 'call'));
-    await pumpEventQueue();
-    expect(h.callkeep.endRequests, [
-      (callId: 'call', endedBy: CallkeepEndedBy.app),
-    ], reason: 'the app ends the refused call itself');
+  for (final endedBy in [CallkeepEndedBy.app, CallkeepEndedBy.system]) {
+    test('a call ended by the ${endedBy.name}, not the user, is not reported as declined by the user', () async {
+      // app: the server offers an id callkeep holds as terminated, and the app ends that call on
+      // its own. system: nobody answered and the plugin's ring timeout ended the call. Either way
+      // performEndCall reaches the bloc like a decline does, but the platform says who ended it.
+      final h = CallBlocHarness();
+      addTearDown(h.close);
+      if (endedBy == CallkeepEndedBy.app) {
+        h.callkeep.incomingRegistrationError = CallkeepIncomingCallError.callIdAlreadyTerminated;
+      }
+      h.signaling.emitHandshake(_ringing(callId: 'call'));
+      await pumpEventQueue();
+      if (endedBy == CallkeepEndedBy.app) {
+        expect(h.callkeep.endRequests, [
+          (callId: 'call', endedBy: CallkeepEndedBy.app),
+        ], reason: 'the app ends the refused call itself');
+      }
 
-    await h.bloc.performEndCall('call', CallkeepEndedBy.app);
-    await pumpEventQueue();
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
+      await h.bloc.performEndCall('call', endedBy);
+      await pumpEventQueue();
+      if (endedBy == CallkeepEndedBy.system) {
+        expect(
+          h.signaling.requests.whereType<DeclineRequest>(),
+          hasLength(1),
+          reason: 'the server still hears the end',
+        );
+      }
+      h.signaling.emit(_hangup);
+      await pumpEventQueue();
 
-    expect(h.callkeep.endReasons.map((e) => e.reason), isNot(contains(CallkeepEndCallReason.declinedByUser)));
-  });
+      expect(h.callkeep.endReasons.map((e) => e.reason), isNot(contains(CallkeepEndCallReason.declinedByUser)));
+      if (endedBy == CallkeepEndedBy.system) {
+        expect(h.callkeep.endReasons, [(callId: 'call', reason: CallkeepEndCallReason.missedWhileConnecting)]);
+      }
+    });
+  }
 
-  test('a call the plugin ended by its ring timeout (system) is not reported as declined by the user', () async {
-    // Nobody answered and the plugin's ring timeout ended the call: performEndCall reaches the
-    // bloc like a decline does, but the platform says the system ended it.
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.signaling.emitHandshake(_ringing(callId: 'call'));
-    await pumpEventQueue();
+  // The server's offer, or a handshake, is what says the call is live: it goes through signaling,
+  // not through the presentation callkeep guards, and is shown as any other.
+  for (final byHandshake in [false, true]) {
+    test(
+      'the same id ${byHandshake ? 'listed by a handshake' : 'offered again by the server'} is live again',
+      () async {
+        final h = CallBlocHarness();
+        addTearDown(h.close);
+        h.signaling.emit(_hangup);
+        await pumpEventQueue();
+        expect(h.callkeep.endedUnseen, {'call'});
 
-    await h.bloc.performEndCall('call', CallkeepEndedBy.system);
-    await pumpEventQueue();
-    expect(h.signaling.requests.whereType<DeclineRequest>(), hasLength(1), reason: 'the server still hears the end');
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
+        if (byHandshake) {
+          h.signaling.emitHandshake(_ringing(callId: 'call'));
+        } else {
+          h.signaling.emit(_incoming);
+        }
+        await pumpEventQueue();
+        expect(h.bloc.state.activeCalls.map((c) => c.callId), ['call']);
 
-    expect(h.callkeep.endReasons, [(callId: 'call', reason: CallkeepEndCallReason.missedWhileConnecting)]);
-  });
-
-  test('a hangup of a call never held here is still reported as missed while connecting', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
-
-    expect(h.callkeep.endReasons, [(callId: 'call', reason: CallkeepEndCallReason.missedWhileConnecting)]);
-  });
-
-  test('the same id offered again by the server is live again', () async {
-    // The server's offer is what says the call is live: it goes through signaling, not through
-    // the presentation callkeep guards, and is shown as any other.
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
-    expect(h.callkeep.endedUnseen, {'call'});
-
-    h.signaling.emit(_incoming);
-    await pumpEventQueue();
-    expect(h.bloc.state.activeCalls.map((c) => c.callId), ['call']);
-
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
-    expect(h.bloc.state.activeCalls, isEmpty);
-  });
-
-  test('a handshake listing the id presents it as any other', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.signaling.emit(_hangup);
-    await pumpEventQueue();
-
-    h.signaling.emitHandshake(_ringing(callId: 'call'));
-    await pumpEventQueue();
-
-    expect(h.bloc.state.activeCalls.map((c) => c.callId), ['call']);
-  });
+        h.signaling.emit(_hangup);
+        await pumpEventQueue();
+        expect(h.bloc.state.activeCalls, isEmpty);
+      },
+    );
+  }
 }

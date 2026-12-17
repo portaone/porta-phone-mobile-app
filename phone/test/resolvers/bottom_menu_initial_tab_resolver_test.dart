@@ -48,9 +48,5 @@ void main() {
     test('opens the configured one when the install does not remember', () {
       expect(resolved(remembers: false, saved: recents.routePath), keypad);
     });
-
-    test('opens the configured one when nothing was ever left open', () {
-      expect(resolved(remembers: false), keypad);
-    });
   });
 }

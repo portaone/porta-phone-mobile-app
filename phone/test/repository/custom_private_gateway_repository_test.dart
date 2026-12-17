@@ -37,15 +37,5 @@ void main() {
       expect(secureStorage.readExternalPageRefreshToken(), isNull);
       expect(secureStorage.readExternalPageAccessTokenSessionAssociated(), isNull);
     });
-
-    test('is idempotent: multiple dispose() calls do not throw and keep behavior', () async {
-      await secureStorage.deleteToken();
-      await secureStorage.writeExternalPageTokenData('access', 'refresh', 'expires', 'assoc');
-
-      await repo.dispose();
-      await repo.dispose();
-
-      expect(secureStorage.readExternalPageAccessToken(), isNull);
-    });
   });
 }

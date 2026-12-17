@@ -21,12 +21,10 @@ void main() {
       });
     }
 
-    test('the longest choice is the installation limit, or 365 days without one', () {
+    test('the longest choice is the installation limit, or 365 days; the default is the installation period', () {
       expect(const SessionAutoTerminate(installationMaxDays: 90).maxDays, 90);
       expect(const SessionAutoTerminate().maxDays, 365);
-    });
 
-    test('the period in force is the default when it is the installation one', () {
       expect(
         const SessionAutoTerminate(inactivityTimeoutDays: 90, installationMaxDays: 90).isInstallationDefault,
         isTrue,

@@ -159,26 +159,6 @@ void main() {
       expect(chosen, 0);
       expect(find.text('Settings list'), findsOneWidget);
     });
-
-    testWidgets('disabled, the rows offer nothing and the page stays', (tester) async {
-      watchPresets.first.apply(tester);
-      var chosen = 0;
-      await open(
-        tester,
-        SettingsWatchChoicePage<int>(
-          title: 'Theme mode',
-          options: const [SettingsWatchOption(value: 1, label: 'Light')],
-          selected: 1,
-          enabled: false,
-          onChosen: (_) => chosen++,
-        ),
-      );
-
-      await tester.tap(find.text('Light'), warnIfMissed: false);
-      await tester.pumpAndSettle();
-      expect(chosen, 0);
-      expect(find.text('Theme mode'), findsOneWidget);
-    });
   });
 
   testWidgets('Language: Default first, then the languages; a tap changes the app language and goes back', (

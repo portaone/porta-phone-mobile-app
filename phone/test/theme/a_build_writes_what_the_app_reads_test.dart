@@ -29,36 +29,25 @@ void main() {
     return jsonDecode(file.readAsStringSync()) as List<dynamic>;
   }
 
-  group('the appearance files', () {
-    test('a colour scheme parses, for both appearances', () {
+  test('the appearance files parse, for both appearances', () {
+    final readers = <String, Object Function(Map<String, dynamic>)>{
+      'color_scheme': ColorSchemeConfig.fromJson,
+      'page': ThemePageConfig.fromJson,
+      'widget': ThemeWidgetConfig.fromJson,
+    };
+    for (final MapEntry(key: kind, value: read) in readers.entries) {
       for (final appearance in ['light', 'dark']) {
-        final config = ColorSchemeConfig.fromJson(
-          objectAt('assets/themes/original.color_scheme.$appearance.config.json'),
-        );
-
-        expect(config.seedColor, startsWith('#'), reason: 'the seed of the $appearance appearance');
+        final path = 'assets/themes/original.$kind.$appearance.config.json';
+        expect(() => read(objectAt(path)), returnsNormally, reason: 'the $appearance $kind');
       }
-    });
+    }
+    for (final appearance in ['light', 'dark']) {
+      final config = ColorSchemeConfig.fromJson(
+        objectAt('assets/themes/original.color_scheme.$appearance.config.json'),
+      );
 
-    test('a page configuration parses, for both appearances', () {
-      for (final appearance in ['light', 'dark']) {
-        expect(
-          () => ThemePageConfig.fromJson(objectAt('assets/themes/original.page.$appearance.config.json')),
-          returnsNormally,
-          reason: 'the $appearance pages',
-        );
-      }
-    });
-
-    test('a widget configuration parses, for both appearances', () {
-      for (final appearance in ['light', 'dark']) {
-        expect(
-          () => ThemeWidgetConfig.fromJson(objectAt('assets/themes/original.widget.$appearance.config.json')),
-          returnsNormally,
-          reason: 'the $appearance widgets',
-        );
-      }
-    });
+      expect(config.seedColor, startsWith('#'), reason: 'the seed of the $appearance appearance');
+    }
   });
 
   group('the application files', () {

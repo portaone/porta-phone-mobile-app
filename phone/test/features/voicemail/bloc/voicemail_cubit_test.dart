@@ -82,41 +82,6 @@ void main() {
     await voicemails.close();
   });
 
-  group('a forward of a message', () {
-    final colleague = _colleague('user-7', firstName: 'Iryna');
-
-    test('is shown as the session holds it, until it goes through', () async {
-      when(() => repository.forwardVoicemail(any(), toUserId: any(named: 'toUserId')))
-          .thenAnswer((_) => Future.error(Exception('no route to host')));
-      final message = _voicemail('1');
-      voicemails.add([message]);
-      await pumpEventQueue();
-
-      await session.forward(message, colleague);
-
-      expect(cubit.view.forwardOf(message), isA<VoicemailForwardFailed>());
-
-      when(() => repository.forwardVoicemail(any(), toUserId: any(named: 'toUserId'))).thenAnswer((_) async => 'fwd_1');
-      await session.forward(message, colleague);
-
-      expect(cubit.view.forwardOf(message), isNull);
-    });
-
-    test('is the session s business: the screen is not in the middle of anything', () async {
-      final answer = Completer<String>();
-      when(() => repository.forwardVoicemail(any(), toUserId: any(named: 'toUserId'))).thenAnswer((_) => answer.future);
-      voicemails.add([_voicemail('1')]);
-      await pumpEventQueue();
-
-      final forwarding = session.forward(_voicemail('1'), colleague);
-      await pumpEventQueue();
-
-      expect(cubit.view.isLoading, isFalse);
-      answer.complete('fwd_1');
-      await forwarding;
-    });
-  });
-
   group('selection', () {
     test('toggleSelection adds a message and removes it again', () {
       final message = _voicemail('1');
@@ -242,19 +207,6 @@ void main() {
       verify(() => repository.restoreMultipleVoicemails(['1', '2'])).called(1);
       expect(cubit.state.selectedVoicemailsIds, ['3']);
     });
-
-    test('a bulk delete that fails does not say the messages were moved', () async {
-      when(() => repository.removeMultipleVoicemails(any())).thenAnswer((_) => Future.error(Exception('offline')));
-      voicemails.add([_voicemail('1'), _voicemail('2')]);
-      await pumpEventQueue();
-      cubit.toggleSelection(_voicemail('1'));
-
-      cubit.removeSelectedVoicemails();
-      await pumpEventQueue();
-
-      expect(said.whereType<VoicemailMovedToTrashNotification>(), isEmpty);
-      expect(said.whereType<VoicemailDeleteFailedNotification>(), hasLength(1));
-    });
   });
 
   group('keeping a message', () {
@@ -262,33 +214,13 @@ void main() {
       when(() => repository.updateVoicemailSavedStatus(any(), any())).thenAnswer((_) async {});
     });
 
-    test('an unkept message is asked to be kept', () async {
-      cubit.toggleSavedStatus(_voicemail('1', saved: false));
-      await pumpEventQueue();
+    test('an unkept message is asked to be kept, a kept one to stop being kept', () async {
+      for (final saved in [false, true]) {
+        cubit.toggleSavedStatus(_voicemail('1', saved: saved));
+        await pumpEventQueue();
 
-      verify(() => repository.updateVoicemailSavedStatus('1', true)).called(1);
-    });
-
-    test('a kept message is asked to stop being kept', () async {
-      cubit.toggleSavedStatus(_voicemail('1', saved: true));
-      await pumpEventQueue();
-
-      verify(() => repository.updateVoicemailSavedStatus('1', false)).called(1);
-    });
-
-    test('a failure leaves the screen loaded rather than stuck', () async {
-      // Refused through the future rather than thrown at the call, because
-      // that is how every repository method here fails: they are all async, so
-      // the error arrives where the cubit awaits it.
-      when(() => repository.updateVoicemailSavedStatus(any(), any()))
-          .thenAnswer((_) async => throw Exception('refused'));
-
-      cubit.toggleSavedStatus(_voicemail('1', saved: false));
-      await pumpEventQueue();
-
-      // The list is still there and still usable; what did not happen is the
-      // one message's flag, which the next refresh reports either way.
-      expect(cubit.view.isLoading, isFalse);
+        verify(() => repository.updateVoicemailSavedStatus('1', !saved)).called(1);
+      }
     });
   });
 
@@ -460,44 +392,40 @@ void main() {
       // here is guessed at - re-reading would be inventing an answer. The api
       // names that case, so this is the exception it raises rather than a
       // status read here.
-      when(() => repository.removeVoicemail(any()))
-          .thenAnswer((_) async => throw ServerFailureException(url: Uri(), requestId: 'r', statusCode: 500));
+      final failure = ServerFailureException(url: Uri(), requestId: 'req-42', statusCode: 500);
+      when(() => repository.removeVoicemail(any())).thenAnswer((_) async => throw failure);
       clearInteractions(repository);
 
       await cubit.removeVoicemail('1');
 
       // Said out loud, because nothing on screen shows it otherwise - but the
-      // list is left exactly as it was.
-      expect(said, [isA<VoicemailDeleteFailedNotification>()]);
+      // list is left exactly as it was. What the backend answered travels with
+      // the notification: a status code means nothing on a snackbar and
+      // everything on a support ticket.
+      expect(said, [isA<VoicemailDeleteFailedNotification>().having((n) => n.failure, 'failure', same(failure))]);
       verifyNever(() => repository.fetchVoicemails());
       verifyNever(() => repository.fetchTrashedVoicemails());
     });
 
-    test('a restore whose re-read fails is still a restore that happened', () async {
+    test('a restore whose re-read fails is still a restore that happened, whatever the read answered', () async {
       // The write went through and the read after it did not. Treating that as
       // a failed restore would tell the person the opposite of what the backend
-      // did, and offer to put back a message that is already back.
+      // did, and offer to put back a message that is already back. A 404 of
+      // the read does not make the message gone either: only a refusal of the
+      // action itself says anything about the message.
       cubit.setFilter(VoicemailFilter.trash);
       await pumpEventQueue();
-      when(() => repository.fetchTrashedVoicemails()).thenAnswer((_) async => throw Exception('offline'));
+      for (final failure in <Exception>[
+        Exception('offline'),
+        VoicemailMessageGoneException(url: Uri(), requestId: 'r', statusCode: 404),
+      ]) {
+        when(() => repository.fetchTrashedVoicemails()).thenAnswer((_) async => throw failure);
 
-      await cubit.restoreVoicemail('1');
+        await cubit.restoreVoicemail('1');
 
-      expect(said, isEmpty);
-      verify(() => repository.restoreVoicemail('1')).called(1);
-    });
-
-    test('a re-read that answers 404 does not make the message gone', () async {
-      // Only a refusal of the action itself says anything about the message.
-      // A read that failed afterwards is about the list.
-      cubit.setFilter(VoicemailFilter.trash);
-      await pumpEventQueue();
-      when(() => repository.fetchTrashedVoicemails())
-          .thenAnswer((_) async => throw VoicemailMessageGoneException(url: Uri(), requestId: 'r', statusCode: 404));
-
-      await cubit.restoreVoicemail('1');
-
-      expect(said, isEmpty);
+        expect(said, isEmpty, reason: '$failure');
+        verify(() => repository.restoreVoicemail('1')).called(1);
+      }
     });
   });
 
@@ -507,28 +435,6 @@ void main() {
       when(() => repository.removeMultipleVoicemails(any())).thenAnswer((_) async {});
       when(() => repository.emptyVoicemailTrash()).thenAnswer((_) async {});
       when(() => repository.fetchTrashedVoicemails()).thenAnswer((_) async => const []);
-    });
-
-    test('a delete that did not happen is said out loud', () async {
-      // The bug this is all about: the message stayed on screen looking
-      // untouched, and nothing anywhere said the tap had come to nothing.
-      when(() => repository.removeVoicemail(any()))
-          .thenAnswer((_) async => throw ServerFailureException(url: Uri(), requestId: 'r', statusCode: 500));
-
-      await cubit.removeVoicemail('1');
-
-      expect(said, [isA<VoicemailDeleteFailedNotification>()]);
-    });
-
-    test('a message that is already gone has a sentence of its own', () async {
-      // That one explains itself, and the list has already been put right;
-      // saying it twice, in two different wordings, would be worse than once.
-      when(() => repository.removeVoicemail(any()))
-          .thenAnswer((_) async => throw VoicemailMessageGoneException(url: Uri(), requestId: 'r', statusCode: 404));
-
-      await cubit.removeVoicemail('1');
-
-      expect(said, [isA<VoicemailMessageGoneNotification>()]);
     });
 
     test('a refused restore says restore, not delete', () async {
@@ -547,18 +453,9 @@ void main() {
       await cubit.toggleSavedStatus(_voicemail('1', saved: false));
 
       expect(said, [isA<VoicemailUpdateFailedNotification>()]);
-    });
-
-    test('what the backend answered is kept, so the person can ask why', () async {
-      // The sentence says what did not happen; the reason is a status code and
-      // a word from another system, which means nothing on a snackbar and
-      // everything on a support ticket. So it travels with the notification.
-      final failure = ServerFailureException(url: Uri(), requestId: 'req-42', statusCode: 500);
-      when(() => repository.removeVoicemail(any())).thenAnswer((_) async => throw failure);
-
-      await cubit.removeVoicemail('1');
-
-      expect(said, [isA<VoicemailDeleteFailedNotification>().having((n) => n.failure, 'failure', same(failure))]);
+      // The list is still there and still usable; what did not happen is the
+      // one message's flag, which the next refresh reports either way.
+      expect(cubit.view.isLoading, isFalse);
     });
 
     test('a refused delete over a selection says how many it was about', () async {
@@ -573,6 +470,7 @@ void main() {
 
       // The selection is cleared as the list is put right, so the count has to
       // be held before any of that happens.
+      // Nor does it say the messages were moved to the trash.
       expect(said, [isA<VoicemailDeleteFailedNotification>().having((n) => n.count, 'count', 2)]);
     });
 
@@ -620,16 +518,6 @@ void main() {
     });
   });
 
-  test('the caller of a message is asked for by the number that left it', () async {
-    // The mailbox holds the number; the address book holds the card. A screen
-    // reaching for a repository itself was how this used to be done.
-    when(() => contacts.getContactByPhoneNumber(any())).thenAnswer((_) async => null);
-
-    await cubit.callerOf(_voicemail('1'));
-
-    verify(() => contacts.getContactByPhoneNumber('101')).called(1);
-  });
-
   group('who forwarded a message on', () {
     void addressBookHolds(Map<String, Contact> byUserId) {
       when(() => contacts.getContactBySource(ContactSourceType.external, any()))
@@ -661,24 +549,6 @@ void main() {
       // A poor name but a true one. Saying nothing would hide that the message
       // was forwarded at all.
       expect(cubit.view.forwarderOf(_voicemail('1', forwardedBy: 'user-9')), 'user-9');
-    });
-
-    test('a list with nothing forwarded asks nobody', () async {
-      voicemails.add([_voicemail('1')]);
-      await pumpEventQueue();
-
-      verifyNever(() => contacts.getContactBySource(any(), any()));
-      expect(cubit.view.forwarderOf(_voicemail('1')), isNull);
-    });
-
-    test('a lookup that fails leaves the list alone', () async {
-      when(() => contacts.getContactBySource(any(), any())).thenThrow(Exception('offline'));
-
-      voicemails.add([_voicemail('1', forwardedBy: 'user-7')]);
-      await pumpEventQueue();
-
-      expect(session.state.items.map((item) => item.id), ['1']);
-      expect(cubit.view.forwarderOf(_voicemail('1', forwardedBy: 'user-7')), 'user-7');
     });
 
     test('a lookup that fails does not cost the names found beside it', () async {

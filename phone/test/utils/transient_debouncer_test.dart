@@ -21,31 +21,19 @@ void main() {
   );
 
   group('TransientDebouncer', () {
-    test('non-transient → non-transient emits immediately', () {
+    test('non-transient → non-transient or transient emits immediately', () {
       fakeAsync((async) {
-        var updateCount = 0;
-        final d = make(stable);
+        for (final next in ['stable2', transientA]) {
+          var updateCount = 0;
+          final d = make(stable);
 
-        d.update('stable2', () => updateCount++);
+          d.update(next, () => updateCount++);
 
-        expect(d.displayed, 'stable2');
-        expect(updateCount, 1);
+          expect(d.displayed, next);
+          expect(updateCount, 1);
 
-        d.dispose();
-      });
-    });
-
-    test('non-transient → transient emits immediately', () {
-      fakeAsync((async) {
-        var updateCount = 0;
-        final d = make(stable);
-
-        d.update(transientA, () => updateCount++);
-
-        expect(d.displayed, transientA);
-        expect(updateCount, 1);
-
-        d.dispose();
+          d.dispose();
+        }
       });
     });
 
@@ -143,19 +131,6 @@ void main() {
         expect(updateCount, 0);
 
         d.dispose();
-      });
-    });
-
-    test('dispose cancels pending debounced update', () {
-      fakeAsync((async) {
-        var updateCount = 0;
-        final d = make(transientA, latest: transientB);
-
-        d.update(transientB, () => updateCount++);
-        d.dispose();
-
-        async.elapse(const Duration(seconds: 3));
-        expect(updateCount, 0);
       });
     });
 

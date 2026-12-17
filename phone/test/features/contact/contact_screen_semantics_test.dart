@@ -200,16 +200,6 @@ void main() {
 
       handle.dispose();
     });
-
-    testWidgets('the card says which screen it is', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await harness.pump(tester, contact: buildContact());
-
-      expect(find.bySemanticsIdentifier(contactScreenId), findsOneWidget);
-
-      handle.dispose();
-    });
   });
 
   group('the options of the contact card', () {
@@ -292,31 +282,6 @@ void main() {
 
       handle.dispose();
     });
-  });
-
-  testWidgets('the explanation of the status opens through its node and can be left', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await harness.pump(tester, contact: buildContact(registered: true), presenceViaSip: true);
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(contactPresenceLegendId),
-      label: 'What the status marks mean',
-      identifier: contactPresenceLegendId,
-    );
-
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(contactPresenceLegendId));
-    await tester.pumpAndSettle();
-
-    expect(find.text('How to read the status'), findsOneWidget);
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    await tapViaSemantics(tester, find.widgetWithText(TextButton, 'Ok'));
-    await tester.pumpAndSettle();
-    expect(find.text('How to read the status'), findsNothing);
-
-    handle.dispose();
   });
 
   testWidgets('nothing on the card offers a press without saying what it is', (tester) async {

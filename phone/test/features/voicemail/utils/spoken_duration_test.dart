@@ -9,24 +9,18 @@ void main() {
   group('English', () {
     final l10n = AppLocalizationsEn();
 
-    test('seconds alone below a minute', () {
-      expect(spokenDuration(l10n, Duration.zero), '0 seconds');
-      expect(spokenDuration(l10n, const Duration(seconds: 1)), '1 second');
-      expect(spokenDuration(l10n, const Duration(seconds: 10)), '10 seconds');
-    });
-
-    test('cuts a part of a second off, as the drawn form does', () {
-      expect(spokenDuration(l10n, const Duration(milliseconds: 10783)), '10 seconds');
-    });
-
-    test('minutes alone on a whole minute, both otherwise', () {
-      expect(spokenDuration(l10n, const Duration(minutes: 1)), '1 minute');
-      expect(spokenDuration(l10n, const Duration(minutes: 2, seconds: 5)), '2 minutes 5 seconds');
-      expect(spokenDuration(l10n, const Duration(minutes: 75, seconds: 1)), '75 minutes 1 second');
-    });
-
-    test('a position is said of a length', () {
-      expect(l10n.voicemail_SemanticsValue_playbackPosition('5 seconds', '10 seconds'), '5 seconds of 10 seconds');
+    test('seconds alone below a minute, minutes alone on a whole minute, both otherwise', () {
+      final cases = {
+        Duration.zero: '0 seconds',
+        Duration(seconds: 1): '1 second',
+        Duration(seconds: 10): '10 seconds',
+        // A part of a second is cut off, as the drawn form does.
+        Duration(milliseconds: 10783): '10 seconds',
+        Duration(minutes: 1): '1 minute',
+        Duration(minutes: 2, seconds: 5): '2 minutes 5 seconds',
+        Duration(minutes: 75, seconds: 1): '75 minutes 1 second',
+      };
+      cases.forEach((duration, spoken) => expect(spokenDuration(l10n, duration), spoken, reason: '$duration'));
     });
   });
 

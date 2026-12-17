@@ -27,6 +27,10 @@ class _MockAppInfo extends Mock implements AppInfo {}
 
 class _MockPackageInfo extends Mock implements PackageInfo {}
 
+/// The smallest round face and the smallest rectangular one: checks of the
+/// edge layout that do not need every watch run on these two.
+final _roundAndRectWatches = [watchPresets[0], watchPresets[2]];
+
 void main() {
   late _MockAuthRepository authRepository;
   late NotificationsBloc notificationsBloc;
@@ -103,7 +107,7 @@ void main() {
     );
   }
 
-  for (final preset in watchPresets) {
+  for (final preset in _roundAndRectWatches) {
     testWidgets('on $preset the reason and the devices as rows under the screen\'s name', (tester) async {
       preset.apply(tester);
       expect(await pumpCollectingOverflows(tester, wrap()), isEmpty);

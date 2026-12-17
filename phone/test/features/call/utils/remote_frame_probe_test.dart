@@ -202,7 +202,7 @@ void main() {
         });
       });
 
-      test('an answer about a track no longer current is dropped, the current one probed at once', () {
+      test('an answer about a track no longer current is dropped, failed or successful', () {
         fakeAsync((async) {
           final old = _Track(immediate: false);
           probe
@@ -227,13 +227,13 @@ void main() {
           expect(probe.renderable, isTrue);
           expect(probe.probedTrack, same(next));
         });
-      });
 
-      test('a successful answer about an old track is dropped as well', () {
+        // A successful answer about a track swapped inside the same stream is dropped as well.
         fakeAsync((async) {
+          final other = RemoteFrameProbe(worker: _Judge());
           final old = _Track(immediate: false);
           final stream = _Stream(old);
-          probe
+          other
             ..stream = stream
             ..start();
           async.elapse(Duration.zero);
@@ -241,8 +241,9 @@ void main() {
           stream.track = _Track(immediate: false);
           old.pending.single.complete(Uint8List(4).buffer);
           async.flushMicrotasks();
-          expect(probe.renderable, isFalse);
-          expect(probe.probedTrack, isNull);
+          expect(other.renderable, isFalse);
+          expect(other.probedTrack, isNull);
+          other.dispose();
         });
       });
     });

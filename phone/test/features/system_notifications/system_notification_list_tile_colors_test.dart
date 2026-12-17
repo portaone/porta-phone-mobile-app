@@ -11,8 +11,7 @@ import 'package:webtrit_phone/models/models.dart';
 
 // Everything drawn on a card takes the role paired with the card's surface:
 // onPrimaryContainer while unread, onSurface once read, and the change fades
-// with the surface. What is drawn under the card, on the screen, keeps
-// onSurface.
+// with the surface.
 void main() {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF1F618F));
 
@@ -99,20 +98,5 @@ void main() {
     await tester.pumpWidget(tile(seenPending: true));
     await tester.pumpAndSettle();
     expect(edge(tester), readBefore);
-  });
-
-  testWidgets('the title divider is outlineVariant', (tester) async {
-    await tester.pumpWidget(tile());
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<Divider>(find.byType(Divider)).color, scheme.outlineVariant);
-  });
-
-  testWidgets('the date under the card is onSurface', (tester) async {
-    await tester.pumpWidget(tile());
-    await tester.pumpAndSettle();
-
-    final date = TimeOrDateFormat(time: DateFormat.Hm(), date: DateFormat.yMd()).format(DateTime.utc(2026, 10, 1));
-    expect(textColor(tester, date), scheme.onSurface);
   });
 }

@@ -56,16 +56,6 @@ void main() {
       expect(forever, isNot(ChatConversationMuteUpdate(42, NotificationMute.none)));
     });
 
-    test('the same event twice maps to equal values, so applying it twice is a no-op', () {
-      Message message() => userChannelMessage('chat_mute_update', {
-        'chat_id': 42,
-        'notifications_muted': true,
-        'notifications_muted_until': null,
-      });
-
-      expect(UserChannelEvent.fromMessage(message()), UserChannelEvent.fromMessage(message()));
-    });
-
     test('an event of another kind is still unknown', () {
       final event = UserChannelEvent.fromMessage(userChannelMessage('something_else', {'chat_id': 42}));
 

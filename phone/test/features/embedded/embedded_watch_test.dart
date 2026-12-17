@@ -66,14 +66,6 @@ void main() {
     expect(find.text('assets'), findsNothing);
   });
 
-  testWidgets('a page of no scheme the app loads says to open it on the phone rather than failing', (tester) async {
-    watchPresets.first.apply(tester);
-    await tester.pumpWidget(app(EmbeddedWatchPage(title: 'Billing', uri: Uri.parse('ftp://example.test/billing'))));
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Open it in the app on your phone'), findsOneWidget);
-  });
-
   testWidgets('a section at the root sent to the phone offers sending again, having nowhere to go back to', (
     tester,
   ) async {

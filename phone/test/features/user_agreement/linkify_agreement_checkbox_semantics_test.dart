@@ -64,24 +64,17 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the box is big enough to be hit reliably', (tester) async {
+  testWidgets('the box is big enough to be hit reliably, also on a desktop-class platform', (tester) async {
     // The row cannot be merged into one control, so this box is the only
-    // target it offers.
-    await tester.pumpWidget(wrap());
+    // target it offers. A desktop browser reports macOS, and there Material's
+    // own default would take the box below the size it takes to hit it.
+    for (final platform in [null, TargetPlatform.macOS]) {
+      await tester.pumpWidget(wrap(platform: platform));
 
-    final box = tester.getSize(find.byKey(userAgreementCheckboxKey));
-    expect(box.width, greaterThanOrEqualTo(kMinInteractiveDimension));
-    expect(box.height, greaterThanOrEqualTo(kMinInteractiveDimension));
-  });
-
-  testWidgets('and stays that size on a desktop-class platform', (tester) async {
-    // A desktop browser reports one of these, and there Material's own
-    // default would take the box below the size it takes to hit it.
-    await tester.pumpWidget(wrap(platform: TargetPlatform.macOS));
-
-    final box = tester.getSize(find.byKey(userAgreementCheckboxKey));
-    expect(box.width, greaterThanOrEqualTo(kMinInteractiveDimension));
-    expect(box.height, greaterThanOrEqualTo(kMinInteractiveDimension));
+      final box = tester.getSize(find.byKey(userAgreementCheckboxKey));
+      expect(box.width, greaterThanOrEqualTo(kMinInteractiveDimension), reason: '$platform');
+      expect(box.height, greaterThanOrEqualTo(kMinInteractiveDimension), reason: '$platform');
+    }
   });
 
   testWidgets('the link opens without touching the consent', (tester) async {

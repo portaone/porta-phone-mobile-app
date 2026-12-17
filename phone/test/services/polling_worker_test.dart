@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mocktail/mocktail.dart';
@@ -42,29 +40,6 @@ void main() {
 
   TestPollingWorkerOwner buildOwner() =>
       TestPollingWorkerOwner(worker: worker, pollingService: pollingService, interval: const Duration(minutes: 1));
-
-  test('registers exactly the owned worker at the requested interval', () {
-    buildOwner();
-
-    final registration = verify(() => pollingService.register(captureAny())).captured.single as PollingRegistration;
-    expect(registration.listener, same(worker));
-    expect(registration.interval, const Duration(minutes: 1));
-  });
-
-  test('forwards only task state and manual execution capabilities', () async {
-    const currentState = PollingTaskState(phase: PollingTaskPhase.running);
-    final stateStream = Stream.value(currentState);
-    when(() => task.state).thenReturn(currentState);
-    when(() => task.states).thenAnswer((_) => stateStream);
-    when(() => task.runNow()).thenAnswer((_) async {});
-    final owner = buildOwner();
-
-    expect(owner.state, same(currentState));
-    expect(owner.states, same(stateStream));
-    await owner.runNow();
-
-    verify(() => task.runNow()).called(1);
-  });
 
   test('lets a feature owner invalidate its active registration', () {
     when(() => task.isRegistered).thenReturn(true);

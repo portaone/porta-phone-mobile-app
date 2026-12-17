@@ -93,11 +93,11 @@ void main() {
       verifyNever(() => localRepository.notifyInitialSyncFailed());
     });
 
-    test('walks past the days that hold nothing instead of filling nothing', () async {
+    test('walks past the days that hold nothing and records every slice it walked', () async {
       // The reason the cycle walks at all: a request that names no range is
       // answered about recent history alone, so a first launch after a quiet
       // week used to store an empty list and call it a day.
-      final found = _record('older-than-a-week', 1);
+      final found = _record('older-than-two-weeks', 1);
       when(() => localRepository.getLastUpdate()).thenAnswer((_) async => null);
       _answerWindows(remoteRepository, [
         [],
@@ -109,6 +109,13 @@ void main() {
 
       expect(_windowsAsked(remoteRepository), 3);
       verify(() => localRepository.upsertCdrs([found])).called(1);
+
+      // The cycle and the lists share one archive and one cache; days this
+      // walked are days nobody needs to ask about a second time.
+      final marked = verify(() => localRepository.markHistoryWalkedTo(captureAny())).captured.cast<DateTime>();
+      expect(marked, hasLength(3), reason: 'two empty slices and the page that ended the walk');
+      expect(marked.last, found.connectTime, reason: 'the rest of that slice is still for a list to walk');
+      expect(marked[1].isBefore(marked[0]), isTrue, reason: 'each empty slice moved it further back');
     });
 
     test('marks a successful initial cycle even when the whole horizon is empty', () async {
@@ -120,25 +127,6 @@ void main() {
       expect(_windowsAsked(remoteRepository), 7, reason: 'a year of silence is seven slices');
       verifyNever(() => localRepository.upsertCdrs(any()));
       verify(() => localRepository.markSyncCompleted(any())).called(1);
-    });
-
-    test('records every slice it walked, so the lists do not walk them again', () async {
-      // The cycle and the lists share one archive and one cache; days this
-      // walked are days nobody needs to ask about a second time.
-      final found = _record('older-than-two-weeks', 1);
-      when(() => localRepository.getLastUpdate()).thenAnswer((_) async => null);
-      _answerWindows(remoteRepository, [
-        [],
-        [],
-        [found],
-      ]);
-
-      await worker.refresh();
-
-      final marked = verify(() => localRepository.markHistoryWalkedTo(captureAny())).captured.cast<DateTime>();
-      expect(marked, hasLength(3), reason: 'two empty slices and the page that ended the walk');
-      expect(marked.last, found.connectTime, reason: 'the rest of that slice is still for a list to walk');
-      expect(marked[1].isBefore(marked[0]), isTrue, reason: 'each empty slice moved it further back');
     });
 
     test('an account that stays empty is asked about the most recent slice only', () async {
@@ -273,47 +261,42 @@ void main() {
       verify(() => localRepository.markSyncCompleted(any())).called(1);
     });
 
-    test('reports and rethrows a remote failure without marking success', () async {
-      final error = Exception('offline');
-      final stackTrace = StackTrace.current;
-      when(() => localRepository.getLastUpdate()).thenAnswer((_) async => null);
-      when(
-        () => remoteRepository.getHistory(
-          timeFrom: any(named: 'timeFrom'),
-          timeTo: any(named: 'timeTo'),
-          page: 1,
-          limit: 2,
-        ),
-      ).thenAnswer((_) => Future<CdrHistoryPage>.error(error, stackTrace));
+    for (final source in ['remote', 'local persistence']) {
+      test('reports and rethrows a $source failure without marking success', () async {
+        final error = Exception('$source failed');
+        final stackTrace = StackTrace.current;
+        when(() => localRepository.getLastUpdate()).thenAnswer((_) async => null);
+        if (source == 'remote') {
+          when(
+            () => remoteRepository.getHistory(
+              timeFrom: any(named: 'timeFrom'),
+              timeTo: any(named: 'timeTo'),
+              page: 1,
+              limit: 2,
+            ),
+          ).thenAnswer((_) => Future<CdrHistoryPage>.error(error, stackTrace));
+        } else {
+          _answerWindows(remoteRepository, [
+            [_record('1', 1)],
+          ]);
+          when(() => localRepository.upsertCdrs(any())).thenThrow(error);
+        }
 
-      Object? caughtError;
-      StackTrace? caughtStackTrace;
-      try {
-        await worker.refresh();
-      } catch (error, stackTrace) {
-        caughtError = error;
-        caughtStackTrace = stackTrace;
-      }
+        Object? caughtError;
+        StackTrace? caughtStackTrace;
+        try {
+          await worker.refresh();
+        } catch (error, stackTrace) {
+          caughtError = error;
+          caughtStackTrace = stackTrace;
+        }
 
-      expect(caughtError, same(error));
-      expect(caughtStackTrace, same(stackTrace));
-      verify(() => localRepository.notifyInitialSyncFailed()).called(1);
-      verifyNever(() => localRepository.markSyncCompleted(any()));
-    });
-
-    test('reports and rethrows a local persistence failure', () async {
-      final error = Exception('database unavailable');
-      when(() => localRepository.getLastUpdate()).thenAnswer((_) async => null);
-      _answerWindows(remoteRepository, [
-        [_record('1', 1)],
-      ]);
-      when(() => localRepository.upsertCdrs(any())).thenThrow(error);
-
-      await expectLater(worker.refresh(), throwsA(same(error)));
-
-      verify(() => localRepository.notifyInitialSyncFailed()).called(1);
-      verifyNever(() => localRepository.markSyncCompleted(any()));
-    });
+        expect(caughtError, same(error));
+        if (source == 'remote') expect(caughtStackTrace, same(stackTrace));
+        verify(() => localRepository.notifyInitialSyncFailed()).called(1);
+        verifyNever(() => localRepository.markSyncCompleted(any()));
+      });
+    }
 
     test('a notification failure never masks the original cycle failure', () async {
       final syncError = Exception('sync failed');
@@ -437,83 +420,32 @@ void main() {
   });
 
   group('CdrsSync', () {
-    test('owns one registration and forwards call-ended refresh requests', () async {
+    test('a call-ended refresh waits a second, or the configured post-call delay', () async {
       final syncWorker = MockCdrsSyncWorker();
       final pollingService = MockPollingService();
       final task = MockPollingTaskHandle();
       when(() => syncWorker.dispose()).thenAnswer((_) async {});
       when(() => pollingService.register(any())).thenReturn(task);
       when(() => task.isRegistered).thenReturn(true);
-      when(() => task.state).thenReturn(const PollingTaskState(phase: PollingTaskPhase.idle));
-      when(() => task.states).thenAnswer((_) => const Stream<PollingTaskState>.empty());
-      when(() => task.runNow()).thenAnswer((_) async {});
-      final sync = CdrsSync(worker: syncWorker, pollingService: pollingService, interval: const Duration(seconds: 10));
-
-      final registration = verify(() => pollingService.register(captureAny())).captured.single as PollingRegistration;
-      expect(registration.listener, same(syncWorker));
-      expect(registration.interval, const Duration(seconds: 10));
-      expect(sync.state.phase, PollingTaskPhase.idle);
-      expect(sync.states, same(task.states));
-
-      await sync.runNow();
-      verify(() => task.runNow()).called(1);
-
-      sync.requestPostCallRefresh();
-      verify(() => task.invalidate(after: const Duration(seconds: 1))).called(1);
-
-      await sync.dispose();
-      await sync.dispose();
-
-      verify(() => task.unregister()).called(1);
-      verify(() => syncWorker.dispose()).called(1);
-    });
-
-    test('a configured post-call delay is used instead of the default', () async {
-      final syncWorker = MockCdrsSyncWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => syncWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      when(() => task.isRegistered).thenReturn(true);
-      final sync = CdrsSync(
+      final byDefault = CdrsSync(
+        worker: syncWorker,
+        pollingService: pollingService,
+        interval: const Duration(seconds: 10),
+      );
+      addTearDown(byDefault.dispose);
+      final configured = CdrsSync(
         worker: syncWorker,
         pollingService: pollingService,
         interval: const Duration(seconds: 10),
         postCallRefreshDelay: const Duration(seconds: 3),
       );
-      addTearDown(sync.dispose);
+      addTearDown(configured.dispose);
 
-      sync.requestPostCallRefresh();
+      byDefault.requestPostCallRefresh();
+      verify(() => task.invalidate(after: const Duration(seconds: 1))).called(1);
 
+      configured.requestPostCallRefresh();
       verify(() => task.invalidate(after: const Duration(seconds: 3))).called(1);
-    });
-
-    test('ignores a late call-ended refresh after disposal', () async {
-      final syncWorker = MockCdrsSyncWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => syncWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      final sync = CdrsSync(worker: syncWorker, pollingService: pollingService, interval: const Duration(seconds: 10));
-
-      await sync.dispose();
-
-      expect(sync.requestPostCallRefresh, returnsNormally);
-      verifyNever(() => task.invalidate(after: const Duration(seconds: 1)));
-    });
-
-    test('ignores a refresh request after the polling service unregisters the task', () async {
-      final syncWorker = MockCdrsSyncWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => syncWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      when(() => task.isRegistered).thenReturn(false);
-      final sync = CdrsSync(worker: syncWorker, pollingService: pollingService, interval: const Duration(seconds: 10));
-
-      expect(sync.requestPostCallRefresh, returnsNormally);
-      verifyNever(() => task.invalidate(after: const Duration(seconds: 1)));
-      await sync.dispose();
     });
   });
 }

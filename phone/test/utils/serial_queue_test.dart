@@ -27,25 +27,18 @@ void main() {
     expect(log, ['one starts', 'one ends', 'two runs']);
   });
 
-  test('a failed action is thrown to its own caller and to nobody else', () async {
-    final queue = SerialQueue();
+  test(
+    'a failed action is thrown to its own caller only, and leaves the queue usable before anyone awaits it',
+    () async {
+      final queue = SerialQueue();
 
-    final failing = queue.run(() async => throw StateError('no'));
-    final after = queue.run(() async => 'ran anyway');
+      final failing = queue.run(() async => throw StateError('no'));
+      // Deliberately not awaited here: the queue's own tail must not carry the
+      // error on to the next action.
+      final after = queue.run(() async => 'ran anyway');
 
-    await expectLater(failing, throwsStateError);
-    expect(await after, 'ran anyway', reason: 'one failure must not poison the queue');
-  });
-
-  test('a failure nobody is waiting on yet still leaves the queue usable', () async {
-    final queue = SerialQueue();
-
-    final failing = queue.run(() async => throw StateError('no'));
-    // Deliberately not awaited here: the queue's own tail must not carry the
-    // error on to the next action.
-    final after = queue.run(() async => 'ran anyway');
-
-    expect(await after, 'ran anyway');
-    await expectLater(failing, throwsStateError);
-  });
+      expect(await after, 'ran anyway', reason: 'one failure must not poison the queue');
+      await expectLater(failing, throwsStateError);
+    },
+  );
 }

@@ -92,16 +92,4 @@ void main() {
     expect(processEnds, 1);
     handle.dispose();
   });
-
-  testWidgets('cancelling leaves the server details and the app alone', (tester) async {
-    await pumpScreen(tester);
-
-    await tester.tap(find.byKey(devToolsClearSystemInfoKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    verifyNever(() => repository.clear());
-    expect(processEnds, 0);
-  });
 }

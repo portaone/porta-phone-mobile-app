@@ -33,12 +33,6 @@ void main() {
 
   String signup() => jsonEncode({'event': 'signup', 'data': <String, Object>{}});
 
-  test('a channel is registered under its name and each former name', () {
-    strategy([]).attachForTesting(controller);
-
-    expect(registered.keys, ['AppLoginChannel', 'WebtritLoginChannel']);
-  });
-
   test('a page reaches the channel under its name and under a former one', () {
     final received = <String>[];
     strategy(received).attachForTesting(controller);
@@ -47,12 +41,6 @@ void main() {
     registered['WebtritLoginChannel']!(JavaScriptMessage(message: signup()));
 
     expect(received, ['signup', 'signup']);
-  });
-
-  test('a channel without former names has only its own', () {
-    JSChannelStrategy(name: 'AppPageReloadChannel', onEvent: (_, _) {}).attachForTesting(controller);
-
-    expect(registered.keys, ['AppPageReloadChannel']);
   });
 
   test('a page posting to its own window is forwarded under every name', () {

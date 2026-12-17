@@ -60,9 +60,29 @@ void main() {
   }
 
   /// Puts [widget] on [preset] and says nothing overflows.
+  ///
+  /// The face loads no assets, so it is laid out on the fake clock: two
+  /// rounds, as the router takes its first page a frame later.
   Future<void> show(WidgetTester tester, ScreenPreset preset, Widget widget) async {
     preset.apply(tester);
-    expect(await pumpCallWatch(tester, widget), isEmpty, reason: '$preset');
+    final overflows = <String>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = (details) {
+      final message = details.exceptionAsString();
+      if (message.contains('overflowed')) {
+        overflows.add(message.split('\n').first);
+      } else {
+        previous?.call(details);
+      }
+    };
+    try {
+      await tester.pumpWidget(widget);
+      await tester.pump();
+      await tester.pump();
+    } finally {
+      FlutterError.onError = previous;
+    }
+    expect(overflows, isEmpty, reason: '$preset');
   }
 
   /// Whether the control fits the face whole.
@@ -81,7 +101,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // Every face and page is fitted on every watch; what a tap sends does not
+  // depend on the size, so it is checked on the first watch only.
   for (final preset in watchPresets) {
+    final first = preset == watchPresets.first;
     group('on $preset', () {
       testWidgets('a ringing call is two equal choices', (tester) async {
         final handle = tester.ensureSemantics();
@@ -92,8 +115,10 @@ void main() {
         onFace(tester, preset, find.bySemanticsIdentifier(callActionsAcceptId));
         expect(find.byType(WatchEdgeButton), findsNothing);
 
-        await tapSemantics(tester, callActionsAcceptId);
-        expect(sent.events, ['accept']);
+        if (first) {
+          await tapSemantics(tester, callActionsAcceptId);
+          expect(sent.events, ['accept']);
+        }
         handle.dispose();
       });
 
@@ -107,8 +132,10 @@ void main() {
         await show(tester, preset, face(calls: [outgoing]));
 
         expect(find.text('Ringing'), findsOneWidget);
-        await tapSemantics(tester, callActionsHangupId);
-        expect(sent.events, ['hangup']);
+        if (first) {
+          await tapSemantics(tester, callActionsHangupId);
+          expect(sent.events, ['hangup']);
+        }
         handle.dispose();
       });
 
@@ -119,9 +146,11 @@ void main() {
         for (final id in [callActionsMuteId, callActionsSpeakerId, callActionsOptionsId, callActionsHangupId]) {
           onFace(tester, preset, find.bySemanticsIdentifier(id));
         }
-        await tapSemantics(tester, callActionsMuteId);
-        await tapSemantics(tester, callActionsSpeakerId);
-        expect(sent.events, ['muted true', 'audio speaker']);
+        if (first) {
+          await tapSemantics(tester, callActionsMuteId);
+          await tapSemantics(tester, callActionsSpeakerId);
+          expect(sent.events, ['muted true', 'audio speaker']);
+        }
         handle.dispose();
       });
 
@@ -133,12 +162,14 @@ void main() {
         for (final id in [callActionsKeypadId, callActionsHoldId, callActionsTransferMenuId, callActionsCameraId]) {
           onFace(tester, preset, find.bySemanticsIdentifier(id));
         }
-        await tapSemantics(tester, callActionsHoldId);
-        expect(sent.events, ['held true']);
+        if (first) {
+          await tapSemantics(tester, callActionsHoldId);
+          expect(sent.events, ['held true']);
 
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        expect(find.bySemanticsIdentifier(callActionsMuteId), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.bySemanticsIdentifier(callActionsMuteId), findsOneWidget);
+        }
         handle.dispose();
       });
 
@@ -148,10 +179,12 @@ void main() {
 
         await tapSemantics(tester, callActionsAudioDeviceId);
         expect(find.text('Pixel Buds'), findsOneWidget);
-        await tester.tap(find.text('Earpiece'));
-        await tester.pumpAndSettle();
-        expect(sent.events, ['audio earpiece']);
-        expect(find.bySemanticsIdentifier(callActionsMuteId), findsOneWidget, reason: 'back on the call');
+        if (first) {
+          await tester.tap(find.text('Earpiece'));
+          await tester.pumpAndSettle();
+          expect(sent.events, ['audio earpiece']);
+          expect(find.bySemanticsIdentifier(callActionsMuteId), findsOneWidget, reason: 'back on the call');
+        }
         handle.dispose();
       });
 
@@ -162,8 +195,10 @@ void main() {
         await tapSemantics(tester, callActionsOptionsId);
         await tapSemantics(tester, callActionsTransferMenuId);
         await tester.scrollUntilVisible(find.bySemanticsIdentifier(callActionsTransferMenuBlindInitId), 40);
-        await tapSemantics(tester, callActionsTransferMenuBlindInitId);
-        expect(sent.events, ['blind']);
+        if (first) {
+          await tapSemantics(tester, callActionsTransferMenuBlindInitId);
+          expect(sent.events, ['blind']);
+        }
         handle.dispose();
       });
 
@@ -173,9 +208,11 @@ void main() {
         await tapSemantics(tester, callActionsOptionsId);
         await tester.tap(find.byIcon(Icons.call_split));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Anna Ross'));
-        await tester.pumpAndSettle();
-        expect(sent.events, ['select held']);
+        if (first) {
+          await tester.tap(find.text('Anna Ross'));
+          await tester.pumpAndSettle();
+          expect(sent.events, ['select held']);
+        }
       });
 
       testWidgets('the open keypad takes the face and sends tones', (tester) async {
@@ -185,10 +222,12 @@ void main() {
           onFace(tester, preset, find.text(key));
         }
         expect(find.text('205'), findsOneWidget);
-        await tester.tap(find.text('5'));
-        await tester.binding.handlePopRoute();
-        await tester.pump();
-        expect(sent.events, ['dtmf 5', 'keypad false']);
+        if (first) {
+          await tester.tap(find.text('5'));
+          await tester.binding.handlePopRoute();
+          await tester.pump();
+          expect(sent.events, ['dtmf 5', 'keypad false']);
+        }
       });
 
       testWidgets('a room lists its participants and ends as a whole', (tester) async {
@@ -214,9 +253,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Anna Ross'));
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel(RegExp('End the call with Anna Ross')));
-        await tester.pumpAndSettle();
-        expect(sent.events, ['drop b']);
+        if (first) {
+          await tester.tap(find.bySemanticsLabel(RegExp('End the call with Anna Ross')));
+          await tester.pumpAndSettle();
+          expect(sent.events, ['drop b']);
+        }
         handle.dispose();
       });
     });
@@ -301,18 +342,6 @@ void main() {
       expect(open, [false, true, false]);
     });
 
-    testWidgets('the calls become the room even when the merge moves the focus', (tester) async {
-      await show(tester, preset, face(calls: [legA, legB], callConfig: conferences));
-      await tapSemantics(tester, callActionsOptionsId);
-      await tester.tap(find.byIcon(Icons.call_split));
-      await tester.pumpAndSettle();
-
-      await tester.pumpWidget(face(calls: [legA, legB], focused: legB, callConfig: conferences, conference: room));
-      await tester.pumpAndSettle();
-
-      expect(find.text('You'), findsOneWidget);
-    });
-
     testWidgets('a participant\'s actions carry the phone\'s numbered ids', (tester) async {
       await show(tester, preset, face(calls: [legA, legB], callConfig: conferences, conference: room));
       await openRoom(tester);
@@ -363,16 +392,19 @@ void main() {
       expect(find.bySemanticsIdentifier(callActionsMuteId), findsOneWidget, reason: 'the call, not the participant');
     });
 
-    testWidgets('the calls become the room once merged', (tester) async {
-      await show(tester, preset, face(calls: [legA, legB], callConfig: conferences));
-      await tapSemantics(tester, callActionsOptionsId);
-      await tester.tap(find.byIcon(Icons.call_split));
-      await tester.pumpAndSettle();
+    testWidgets('the calls become the room once merged, even when the merge moves the focus', (tester) async {
+      for (final focused in [null, legB]) {
+        await tester.pumpWidget(const SizedBox());
+        await show(tester, preset, face(calls: [legA, legB], callConfig: conferences));
+        await tapSemantics(tester, callActionsOptionsId);
+        await tester.tap(find.byIcon(Icons.call_split));
+        await tester.pumpAndSettle();
 
-      await tester.pumpWidget(face(calls: [legA, legB], callConfig: conferences, conference: room));
-      await tester.pumpAndSettle();
-      expect(find.text('You'), findsOneWidget);
-      expect(find.bySemanticsIdentifier(callMergeButtonId), findsNothing);
+        await tester.pumpWidget(face(calls: [legA, legB], focused: focused, callConfig: conferences, conference: room));
+        await tester.pumpAndSettle();
+        expect(find.text('You'), findsOneWidget, reason: 'focused: ${focused?.callId}');
+        expect(find.bySemanticsIdentifier(callMergeButtonId), findsNothing, reason: 'focused: ${focused?.callId}');
+      }
     });
 
     testWidgets('the calls carry the phone\'s numbered ids', (tester) async {
@@ -383,20 +415,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.bySemanticsIdentifier(callRowId), findsOneWidget);
       expect(find.bySemanticsIdentifier('${callRowId}2'), findsOneWidget);
-      handle.dispose();
-    });
-
-    testWidgets('a transfer the deployment does not offer is left out', (tester) async {
-      final handle = tester.ensureSemantics();
-      await show(
-        tester,
-        preset,
-        face(calls: [active], callConfig: const CallCapabilitiesConfig(isBlindTransferEnabled: false)),
-      );
-      await tapSemantics(tester, callActionsOptionsId);
-      await tapSemantics(tester, callActionsTransferMenuId);
-      expect(find.bySemanticsIdentifier(callActionsTransferMenuBlindInitId), findsNothing);
-      expect(find.bySemanticsIdentifier(callActionsTransferMenuAttendedInitId), findsOneWidget);
       handle.dispose();
     });
 

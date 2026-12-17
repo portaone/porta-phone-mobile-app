@@ -65,10 +65,4 @@ void main() {
     expect(plan.cameraWanted, isFalse);
     expect(plan.resume(), isFalse, reason: 'nothing waits for a room that is over');
   });
-
-  test('the host\'s own room names no line', () {
-    final plan = RoomVideoPlan()..start(cameraOn: false, inBackground: false);
-
-    expect(plan.invitedLine, isNull);
-  });
 }

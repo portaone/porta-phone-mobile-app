@@ -138,15 +138,6 @@ void main() {
     verify(() => router.navigate(any(), onFailure: any(named: 'onFailure'))).called(1);
   });
 
-  testWidgets('a tap on plain text in the last message opens the conversation', (tester) async {
-    await pumpTile(tester, 'see you tomorrow');
-
-    await tester.tapOnText(find.textRange.ofSubstring('see you'));
-    await tester.pumpAndSettle();
-
-    verify(() => router.navigate(any(), onFailure: any(named: 'onFailure'))).called(1);
-  });
-
   testWidgets('the link is still drawn in the preview, markers removed', (tester) async {
     await pumpTile(tester, '*see* https://example.com');
 

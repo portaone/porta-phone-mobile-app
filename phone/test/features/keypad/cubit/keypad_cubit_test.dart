@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bloc_test/bloc_test.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -23,60 +23,53 @@ void main() {
   // Past the 300ms keypad debounce window.
   const debounceWait = Duration(milliseconds: 400);
 
-  blocTest<KeypadCubit, KeypadState>(
-    'resolves the typed number through ContactResolver and emits the contact',
-    build: () {
+  test('resolves the typed number through ContactResolver and emits the contact', () {
+    fakeAsync((async) {
       when(() => resolver.resolve('4')).thenAnswer((_) async => _contact('Dima4'));
-      return KeypadCubit(resolver);
-    },
-    act: (cubit) => cubit.setValue('4'),
-    wait: debounceWait,
-    verify: (cubit) {
+      final cubit = KeypadCubit(resolver);
+
+      cubit.setValue('4');
+      async.elapse(debounceWait);
+
       verify(() => resolver.resolve('4')).called(1);
       expect(cubit.state.contact?.maybeName, 'Dima4');
-    },
-  );
+      cubit.close();
+      async.flushMicrotasks();
+    });
+  });
 
-  blocTest<KeypadCubit, KeypadState>(
-    'keeps the contact null when the resolver returns null (e.g. own number)',
-    build: () {
-      when(() => resolver.resolve('3')).thenAnswer((_) async => null);
-      return KeypadCubit(resolver);
-    },
-    act: (cubit) => cubit.setValue('3'),
-    wait: debounceWait,
-    verify: (cubit) {
-      verify(() => resolver.resolve('3')).called(1);
-      expect(cubit.state.contact, isNull);
-    },
-  );
+  test('does not resolve when the value is cleared', () {
+    fakeAsync((async) {
+      final cubit = KeypadCubit(resolver);
 
-  blocTest<KeypadCubit, KeypadState>(
-    'does not resolve when the value is cleared',
-    build: () => KeypadCubit(resolver),
-    act: (cubit) => cubit.setValue('   '),
-    wait: debounceWait,
-    verify: (_) {
+      cubit.setValue('   ');
+      async.elapse(debounceWait);
+
       verifyNever(() => resolver.resolve(any()));
-    },
-  );
+      cubit.close();
+      async.flushMicrotasks();
+    });
+  });
 
-  test('a lookup that answers after the number has changed is not shown under the new number', () async {
-    final slow = Completer<Contact?>();
-    when(() => resolver.resolve('40')).thenAnswer((_) => slow.future);
-    when(() => resolver.resolve('4+')).thenAnswer((_) async => null);
-    final cubit = KeypadCubit(resolver);
+  test('a lookup that answers after the number has changed is not shown under the new number', () {
+    fakeAsync((async) {
+      final slow = Completer<Contact?>();
+      when(() => resolver.resolve('40')).thenAnswer((_) => slow.future);
+      when(() => resolver.resolve('4+')).thenAnswer((_) async => null);
+      final cubit = KeypadCubit(resolver);
 
-    await cubit.setValue('40');
-    await Future<void>.delayed(debounceWait);
-    await cubit.setValue('4+');
-    await Future<void>.delayed(debounceWait);
+      cubit.setValue('40');
+      async.elapse(debounceWait);
+      cubit.setValue('4+');
+      async.elapse(debounceWait);
 
-    slow.complete(_contact('Forty'));
-    await Future<void>.delayed(Duration.zero);
+      slow.complete(_contact('Forty'));
+      async.flushMicrotasks();
 
-    expect(cubit.state.value, '4+');
-    expect(cubit.state.contact, isNull);
-    await cubit.close();
+      expect(cubit.state.value, '4+');
+      expect(cubit.state.contact, isNull);
+      cubit.close();
+      async.flushMicrotasks();
+    });
   });
 }

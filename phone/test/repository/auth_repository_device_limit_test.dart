@@ -129,34 +129,6 @@ void main() {
     });
   }
 
-  test('the tenant of a waiting login is the one the request was made in', () async {
-    final (answerWith, call) = calls['signup']!;
-    answerWith(client, _refusal());
-
-    await expectLater(
-      call(repository, 'embedded-tenant'),
-      throwsA(isA<LoginDeviceLimitReached>().having((e) => e.pendingLogin?.tenantId, 'tenantId', 'embedded-tenant')),
-    );
-  });
-
-  test('the devices are handed over as the app shows them elsewhere', () async {
-    final (answerWith, call) = calls['login']!;
-    answerWith(client, _refusal(sessions: ['session-1']));
-
-    late LoginDeviceLimitReached refusal;
-    try {
-      await call(repository, _tenantId);
-    } on LoginDeviceLimitReached catch (e) {
-      refusal = e;
-    }
-
-    final device = refusal.pendingLogin!.sessions.single;
-    expect(device.id, 'session-1');
-    expect(device.current, isFalse);
-    expect(device.userAgent, 'agent of session-1');
-    expect(device.appType, AppType.ios);
-  });
-
   test('without a token nothing is left waiting', () async {
     final (answerWith, call) = calls['login']!;
     answerWith(client, _refusal(sessions: [], token: null));

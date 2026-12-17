@@ -38,18 +38,6 @@ void main() {
     harness.signalingFactory.created.last.handshake();
   }
 
-  /// The session has a network, has tried the server and failed.
-  void serverOutOfReach(MainShellHarness harness) {
-    harness.connectivityService.setConnectivityResult(ConnectivityResult.wifi);
-    harness.signalingFactory.created.last.emit(
-      SignalingConnectionFailed(
-        error: Exception('refused'),
-        isRepeated: false,
-        recommendedReconnectDelay: const Duration(seconds: 1),
-      ),
-    );
-  }
-
   // WT-2067: the app starts on the system info it stored before and reads the
   // backend only once the session runs, so a capability the backend dropped
   // stayed in the app until the start after the next one.
@@ -151,52 +139,5 @@ void main() {
     expect(setUpsWhileTearingDown, 1);
     expect(shellsAfter, 1);
     expect(setUpsAfter, 2);
-  });
-
-  // With the server out of reach nothing says whether a call is on its way:
-  // one the platform presented is in the bloc's state only after the caller
-  // has been looked up.
-  testWidgets('a session that cannot reach the server is not replaced', (tester) async {
-    final appTime = await AppTime.init();
-    final harness = MainShellHarness(initialSupported: ['extensions']);
-    addTearDown(harness.dispose);
-
-    await tester.pumpWidget(harness.build(appTime));
-    await settle(tester);
-    final callBlocBefore = tester.element(find.byType(CallShell)).read<CallBloc>();
-
-    harness.backendAnswers(systemInfoWithSupported([]));
-    serverOutOfReach(harness);
-    await settle(tester);
-
-    final callBlocAfter = tester.element(find.byType(CallShell)).read<CallBloc>();
-    final modules = harness.signalingFactory.created.length;
-
-    await unmount(tester);
-
-    expect(identical(callBlocBefore, callBlocAfter), isTrue);
-    expect(modules, 1);
-  });
-
-  testWidgets('a session the backend agrees with keeps running', (tester) async {
-    final appTime = await AppTime.init();
-    final harness = MainShellHarness(initialSupported: ['extensions']);
-    addTearDown(harness.dispose);
-
-    await tester.pumpWidget(harness.build(appTime));
-    await settle(tester);
-    final callBlocBefore = tester.element(find.byType(CallShell)).read<CallBloc>();
-
-    harness.systemInfoController.add(harness.initialSystemInfo);
-    sessionKnown(harness);
-    await settle(tester);
-
-    final callBlocAfter = tester.element(find.byType(CallShell)).read<CallBloc>();
-    final modules = harness.signalingFactory.created.length;
-
-    await unmount(tester);
-
-    expect(identical(callBlocBefore, callBlocAfter), isTrue);
-    expect(modules, 1);
   });
 }

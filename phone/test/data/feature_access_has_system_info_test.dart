@@ -25,19 +25,13 @@ void main() {
     );
   }
 
-  test('a configuration built with no system info says so', () {
-    expect(withoutSystemInfo().hasSystemInfo, isFalse);
-  });
-
-  test('a configuration built from system info says so', () {
-    expect(featureAccessFor(systemInfoWithSupported(const [])).hasSystemInfo, isTrue);
-  });
-
   test('a backend that supports nothing is told apart from no answer at all', () {
     final answered = featureAccessFor(systemInfoWithSupported(const []));
     final unanswered = withoutSystemInfo();
 
     expect(answered.coreSupport, unanswered.coreSupport);
     expect(answered, isNot(unanswered));
+    expect(answered.hasSystemInfo, isTrue);
+    expect(unanswered.hasSystemInfo, isFalse);
   });
 }

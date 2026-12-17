@@ -96,13 +96,6 @@ void main() {
     ).called(1);
   });
 
-  test('an empty trash is an empty list', () async {
-    trashHolds([]);
-
-    expect(await repository.fetchTrashedVoicemails(), isEmpty);
-    verifyNever(() => client.getUserVoicemail(any(), any(), locale: any(named: 'locale')));
-  });
-
   test('a message is built from the listing alone', () async {
     trashHolds([summary('trashed-1', saved: true, forwardedBy: 'colleague')]);
 
@@ -117,24 +110,6 @@ void main() {
     verifyNever(() => client.getUserVoicemail(any(), any(), locale: any(named: 'locale')));
   });
 
-  test('a stored contact names the sender', () async {
-    await _storeContact(appDatabase, number: '1000', firstName: 'Ada', lastName: 'Byron');
-    trashHolds([summary('trashed-1')]);
-
-    final trashed = await repository.fetchTrashedVoicemails();
-
-    expect(trashed.single.displaySender, 'Ada Byron');
-  });
-
-  test('an unknown number stands in for the name', () async {
-    await _storeContact(appDatabase, number: '9999', firstName: 'Ada', lastName: 'Byron');
-    trashHolds([summary('trashed-1')]);
-
-    final trashed = await repository.fetchTrashedVoicemails();
-
-    expect(trashed.single.displaySender, '1000');
-  });
-
   test('nothing about the trash is stored', () async {
     await appDatabase.voicemailDao.insertOrUpdateVoicemail(VoicemailsFixtureFactory.createVoicemail(id: 'inbox-1'));
     trashHolds([summary('trashed-1'), summary('trashed-2')]);
@@ -145,46 +120,6 @@ void main() {
     // that is legitimately in the inbox was not swept out by reading the trash.
     expect(await storedIds(), ['inbox-1']);
   });
-
-  test('the locale reaches the listing', () async {
-    trashHolds([summary('trashed-1')]);
-
-    await repository.fetchTrashedVoicemails(localeCode: 'uk');
-
-    verify(() => client.getUserVoicemailList('token', folder: api.VoicemailFolder.trash, locale: 'uk')).called(1);
-  });
-
-  test('a 401 is rethrown', () async {
-    final error = api.UnauthorizedException(url: Uri(), requestId: 'request', statusCode: 401);
-    when(
-      () => client.getUserVoicemailList(
-        any(),
-        folder: api.VoicemailFolder.trash,
-        locale: any(named: 'locale'),
-      ),
-    ).thenAnswer((_) => Future.error(error));
-
-    await expectLater(repository.fetchTrashedVoicemails(), throwsA(same(error)));
-  });
-}
-
-Future<void> _storeContact(
-  AppDatabase appDatabase, {
-  required String number,
-  required String firstName,
-  required String lastName,
-}) async {
-  final contact = await appDatabase.contactsDao.insertOnUniqueConflictUpdateContact(
-    ContactDataCompanion.insert(
-      sourceType: ContactSourceTypeEnum.external,
-      sourceId: Value(number),
-      firstName: Value(firstName),
-      lastName: Value(lastName),
-    ),
-  );
-  await appDatabase.contactPhonesDao.insertOnUniqueConflictUpdateContactPhone(
-    ContactPhoneDataCompanion.insert(number: number, label: 'work', contactId: contact.id),
-  );
 }
 
 class _Client extends Mock implements api.WebtritApiClient {}

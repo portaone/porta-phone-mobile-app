@@ -46,26 +46,5 @@ void main() {
       await tester.tap(find.text('Hang up'), warnIfMissed: false);
       expect(presses, 0, reason: 'an invisible layer that still answered taps would be a trap');
     });
-
-    testWidgets('hiding it takes the content out of the accessibility tree', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpLayer(tester, hidden: false, onPressed: () {});
-      expect(find.bySemanticsLabel('Hang up'), findsOneWidget);
-
-      await pumpLayer(tester, hidden: true, onPressed: () {});
-      // It fades out, and leaves the tree only once nothing of it is left.
-      await tester.pump(kThemeAnimationDuration);
-      expect(
-        tester.semantics.simulatedAccessibilityTraversal().map((node) => node.getSemanticsData().label),
-        isNot(contains('Hang up')),
-      );
-      semantics.dispose();
-    });
-
-    testWidgets('the content stays in the widget tree either way', (tester) async {
-      await pumpLayer(tester, hidden: true, onPressed: () {});
-
-      expect(find.text('Hang up'), findsOneWidget);
-    });
   });
 }

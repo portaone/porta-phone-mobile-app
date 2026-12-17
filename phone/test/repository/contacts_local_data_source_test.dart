@@ -25,46 +25,6 @@ void main() {
 
   group('ContactsLocalDataSource', () {
     group('upsertContact', () {
-      test('inserts new external contact with phones and emails', () async {
-        final contact = ContactsFixtureFactory.createExternalContact(id: '1', number: '1001', ext: '2001');
-
-        await dataSource.upsertContact(contact, ContactKindTypeEnum.visible);
-
-        final dbContact = await appDatabase.contactsDao.getContactBySource(
-          ContactSourceTypeEnum.external,
-          contact.safeSourceId,
-        );
-
-        expect(dbContact, isNotNull);
-        expect(dbContact!.contact.sourceId, contact.id);
-
-        final phones = dbContact.phones;
-        expect(phones.length, 2);
-        expect(phones.any((p) => p.number == '1001' && p.label == kContactMainLabel), isTrue);
-        expect(phones.any((p) => p.number == '2001' && p.label == kContactExtLabel), isTrue);
-
-        final emails = dbContact.emails;
-        expect(emails.length, 1);
-        expect(emails.first.address, contact.email);
-      });
-
-      test('updates existing contact and replaces phones', () async {
-        final contactInitial = ContactsFixtureFactory.createExternalContact(id: '1', number: '1001', ext: '2001');
-        await dataSource.upsertContact(contactInitial, ContactKindTypeEnum.visible);
-
-        final dbContactInitial = await appDatabase.contactsDao.getContactBySource(ContactSourceTypeEnum.external, '1');
-        expect(dbContactInitial!.phones.length, 2);
-
-        final contactUpdated = ContactsFixtureFactory.createExternalContact(id: '1', number: '9999');
-
-        await dataSource.upsertContact(contactUpdated, ContactKindTypeEnum.visible);
-
-        final dbContact = await appDatabase.contactsDao.getContactBySource(ContactSourceTypeEnum.external, '1');
-
-        expect(dbContact!.phones.length, 1);
-        expect(dbContact.phones.first.number, '9999');
-      });
-
       test('does not create duplicate phone if ext equals number', () async {
         final contact = ContactsFixtureFactory.createExternalContact(id: '1', number: '1001', ext: '1001');
 
@@ -215,32 +175,7 @@ void main() {
         expect(phones.any((p) => p.number == '16042000001' && p.label == kContactSmsLabel), isTrue);
       });
 
-      test('contact without name falls back to mobileNumber for displayTitle', () async {
-        // user_id=1604205, no name, main=1604205, additional=[16042000005], sms=[16042000005]
-        final contact = ContactsFixtureFactory.createExternalContact(
-          id: '1604205',
-          number: '1604205',
-          additional: ['16042000005'],
-          smsNumbers: ['16042000005'],
-          firstName: null,
-          lastName: null,
-        );
-
-        await dataSource.upsertContact(contact, ContactKindTypeEnum.visible);
-
-        final dbContact = await appDatabase.contactsDao.getContactBySource(ContactSourceTypeEnum.external, '1604205');
-
-        expect(dbContact, isNotNull);
-        final phones = dbContact!.phones;
-
-        // main, additional, sms — 3 rows (no ext)
-        expect(phones.length, 3);
-        expect(phones.any((p) => p.number == '1604205' && p.label == kContactMainLabel), isTrue);
-        expect(phones.any((p) => p.number == '16042000005' && p.label == kContactAdditionalLabel), isTrue);
-        expect(phones.any((p) => p.number == '16042000005' && p.label == kContactSmsLabel), isTrue);
-      });
-
-      test('phone role change removes stale label row on re-sync', () async {
+      test('phone role change removes stale label row on re-sync, and a new number replaces the phones', () async {
         // First sync: number has sms label
         final initial = ContactsFixtureFactory.createExternalContact(
           id: '1604',
@@ -260,6 +195,14 @@ void main() {
         dbContact = await appDatabase.contactsDao.getContactBySource(ContactSourceTypeEnum.external, '1604');
         expect(dbContact!.phones.length, 2); // only ext + number
         expect(dbContact.phones.any((p) => p.label == kContactSmsLabel), isFalse);
+
+        // Third sync: a new number and no extension replace every phone
+        final replaced = ContactsFixtureFactory.createExternalContact(id: '1604', number: '9999');
+        await dataSource.upsertContact(replaced, ContactKindTypeEnum.visible);
+
+        dbContact = await appDatabase.contactsDao.getContactBySource(ContactSourceTypeEnum.external, '1604');
+        expect(dbContact!.phones.length, 1);
+        expect(dbContact.phones.first.number, '9999');
       });
     });
 

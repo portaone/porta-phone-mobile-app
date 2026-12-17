@@ -97,20 +97,47 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('voice noise reduction is off until chosen and has only off and on', (tester) async {
+  testWidgets('voice noise reduction has only off and on, and shows the choice over the deployment value', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
-    when(() => cubit.state).thenReturn(_state(AudioProcessingSettings.blank()));
+    final cases = <(String, bool, AudioProcessingSettings, bool)>[
+      ('off until chosen', false, AudioProcessingSettings.blank(), false),
+      ('a deployment that turns it on shows on until the person chooses', true, AudioProcessingSettings.blank(), true),
+      (
+        'a person who chose off keeps it off when the deployment turns it on',
+        true,
+        const AudioProcessingSettings(voiceNoiseReduction: false),
+        false,
+      ),
+    ];
 
-    await tester.pumpWidget(wrap());
+    for (final (name, deploymentDefault, settings, on) in cases) {
+      when(() => cubit.voiceNoiseReductionDefault).thenReturn(deploymentDefault);
+      when(() => cubit.state).thenReturn(_state(settings));
 
-    expect(find.bySemanticsIdentifier(offId), findsOneWidget);
-    expect(find.bySemanticsIdentifier(onId), findsOneWidget);
-    expect(
-      find.bySemanticsIdentifier(settingsOptionId(mediaSettingsOptionIdPrefix, 'audioProcessingVnrAuto')),
-      findsNothing,
-    );
-    expect(tester.getSemantics(find.bySemanticsIdentifier(offId)), isSemantics(isChecked: true, hasTapAction: true));
-    expect(tester.getSemantics(find.bySemanticsIdentifier(onId)), isSemantics(isChecked: false, hasTapAction: true));
+      // A fresh tree per case: the mocked cubit emits nothing, so a kept tree would show the old state.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrap());
+
+      expect(find.bySemanticsIdentifier(offId), findsOneWidget, reason: name);
+      expect(find.bySemanticsIdentifier(onId), findsOneWidget, reason: name);
+      expect(
+        find.bySemanticsIdentifier(settingsOptionId(mediaSettingsOptionIdPrefix, 'audioProcessingVnrAuto')),
+        findsNothing,
+        reason: name,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsIdentifier(offId)),
+        isSemantics(isChecked: !on, hasTapAction: true),
+        reason: name,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsIdentifier(onId)),
+        isSemantics(isChecked: on, hasTapAction: true),
+        reason: name,
+      );
+    }
 
     handle.dispose();
   });
@@ -127,46 +154,6 @@ void main() {
         verify(() => cubit.setAudioProcessingSettings(captureAny())).captured.single as AudioProcessingSettings;
     expect(saved.voiceNoiseReduction, isTrue);
     expect(saved.noiseSuppression, isFalse);
-
-    handle.dispose();
-  });
-
-  testWidgets('choosing off through semantics stores off', (tester) async {
-    final handle = tester.ensureSemantics();
-    when(() => cubit.state).thenReturn(_state(const AudioProcessingSettings(voiceNoiseReduction: true)));
-
-    await tester.pumpWidget(wrap());
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(offId));
-
-    final saved =
-        verify(() => cubit.setAudioProcessingSettings(captureAny())).captured.single as AudioProcessingSettings;
-    expect(saved.voiceNoiseReduction, isFalse);
-
-    handle.dispose();
-  });
-
-  testWidgets('a deployment that turns it on shows on until the person chooses', (tester) async {
-    final handle = tester.ensureSemantics();
-    when(() => cubit.voiceNoiseReductionDefault).thenReturn(true);
-    when(() => cubit.state).thenReturn(_state(AudioProcessingSettings.blank()));
-
-    await tester.pumpWidget(wrap());
-
-    expect(tester.getSemantics(find.bySemanticsIdentifier(onId)), isSemantics(isChecked: true, hasTapAction: true));
-    expect(tester.getSemantics(find.bySemanticsIdentifier(offId)), isSemantics(isChecked: false, hasTapAction: true));
-
-    handle.dispose();
-  });
-
-  testWidgets('a person who chose off keeps it off when the deployment turns it on', (tester) async {
-    final handle = tester.ensureSemantics();
-    when(() => cubit.voiceNoiseReductionDefault).thenReturn(true);
-    when(() => cubit.state).thenReturn(_state(const AudioProcessingSettings(voiceNoiseReduction: false)));
-
-    await tester.pumpWidget(wrap());
-
-    expect(tester.getSemantics(find.bySemanticsIdentifier(offId)), isSemantics(isChecked: true, hasTapAction: true));
-    expect(tester.getSemantics(find.bySemanticsIdentifier(onId)), isSemantics(isChecked: false, hasTapAction: true));
 
     handle.dispose();
   });

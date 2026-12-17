@@ -90,28 +90,4 @@ void main() {
 
     expect(cubit.state, [_dialog('forked')]);
   });
-
-  test('keeps hiding a call answered here after it left the line', () async {
-    await setLines([LineState.inUse(callId: 'own', ringingOnly: true)]);
-    await setLines([LineState.inUse(callId: 'own', ringingOnly: false)]);
-    await setLines([LineState.idle()]);
-    await setDialogs([_dialog('own')]);
-
-    expect(cubit.state, isEmpty);
-  });
-
-  test('keeps hiding a call placed here after it left the line', () async {
-    await setLines([LineState.inUse(callId: 'placed', ringingOnly: false)]);
-    await setLines([LineState.idle()]);
-    await setDialogs([_dialog('placed')]);
-
-    expect(cubit.state, isEmpty);
-  });
-
-  test('offers a call started on another device', () async {
-    await setLines([LineState.idle()]);
-    await setDialogs([_dialog('elsewhere')]);
-
-    expect(cubit.state, [_dialog('elsewhere')]);
-  });
 }

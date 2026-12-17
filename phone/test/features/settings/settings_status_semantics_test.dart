@@ -38,15 +38,18 @@ void main() {
     ),
   );
 
-  testWidgets('the connection row can be found by id whatever it says', (tester) async {
+  testWidgets('the connection row can be found by id whatever it says, and a screen reader can open it', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
+    var taps = 0;
 
     await tester.pumpWidget(
       wrap(
         SessionStatusListTile(
           status: const SessionStatus(signalingStatus: CallStatus.ready),
           registered: true,
-          onTap: () {},
+          onTap: () => taps++,
         ),
       ),
     );
@@ -58,6 +61,11 @@ void main() {
     final row = tester.getSemantics(find.bySemanticsIdentifier(sessionStatusTileId)).getSemanticsData();
     expect(row.label, isNotEmpty);
     expect(row.hasAction(ui.SemanticsAction.tap), isTrue);
+
+    // A pointer tap passes while the semantics path is broken, so activation
+    // has to go through the node the screen reader uses.
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(sessionStatusTileId));
+    expect(taps, 1);
 
     handle.dispose();
   });
@@ -90,29 +98,6 @@ void main() {
         reason: '$status',
       );
     }
-
-    handle.dispose();
-  });
-
-  testWidgets('a screen reader can open the connection row, not just a finger', (tester) async {
-    final handle = tester.ensureSemantics();
-    var taps = 0;
-
-    await tester.pumpWidget(
-      wrap(
-        SessionStatusListTile(
-          status: const SessionStatus(signalingStatus: CallStatus.ready),
-          registered: true,
-          onTap: () => taps++,
-        ),
-      ),
-    );
-
-    // A pointer tap passes while the semantics path is broken, so activation
-    // has to go through the node the screen reader uses.
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(sessionStatusTileId));
-
-    expect(taps, 1);
 
     handle.dispose();
   });

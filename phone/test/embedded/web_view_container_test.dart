@@ -18,6 +18,11 @@ void main() {
   late MockLaunch mockLaunch;
   late NavigationRequestHandler handler;
 
+  setUpAll(() {
+    registerFallbackValue(Uri());
+    registerFallbackValue(LaunchMode.platformDefault);
+  });
+
   setUp(() {
     mockCanLaunch = MockCanLaunch();
     mockLaunch = MockLaunch();
@@ -30,61 +35,28 @@ void main() {
     expect(result, NavigationDecision.navigate);
   });
 
-  test('prevent navigation for tel: scheme', () async {
-    final result = await handler.handle(const NavigationRequest(url: 'tel:+380979826361', isMainFrame: true));
+  test('prevent navigation for tel: and for an external URL param that is missing or invalid', () async {
+    for (final url in ['tel:+380979826361', 'app://openinexternalbrowser', 'app://openinexternalbrowser?url=:::::']) {
+      final result = await handler.handle(NavigationRequest(url: url, isMainFrame: true));
 
-    expect(result, NavigationDecision.prevent);
+      expect(result, NavigationDecision.prevent, reason: url);
+    }
   });
 
-  test('prevent navigation if external URL param is missing', () async {
-    final result = await handler.handle(const NavigationRequest(url: 'app://openinexternalbrowser', isMainFrame: true));
-
-    expect(result, NavigationDecision.prevent);
-  });
-
-  test('prevent navigation if external URL param is invalid', () async {
-    final result = await handler.handle(
-      const NavigationRequest(url: 'app://openinexternalbrowser?url=:::::', isMainFrame: true),
-    );
-
-    expect(result, NavigationDecision.prevent);
-  });
-
-  test('prevent if canLaunchUrl returns false', () async {
+  test('an external URL is launched only where it can be, and the page never navigates to it (by design)', () async {
     final targetUri = Uri.parse('https://webtrit.com');
+    const request = NavigationRequest(url: 'app://openinexternalbrowser?url=https://webtrit.com', isMainFrame: true);
 
     when(() => mockCanLaunch(targetUri)).thenAnswer((_) async => false);
+    expect(await handler.handle(request), NavigationDecision.prevent, reason: 'canLaunchUrl returns false');
+    verifyNever(() => mockLaunch(any(), mode: any(named: 'mode')));
 
-    final result = await handler.handle(
-      const NavigationRequest(url: 'app://openinexternalbrowser?url=https://webtrit.com', isMainFrame: true),
-    );
+    for (final launched in [false, true]) {
+      when(() => mockCanLaunch(targetUri)).thenAnswer((_) async => true);
+      when(() => mockLaunch(targetUri, mode: LaunchMode.externalApplication)).thenAnswer((_) async => launched);
 
-    expect(result, NavigationDecision.prevent);
-  });
-
-  test('prevent if launchUrl returns false', () async {
-    final targetUri = Uri.parse('https://webtrit.com');
-
-    when(() => mockCanLaunch(targetUri)).thenAnswer((_) async => true);
-    when(() => mockLaunch(targetUri, mode: LaunchMode.externalApplication)).thenAnswer((_) async => false);
-
-    final result = await handler.handle(
-      const NavigationRequest(url: 'app://openinexternalbrowser?url=https://webtrit.com', isMainFrame: true),
-    );
-
-    expect(result, NavigationDecision.prevent);
-  });
-
-  test('prevent after successful external launch (by design)', () async {
-    final targetUri = Uri.parse('https://webtrit.com');
-
-    when(() => mockCanLaunch(targetUri)).thenAnswer((_) async => true);
-    when(() => mockLaunch(targetUri, mode: LaunchMode.externalApplication)).thenAnswer((_) async => true);
-
-    final result = await handler.handle(
-      const NavigationRequest(url: 'app://openinexternalbrowser?url=https://webtrit.com', isMainFrame: true),
-    );
-
-    expect(result, NavigationDecision.prevent);
+      expect(await handler.handle(request), NavigationDecision.prevent, reason: 'launchUrl returns $launched');
+      verify(() => mockLaunch(targetUri, mode: LaunchMode.externalApplication)).called(1);
+    }
   });
 }

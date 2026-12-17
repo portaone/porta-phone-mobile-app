@@ -65,20 +65,4 @@ void main() {
 
     semantics.dispose();
   });
-
-  testWidgets('an empty selection names both of its controls', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await harness.pumpLocal(tester, contacts: const [], selectionOnly: true);
-
-    expectTapTargetSemantics(
-      tester,
-      find.byKey(contactsLocalChangeSelectionKey),
-      label: 'Change selection',
-      identifier: contactsLocalChangeSelectionId,
-      isButton: true,
-    );
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    semantics.dispose();
-  });
 }

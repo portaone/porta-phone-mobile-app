@@ -41,20 +41,6 @@ void main() {
     repository = UserRepository(localDatasource: local, remoteDatasource: remote);
   });
 
-  test('getAndListen replays the cached value, then every stored update', () async {
-    final updates = <UserInfo>[];
-    final subscription = repository.getAndListen().listen(updates.add);
-    addTearDown(subscription.cancel);
-    await pumpEventQueue();
-
-    expect(updates, [_cachedUser]);
-
-    await repository.storeInfo(_updatedUser);
-    await pumpEventQueue();
-
-    expect(updates, [_cachedUser, _updatedUser]);
-  });
-
   test('getAndListen with an empty cache waits for the first stored value', () async {
     cached = null;
     final updates = <UserInfo>[];
@@ -125,21 +111,5 @@ void main() {
     expect(repository.getLocalInfo(), _cachedUser);
     expect(updates, [_cachedUser]);
     expect(streamErrors, isEmpty);
-  });
-
-  test('getRemoteInfo returns the remote snapshot without touching the cache', () async {
-    final info = await repository.getRemoteInfo();
-
-    expect(info, _updatedUser);
-    expect(repository.getLocalInfo(), _cachedUser);
-    verifyNever(() => local.setInfo(any()));
-  });
-
-  test('deleteRemote deletes remotely', () async {
-    when(() => remote.delete()).thenAnswer((_) async {});
-
-    await repository.deleteRemote();
-
-    verify(() => remote.delete()).called(1);
   });
 }

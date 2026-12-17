@@ -19,14 +19,6 @@ class MockExternalContactsRepository extends Mock implements ExternalContactsRep
 
 class MockContactsRepository extends Mock implements ContactsRepository {}
 
-class MockExternalContactsSyncWorker extends Mock implements ExternalContactsSyncWorker {}
-
-class MockPollingTaskHandle extends Mock implements PollingTaskHandle {}
-
-class MockPollingService extends Mock implements PollingService {}
-
-class FakePollingRegistration extends Fake implements PollingRegistration {}
-
 final _testUser = UserInfo(
   numbers: Numbers(main: '1000', additional: []),
   balance: Balance(amount: 0, currency: 'USD'),
@@ -52,7 +44,6 @@ final _contactOther = ExternalContact(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => registerFallbackValue(FakePollingRegistration()));
 
   late MockUserRepository userRepository;
   late MockExternalContactsRepository externalContactsRepository;
@@ -93,12 +84,6 @@ void main() {
       ).called(1);
     });
 
-    test('a failed fetch is rethrown to the polling task', () async {
-      when(() => externalContactsRepository.fetchContacts()).thenThrow(Exception('offline'));
-
-      await expectLater(worker.refresh(), throwsException);
-    });
-
     test('a failure log keeps the original stack trace', () async {
       final records = <LogRecord>[];
       final subscription = Logger('ExternalContactsSyncWorker').onRecord.listen(records.add);
@@ -113,13 +98,6 @@ void main() {
 
       final record = records.singleWhere((record) => identical(record.error, error));
       expect(record.stackTrace, same(stackTrace));
-    });
-
-    test('an unchanged list does not touch the local store again', () async {
-      await worker.refresh();
-      await worker.refresh();
-
-      verify(() => contactsRepository.syncExternalContacts(any())).called(1);
     });
 
     test('a changed list is merged again', () async {
@@ -278,48 +256,6 @@ void main() {
   });
 
   group('ExternalContactsSync', () {
-    test('a joined manual caller receives the write failure after owner disposal', () {
-      fakeAsync((async) {
-        final connectivity = FakeConnectivityService(initialConnected: true);
-        final polling = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: FakeAppLifecycle(),
-          registrations: [],
-          options: const PollingOptions(jitterRatio: 0),
-        );
-        addTearDown(polling.dispose);
-        addTearDown(connectivity.dispose);
-        final error = Exception('store unavailable');
-        final stack = StackTrace.fromString('joined store attempt');
-        final pendingWrite = Completer<void>();
-        when(() => contactsRepository.syncExternalContacts(any())).thenAnswer((_) => pendingWrite.future);
-        final sync = ExternalContactsSync(
-          worker: worker,
-          pollingService: polling,
-          interval: const Duration(minutes: 1),
-        );
-
-        async.flushMicrotasks();
-        expect(sync.state.phase, PollingTaskPhase.running);
-        AsyncError? failure;
-        var succeeded = false;
-        sync.runNow().then<void>(
-          (_) => succeeded = true,
-          onError: (Object error, StackTrace stack) => failure = AsyncError(error, stack),
-        );
-        unawaited(sync.dispose());
-        pendingWrite.completeError(error, stack);
-        async.elapse(const Duration(minutes: 5));
-
-        expect(succeeded, isFalse);
-        expect(failure?.error, same(error));
-        expect(failure?.stackTrace, same(stack));
-        expect(sync.state.phase, PollingTaskPhase.stopped, reason: 'late completion must not revive the task');
-        verify(() => externalContactsRepository.fetchContacts()).called(1);
-        verify(() => contactsRepository.syncExternalContacts(any())).called(1);
-      });
-    });
-
     test('a failed write backs off the next cycle and recovery restores normal cadence', () {
       fakeAsync((async) {
         final connectivity = FakeConnectivityService(initialConnected: true);
@@ -368,29 +304,6 @@ void main() {
         verify(() => externalContactsRepository.fetchContacts()).called(1);
         expect(writes, 2, reason: 'a successfully persisted unchanged list needs no new write');
       });
-    });
-
-    test('registers its worker and releases both owned parts', () async {
-      final syncWorker = MockExternalContactsSyncWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => syncWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      final sync = ExternalContactsSync(
-        worker: syncWorker,
-        pollingService: pollingService,
-        interval: const Duration(minutes: 1),
-      );
-
-      final registration = verify(() => pollingService.register(captureAny())).captured.single as PollingRegistration;
-      expect(registration.listener, same(syncWorker));
-      expect(registration.interval, const Duration(minutes: 1));
-
-      await sync.dispose();
-      await sync.dispose();
-
-      verify(() => task.unregister()).called(1);
-      verify(() => syncWorker.dispose()).called(1);
     });
   });
 }

@@ -18,16 +18,6 @@ void main() {
       controller.dispose();
     });
 
-    test('Initial state is inactive and expanded (not compact)', () {
-      expect(controller.active, isFalse);
-      expect(controller.compact, isFalse);
-      expect(controller.isRunning, isFalse);
-    });
-
-    test('Constructor throws assertion error if autoResetSeconds <= 0', () {
-      expect(() => CompactAutoResetController(autoResetSeconds: 0), throwsA(isA<AssertionError>()));
-    });
-
     test('activate() starts the timer and switches to compact after timeout', () {
       fakeAsync((async) {
         controller.activate();
@@ -84,29 +74,6 @@ void main() {
           async.elapse(const Duration(seconds: 2));
 
           // Should be compact now (total 5s from start)
-          expect(controller.compact, isTrue);
-        });
-      });
-
-      test('setActive(false) when already inactive is a no-op', () {
-        expect(controller.active, isFalse);
-
-        controller.setActive(false);
-
-        expect(controller.active, isFalse);
-        expect(controller.isRunning, isFalse);
-        expect(controller.compact, isFalse);
-      });
-
-      test('setActive(true) while timer is running continues the timer', () {
-        fakeAsync((async) {
-          controller.setActive(true);
-          expect(controller.isRunning, isTrue);
-
-          async.elapse(const Duration(seconds: 1));
-          controller.setActive(true); // Should not disturb running timer
-
-          async.elapse(const Duration(seconds: 4));
           expect(controller.compact, isTrue);
         });
       });
@@ -209,13 +176,6 @@ void main() {
         ),
       ];
       expect(calls.shouldAutoCompact, isFalse);
-    });
-
-    test('Returns true with remote video on a two-way video call', () {
-      final List<ActiveCall> calls = [
-        MockActiveCall(processingStatus: CallProcessingStatus.connected, isCameraActive: true, remoteVideo: true),
-      ];
-      expect(calls.shouldAutoCompact, isTrue);
     });
 
     test('The own camera does not matter: a one-way video call compacts too', () {

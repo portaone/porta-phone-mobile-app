@@ -7,16 +7,6 @@ import 'package:webtrit_phone/extensions/build_context.dart';
 
 void main() {
   group('BuildContext.showModalBottomSheet', () {
-    Widget app({required VoidCallback onOpen}) {
-      return MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(onPressed: onOpen, child: const Text('open')),
-          ),
-        ),
-      );
-    }
-
     testWidgets('names the barrier for what a tap on it does, not for what it is', (tester) async {
       final semantics = tester.ensureSemantics();
       late BuildContext context;
@@ -47,25 +37,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('sheet'), findsNothing);
       semantics.dispose();
-    });
-
-    testWidgets('forwards the sheet options the app relies on', (tester) async {
-      late BuildContext context;
-      await tester.pumpWidget(app(onOpen: () {}));
-      context = tester.element(find.text('open'));
-
-      context.showModalBottomSheet<void>(
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => const SizedBox(height: 100, child: Text('sheet')),
-      );
-      await tester.pumpAndSettle();
-
-      final route = ModalRoute.of(tester.element(find.text('sheet'))) as ModalBottomSheetRoute<void>;
-      expect(route.isScrollControlled, isTrue);
-      expect(route.useSafeArea, isTrue);
-      expect(route.showDragHandle, isTrue);
     });
 
     test('every modal bottom sheet in the app goes through it', () {

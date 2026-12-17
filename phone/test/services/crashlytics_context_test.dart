@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:logging/logging.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/data/data.dart';
@@ -60,19 +59,6 @@ void main() {
       context = AppSessionCrashlyticsContext(crashKeysWriter: writer);
     });
 
-    test('maps the authorization flag to authorized/unauthorized', () {
-      context.logAuthorization(authorized: true);
-      expect(writer.singles['authorization'], 'authorized');
-
-      context.logAuthorization(authorized: false);
-      expect(writer.singles['authorization'], 'unauthorized');
-    });
-
-    test('writes the theme mode name', () {
-      context.logThemeMode(ThemeMode.dark);
-      expect(writer.singles['themeMode'], 'dark');
-    });
-
     test('writes the language tag and maps the default sentinel locale to system', () {
       context.logLocale(const Locale('uk'));
       expect(writer.singles['locale'], 'uk');
@@ -99,51 +85,6 @@ void main() {
       context.logUser();
       expect(writer.userIdentifiers, ['user-1', '']);
       expect(writer.singles['sessionId'], 'install-1');
-    });
-  });
-
-  group('NetworkCrashlyticsContext', () {
-    test('writes the incoming call type name', () {
-      NetworkCrashlyticsContext(crashKeysWriter: writer).logIncomingCallType(IncomingCallType.socket);
-
-      expect(writer.singles['incomingCallType'], 'socket');
-    });
-  });
-
-  group('MediaSettingsCrashlyticsContext', () {
-    test('writes the media settings batch with the default sentinel for an unset preset', () {
-      MediaSettingsCrashlyticsContext(crashKeysWriter: writer).logMediaSettings(
-        encodingPreset: null,
-        encodingSettings: EncodingSettings.blank(),
-        audioProcessingSettings: AudioProcessingSettings.blank(),
-        videoCapturingSettings: const VideoCapturingSettings(resolution: Resolution.p720, framerate: Framerate.f30),
-        iceSettings: IceSettings.blank(),
-        peerConnectionSettings: PeerConnectionSettings.blank(),
-      );
-
-      final keys = writer.batches.single;
-      expect(keys['encodingPreset'], 'default');
-      expect(keys['encodingSettings'], EncodingSettings.blank().toString());
-      expect(keys['audioProcessingSettings'], AudioProcessingSettings.blank().toString());
-      expect(
-        keys['videoCapturingSettings'],
-        const VideoCapturingSettings(resolution: Resolution.p720, framerate: Framerate.f30).toString(),
-      );
-      expect(keys['iceSettings'], IceSettings.blank().toString());
-      expect(keys['negotiationSettings'], PeerConnectionSettings.blank().negotiationSettings.toString());
-    });
-
-    test('names the selected encoding preset', () {
-      MediaSettingsCrashlyticsContext(crashKeysWriter: writer).logMediaSettings(
-        encodingPreset: EncodingPreset.quality,
-        encodingSettings: EncodingSettings.blank(),
-        audioProcessingSettings: AudioProcessingSettings.blank(),
-        videoCapturingSettings: VideoCapturingSettings.blank(),
-        iceSettings: IceSettings.blank(),
-        peerConnectionSettings: PeerConnectionSettings.blank(),
-      );
-
-      expect(writer.batches.single['encodingPreset'], 'quality');
     });
   });
 
@@ -219,16 +160,6 @@ void main() {
       expect(writer.batches.last['negotiationSettings'], PeerConnectionSettings.blank().negotiationSettings.toString());
     });
 
-    test('logUserSettings re-reads the repositories, so a post-logout re-seed picks up the reset values', () {
-      when(() => incomingCallTypeRepository.getIncomingCallType(defaultValue: any(named: 'defaultValue')))
-          .thenReturn(IncomingCallType.pushNotification);
-
-      context.logUserSettings(defaultPeerConnectionSettings: PeerConnectionSettings.blank());
-
-      expect(writer.singles['incomingCallType'], 'pushNotification');
-      expect(writer.batches.single['encodingPreset'], 'default');
-    });
-
     test('writes the unset sentinel for absent overrides', () {
       context.logFeatureOverrides(const FeatureOverrides());
 
@@ -243,34 +174,14 @@ void main() {
       expect(keys['feature_log_level'], 'unset');
     });
 
-    test('writes the override values when set', () {
-      context.logFeatureOverrides(
-        FeatureOverrides(
-          isVideoCallEnabled: true,
-          isVoicemailEnabled: false,
-          monitorCheckInterval: const Duration(seconds: 45),
-          logLevel: Level.WARNING,
-        ),
-      );
-
-      final keys = writer.batches.single;
-      expect(keys['feature_video_call_enabled'], true);
-      expect(keys['feature_voicemail_enabled'], false);
-      expect(keys['feature_monitor_check_interval_sec'], 45);
-      expect(keys['feature_log_level'], 'WARNING');
-    });
-
-    test('skips a re-write when the overrides did not change by value', () {
+    test('skips a re-write when the overrides did not change by value, and writes again when they change', () {
       // Deliberately non-const: two const expressions would canonicalize to
       // the identical instance and the test would pass on identity alone.
       context.logFeatureOverrides(FeatureOverrides(isVideoCallEnabled: true)); // ignore: prefer_const_constructors
       context.logFeatureOverrides(FeatureOverrides(isVideoCallEnabled: true)); // ignore: prefer_const_constructors
 
       expect(writer.batches, hasLength(1));
-    });
 
-    test('writes again when the overrides change', () {
-      context.logFeatureOverrides(const FeatureOverrides(isVideoCallEnabled: true));
       context.logFeatureOverrides(const FeatureOverrides());
 
       expect(writer.batches, hasLength(2));

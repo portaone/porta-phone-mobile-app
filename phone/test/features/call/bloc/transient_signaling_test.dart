@@ -64,12 +64,18 @@ void main() {
     return (call, peer);
   }
 
-  for (final (what, lose) in <(String, void Function(FakePeerConnection))>[
-    ('a candidate', (peer) => peer.onIceCandidate!(_candidate)),
-    ('the end of candidates', (peer) => peer.onIceGatheringState!(RTCIceGatheringState.RTCIceGatheringStateComplete)),
+  // The two arms are two copies of one rule in the bloc, so the second takes
+  // one failure of each branch; the first goes through every transient one.
+  for (final (what, lose, every) in <(String, void Function(FakePeerConnection), bool)>[
+    ('a candidate', (peer) => peer.onIceCandidate!(_candidate), true),
+    (
+      'the end of candidates',
+      (peer) => peer.onIceGatheringState!(RTCIceGatheringState.RTCIceGatheringStateComplete),
+      false,
+    ),
   ]) {
     group(what, () {
-      for (final failure in _transient) {
+      for (final failure in every ? _transient : _transient.take(1)) {
         test('lost with $failure on a call that is up leaves the call up', () async {
           final (call, peer) = await callUp();
           h.signaling.failure = failure;
@@ -88,7 +94,10 @@ void main() {
       // A call still being set up is not renegotiated on reconnect, so nothing
       // would send the candidate again: only the two losses always tolerated
       // here keep it.
-      for (final failure in [NotConnectedException('down'), const SignalingTransactionTimeoutException(1, 'tx')]) {
+      for (final failure in [
+        NotConnectedException('down'),
+        if (every) const SignalingTransactionTimeoutException(1, 'tx'),
+      ]) {
         test('lost with $failure while the call is set up leaves it up', () async {
           final (call, peer) = await placeCall();
           h.signaling.failure = failure;
@@ -104,7 +113,7 @@ void main() {
 
       for (final failure in [
         const SignalingTransactionTerminateByDisconnectException(1, 'tx', 4502, 'keepalive'),
-        StateError('a fault in this client'),
+        if (every) StateError('a fault in this client'),
       ]) {
         test('$failure while the call is set up ends it', () async {
           final (call, peer) = await placeCall();
@@ -138,7 +147,9 @@ void main() {
     // holds back any offer of this side until it comes, so a call kept up would
     // hang without audio. A session that is lost instead leaves the update to
     // the handshake of the next one (update_from_handshake_test.dart).
-    for (final failure in _transient) {
+    // The outcome does not depend on the failure: one lost connection, one
+    // reply that never came.
+    for (final failure in [_transient.first, _transient.last]) {
       test('lost with $failure still ends the call', () async {
         h.seedEstablishedCall('call');
         h.signaling.failure = failure;

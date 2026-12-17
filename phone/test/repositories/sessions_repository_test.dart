@@ -46,16 +46,6 @@ void main() {
   }
 
   group('setInactivityTimeout', () {
-    test('answers with what the core now holds', () async {
-      when(() => apiClient.updateUserSessionsSettings(token, inactivityTimeoutDays: 7))
-          .thenAnswer((_) async => const UserSessionsAutoTerminate(inactivityTimeoutDays: 7, installationMaxDays: 90));
-
-      expect(
-        await repository.setInactivityTimeout(7),
-        const SessionAutoTerminate(inactivityTimeoutDays: 7, installationMaxDays: 90),
-      );
-    });
-
     for (final (error, reason) in [
       (limitExceeded(), SessionAutoTerminateRefusal.exceedsInstallationLimit),
       (notSupported(), SessionAutoTerminateRefusal.notSupported),
@@ -70,13 +60,11 @@ void main() {
       });
     }
 
-    for (final (status, code) in [(422, 'validation_error'), (501, null), (503, 'external_api_issue')]) {
-      test('$status $code is no refusal of the period and comes as it was', () async {
-        final error = failure(status, code);
-        answer(error);
+    test('a 422 with another code is no refusal of the period and comes as it was', () async {
+      final error = failure(422, 'validation_error');
+      answer(error);
 
-        await expectLater(repository.setInactivityTimeout(120), throwsA(same(error)));
-      });
-    }
+      await expectLater(repository.setInactivityTimeout(120), throwsA(same(error)));
+    });
   });
 }

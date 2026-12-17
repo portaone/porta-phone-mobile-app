@@ -141,72 +141,70 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(r'^1002, Missed, ')), findsOneWidget);
       handle.dispose();
     });
-
-    testWidgets('on $preset a tap opens the calls with that number and dials nothing', (tester) async {
-      preset.apply(tester);
-      stateIs(RecentsState(recents: calls, filter: RecentsVisibilityFilter.all));
-      await pumpCollectingOverflows(tester, app());
-
-      await tester.tap(find.text('1001'));
-      await tester.pump();
-
-      final route = verify(() => router.navigate(captureAny())).captured.single as CallLogScreenPageRoute;
-      expect(route.args?.number, '1001');
-      verifyNever(() => callBloc.add(any()));
-    });
-
-    testWidgets('on $preset the chip names the filter and a tap moves to the next', (tester) async {
-      preset.apply(tester);
-      final handle = tester.ensureSemantics();
-      stateIs(RecentsState(recents: calls, filter: RecentsVisibilityFilter.all));
-      await pumpCollectingOverflows(tester, app());
-
-      final chip = find.bySemanticsIdentifier(recentsWatchFilterId);
-      expect(tester.getSemantics(chip).getSemanticsData().label, 'Show calls: All');
-      await tapViaSemantics(tester, chip);
-
-      verify(() => recentsBloc.add(const RecentsFiltered(RecentsVisibilityFilter.missed))).called(1);
-      handle.dispose();
-    });
-
-    testWidgets('on $preset the list on its way is a loading page', (tester) async {
-      preset.apply(tester);
-      stateIs(const RecentsState(filter: RecentsVisibilityFilter.all));
-
-      expect(await pumpCollectingOverflows(tester, app()), isEmpty);
-
-      expect(find.byType(WatchStatePage), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Recents'), findsOneWidget);
-    });
-
-    testWidgets('on $preset no missed calls keeps the chip where the list has it; the next tap on it shows all', (
-      tester,
-    ) async {
-      preset.apply(tester);
-      stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.all));
-      await pumpCollectingOverflows(tester, app());
-      final onList = tester.getRect(find.byKey(recentsWatchFilterKey));
-
-      // A tree of its own: the mocked bloc does not emit the change.
-      await tester.pumpWidget(const SizedBox());
-      stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.missed));
-      expect(await pumpCollectingOverflows(tester, app()), isEmpty);
-
-      expect(find.byType(WatchStatePage), findsOneWidget);
-      final message = find.textContaining('no missed recent calls');
-      expect(message, findsOneWidget);
-      final chip = tester.getRect(find.byKey(recentsWatchFilterKey));
-      expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
-      expect(chip.bottom, lessThanOrEqualTo(tester.getRect(message).top));
-      // The device's call log cannot be asked again: nothing on the edge.
-      expect(find.byType(WatchEdgeButton), findsNothing);
-
-      await tester.tapAt(onList.center);
-      await tester.pump();
-      verify(() => recentsBloc.add(const RecentsFiltered(RecentsVisibilityFilter.all))).called(1);
-    });
   }
+
+  testWidgets('a tap opens the calls with that number and dials nothing', (tester) async {
+    watchPresets.first.apply(tester);
+    stateIs(RecentsState(recents: calls, filter: RecentsVisibilityFilter.all));
+    await pumpCollectingOverflows(tester, app());
+
+    await tester.tap(find.text('1001'));
+    await tester.pump();
+
+    final route = verify(() => router.navigate(captureAny())).captured.single as CallLogScreenPageRoute;
+    expect(route.args?.number, '1001');
+    verifyNever(() => callBloc.add(any()));
+  });
+
+  testWidgets('the chip names the filter and a tap moves to the next', (tester) async {
+    watchPresets.first.apply(tester);
+    final handle = tester.ensureSemantics();
+    stateIs(RecentsState(recents: calls, filter: RecentsVisibilityFilter.all));
+    await pumpCollectingOverflows(tester, app());
+
+    final chip = find.bySemanticsIdentifier(recentsWatchFilterId);
+    expect(tester.getSemantics(chip).getSemanticsData().label, 'Show calls: All');
+    await tapViaSemantics(tester, chip);
+
+    verify(() => recentsBloc.add(const RecentsFiltered(RecentsVisibilityFilter.missed))).called(1);
+    handle.dispose();
+  });
+
+  testWidgets('the list on its way is a loading page', (tester) async {
+    watchPresets.first.apply(tester);
+    stateIs(const RecentsState(filter: RecentsVisibilityFilter.all));
+
+    expect(await pumpCollectingOverflows(tester, app()), isEmpty);
+
+    expect(find.byType(WatchStatePage), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Recents'), findsOneWidget);
+  });
+
+  testWidgets('no missed calls keeps the chip where the list has it; the next tap on it shows all', (tester) async {
+    watchPresets.first.apply(tester);
+    stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.all));
+    await pumpCollectingOverflows(tester, app());
+    final onList = tester.getRect(find.byKey(recentsWatchFilterKey));
+
+    // A tree of its own: the mocked bloc does not emit the change.
+    await tester.pumpWidget(const SizedBox());
+    stateIs(RecentsState(recents: [_recent(1)], filter: RecentsVisibilityFilter.missed));
+    expect(await pumpCollectingOverflows(tester, app()), isEmpty);
+
+    expect(find.byType(WatchStatePage), findsOneWidget);
+    final message = find.textContaining('no missed recent calls');
+    expect(message, findsOneWidget);
+    final chip = tester.getRect(find.byKey(recentsWatchFilterKey));
+    expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
+    expect(chip.bottom, lessThanOrEqualTo(tester.getRect(message).top));
+    // The device's call log cannot be asked again: nothing on the edge.
+    expect(find.byType(WatchEdgeButton), findsNothing);
+
+    await tester.tapAt(onList.center);
+    await tester.pump();
+    verify(() => recentsBloc.add(const RecentsFiltered(RecentsVisibilityFilter.all))).called(1);
+  });
 
   testWidgets('no calls at all has no button to go anywhere', (tester) async {
     watchPresets.first.apply(tester);

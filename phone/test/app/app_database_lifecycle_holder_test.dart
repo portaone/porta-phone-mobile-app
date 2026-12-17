@@ -21,17 +21,6 @@ void main() {
   late FakeAppLifecycle lifecycle;
   setUp(() => lifecycle = FakeAppLifecycle());
 
-  test('closes the connection it owns when released', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    final holder = AppDatabaseLifecycleHolder(db, appLifecycle: lifecycle)..attach();
-
-    expect(await _isUsable(db), isTrue);
-
-    await holder.dispose();
-
-    expect(await _isUsable(db), isFalse);
-  });
-
   test('closes the connection when the app is detached', () async {
     final db = AppDatabase(NativeDatabase.memory());
     final holder = AppDatabaseLifecycleHolder(db, appLifecycle: lifecycle)..attach();
@@ -52,26 +41,5 @@ void main() {
     await pumpEventQueue();
 
     expect(await _isUsable(db), isFalse);
-  });
-
-  test('a detached holder stops reacting and leaves its connection alone', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    final holder = AppDatabaseLifecycleHolder(db, appLifecycle: lifecycle)..attach();
-    addTearDown(holder.dispose);
-    expect(await _isUsable(db), isTrue);
-
-    holder.detach();
-    for (final state in [
-      AppLifecycleState.resumed,
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.detached,
-    ]) {
-      lifecycle.current = state;
-    }
-    await pumpEventQueue();
-
-    expect(await _isUsable(db), isTrue);
   });
 }

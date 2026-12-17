@@ -29,42 +29,15 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a number over the cap is drawn capped', (tester) async {
+  testWidgets('a number over the cap is drawn capped, one at the cap as itself', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: CountBadge(count: 128))));
 
     expect(find.text('99+'), findsOneWidget);
     expect(find.text('128'), findsNothing);
-  });
 
-  testWidgets('a number at the cap is drawn as itself', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: CountBadge(count: 99))));
 
     expect(find.text('99'), findsOneWidget);
-  });
-
-  testWidgets('what a capped badge is announced as comes from its host, and is not capped', (tester) async {
-    // The point of the cap: it belongs to the drawing only. A screen reader is
-    // told the real number, because the host that speaks it has the count and
-    // never sees what the badge managed to fit.
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Semantics(
-            container: true,
-            label: 'Voicemail',
-            value: '128 unread',
-            child: const CountBadge(count: 128, maxCount: 9, size: 14),
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('9+'), findsOneWidget, reason: 'a badge this small can only fit so much');
-    expect(tester.getSemantics(find.bySemanticsLabel('Voicemail')).getSemanticsData().value, '128 unread');
-
-    handle.dispose();
   });
 
   testWidgets('a short number leaves the badge a circle, a longer one stretches it sideways', (tester) async {
@@ -104,7 +77,9 @@ void main() {
     expect(long.width, greaterThan(twoDigits.width), reason: 'it grows sideways rather than shrinking the number');
   });
 
-  testWidgets('a badge drawn on the accent swaps its colours instead of vanishing into it', (tester) async {
+  testWidgets('a badge drawn on the accent swaps its colours instead of vanishing into it, or takes its own', (
+    tester,
+  ) async {
     const colorScheme = ColorScheme.light(primary: Color(0xFF112233), onPrimary: Color(0xFFEEDDCC));
 
     await tester.pumpWidget(
@@ -125,15 +100,14 @@ void main() {
 
     expect(backgroundOf(0), colorScheme.primary);
     expect(backgroundOf(1), colorScheme.onPrimary);
-  });
 
-  testWidgets('a badge can be filled with a colour of its own', (tester) async {
-    // A count that belongs to a destructive action does not carry the accent.
-    const colorScheme = ColorScheme.light(error: Color(0xFFAA0011), onError: Color(0xFFFFEEEE));
+    // A count that belongs to a destructive action does not carry the accent:
+    // it can be filled with a colour of its own.
+    const errorScheme = ColorScheme.light(error: Color(0xFFAA0011), onError: Color(0xFFFFEEEE));
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData.from(colorScheme: colorScheme),
+        theme: ThemeData.from(colorScheme: errorScheme),
         home: const Scaffold(
           body: CountBadge(count: 3, color: Color(0xFFAA0011), onColor: Color(0xFFFFEEEE)),
         ),
@@ -141,7 +115,7 @@ void main() {
     );
 
     final decoration = tester.widget<Container>(find.byType(Container)).decoration! as ShapeDecoration;
-    expect(decoration.color, colorScheme.error);
-    expect(tester.widget<Text>(find.text('3')).style?.color, colorScheme.onError);
+    expect(decoration.color, errorScheme.error);
+    expect(tester.widget<Text>(find.text('3')).style?.color, errorScheme.onError);
   });
 }

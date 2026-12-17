@@ -4,46 +4,32 @@ import 'package:webtrit_phone/models/rtp_codec_profile.dart';
 
 void main() {
   group('SDPModBuilder', () {
-    test('setPtime configures ptime and maxptime', () {
-      final builder = _buildBuilder();
-      builder.setPtime(50, 100);
+    test('setPtime configures ptime and maxptime, clamping both values', () {
+      for (final (ptime, maxptime, expected) in [(50, 100, (50, 100)), (200, 5, (120, 120))]) {
+        final builder = _buildBuilder();
+        builder.setPtime(ptime, maxptime);
 
-      final result = builder.sdp;
-      expect(result, contains('a=ptime:50'));
-      expect(result, contains('a=maxptime:100'));
+        final result = builder.sdp;
+        expect(result, contains('a=ptime:${expected.$1}'));
+        expect(result, contains('a=maxptime:${expected.$2}'));
+      }
     });
 
-    test('setPtime clamps both values', () {
-      final builder = _buildBuilder();
-      builder.setPtime(200, 5);
+    test('setBitrate configures bandwidth for audio and video, clamping both values', () {
+      final cases = [
+        ((128, 2000), ['b=AS:154', 'b=TIAS:128000', 'b=AS:2400', 'b=TIAS:2000000']),
+        ((999, 6000), ['b=AS:307', 'b=TIAS:256000', 'b=AS:4800', 'b=TIAS:4000000']),
+      ];
+      for (final ((audio, video), lines) in cases) {
+        final builder = _buildBuilder();
 
-      final result = builder.sdp;
-      expect(result, contains('a=ptime:120'));
-      expect(result, contains('a=maxptime:120'));
-    });
+        builder.setBitrate(audio, video);
 
-    test('setBitrate configures bandwidth for audio and video', () {
-      final builder = _buildBuilder();
-
-      builder.setBitrate(128, 2000);
-
-      final result = builder.sdp;
-      expect(result, contains('b=AS:154'));
-      expect(result, contains('b=TIAS:128000'));
-      expect(result, contains('b=AS:2400'));
-      expect(result, contains('b=TIAS:2000000'));
-    });
-
-    test('setBitrate clamps both values', () {
-      final builder = _buildBuilder();
-
-      builder.setBitrate(999, 6000);
-
-      final result = builder.sdp;
-      expect(result, contains('b=AS:307'));
-      expect(result, contains('b=TIAS:256000'));
-      expect(result, contains('b=AS:4800'));
-      expect(result, contains('b=TIAS:4000000'));
+        final result = builder.sdp;
+        for (final line in lines) {
+          expect(result, contains(line), reason: '$audio/$video');
+        }
+      }
     });
 
     test('setOpusParams overrides fmtp config map', () {
@@ -209,33 +195,22 @@ void main() {
     group('audioCodecInUse', () {
       String? inUse(String audio) => SDPModBuilder(sdp: 'v=0\r\n$audio').audioCodecInUse();
 
-      test('is the first voice payload of an answer', () {
-        expect(
-          inUse('m=audio 9 UDP/TLS/RTP/SAVPF 0 8 9 111\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:111 opus/48000/2\r\n'),
-          'pcmu',
-        );
-      });
-
-      test('passes over redundancy, DTMF and comfort noise', () {
-        expect(
-          inUse(
-            'm=audio 9 UDP/TLS/RTP/SAVPF 63 126 13 9\r\na=rtpmap:63 red/48000/2\r\n'
-            'a=rtpmap:126 telephone-event/8000\r\na=rtpmap:13 CN/8000\r\na=rtpmap:9 G722/8000\r\n',
-          ),
-          'g722',
-        );
-      });
-
-      test('names a static payload without its rtpmap line', () {
-        expect(inUse('m=audio 9 UDP/TLS/RTP/SAVPF 9 126\r\na=rtpmap:126 telephone-event/8000\r\n'), 'g722');
-      });
-
-      test('is unknown for a dynamic payload without its rtpmap line', () {
-        expect(inUse('m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'), isNull);
-      });
-
-      test('is unknown with no audio', () {
-        expect(inUse('m=video 9 UDP/TLS/RTP/SAVPF 96\r\na=rtpmap:96 VP8/90000\r\n'), isNull);
+      test('is the first voice payload, passing over redundancy, DTMF and comfort noise', () {
+        final cases = <String, String?>{
+          'm=audio 9 UDP/TLS/RTP/SAVPF 0 8 9 111\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:111 opus/48000/2\r\n': 'pcmu',
+          'm=audio 9 UDP/TLS/RTP/SAVPF 63 126 13 9\r\na=rtpmap:63 red/48000/2\r\n'
+                  'a=rtpmap:126 telephone-event/8000\r\na=rtpmap:13 CN/8000\r\na=rtpmap:9 G722/8000\r\n':
+              'g722',
+          // A static payload without its rtpmap line is named by its number.
+          'm=audio 9 UDP/TLS/RTP/SAVPF 9 126\r\na=rtpmap:126 telephone-event/8000\r\n': 'g722',
+          // A dynamic payload without its rtpmap line is unknown.
+          'm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n': null,
+          // No audio.
+          'm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=rtpmap:96 VP8/90000\r\n': null,
+        };
+        for (final MapEntry(key: audio, value: expected) in cases.entries) {
+          expect(inUse(audio), expected, reason: audio);
+        }
       });
     });
 

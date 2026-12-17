@@ -8,14 +8,12 @@ void main() {
   // interchangeable: "not muted", "muted forever" and "muted until a moment".
   // Reading them apart is the whole job of this mapper.
   group('reading the mute pair off a payload', () {
-    test('a conversation without the fields reads as nothing known, not as unmuted', () {
+    test('a conversation without the fields reads as nothing known, one with them reads them', () {
       // A core without the functionality sends the conversation bare. That is
       // not "not muted" - storing it as such would invent a row per
       // conversation on every sync - it is the absence of an answer.
       expect(NotificationMutePhxMapper.fromMapOrNull({'id': 42, 'name': 'engineering'}), null);
-    });
 
-    test('a conversation with the fields reads them like a reply does', () {
       final mute = NotificationMutePhxMapper.fromMapOrNull({
         'id': 42,
         'notifications_muted': true,
@@ -25,26 +23,28 @@ void main() {
       expect(mute, const NotificationMute(muted: true));
     });
 
-    test('muted with no expiration is muted forever', () {
-      final mute = NotificationMutePhxMapper.fromMap({
-        'chat_id': 42,
-        'notifications_muted': true,
-        'notifications_muted_until': null,
-      });
+    test('muted forever, muted until a moment and not muted read apart', () {
+      final cases = <(String, bool, String?, NotificationMute)>[
+        ('muted with no expiration is muted forever', true, null, const NotificationMute(muted: true)),
+        (
+          'muted with an expiration keeps the moment, microseconds and all',
+          true,
+          '2026-09-01T18:00:00.000000Z',
+          NotificationMute(muted: true, mutedUntil: DateTime.utc(2026, 9, 1, 18)),
+        ),
+        ('not muted reads as none, so a stored value compares equal to it', false, null, NotificationMute.none),
+      ];
+      for (final (reason, muted, until, expected) in cases) {
+        final mute = NotificationMutePhxMapper.fromMap({
+          'chat_id': 42,
+          'notifications_muted': muted,
+          'notifications_muted_until': until,
+        });
 
-      expect(mute.muted, isTrue);
-      expect(mute.mutedUntil, isNull);
-      expect(mute.isActiveAt(DateTime.utc(2999)), isTrue);
-    });
-
-    test('muted with an expiration keeps the moment, microseconds and all', () {
-      final mute = NotificationMutePhxMapper.fromMap({
-        'chat_id': 42,
-        'notifications_muted': true,
-        'notifications_muted_until': '2026-09-01T18:00:00.000000Z',
-      });
-
-      expect(mute.mutedUntil, DateTime.utc(2026, 9, 1, 18));
+        expect(mute, expected, reason: reason);
+        expect(mute.mutedUntil, expected.mutedUntil, reason: reason);
+      }
+      expect(const NotificationMute(muted: true).isActiveAt(DateTime.utc(2999)), isTrue);
     });
 
     test('a null flag reads as not muted rather than throwing', () {
@@ -52,16 +52,6 @@ void main() {
       // restart the whole sync; a payload this odd degrades to "not muted".
       expect(NotificationMutePhxMapper.fromMap({'notifications_muted': null}), NotificationMute.none);
       expect(NotificationMutePhxMapper.fromMapOrNull({'id': 42, 'notifications_muted': null}), null);
-    });
-
-    test('not muted reads as none, so a stored value compares equal to it', () {
-      final mute = NotificationMutePhxMapper.fromMap({
-        'chat_id': 42,
-        'notifications_muted': false,
-        'notifications_muted_until': null,
-      });
-
-      expect(mute, NotificationMute.none);
     });
   });
 
@@ -74,7 +64,7 @@ void main() {
       expect(NotificationMutePhxMapper.toMuteRequest(null), isEmpty);
     });
 
-    test('a local time is sent with an offset, not as a bare local timestamp', () {
+    test('a local time is sent with an offset, and a time already in utc survives unchanged', () {
       final until = DateTime(2026, 9, 1, 18);
 
       final muteRequest = NotificationMutePhxMapper.toMuteRequest(until);
@@ -82,30 +72,26 @@ void main() {
 
       expect(mutedUntil, endsWith('Z'));
       expect(DateTime.parse(mutedUntil).isAtSameMomentAs(until), isTrue);
-    });
 
-    test('a time already in utc survives unchanged', () {
-      final muteRequest = NotificationMutePhxMapper.toMuteRequest(DateTime.utc(2026, 9, 1, 18));
+      final utcRequest = NotificationMutePhxMapper.toMuteRequest(DateTime.utc(2026, 9, 1, 18));
 
-      expect(muteRequest['muted_until'], '2026-09-01T18:00:00.000Z');
+      expect(utcRequest['muted_until'], '2026-09-01T18:00:00.000Z');
     });
   });
 
   // The state is derived on every read because the expiry passes silently:
   // no job clears the flag, no event tells the client.
   group('a mute expires on its own', () {
-    test('a timed mute is active before its moment and not after it', () {
+    test('a timed mute is active before its moment and not after it; an unmuted one never is', () {
       final mute = NotificationMute(muted: true, mutedUntil: DateTime.utc(2026, 9, 1, 18));
 
       expect(mute.isActiveAt(DateTime.utc(2026, 9, 1, 17, 59, 59)), isTrue);
       expect(mute.isActiveAt(DateTime.utc(2026, 9, 1, 18)), isFalse);
       expect(mute.isActiveAt(DateTime.utc(2026, 9, 1, 18, 0, 1)), isFalse);
-    });
 
-    test('an unmuted conversation is never active, whatever the expiration says', () {
-      final mute = NotificationMute(muted: false, mutedUntil: DateTime.utc(2999));
+      final unmuted = NotificationMute(muted: false, mutedUntil: DateTime.utc(2999));
 
-      expect(mute.isActiveAt(DateTime.utc(2026)), isFalse);
+      expect(unmuted.isActiveAt(DateTime.utc(2026)), isFalse);
     });
   });
 }

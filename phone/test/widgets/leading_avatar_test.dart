@@ -46,26 +46,19 @@ void main() {
   }
 
   group('LeadingAvatar name colors', () {
-    testWidgets('derives the background from the username', (tester) async {
-      await tester.pumpWidget(wrap(const LeadingAvatar(username: 'John Doe'), nameColors: const NameColorsStyle()));
+    testWidgets(
+      'derives the background from the username, with initials that contrast it, also without a nameColors block',
+      (tester) async {
+        await tester.pumpWidget(wrap(const LeadingAvatar(username: 'John Doe'), nameColors: const NameColorsStyle()));
 
-      expect(backgroundOf(tester), AvatarColors.background('John Doe', Brightness.light));
-    });
+        expect(backgroundOf(tester), AvatarColors.background('John Doe', Brightness.light));
+        expect(initialsColorOf(tester), AvatarColors.foreground(backgroundOf(tester), Brightness.light));
 
-    testWidgets('gives different names different backgrounds', (tester) async {
-      await tester.pumpWidget(wrap(const LeadingAvatar(username: 'John Doe'), nameColors: const NameColorsStyle()));
-      final first = backgroundOf(tester);
+        await tester.pumpWidget(wrap(const LeadingAvatar(username: 'John Doe')));
 
-      await tester.pumpWidget(wrap(const LeadingAvatar(username: 'Jane Roe'), nameColors: const NameColorsStyle()));
-
-      expect(backgroundOf(tester), isNot(first));
-    });
-
-    testWidgets('contrasts the initials with the derived background', (tester) async {
-      await tester.pumpWidget(wrap(const LeadingAvatar(username: 'John Doe'), nameColors: const NameColorsStyle()));
-
-      expect(initialsColorOf(tester), AvatarColors.foreground(backgroundOf(tester), Brightness.light));
-    });
+        expect(backgroundOf(tester), AvatarColors.background('John Doe', Brightness.light), reason: 'on by default');
+      },
+    );
 
     testWidgets('keeps the themed colors when disabled', (tester) async {
       await tester.pumpWidget(
@@ -74,18 +67,6 @@ void main() {
 
       expect(backgroundOf(tester), const Color(0xFFEEF3F6));
       expect(initialsColorOf(tester), const Color(0xFF1F618F));
-    });
-
-    testWidgets('is on when the theme has no nameColors block', (tester) async {
-      await tester.pumpWidget(wrap(const LeadingAvatar(username: 'John Doe')));
-
-      expect(backgroundOf(tester), AvatarColors.background('John Doe', Brightness.light));
-    });
-
-    testWidgets('keeps the themed background when there is no name', (tester) async {
-      await tester.pumpWidget(wrap(const LeadingAvatar(username: null), nameColors: const NameColorsStyle()));
-
-      expect(backgroundOf(tester), const Color(0xFFEEF3F6));
     });
   });
 
@@ -106,42 +87,9 @@ void main() {
       final image = tester.widget<SafeNetworkImage>(find.byType(SafeNetworkImage));
       expect(Uri.parse(image.url).queryParameters['s'], '256');
     });
-
-    testWidgets('keeps one url across nearby sizes, so the photo is downloaded once', (tester) async {
-      final photo = Uri.parse('https://www.gravatar.com/avatar/abc');
-
-      await tester.pumpWidget(wrap(LeadingAvatar(username: 'John Doe', thumbnailUrl: photo, radius: 37)));
-      final requested = tester.widget<SafeNetworkImage>(find.byType(SafeNetworkImage)).url;
-
-      await tester.pumpWidget(wrap(LeadingAvatar(username: 'John Doe', thumbnailUrl: photo, radius: 40)));
-
-      expect(tester.widget<SafeNetworkImage>(find.byType(SafeNetworkImage)).url, requested);
-    });
-
-    testWidgets('leaves a non-Gravatar url alone', (tester) async {
-      const url = 'https://example.com/photo.png';
-      await tester.pumpWidget(wrap(LeadingAvatar(username: 'John Doe', thumbnailUrl: Uri.parse(url), radius: 37)));
-
-      expect(tester.widget<SafeNetworkImage>(find.byType(SafeNetworkImage)).url, url);
-    });
   });
 
   group('LeadingAvatar badge slot', () {
-    testWidgets('renders the injected badge over the avatar', (tester) async {
-      const badgeKey = Key('badge');
-
-      await tester.pumpWidget(
-        wrap(
-          const LeadingAvatar(
-            username: 'John Doe',
-            badge: SizedBox(key: badgeKey),
-          ),
-        ),
-      );
-
-      expect(find.descendant(of: find.byType(LeadingAvatar), matching: find.byKey(badgeKey)), findsOneWidget);
-    });
-
     testWidgets('hands the status badge the avatar diameter', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

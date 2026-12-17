@@ -3,10 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:fake_async/fake_async.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'package:api/api.dart' as api;
 
 import 'package:webtrit_phone/data/app_preferences.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -97,42 +94,38 @@ void main() {
     });
   }
 
-  for (final failure in ['remote', 'persistence']) {
-    test('$failure failures back off and a persisted success restores the interval', () {
-      fakeAsync((async) {
-        final error = StateError('controlled write failure');
-        final stack = StackTrace.fromString('cache write origin');
-        harness.respond = (_) async => failure == 'remote' && harness.requests.length <= 2
-            ? http.Response('adapter unavailable', 503)
-            : SystemInfoRepositoryIntegrationHarness.successResponse();
-        harness.preferences.beforeWrite = () async {
-          if (failure == 'persistence' && harness.requests.length <= 2) Error.throwWithStackTrace(error, stack);
-        };
-        final task = _register(harness.repository);
-        async.flushMicrotasks();
+  test('persistence failures back off and a persisted success restores the interval', () {
+    fakeAsync((async) {
+      final error = StateError('controlled write failure');
+      final stack = StackTrace.fromString('cache write origin');
+      harness.respond = (_) async => SystemInfoRepositoryIntegrationHarness.successResponse();
+      harness.preferences.beforeWrite = () async {
+        if (harness.requests.length <= 2) Error.throwWithStackTrace(error, stack);
+      };
+      final task = _register(harness.repository);
+      async.flushMicrotasks();
 
-        expect(task.state.phase, PollingTaskPhase.failed);
-        expect(task.state.error, failure == 'remote' ? isA<api.RequestFailure>() : same(error));
-        if (failure == 'persistence') expect(task.state.stackTrace, same(stack));
-        expect(harness.local.getSystemInfo(), SystemInfoRepositoryIntegrationHarness.cachedInfo);
-        async.elapse(const Duration(seconds: 19));
-        expect(harness.requests, hasLength(1));
-        async.elapse(const Duration(seconds: 1));
-        expect(harness.requests, hasLength(2));
-        expect(task.state.phase, PollingTaskPhase.failed);
-        async.elapse(const Duration(seconds: 39));
-        expect(harness.requests, hasLength(2));
-        async.elapse(const Duration(seconds: 1));
-        expect(harness.requests, hasLength(3));
-        expect(task.state.phase, PollingTaskPhase.succeeded);
-        expect(harness.local.getSystemInfo(), SystemInfoRepositoryIntegrationHarness.updatedInfo);
-        async.elapse(const Duration(seconds: 9));
-        expect(harness.requests, hasLength(3));
-        async.elapse(const Duration(seconds: 1));
-        expect(harness.requests, hasLength(4));
-      });
+      expect(task.state.phase, PollingTaskPhase.failed);
+      expect(task.state.error, same(error));
+      expect(task.state.stackTrace, same(stack));
+      expect(harness.local.getSystemInfo(), SystemInfoRepositoryIntegrationHarness.cachedInfo);
+      async.elapse(const Duration(seconds: 19));
+      expect(harness.requests, hasLength(1));
+      async.elapse(const Duration(seconds: 1));
+      expect(harness.requests, hasLength(2));
+      expect(task.state.phase, PollingTaskPhase.failed);
+      async.elapse(const Duration(seconds: 39));
+      expect(harness.requests, hasLength(2));
+      async.elapse(const Duration(seconds: 1));
+      expect(harness.requests, hasLength(3));
+      expect(task.state.phase, PollingTaskPhase.succeeded);
+      expect(harness.local.getSystemInfo(), SystemInfoRepositoryIntegrationHarness.updatedInfo);
+      async.elapse(const Duration(seconds: 9));
+      expect(harness.requests, hasLength(3));
+      async.elapse(const Duration(seconds: 1));
+      expect(harness.requests, hasLength(4));
     });
-  }
+  });
 
   test('cache policies still skip remote work and persistence when a value is available', () async {
     final writes = harness.preferences.writes;

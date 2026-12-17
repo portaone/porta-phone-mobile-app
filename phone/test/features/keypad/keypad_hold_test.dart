@@ -20,17 +20,6 @@ void main() {
   }
 
   group('KeypadView - the zero key', () {
-    testWidgets('a short press enters a zero, a long one a plus', (tester) async {
-      await tester.pumpWidget(harness.build());
-
-      await press(tester, '0', hold: const Duration(milliseconds: 700));
-      await press(tester, '1');
-      await press(tester, '0');
-      expect(number(tester), '+10');
-
-      await teardownKeypad(tester);
-    });
-
     testWidgets('a long press shows the zero first and then the plus in its place', (tester) async {
       await tester.pumpWidget(harness.build());
       await press(tester, '4');
@@ -45,6 +34,11 @@ void main() {
       await finger.up();
       await tester.pump();
       expect(number(tester), '4+');
+
+      // Short presses after it enter plain digits.
+      await press(tester, '1');
+      await press(tester, '0');
+      expect(number(tester), '4+10');
 
       await teardownKeypad(tester);
     });
@@ -135,29 +129,26 @@ void main() {
       await finish(tester, first);
     });
 
-    testWidgets('a caret moved during the hold leaves every zero alone', (tester) async {
-      await tester.pumpWidget(harness.build());
-      field(tester).value = const TextEditingValue(text: '70', selection: TextSelection.collapsed(offset: 2));
+    testWidgets('a caret moved or a selection made during the hold leaves the digits alone', (tester) async {
+      final cases = <(String, TextSelection, String)>[
+        ('70', const TextSelection.collapsed(offset: 2), '700'),
+        ('123', const TextSelection(baseOffset: 0, extentOffset: 2), '1230'),
+      ];
+      for (final (typed, moved, expected) in cases) {
+        await tester.pumpWidget(harness.build());
+        field(tester).value = TextEditingValue(
+          text: typed,
+          selection: TextSelection.collapsed(offset: typed.length),
+        );
 
-      final held = await touch(tester, '0', 1);
-      expect(number(tester), '700');
-      field(tester).selection = const TextSelection.collapsed(offset: 2);
-      await tester.pump(pastLongPress);
-      expect(number(tester), '700');
+        final held = await touch(tester, '0', 1);
+        expect(number(tester), '${typed}0');
+        field(tester).selection = moved;
+        await tester.pump(pastLongPress);
+        expect(number(tester), expected, reason: '$moved');
 
-      await finish(tester, held);
-    });
-
-    testWidgets('a selection made during the hold is not overwritten', (tester) async {
-      await tester.pumpWidget(harness.build());
-      field(tester).value = const TextEditingValue(text: '123', selection: TextSelection.collapsed(offset: 3));
-
-      final held = await touch(tester, '0', 1);
-      field(tester).selection = const TextSelection(baseOffset: 0, extentOffset: 2);
-      await tester.pump(pastLongPress);
-      expect(number(tester), '1230');
-
-      await finish(tester, held);
+        await finish(tester, held);
+      }
     });
 
     testWidgets('a number cleared during the hold stays empty', (tester) async {

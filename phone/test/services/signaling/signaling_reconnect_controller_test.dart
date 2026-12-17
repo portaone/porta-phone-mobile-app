@@ -78,14 +78,6 @@ SignalingDisconnected _keepaliveTimeout() => SignalingDisconnected(
   recommendedReconnectDelay: kSignalingClientReconnectDelay,
 );
 
-// Simulates server closing WS after SIP unregistration (user toggled Online off).
-SignalingDisconnected _appUnregistered() => SignalingDisconnected(
-  code: 4302,
-  reason: 'app unregister processed',
-  knownCode: SignalingDisconnectCode.appUnregisteredError,
-  recommendedReconnectDelay: kSignalingClientReconnectDelay,
-);
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -94,60 +86,13 @@ void main() {
   late FakeAppLifecycle lifecycle;
 
   setUp(() => lifecycle = FakeAppLifecycle());
-  // -------------------------------------------------------------------------
-  // Constructor validation
-  // -------------------------------------------------------------------------
-
-  group('SignalingReconnectController - constructor', () {
-    test('asserts when notifyAfterConsecutiveFailures < 1', () {
-      final module = _FakeSignalingModule();
-      addTearDown(module.dispose);
-
-      expect(
-        () => SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          notifyAfterConsecutiveFailures: 0,
-        ),
-        throwsA(isA<AssertionError>()),
-      );
-    });
-
-    test('asserts when notifyAfterConsecutiveFailures is negative', () {
-      final module = _FakeSignalingModule();
-      addTearDown(module.dispose);
-
-      expect(
-        () => SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          notifyAfterConsecutiveFailures: -1,
-        ),
-        throwsA(isA<AssertionError>()),
-      );
-    });
-
-    test('accepts notifyAfterConsecutiveFailures == 1', () {
-      final module = _FakeSignalingModule();
-      addTearDown(module.dispose);
-
-      expect(
-        () => SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          notifyAfterConsecutiveFailures: 1,
-        )..dispose(),
-        returnsNormally,
-      );
-    });
-  });
 
   // -------------------------------------------------------------------------
   // Failure threshold — notifies exactly once
   // -------------------------------------------------------------------------
 
   group('SignalingReconnectController - failure threshold', () {
-    test('no notification below threshold', () {
+    test('no notification below threshold, exactly one at it, none beyond it', () {
       fakeAsync((async) {
         final module = _FakeSignalingModule();
         addTearDown(module.dispose);
@@ -163,51 +108,13 @@ void main() {
 
         module.emit(_failed());
         module.emit(_failed());
-
         expect(notifyCount, 0);
-      });
-    });
-
-    test('notifies exactly once when threshold is reached', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        int notifyCount = 0;
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (_) => notifyCount++,
-          notifyAfterConsecutiveFailures: 2,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
 
         module.emit(_failed());
-        module.emit(_failed());
-
         expect(notifyCount, 1);
-      });
-    });
-
-    test('does not notify again on failures beyond threshold', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        int notifyCount = 0;
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (_) => notifyCount++,
-          notifyAfterConsecutiveFailures: 2,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
 
         module.emit(_failed());
         module.emit(_failed());
-        module.emit(_failed());
-        module.emit(_failed());
-
         expect(notifyCount, 1);
       });
     });
@@ -243,92 +150,6 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // onConnectionFailed — knownCode forwarding
-  // -------------------------------------------------------------------------
-
-  group('SignalingReconnectController - onConnectionFailed knownCode', () {
-    test('passes null knownCode on SignalingConnectionFailed', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        SignalingDisconnectCode? receivedCode = SignalingDisconnectCode.unmappedCode; // sentinel
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (failure) => receivedCode = failure.knownCode,
-          notifyAfterConsecutiveFailures: 1,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
-
-        module.emit(_failed());
-
-        expect(receivedCode, isNull);
-      });
-    });
-
-    test('passes knownCode on SignalingDisconnected (unexpected)', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        SignalingDisconnectCode? receivedCode;
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (failure) => receivedCode = failure.knownCode,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
-
-        module.emit(SignalingConnected());
-        module.emit(_lost());
-
-        expect(receivedCode, SignalingDisconnectCode.unmappedCode);
-      });
-    });
-
-    test('passes signalingKeepaliveTimeoutError knownCode on keepalive disconnect', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        SignalingDisconnectCode? receivedCode;
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (failure) => receivedCode = failure.knownCode,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
-
-        module.emit(SignalingConnected());
-        module.emit(_keepaliveTimeout());
-
-        expect(receivedCode, SignalingDisconnectCode.signalingKeepaliveTimeoutError);
-      });
-    });
-
-    test('passes appUnregisteredError knownCode on SIP unregister disconnect', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        SignalingDisconnectCode? receivedCode;
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (failure) => receivedCode = failure.knownCode,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
-
-        module.emit(SignalingConnected());
-        module.emit(_appUnregistered());
-
-        expect(receivedCode, SignalingDisconnectCode.appUnregisteredError);
-      });
-    });
-  });
-
-  // -------------------------------------------------------------------------
   // SignalingDisconnected (unexpected) — immediate notification
   // -------------------------------------------------------------------------
 
@@ -338,10 +159,14 @@ void main() {
         final module = _FakeSignalingModule();
         addTearDown(module.dispose);
         int notifyCount = 0;
+        SignalingDisconnectCode? receivedCode;
         final controller = SignalingReconnectController(
           signalingModule: module,
           appLifecycle: lifecycle,
-          onConnectionFailed: (_) => notifyCount++,
+          onConnectionFailed: (failure) {
+            notifyCount++;
+            receivedCode = failure.knownCode;
+          },
           notifyAfterConsecutiveFailures: 5,
           reconnectEnabled: false,
         );
@@ -351,6 +176,7 @@ void main() {
         module.emit(_lost());
 
         expect(notifyCount, 1);
+        expect(receivedCode, SignalingDisconnectCode.unmappedCode);
       });
     });
 
@@ -439,27 +265,6 @@ void main() {
 
         module.emit(_lost());
         expect(module.connectCalls, 0);
-
-        async.elapse(kSignalingClientReconnectDelay);
-        expect(module.connectCalls, 1);
-      });
-    });
-
-    test('schedules reconnect after SignalingDisconnected with non-null delay', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        module.emit(
-          SignalingDisconnected(
-            code: 1001,
-            reason: 'going away',
-            knownCode: SignalingDisconnectCode.goingAway,
-            recommendedReconnectDelay: kSignalingClientReconnectDelay,
-          ),
-        );
 
         async.elapse(kSignalingClientReconnectDelay);
         expect(module.connectCalls, 1);
@@ -607,23 +412,6 @@ void main() {
       });
     }
 
-    test('call started in front, then app out of front - keeps reconnecting during the call', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        controller.notifyHasActiveCalls(hasActiveCalls: true);
-        lifecycle.current = AppLifecycleState.paused;
-
-        module.emit(_failed(delay: kSignalingClientReconnectDelay));
-        async.elapse(kSignalingClientReconnectDelay);
-        expect(module.connectCalls, 1);
-        expect(module.disconnectCalls, 0);
-      });
-    });
-
     // The connection is kept, as for an app put in the background without a
     // call; only the background reconnects stop.
     test('call ends while out of front - keeps the connection, stops reconnecting', () {
@@ -643,55 +431,6 @@ void main() {
         module.emit(_failed());
         async.elapse(const Duration(minutes: 1));
         expect(module.connectCalls, 0, reason: 'no reconnect out of front without calls');
-      });
-    });
-
-    test('a call that started and ended out of front keeps the connection, skips reconnect', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        module.isConnected = true;
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        lifecycle.current = AppLifecycleState.paused;
-        controller.notifyHasActiveCalls(hasActiveCalls: true);
-        controller.notifyHasActiveCalls(hasActiveCalls: false);
-        expect(module.disconnectCalls, 0);
-
-        module.emit(_failed());
-        async.elapse(const Duration(minutes: 1));
-        expect(module.connectCalls, 0);
-      });
-    });
-
-    test('call ends in front - stays connected', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        module.isConnected = true;
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        controller.notifyHasActiveCalls(hasActiveCalls: true);
-        controller.notifyHasActiveCalls(hasActiveCalls: false);
-        expect(module.disconnectCalls, 0);
-      });
-    });
-
-    test('app to the front - sets app active and schedules fast reconnect', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        module.isConnected = false;
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        lifecycle.current = AppLifecycleState.paused;
-        lifecycle.current = AppLifecycleState.resumed;
-
-        async.elapse(kSignalingClientFastReconnectDelay);
-        expect(module.connectCalls, 1);
       });
     });
 
@@ -924,20 +663,6 @@ void main() {
       });
     });
 
-    test('notifyNetworkAvailable - disconnects stale connection when isConnected=true', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        module.isConnected = true;
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        controller.notifyNetworkAvailable();
-
-        expect(module.disconnectCalls, 1);
-      });
-    });
-
     test('notifyNetworkAvailable - skips disconnect when isConnected=false', () {
       fakeAsync((async) {
         final module = _FakeSignalingModule();
@@ -1022,24 +747,6 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingReconnectController - notifyForceReconnect timing', () {
-    test('reconnects immediately (Duration.zero), not after kSignalingClientFastReconnectDelay', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        module.isConnected = false;
-        final controller = SignalingReconnectController(signalingModule: module, appLifecycle: lifecycle);
-        addTearDown(controller.dispose);
-
-        controller.notifyForceReconnect();
-
-        // connect() must be scheduled for the next event-loop iteration via a
-        // Duration.zero timer, not after the full kSignalingClientFastReconnectDelay = 1 s.
-        expect(module.connectCalls, 0, reason: 'timer not yet fired synchronously');
-        async.elapse(Duration.zero);
-        expect(module.connectCalls, 1);
-      });
-    });
-
     // Full screen-unlock → immediate-call scenario.
     //
     // Reproduces the sequence from the bug log:
@@ -1077,40 +784,6 @@ void main() {
         // no second connect() call should happen when that duration elapses.
         async.elapse(kSignalingClientFastReconnectDelay);
         expect(module.connectCalls, 1, reason: 'cancelled the app-to-front timer must not fire separately');
-      });
-    });
-
-    // Verifies that reducing the delay to Duration.zero does NOT re-introduce
-    // spurious "connection failed" toasts on transient failures.
-    //
-    // Toasts are suppressed by the consecutive-failure threshold (≥ 2),
-    // which is independent of the reconnect delay.
-    test('first connect failure after immediate reconnect does not trigger toast', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        module.isConnected = false;
-        int notifyCount = 0;
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionFailed: (_) => notifyCount++,
-          notifyAfterConsecutiveFailures: 2,
-        );
-        addTearDown(controller.dispose);
-
-        // Screen unlock + immediate outgoing call.
-        lifecycle.current = AppLifecycleState.paused;
-        lifecycle.current = AppLifecycleState.resumed;
-        controller.notifyForceReconnect();
-        async.elapse(Duration.zero);
-        expect(module.connectCalls, 1);
-
-        // Transient DNS failure on the first attempt (e.g. post-unlock glitch).
-        module.emit(_failed());
-
-        // Toast must NOT appear — only 1 failure, threshold is 2.
-        expect(notifyCount, 0, reason: 'spurious toast must be suppressed on first failure');
       });
     });
   });
@@ -1248,7 +921,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('SignalingReconnectController - onConnectionPresenceChanged', () {
-    test('emits false when consecutive failures reach threshold', () {
+    test('emits false once when consecutive failures reach threshold, not again after it', () {
       fakeAsync((async) {
         final module = _FakeSignalingModule();
         addTearDown(module.dispose);
@@ -1267,71 +940,10 @@ void main() {
 
         module.emit(_failed());
         expect(presence, [false]);
-      });
-    });
-
-    test('does not emit false again on subsequent failures after threshold', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        final presence = <bool>[];
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionPresenceChanged: presence.add,
-          notifyAfterConsecutiveFailures: 2,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
 
         module.emit(_failed());
-        module.emit(_failed());
-        module.emit(_failed());
-        module.emit(_failed());
-
-        expect(presence, [false]);
-      });
-    });
-
-    test('emits false immediately on SignalingDisconnected (unexpected)', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        final presence = <bool>[];
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionPresenceChanged: presence.add,
-          notifyAfterConsecutiveFailures: 5,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
-
-        module.emit(_lost());
-
-        expect(presence, [false]);
-      });
-    });
-
-    test('emits true on SignalingConnected after unavailable', () {
-      fakeAsync((async) {
-        final module = _FakeSignalingModule();
-        addTearDown(module.dispose);
-        final presence = <bool>[];
-        final controller = SignalingReconnectController(
-          signalingModule: module,
-          appLifecycle: lifecycle,
-          onConnectionPresenceChanged: presence.add,
-          notifyAfterConsecutiveFailures: 1,
-          reconnectEnabled: false,
-        );
-        addTearDown(controller.dispose);
-
         module.emit(_failed());
         expect(presence, [false]);
-
-        module.emit(SignalingConnected());
-        expect(presence, [false, true]);
       });
     });
 

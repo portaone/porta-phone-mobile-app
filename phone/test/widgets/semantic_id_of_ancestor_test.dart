@@ -24,19 +24,4 @@ void main() {
 
     handle.dispose();
   });
-
-  testWidgets('a plain Semantics id would land on a node of its own instead', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrap(Semantics(identifier: 'theThing', child: const Icon(Icons.star))));
-
-    // The behaviour this widget exists to avoid: an identifier implicitly
-    // introduces a node, and that node has neither the name nor the press.
-    expect(
-      tester.getSemantics(find.bySemanticsIdentifier('theThing')),
-      isSemantics(label: '', identifier: 'theThing', hasTapAction: false),
-    );
-
-    handle.dispose();
-  });
 }

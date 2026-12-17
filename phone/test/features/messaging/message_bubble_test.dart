@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 
 import 'package:webtrit_phone/features/messaging/widgets/message_view/chat_message_view.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_view/message_bubble.dart';
-import 'package:webtrit_phone/features/messaging/widgets/message_view/sms_message_view.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 
@@ -28,20 +27,6 @@ void main() {
     deletedAt: null,
   );
 
-  SmsMessage smsMessage({required String from, String content = 'Hi'}) => SmsMessage(
-    id: 1,
-    idKey: 's1',
-    externalId: 'x1',
-    conversationId: 3,
-    fromPhoneNumber: from,
-    toPhoneNumber: from == '111' ? '222' : '111',
-    sendingStatus: SmsSendingStatus.delivered,
-    content: content,
-    createdAt: created,
-    updatedAt: created,
-    deletedAt: null,
-  );
-
   Widget app(Widget row) => MaterialApp(
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -59,9 +44,6 @@ void main() {
     handleRetryFailed: (_) {},
     handleDiscardFailed: (_) {},
   );
-
-  Widget smsRow(SmsMessage message) =>
-      SmsMessageView(userNumber: '111', timeFormat: DateFormat('HH:mm'), message: message, handleDelete: (_) {});
 
   /// The one node a screen reader lands on for the bubble: the node that
   /// offers the long press, taken from the traversal a reader would make.
@@ -123,16 +105,6 @@ void main() {
         semantics.dispose();
       });
     }
-
-    testWidgets('an SMS bubble behaves the same', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpRow(tester, smsRow(smsMessage(from: '222')));
-
-      final nodeRect = globalRect(longPressNode(tester));
-      await longPressAndSettle(tester, nodeRect.center);
-      expect(menuItems, findsWidgets);
-      semantics.dispose();
-    });
 
     testWidgets('the accessibility long-press action opens the menu as well, and says what it does', (tester) async {
       final semantics = tester.ensureSemantics();

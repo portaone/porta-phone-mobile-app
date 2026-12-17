@@ -50,35 +50,24 @@ void main() {
       expect(text, isNot(contains('_')), reason: 'a wire code reached the screen for "$reason"');
       expect(text, isNot(contains(':')), reason: 'a server diagnostic reached the screen for "$reason"');
     }
-  });
-
-  testWidgets('a refusal the user can act on says what to do about it', (tester) async {
-    await pumpContext(tester);
 
     expect(
       const ConferenceRefusedNotification('conference_already_active').l10n(context),
       isNot(const ConferenceRefusedNotification('attach_failed: x').l10n(context)),
-      reason: 'a reason worth telling apart is told apart',
+      reason: 'a refusal the user can act on is told apart',
     );
   });
 
-  testWidgets('a failed room names the video leg, and otherwise says only that it failed', (tester) async {
-    await pumpContext(tester);
-
-    final video = const ConferenceFailedNotification(reason: 'video_not_supported').l10n(context);
-    final other = const ConferenceFailedNotification(reason: 'answer_failed').l10n(context);
-
-    expect(video, contains('video'));
-    expect(other, isNot(contains('answer_failed')));
-  });
-
-  testWidgets('a room left without video asks to merge again, apart from a server without video', (tester) async {
+  testWidgets('a failed room names the video leg, asks to merge again when left without video, '
+      'and otherwise says only that it failed', (tester) async {
     await pumpContext(tester);
 
     final unavailable = const ConferenceFailedNotification(reason: 'video_unavailable').l10n(context);
     final notSupported = const ConferenceFailedNotification(reason: 'video_not_supported').l10n(context);
     final other = const ConferenceFailedNotification(reason: 'answer_failed').l10n(context);
 
+    expect(notSupported, contains('video'));
+    expect(other, isNot(contains('answer_failed')));
     expect(unavailable, 'Video is not available for this conference right now - please try again');
     expect(unavailable, isNot(notSupported));
     expect(unavailable, isNot(other));

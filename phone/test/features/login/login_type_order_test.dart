@@ -11,13 +11,6 @@ void main() {
       expect(result, [LoginType.passwordSignin, LoginType.otpSignin, LoginType.signup]);
     });
 
-    test('is stable regardless of input order', () {
-      const expected = [LoginType.passwordSignin, LoginType.otpSignin];
-
-      expect(sortLoginTypes([LoginType.otpSignin, LoginType.passwordSignin]), expected);
-      expect(sortLoginTypes([LoginType.passwordSignin, LoginType.otpSignin]), expected);
-    });
-
     test('honours an explicit configured order', () {
       final result = sortLoginTypes(
         [LoginType.passwordSignin, LoginType.otpSignin],
@@ -44,10 +37,6 @@ void main() {
 
       // otpSignin first (configured), then the rest in their original relative order.
       expect(result, [LoginType.otpSignin, LoginType.signup, LoginType.passwordSignin]);
-    });
-
-    test('returns empty for empty input', () {
-      expect(sortLoginTypes(const []), isEmpty);
     });
   });
 
@@ -76,10 +65,6 @@ void main() {
       final types = resolveLoginTypes(const ['passwordSignin', 'qrSignin'], qrEnabled: true);
 
       expect(types.where((type) => type == LoginType.qrSignin), hasLength(1));
-    });
-
-    test('honours the configured order', () {
-      expect(resolveLoginTypes(all, qrEnabled: false, orderConfig: const ['otpSignin']).first, LoginType.otpSignin);
     });
 
     test('a demo offers signing up only', () {

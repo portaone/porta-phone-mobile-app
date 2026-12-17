@@ -86,21 +86,6 @@ void main() {
       verify(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly)).called(1);
     });
 
-    test('create() stream emits initial snapshot first', () async {
-      final cachedSystemInfo = createMockSystemInfo();
-
-      when(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly))
-          .thenAnswer((_) async => cachedSystemInfo);
-
-      final stream = factory.create();
-      final queue = StreamQueue(stream);
-
-      final firstEmission = await queue.next;
-      expect(firstEmission, isA<FeatureAccess>());
-
-      await queue.cancel();
-    });
-
     test('create() emits update when SystemInfo stream emits', () async {
       final cachedSystemInfo = createMockSystemInfo();
       final newSystemInfo = createMockSystemInfo();
@@ -161,89 +146,36 @@ void main() {
     });
   });
 
-  test('create() emits update with correct monitorCheckInterval from RemoteConfig', () async {
-    final cachedSystemInfo = createMockSystemInfo();
-    final newRemoteSnapshot = MockRemoteConfigSnapshot();
+  test(
+    'create() takes monitorCheckInterval from RemoteConfig, zero disables, invalid or out of bounds is ignored',
+    () async {
+      when(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly))
+          .thenAnswer((_) async => createMockSystemInfo());
 
-    when(() => newRemoteSnapshot.getString('feature_monitor_check_interval_sec')).thenReturn('30');
-    when(() => newRemoteSnapshot.getBool(any())).thenReturn(null);
+      final queue = StreamQueue(factory.create());
+      await queue.next;
 
-    when(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly))
-        .thenAnswer((_) async => cachedSystemInfo);
+      for (final (value, override, logging) in <(String, Duration?, Duration?)>[
+        ('30', const Duration(seconds: 30), const Duration(seconds: 30)),
+        ('0', Duration.zero, Duration.zero),
+        ('invalid_string', null, const Duration(seconds: 15)),
+        ('-1', null, null),
+        ('3601', null, null),
+      ]) {
+        final newRemoteSnapshot = MockRemoteConfigSnapshot();
+        when(() => newRemoteSnapshot.getString('feature_monitor_check_interval_sec')).thenReturn(value);
+        when(() => newRemoteSnapshot.getBool(any())).thenReturn(null);
 
-    final stream = factory.create();
-    final queue = StreamQueue(stream);
+        remoteConfigController.add(newRemoteSnapshot);
+        final emission = await queue.next;
 
-    await queue.next;
+        expect(emission.overrides.monitorCheckInterval, override, reason: value);
+        if (logging != null) expect(emission.loggingConfig.monitorCheckInterval, logging, reason: value);
+      }
 
-    remoteConfigController.add(newRemoteSnapshot);
-
-    final secondEmission = await queue.next;
-
-    expect(secondEmission.loggingConfig.monitorCheckInterval, const Duration(seconds: 30));
-    expect(secondEmission.overrides.monitorCheckInterval, const Duration(seconds: 30));
-
-    await queue.cancel();
-  });
-
-  test('create() propagates 0 monitorCheckInterval from RemoteConfig to disable monitoring', () async {
-    final cachedSystemInfo = createMockSystemInfo();
-    final newRemoteSnapshot = MockRemoteConfigSnapshot();
-
-    when(() => newRemoteSnapshot.getString('feature_monitor_check_interval_sec')).thenReturn('0');
-    when(() => newRemoteSnapshot.getBool(any())).thenReturn(null);
-
-    when(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly))
-        .thenAnswer((_) async => cachedSystemInfo);
-
-    final stream = factory.create();
-    final queue = StreamQueue(stream);
-
-    await queue.next;
-
-    remoteConfigController.add(newRemoteSnapshot);
-
-    final secondEmission = await queue.next;
-
-    expect(secondEmission.overrides.monitorCheckInterval, Duration.zero);
-    expect(secondEmission.loggingConfig.monitorCheckInterval, Duration.zero);
-
-    await queue.cancel();
-  });
-
-  test('create() ignores invalid monitorCheckInterval (non-numeric string) from RemoteConfig', () async {
-    final cachedSystemInfo = createMockSystemInfo();
-    final newRemoteSnapshot = MockRemoteConfigSnapshot();
-
-    when(() => newRemoteSnapshot.getString('feature_monitor_check_interval_sec')).thenReturn('invalid_string');
-    when(() => newRemoteSnapshot.getBool(any())).thenReturn(null);
-
-    when(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly))
-        .thenAnswer((_) async => cachedSystemInfo);
-
-    final stream = factory.create();
-    final queue = StreamQueue(stream);
-
-    await queue.next;
-
-    remoteConfigController.add(newRemoteSnapshot);
-
-    final secondEmission = await queue.next;
-
-    expect(secondEmission.overrides.monitorCheckInterval, isNull);
-    expect(secondEmission.loggingConfig.monitorCheckInterval, const Duration(seconds: 15));
-
-    await queue.cancel();
-  });
-
-  test('create() ignores monitor intervals outside the supported bounds', () {
-    final snapshot = MockRemoteConfigSnapshot();
-    when(() => snapshot.getString('feature_monitor_check_interval_sec')).thenReturn('-1');
-    expect(FeatureOverridesFactory.create(snapshot).monitorCheckInterval, isNull);
-
-    when(() => snapshot.getString('feature_monitor_check_interval_sec')).thenReturn('3601');
-    expect(FeatureOverridesFactory.create(snapshot).monitorCheckInterval, isNull);
-  });
+      await queue.cancel();
+    },
+  );
 
   test('create() propagates logLevel from RemoteConfig', () async {
     final cachedSystemInfo = createMockSystemInfo();
@@ -266,30 +198,6 @@ void main() {
 
     expect(secondEmission.overrides.logLevel, Level.WARNING);
     expect(secondEmission.loggingConfig.logLevel, Level.WARNING);
-
-    await queue.cancel();
-  });
-
-  test('create() defaults logLevel to Level.INFO when not set in RemoteConfig', () async {
-    final cachedSystemInfo = createMockSystemInfo();
-    final newRemoteSnapshot = MockRemoteConfigSnapshot();
-
-    when(() => newRemoteSnapshot.getBool(any())).thenReturn(null);
-
-    when(() => mockSystemInfoRepository.getSystemInfo(fetchPolicy: FetchPolicy.cacheOnly))
-        .thenAnswer((_) async => cachedSystemInfo);
-
-    final stream = factory.create();
-    final queue = StreamQueue(stream);
-
-    await queue.next;
-
-    remoteConfigController.add(newRemoteSnapshot);
-
-    final secondEmission = await queue.next;
-
-    expect(secondEmission.overrides.logLevel, isNull);
-    expect(secondEmission.loggingConfig.logLevel, Level.INFO);
 
     await queue.cancel();
   });

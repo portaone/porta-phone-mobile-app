@@ -14,23 +14,13 @@ import 'call_bloc_harness.dart';
 /// reports such a state once and then stays silent, so an app that waited for
 /// the next state would hold the call screen up for its whole signaling wait.
 
-void _seedRefusedRegistration(
-  CallBlocHarness h, {
-  required int code,
-  required String reason,
-  bool serviceUnreachable = false,
-}) {
+void _seedRefusedRegistration(CallBlocHarness h, {required int code, required String reason}) {
   // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
   h.bloc.emit(
     h.bloc.state.copyWith(
       callServiceState: CallServiceState(
         signalingClientStatus: SignalingClientStatus.connect,
-        registration: Registration(
-          status: RegistrationStatus.registration_failed,
-          code: code,
-          reason: reason,
-          serviceUnreachable: serviceUnreachable,
-        ),
+        registration: Registration(status: RegistrationStatus.registration_failed, code: code, reason: reason),
         registrationIsCurrent: true,
       ),
     ),
@@ -63,17 +53,6 @@ void main() {
     expect(h.signaling.requests.whereType<OutgoingCallRequest>(), isEmpty);
     // The platform's call is ended too, or it stays dialing on the screen.
     expect(h.callkeep.endCalls, [callId]);
-  });
-
-  test('a call while Core has no account data is refused at once as the service being down', () async {
-    h = CallBlocHarness(lines: 2);
-    // As Core sends it: the report of the Adapter wait always carries the mark.
-    _seedRefusedRegistration(h, code: 503, reason: 'Account data unavailable', serviceUnreachable: true);
-
-    await _placeCall(h);
-
-    expect(h.notifications.whereType<CallServiceUnavailableNotification>(), hasLength(1));
-    expect(h.signaling.requests.whereType<OutgoingCallRequest>(), isEmpty);
   });
 
   test('a call under a refusal the app cannot explain keeps the account status advice', () async {

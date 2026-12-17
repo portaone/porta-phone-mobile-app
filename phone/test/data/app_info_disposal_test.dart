@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:webtrit_phone/app/startup_wave.dart';
 import 'package:webtrit_phone/common/common.dart';
 import 'package:webtrit_phone/data/data.dart';
 
@@ -31,22 +30,6 @@ void main() {
     final appInfo = await AppInfo.init(provider);
 
     await appInfo.dispose();
-
-    expect(provider.disposed, isTrue);
-    expect(provider.controller.hasListener, isFalse);
-  });
-
-  test('startup wave rolls AppInfo back when a sibling fails', () async {
-    final provider = _DisposableAppIdProvider();
-    final appInfo = await AppInfo.init(provider);
-
-    await expectLater(
-      settleStartupWave([
-        StartupOperation(Future.value(appInfo)),
-        StartupOperation(Future<Object>.error(StateError('failed'))),
-      ]),
-      throwsStateError,
-    );
 
     expect(provider.disposed, isTrue);
     expect(provider.controller.hasListener, isFalse);

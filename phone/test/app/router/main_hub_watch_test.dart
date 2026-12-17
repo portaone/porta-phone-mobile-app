@@ -43,12 +43,16 @@ void main() {
     }
   }
 
-  testWidgets('the app starts on a section, as a phone does, and back goes to the hub', (tester) async {
-    await open(tester);
+  testWidgets('the app starts on a section, as a phone does, back goes to the hub and back again leaves', (
+    tester,
+  ) async {
+    final harness = await open(tester);
     expect(find.byType(MainHub), findsNothing);
 
     await back(tester);
     expect(find.byType(MainHub), findsOneWidget);
+
+    expect(await harness.appRouter.topMostRouter().maybePop<void>(), isFalse);
 
     await close(tester);
   });
@@ -72,15 +76,6 @@ void main() {
     await tester.tap(keypad);
     await settle(tester);
     expect(tester.element(find.byType(KeypadScreenPage)), same(section), reason: 'the tab stays built under the hub');
-
-    await close(tester);
-  });
-
-  testWidgets('back on the hub leaves the app', (tester) async {
-    final harness = await open(tester);
-    await back(tester);
-
-    expect(await harness.appRouter.topMostRouter().maybePop<void>(), isFalse);
 
     await close(tester);
   });

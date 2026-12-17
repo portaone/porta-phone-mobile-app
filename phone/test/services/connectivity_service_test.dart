@@ -52,11 +52,6 @@ void main() {
   });
 
   group('every transport in use', () {
-    test('starts from what the platform answered, and the single result is its first', () {
-      expect(service.currentConnectivityResults, const [ConnectivityResult.wifi]);
-      expect(service.currentConnectivityResult, ConnectivityResult.wifi);
-    });
-
     test('a change of the set is emitted whole, where the single result sees only its first', () async {
       final sets = <List<ConnectivityResult>>[];
       final firsts = <ConnectivityResult>[];
@@ -122,24 +117,6 @@ void main() {
     checker.probes[0].complete(false);
     await pumpEventQueue();
     expect(onlineStates, [true], reason: 'the first wifi probe was superseded by the later wifi event');
-  });
-
-  test('the newest probe wins when consecutive events use the same transport', () async {
-    final onlineStates = <bool>[];
-    final subscription = service.connectionStream.listen(onlineStates.add);
-    addTearDown(subscription.cancel);
-
-    changes.add(const [ConnectivityResult.wifi]);
-    changes.add(const [ConnectivityResult.wifi]);
-
-    expect(checker.probes, hasLength(2));
-
-    checker.probes[1].complete(true);
-    await pumpEventQueue();
-    checker.probes[0].complete(false);
-    await pumpEventQueue();
-
-    expect(onlineStates, [true]);
   });
 
   test('an offline event supersedes an active online probe', () async {

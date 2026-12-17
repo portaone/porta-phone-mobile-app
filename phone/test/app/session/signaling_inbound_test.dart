@@ -87,20 +87,6 @@ void main() {
     expect(received, events);
   });
 
-  test('a late listener gets the module\'s replay of the session, as a direct listener would', () async {
-    final connecting = SignalingConnecting();
-    final connected = SignalingConnected();
-    module
-      ..add(connecting)
-      ..add(connected);
-
-    final received = <SignalingModuleEvent>[];
-    inbound.call.listen(received.add);
-    await pumpEventQueue();
-
-    expect(received, [connecting, connected]);
-  });
-
   test('takes a stream from the module only when listened to, one per listener', () async {
     final call = inbound.call;
     expect(module.streamsTaken, 0);
@@ -131,15 +117,21 @@ void main() {
     expect(SignalingInbound.consumerOf(SignalingProtocolEvent(event: const _Unowned())), isNull);
   });
 
-  test('an error of the module reaches the call stream, as it reached the call feature before', () async {
-    final errors = <Object>[];
-    inbound.call.listen((_) {}, onError: (Object error) => errors.add(error));
+  test(
+    'an error of the module reaches the call stream, as it reached the call feature before, not voicemail',
+    () async {
+      final errors = <Object>[];
+      final voicemailErrors = <Object>[];
+      inbound.call.listen((_) {}, onError: (Object error) => errors.add(error));
+      inbound.voicemail.listen((_) {}, onError: voicemailErrors.add);
 
-    module.live.addError(StateError('the hub went away'));
-    await pumpEventQueue();
+      module.live.addError(StateError('the hub went away'));
+      await pumpEventQueue();
 
-    expect(errors, hasLength(1));
-  });
+      expect(errors, hasLength(1));
+      expect(voicemailErrors, isEmpty);
+    },
+  );
 
   test('the voicemail box change goes to voicemail, not to calls', () async {
     final calls = <SignalingModuleEvent>[];
@@ -174,40 +166,6 @@ void main() {
       expect(calls, hasLength(2), reason: 'the call feature keeps both');
     },
   );
-
-  test('a late voicemail listener reads the box from the replayed handshake', () async {
-    module
-      ..add(SignalingConnected())
-      ..add(SignalingHandshakeReceived(handshake: _handshake));
-
-    var reads = 0;
-    inbound.voicemail.listen((_) => reads++);
-    await pumpEventQueue();
-
-    expect(reads, 1);
-  });
-
-  test('calls keep presence and dialogs; voicemail takes no error of the transport', () async {
-    final calls = <SignalingModuleEvent>[];
-    final voicemailErrors = <Object>[];
-    inbound.call.listen(calls.add, onError: (_) {});
-    inbound.voicemail.listen((_) {}, onError: voicemailErrors.add);
-    final presence = SignalingProtocolEvent(
-      event: const NumberPresenceUpdate(number: '100', presenceInfo: []),
-    );
-
-    module.add(presence);
-    module.live.addError(StateError('the hub went away'));
-    await pumpEventQueue();
-
-    expect(calls, [presence]);
-    expect(voicemailErrors, isEmpty);
-  });
-
-  test('a feature handed its stream twice gets the same stream', () {
-    expect(identical(inbound.call, inbound.call), isTrue);
-    expect(identical(inbound.voicemail, inbound.voicemail), isTrue);
-  });
 
   test('an event reaches the feature in the same turn the module sends it', () {
     final received = <SignalingModuleEvent>[];

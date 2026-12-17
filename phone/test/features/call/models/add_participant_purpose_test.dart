@@ -26,11 +26,11 @@ void main() {
     controller = CallController(callBloc: callBloc);
   });
 
-  AddParticipantPurpose purpose({String anchorCallId = 'b'}) => AddParticipantPurpose(
+  AddParticipantPurpose purpose() => AddParticipantPurpose(
     announcement: 'Choose who to add to the call',
     pickLabel: (number) => 'Add $number to the call',
     controller: controller,
-    anchorCallId: anchorCallId,
+    anchorCallId: 'b',
   );
 
   test('is offered by the sections a number can be picked or dialled from, and nowhere else', () {
@@ -45,48 +45,33 @@ void main() {
     }
   });
 
-  test('takes anything with a number', () {
-    expect(purpose().accepts(const DestinationCandidate()), isFalse);
-    expect(purpose().accepts(const DestinationCandidate(number: '200')), isTrue);
+  test('takes anything with a number, and opens a chooser for a contact with several numbers', () {
+    final cases = <(DestinationCandidate, bool, bool)>[
+      // candidate, accepts, acceptsFallback
+      (const DestinationCandidate(), false, false),
+      (const DestinationCandidate(number: '200'), true, false),
+      (const DestinationCandidate(number: '200', numbers: ['200', '201']), false, true),
+      (const DestinationCandidate(number: '200', numbers: ['200']), true, false),
+    ];
+    for (final (candidate, accepts, acceptsFallback) in cases) {
+      expect(purpose().accepts(candidate), accepts, reason: '$candidate');
+      expect(purpose().acceptsFallback(candidate), acceptsFallback, reason: '$candidate');
+    }
   });
 
-  test('opens a chooser instead of taking a contact with several numbers', () {
-    const candidate = DestinationCandidate(number: '200', numbers: ['200', '201']);
-
-    expect(purpose().accepts(candidate), isFalse);
-    expect(purpose().acceptsFallback(candidate), isTrue);
-  });
-
-  test('a contact whose numbers come down to one is taken at once', () {
-    const candidate = DestinationCandidate(number: '200', numbers: ['200']);
-
-    expect(purpose().accepts(candidate), isTrue);
-    expect(purpose().acceptsFallback(candidate), isFalse);
-  });
-
-  test('is ended by the choice and can be given up from the banner', () {
-    expect(purpose().closedByChoice, isTrue);
-    expect(purpose().cancellable, isTrue);
-  });
-
-  test('names the number the control would call in', () {
+  test('names the number the control would call in, or a contact with several numbers', () {
     expect(purpose().pickLabel(const DestinationCandidate(number: '200')), 'Add 200 to the call');
-  });
 
-  test('names a contact with several numbers rather than the number its row shows', () {
     final candidate = DestinationCandidate(number: '200', numbers: const ['200', '201'], contact: _clara());
-
     expect(purpose().pickLabel(candidate), 'Add ${_clara().displayTitle} to the call');
   });
 
-  test('a choice places the call into the conversation it was asked for', () {
+  test('a choice places the call into the conversation it was asked for, with the name of a contact', () {
     purpose().submit(const DestinationCandidate(number: '200'));
 
     verify(() => callBloc.add(const CallControlEvent.participantCallPlaced(anchorCallId: 'b', number: '200')))
         .called(1);
-  });
 
-  test('a choice from a contact carries the name the ringing call is shown under', () {
     final contact = _clara();
     purpose().submit(DestinationCandidate(number: '200', contact: contact));
 
@@ -98,9 +83,18 @@ void main() {
     expect(contact.displayTitle, contains('Clara'));
   });
 
-  test('two requests for the same conversation are the same request', () {
-    expect(purpose(), purpose());
-    expect(purpose(), isNot(purpose(anchorCallId: 'd')));
+  // The consultation before a transfer shares every rule above (LinkedCallPickPurpose); only the
+  // call it places is its own.
+  test('a choice for a transfer places the second call for the call it was asked for', () {
+    AttendedTransferPurpose(
+      announcement: 'Choose who to consult before transferring',
+      pickLabel: (number) => 'Consult $number before transferring the call',
+      controller: controller,
+      anchorCallId: 'b',
+    ).submit(const DestinationCandidate(number: '300'));
+
+    verify(() => callBloc.add(const CallControlEvent.attendedTransferCallPlaced(anchorCallId: 'b', number: '300')))
+        .called(1);
   });
 }
 

@@ -29,6 +29,7 @@ void main() {
 
       await tester.pumpWidget(harness.wrap(const ChatConversationScreen()));
 
+      expect(find.bySemanticsIdentifier(chatConversationScreenId), findsOneWidget);
       expectTapTargetSemantics(
         tester,
         find.bySemanticsIdentifier(conversationMenuId),
@@ -64,17 +65,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('can be told apart from any other screen', (tester) async {
-      final handle = tester.ensureSemantics();
-      harness.withDialogLoading();
-
-      await tester.pumpWidget(harness.wrap(const ChatConversationScreen()));
-
-      expect(find.bySemanticsIdentifier(chatConversationScreenId), findsOneWidget);
-
-      handle.dispose();
-    });
-
     testWidgets('leaves nothing on it unnamed', (tester) async {
       final handle = tester.ensureSemantics();
       harness.withDialogLoading();
@@ -95,6 +85,9 @@ void main() {
       await tester.pumpWidget(harness.wrap(const SmsConversationScreen()));
       await settle(tester);
 
+      // Can be told apart from a chat.
+      expect(find.bySemanticsIdentifier(smsConversationScreenId), findsOneWidget);
+      expect(find.bySemanticsIdentifier(chatConversationScreenId), findsNothing);
       // The tooltip is asserted empty by this helper: a menu button brings its
       // own "Show menu" one, which is spoken on top of the name.
       expectTapTargetSemantics(
@@ -152,19 +145,6 @@ void main() {
 
       expect(find.bySemanticsIdentifier(chatInfoNotificationsId), findsNothing);
       expect(find.text('Delete dialog'), findsOneWidget);
-
-      handle.dispose();
-    });
-
-    testWidgets('can be told apart from a chat', (tester) async {
-      final handle = tester.ensureSemantics();
-      harness.withSmsConversation();
-
-      await tester.pumpWidget(harness.wrap(const SmsConversationScreen()));
-      await settle(tester);
-
-      expect(find.bySemanticsIdentifier(smsConversationScreenId), findsOneWidget);
-      expect(find.bySemanticsIdentifier(chatConversationScreenId), findsNothing);
 
       handle.dispose();
     });

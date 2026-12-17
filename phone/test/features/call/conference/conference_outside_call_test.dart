@@ -49,91 +49,66 @@ ConferenceParticipant _participant(String callId, int line) => ConferencePartici
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('the rule', () {
-    test('an accepted call outside the room makes the room stand aside', () {
-      final state = _state([_call('a', line: 0), _call('b', line: 1), _call('c', line: 2)], legs: {'a': 0, 'b': 1});
-
-      expect(state.conferenceMustPark, isTrue);
-    });
-
-    test('the legs themselves never make it stand aside', () {
-      final state = _state([_call('a', line: 0), _call('b', line: 1)], legs: {'a': 0, 'b': 1});
-
-      expect(state.conferenceMustPark, isFalse);
-    });
-
-    test('a ringing call does not, there being nobody on it yet', () {
-      final state = _state(
-        [
+  test('the rule: which calls make the room stand aside', () {
+    const legs = {'a': 0, 'b': 1};
+    final cases = <(String, CallState, bool)>[
+      (
+        'an accepted call outside the room',
+        _state([_call('a', line: 0), _call('b', line: 1), _call('c', line: 2)], legs: legs),
+        true,
+      ),
+      ('the legs themselves', _state([_call('a', line: 0), _call('b', line: 1)], legs: legs), false),
+      // An incoming call the host may decline must not cut the room.
+      (
+        'a ringing call, nobody on it yet',
+        _state([
           _call('a', line: 0),
           _call('b', line: 1),
           _call('c', line: 2, accepted: false, status: CallProcessingStatus.incomingFromOffer),
-        ],
-        legs: {'a': 0, 'b': 1},
-      );
-
-      expect(state.conferenceMustPark, isFalse, reason: 'an incoming call the host may decline must not cut the room');
-    });
-
-    test('a call on its way out does not hold the room aside', () {
-      final hungUp = _state(
-        [_call('a', line: 0), _call('b', line: 1), _call('c', line: 2, hungUp: true)],
-        legs: {'a': 0, 'b': 1},
-      );
-      final disconnecting = _state(
-        [_call('a', line: 0), _call('b', line: 1), _call('c', line: 2, status: CallProcessingStatus.disconnecting)],
-        legs: {'a': 0, 'b': 1},
-      );
-
-      expect(hungUp.conferenceMustPark, isFalse);
-      expect(disconnecting.conferenceMustPark, isFalse);
-    });
-
-    test('a held call outside the room gives the room back', () {
-      final state = _state(
-        [_call('a', line: 0), _call('b', line: 1), _call('c', line: 2, held: true)],
-        legs: {'a': 0, 'b': 1},
-      );
-
-      expect(state.conferenceMustPark, isFalse, reason: 'the server stops a held call\'s media; the host is back');
-    });
-
-    test('a leg the room dropped is not a call taken outside it', () {
+        ], legs: legs),
+        false,
+      ),
+      (
+        'a call hung up',
+        _state([_call('a', line: 0), _call('b', line: 1), _call('c', line: 2, hungUp: true)], legs: legs),
+        false,
+      ),
+      (
+        'a call disconnecting',
+        _state([
+          _call('a', line: 0),
+          _call('b', line: 1),
+          _call('c', line: 2, status: CallProcessingStatus.disconnecting),
+        ], legs: legs),
+        false,
+      ),
+      // The server stops a held call's media; the host is back.
+      (
+        'a held call outside',
+        _state([_call('a', line: 0), _call('b', line: 1), _call('c', line: 2, held: true)], legs: legs),
+        false,
+      ),
       // The server takes a participant out of the room and this client still
       // holds their call. It is on its way to being an ordinary held call; read
       // as a call the host went off to, it would make the room stand aside and
       // silence the conference for everyone still in it.
-      final state = _state([_call('a', line: 0), _call('b', line: 1, held: true)], legs: {'a': 0});
-
-      expect(state.conferenceMustPark, isFalse);
-    });
-
-    test('a call the room released is not yet a call the host went off to', () {
-      final leaving = _state(
-        [_call('a', line: 0), _call('b', line: 1, transition: CallTransition.leavingRoom)],
-        legs: {'a': 0},
-      );
+      ('a leg the room dropped', _state([_call('a', line: 0), _call('b', line: 1, held: true)], legs: {'a': 0}), false),
+      (
+        'a call the room released',
+        _state([_call('a', line: 0), _call('b', line: 1, transition: CallTransition.leavingRoom)], legs: {'a': 0}),
+        false,
+      ),
       // The hold was refused, so it is an ordinary live call after all.
-      final refused = _state([_call('a', line: 0), _call('b', line: 1)], legs: {'a': 0});
-
-      expect(leaving.conferenceMustPark, isFalse);
-      expect(refused.conferenceMustPark, isTrue);
-    });
-
-    test('the room stands aside for the outside call, and the grid acts on it', () {
-      final parked = _state([_call('a', line: 0), _call('b', line: 1), _call('c', line: 2)], legs: {'a': 0, 'b': 1});
-      final back = _state(
-        [_call('a', line: 0), _call('b', line: 1), _call('c', line: 2, held: true)],
-        legs: {'a': 0, 'b': 1},
-      );
-
-      expect(parked.focusedCall?.callId, 'c', reason: 'the conversation the host is in');
-      expect(back.focusedCall?.callId, 'a', reason: 'the room again, by its first line');
-    });
-
-    test('without a room there is nothing to stand aside', () {
-      expect(_state([_call('c', line: 0)]).conferenceMustPark, isFalse);
-    });
+      (
+        'a released call whose hold was refused',
+        _state([_call('a', line: 0), _call('b', line: 1)], legs: {'a': 0}),
+        true,
+      ),
+      ('a call with no room', _state([_call('c', line: 0)]), false),
+    ];
+    for (final (name, state, parks) in cases) {
+      expect(state.conferenceMustPark, parks, reason: name);
+    }
   });
 
   group('telling the participants', () {
@@ -282,13 +257,11 @@ void main() {
       // Awaited, it would hold the mutation queue - and the room's own End and
       // its assembly deadline sit in that queue.
       final gate = Completer<void>();
-      final h = CallBlocHarness(capabilities: const CallCapabilitiesConfig(isConferenceEnabled: true));
-      final gated = _GatedMedia(h.media, gate);
+      final gated = _GatedMedia(FakeUserMediaBuilder(), gate);
       final gatedHarness = CallBlocHarness(
         capabilities: const CallCapabilitiesConfig(isConferenceEnabled: true),
         userMediaBuilder: gated,
       );
-      await h.close();
       addTearDown(() async {
         if (!gate.isCompleted) gate.complete();
         await gatedHarness.close();

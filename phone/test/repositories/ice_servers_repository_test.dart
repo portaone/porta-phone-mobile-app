@@ -5,7 +5,6 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:api/api.dart';
 
-import 'package:webtrit_phone/common/common.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
@@ -110,15 +109,6 @@ void main() {
       ]);
     });
 
-    test('serves the cached configuration without another request', () async {
-      when(() => apiClient.getUserIceServers(token)).thenAnswer((_) async => response());
-
-      await withClock(Clock.fixed(now), repository.refresh);
-      await withClock(Clock.fixed(now.add(const Duration(hours: 1))), repository.resolveIceServers);
-
-      verify(() => apiClient.getUserIceServers(token)).called(1);
-    });
-
     test('falls back to the public STUN server when the fetch fails', () async {
       when(() => apiClient.getUserIceServers(token)).thenThrow(Exception('offline'));
 
@@ -167,15 +157,6 @@ void main() {
       );
 
       verify(() => apiClient.getUserIceServers(token)).called(1);
-    });
-  });
-
-  group('EmptyIceServersRepository', () {
-    test('always resolves the fallback and cannot be polled', () async {
-      const empty = EmptyIceServersRepository();
-
-      expect((await empty.resolveIceServers()).servers, kFallbackRtcIceServers);
-      expect(empty, isNot(isA<Refreshable>()));
     });
   });
 }

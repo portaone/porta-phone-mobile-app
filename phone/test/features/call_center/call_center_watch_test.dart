@@ -98,22 +98,22 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the settings screen draws no app bar, the queues under its name', (tester) async {
+  testWidgets('the settings screen and the bottom-menu section draw no app bar, the queues under their name', (
+    tester,
+  ) async {
     watchPresets.first.apply(tester);
-    await pumpScreen(tester, queues, const CallCenterScreen());
+    final screens = <(Widget, String)>[
+      (const CallCenterScreen(), 'My queues'),
+      (const CallCenterTabScreen(title: Text('PortaPhone'), watchTitle: 'Agents'), 'Agents'),
+    ];
+    for (final (screen, title) in screens) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpScreen(tester, queues, screen);
 
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.text('My queues'), findsOneWidget);
-    expect(find.byType(WatchToggleChip), findsWidgets);
-  });
-
-  testWidgets('the bottom-menu section is headed by its own name', (tester) async {
-    watchPresets.first.apply(tester);
-    await pumpScreen(tester, queues, const CallCenterTabScreen(title: Text('PortaPhone'), watchTitle: 'Agents'));
-
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.text('Agents'), findsOneWidget);
-    expect(find.byType(WatchToggleChip), findsWidgets);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.text(title), findsOneWidget);
+      expect(find.byType(WatchToggleChip), findsWidgets);
+    }
   });
 
   testWidgets('a queue whose change is on its way offers nothing', (tester) async {
@@ -131,21 +131,19 @@ void main() {
     expect(tester.widget<WatchToggleChip>(find.widgetWithText(WatchToggleChip, 'All queues')).onChanged, isNull);
   });
 
-  testWidgets('on its way a loading page', (tester) async {
+  testWidgets('loading, a failed read and no queues each have their page', (tester) async {
     watchPresets.first.apply(tester);
+
     await pumpBody(tester, const CallQueuesSnapshot(known: false));
     expect(find.byType(WatchSpinner), findsOneWidget);
-  });
 
-  testWidgets('failed: the reason and Try again on the edge', (tester) async {
-    watchPresets.first.apply(tester);
+    // Failed: the reason and Try again on the edge.
+    await tester.pumpWidget(const SizedBox());
     await pumpBody(tester, const CallQueuesSnapshot(known: false, readFailed: true));
     expect(find.text('Could not load your queues.'), findsOneWidget);
     expect(find.byType(WatchEdgeButton), findsOneWidget);
-  });
 
-  testWidgets('no queues is a state page', (tester) async {
-    watchPresets.first.apply(tester);
+    await tester.pumpWidget(const SizedBox());
     await pumpBody(tester, const CallQueuesSnapshot(known: true, queues: []));
     expect(find.text('You are not an agent of any call queue.'), findsOneWidget);
   });

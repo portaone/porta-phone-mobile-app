@@ -96,18 +96,18 @@ Iterable<CallEvent> _describedCalls(List<SignalingModuleEvent> events) sync* {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a guest call that arrived after the handshake reaches a late subscriber', () async {
-    // A guest call has no line number; it is the guest slot, not an event to drop.
-    final result = await _replay([
-      const IncomingCallEvent(line: null, callId: 'guest', caller: '100', callee: '200', jsep: _videoOffer),
-    ]);
-    expect(_describedCalls(result.events).whereType<IncomingCallEvent>(), hasLength(1));
-  });
-
-  test('a guest call counts as an active call for the config-sync guard', () async {
-    final result = await _replay([const IncomingCallEvent(line: null, callId: 'guest', caller: '100', callee: '200')]);
-    expect(result.active, isTrue);
-  });
+  test(
+    'a guest call that arrived after the handshake reaches a late subscriber and counts as an active call',
+    () async {
+      // A guest call has no line number; it is the guest slot, not an event to drop. The config-sync
+      // guard reads the same count.
+      final result = await _replay([
+        const IncomingCallEvent(line: null, callId: 'guest', caller: '100', callee: '200', jsep: _videoOffer),
+      ]);
+      expect(_describedCalls(result.events).whereType<IncomingCallEvent>(), hasLength(1));
+      expect(result.active, isTrue);
+    },
+  );
 
   test('a numbered call that arrived after the handshake reaches a late subscriber', () async {
     final result = await _replay([const IncomingCallEvent(line: 0, callId: 'regular', caller: '100', callee: '200')]);

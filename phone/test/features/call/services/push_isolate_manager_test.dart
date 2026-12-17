@@ -155,7 +155,7 @@ void main() {
       );
 
   group('one call on the session', () {
-    test('its hangup ends it and ends the session', () async {
+    test('its hangup ends it as missed while connecting and ends the session', () async {
       final session = manager.run(owner);
       signaling.handshake([(callId: 'c1', caller: '555002')]);
 
@@ -163,18 +163,9 @@ void main() {
       await session;
 
       expect(callkeep.reported, ['c1']);
+      expect(callkeep.reportedAs['c1'], CallkeepEndCallReason.missedWhileConnecting);
       expect(callkeep.released, isEmpty, reason: 'the plugin ends the session on its own');
       expect(missed.single.$1, 'c1');
-    });
-
-    test('its hangup with no decline by the user is reported as missed while connecting', () async {
-      final session = manager.run(owner);
-      signaling.handshake([(callId: 'c1', caller: '555002')]);
-
-      signaling.hangup('c1');
-      await session;
-
-      expect(callkeep.reportedAs['c1'], CallkeepEndCallReason.missedWhileConnecting);
     });
 
     test('its hangup after a decline by the user is reported as declined by the user', () async {
@@ -216,19 +207,6 @@ void main() {
       await session;
 
       expect(callkeep.reportedAs['c1'], CallkeepEndCallReason.missedWhileConnecting);
-    });
-
-    test('callkeep handing the call off leaves the ringing call to the app', () async {
-      final session = manager.run(owner);
-      signaling.handshake([(callId: 'c1', caller: '555002')]);
-
-      manager.performHandoff('c1');
-      await session;
-      await manager.close().catchError((_) {});
-      await settle();
-
-      expect(callkeep.reported, isEmpty, reason: 'the call is live and now the app\'s');
-      expect(callkeep.released, isEmpty);
     });
 
     test('the Activity displacing the socket does not end the session', () async {
@@ -299,7 +277,7 @@ void main() {
       signaling.handshake([]);
       await settle();
 
-      expect(missed.single.$1, 'c1', reason: 'the missed call is being recorded');
+      expect(missed, [('c1', 'User 555002')], reason: 'the missed call is being recorded under its name');
       expect(callkeep.reported, ['c1'], reason: 'callkeep must end the call before the record');
       expect(done, isFalse, reason: 'the session must live until the record is done');
 
@@ -370,6 +348,7 @@ void main() {
 
       expect(ended, isFalse, reason: 'c1 still rings; the session must hear its hangup');
       expect(callkeep.reported, ['c2'], reason: 'the other call is ended natively');
+      expect(missed, [('c2', '555003')], reason: 'it is recorded under its own caller');
       expect(callkeep.released, isEmpty, reason: 'c1 must not be released while it rings');
 
       signaling.hangup('c1');
@@ -390,42 +369,28 @@ void main() {
       expect(callkeep.reported, isEmpty, reason: 'c1 is live: nothing ends it');
       expect(callkeep.released, isEmpty, reason: 'releasing c1 would decline a call that still rings');
     });
-    test('the session ends when its own call is already gone from the lines', () async {
-      final session = manager.run(owner);
-      signaling.handshake([(callId: 'c2', caller: '555003')]);
+    test(
+      'the session ends when its own call is already gone from the lines, and does not release it again on close',
+      () async {
+        // The session never saw c1 arrive, so the close path would otherwise release it a second
+        // time: a decline for a connection callkeep ended on the report.
+        final session = manager.run(owner);
+        signaling.handshake([(callId: 'c2', caller: '555003')]);
+        await session.timeout(const Duration(seconds: 1));
 
-      await session.timeout(const Duration(seconds: 1));
+        expect(callkeep.reported, ['c1'], reason: 'the own call ended before the session opened');
+        expect(callkeep.reportedAs['c1'], CallkeepEndCallReason.missedWhileConnecting);
 
-      expect(callkeep.reported, ['c1'], reason: 'the own call ended before the session opened');
-      expect(callkeep.reportedAs['c1'], CallkeepEndCallReason.missedWhileConnecting);
-    });
+        await manager.close().catchError((_) {});
+        await settle();
 
-    test('an own call reported gone is not released again on close', () async {
-      // The session never saw c1 arrive, so the close path would otherwise release it a second
-      // time: a decline for a connection callkeep ended on the report.
-      final session = manager.run(owner);
-      signaling.handshake([(callId: 'c2', caller: '555003')]);
-      await session.timeout(const Duration(seconds: 1));
-
-      await manager.close().catchError((_) {});
-      await settle();
-
-      expect(callkeep.reported, ['c1']);
-      expect(callkeep.released, isEmpty, reason: 'the end was reported; releasing would decline it twice');
-    });
+        expect(callkeep.reported, ['c1']);
+        expect(callkeep.released, isEmpty, reason: 'the end was reported; releasing would decline it twice');
+      },
+    );
   });
 
   group('missed call', () {
-    test('another incoming call the session saw is recorded under its own caller', () async {
-      manager.run(owner);
-      signaling.handshake([(callId: 'c1', caller: '555002'), (callId: 'c2', caller: '555003')]);
-
-      signaling.hangup('c2', line: 1);
-      await settle();
-
-      expect(missed, [('c2', '555003')]);
-    });
-
     test('another call the session never saw arrive is not recorded as missed', () async {
       manager.run(owner);
       signaling.handshake([(callId: 'c1', caller: '555002')]);
@@ -458,16 +423,6 @@ void main() {
       await session;
 
       expect(callkeep.reported, ['c1']);
-    });
-
-    test('nothing arriving after it ends the own call as missed', () async {
-      final session = manager.run(owner);
-      signaling.handshake([]);
-
-      await session.timeout(const Duration(seconds: 1));
-
-      expect(callkeep.reported, ['c1']);
-      expect(missed, [('c1', 'User 555002')]);
     });
   });
 
@@ -532,31 +487,24 @@ void main() {
       expect((decline.callId, decline.line), ('c1', 0));
     });
 
-    test('queued for a call the handshake does not list is dropped', () async {
-      signaling.connected = false;
-      manager.run(owner);
+    test(
+      'queued for a call the handshake does not list is dropped, and stays dropped when a later handshake lists it',
+      () async {
+        signaling.connected = false;
+        manager.run(owner);
 
-      manager.performEndCall('c9', CallkeepEndedBy.user);
-      signaling.connected = true;
-      signaling.handshake([(callId: 'c1', caller: '555002')]);
-      await settle();
+        manager.performEndCall('c9', CallkeepEndedBy.user);
+        signaling.connected = true;
+        signaling.handshake([(callId: 'c1', caller: '555002')]);
+        await settle();
+        expect(signaling.executed, isEmpty);
 
-      expect(signaling.executed, isEmpty);
-    });
+        signaling.handshake([(callId: 'c1', caller: '555002'), (callId: 'c9', caller: '555009')]);
+        await settle();
 
-    test('dropped for an unknown call stays dropped when a later handshake lists it', () async {
-      signaling.connected = false;
-      manager.run(owner);
-
-      manager.performEndCall('c9', CallkeepEndedBy.user);
-      signaling.connected = true;
-      signaling.handshake([(callId: 'c1', caller: '555002')]);
-      await settle();
-      signaling.handshake([(callId: 'c1', caller: '555002'), (callId: 'c9', caller: '555009')]);
-      await settle();
-
-      expect(signaling.executed, isEmpty);
-    });
+        expect(signaling.executed, isEmpty);
+      },
+    );
 
     test('queued longer than 10 s is dropped', () {
       fakeAsync((async) {

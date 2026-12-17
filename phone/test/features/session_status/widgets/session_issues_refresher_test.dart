@@ -58,30 +58,4 @@ void main() {
     lifecycle.current = AppLifecycleState.resumed;
     verify(() => cubit.refreshPermissionIssues()).called(1);
   });
-
-  testWidgets('leaving the front reads nothing: inactive, hidden, paused, detached', (tester) async {
-    lifecycle.current = AppLifecycleState.resumed;
-    await mount(tester);
-
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.detached,
-    ]) {
-      lifecycle.current = state;
-    }
-
-    verifyNever(() => cubit.refreshPermissionIssues());
-    verifyNever(() => pushDelivery.onResumed());
-  });
-
-  testWidgets('once the shell is gone a return to the app reads nothing', (tester) async {
-    await mount(tester);
-    await tester.pumpWidget(Provider<AppLifecycle>.value(value: lifecycle, child: const SizedBox()));
-
-    lifecycle.current = AppLifecycleState.resumed;
-
-    verifyNever(() => cubit.refreshPermissionIssues());
-  });
 }

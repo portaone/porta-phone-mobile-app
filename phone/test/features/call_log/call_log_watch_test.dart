@@ -10,7 +10,6 @@ import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/features/call_log/call_log.dart';
-import 'package:webtrit_phone/features/keypad/keypad.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/theme/theme.dart';
@@ -148,32 +147,32 @@ void main() {
       expect(video.bottom, lessThanOrEqualTo(call.top));
       handle.dispose();
     });
-
-    testWidgets('on $preset the edge button calls the number and the page closes', (tester) async {
-      preset.apply(tester);
-      final handle = tester.ensureSemantics();
-      stateIs(CallLogState(number: '1001', contact: _contact, callLog: calls));
-      await pumpCollectingOverflows(tester, app());
-
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(callLogWatchCallId));
-
-      verify(
-        () => callBloc.add(const CallControlEvent.started(number: '1001', displayName: 'Anna Marchenko', video: false)),
-      ).called(1);
-      verify(() => router.maybePop<Object?>(any())).called(1);
-      handle.dispose();
-    });
-
-    testWidgets('on $preset the calls on their way are a spinner under a call already there', (tester) async {
-      preset.apply(tester);
-      stateIs(const CallLogState(number: '1001'));
-
-      expect(await pumpCollectingOverflows(tester, app()), isEmpty);
-
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byKey(callLogWatchCallKey), findsOneWidget);
-    });
   }
+
+  testWidgets('the edge button calls the number and the page closes', (tester) async {
+    watchPresets.first.apply(tester);
+    final handle = tester.ensureSemantics();
+    stateIs(CallLogState(number: '1001', contact: _contact, callLog: calls));
+    await pumpCollectingOverflows(tester, app());
+
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(callLogWatchCallId));
+
+    verify(
+      () => callBloc.add(const CallControlEvent.started(number: '1001', displayName: 'Anna Marchenko', video: false)),
+    ).called(1);
+    verify(() => router.maybePop<Object?>(any())).called(1);
+    handle.dispose();
+  });
+
+  testWidgets('the calls on their way are a spinner under a call already there', (tester) async {
+    watchPresets.first.apply(tester);
+    stateIs(const CallLogState(number: '1001'));
+
+    expect(await pumpCollectingOverflows(tester, app()), isEmpty);
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byKey(callLogWatchCallKey), findsOneWidget);
+  });
 
   testWidgets('a number with no calls left says so above the call', (tester) async {
     watchPresets.first.apply(tester);
@@ -183,20 +182,6 @@ void main() {
 
     expect(find.text('No recent calls'), findsOneWidget);
     expect(find.byKey(callLogWatchCallKey), findsOneWidget);
-  });
-
-  testWidgets('the call button is the keypad\'s call, filled', (tester) async {
-    watchPresets.first.apply(tester);
-    stateIs(CallLogState(number: '1001', contact: _contact, callLog: calls));
-    await pumpCollectingOverflows(tester, app());
-
-    final context = tester.element(find.byKey(callLogWatchCallKey));
-    final keypad = Theme.of(context).extension<KeypadScreenStyles>()?.primary?.actionpadStyle?.primary?.style;
-    final button = tester.widget<TextButton>(find.byKey(callLogWatchCallKey));
-    final fill = button.style?.backgroundColor?.resolve({});
-    expect(fill, isNotNull);
-    expect(fill!.a, 1);
-    expect(fill, keypad?.backgroundColor?.resolve({}));
   });
 
   testWidgets('an outgoing call that never connected says Missed, as the phone row does, but is not red', (

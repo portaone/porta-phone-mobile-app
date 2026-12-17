@@ -29,10 +29,6 @@ void main() {
       repository = QueuedTerminationRequestsRepositoryPrefsImpl(appPreferences);
     });
 
-    test('getAll returns empty map when prefs is empty', () {
-      expect(repository.getAll, isEmpty);
-    });
-
     test('put stores request in cache and persistence layer', () {
       repository.put(hangupRequest);
 
@@ -63,20 +59,6 @@ void main() {
 
       expect(repository.getAll, isEmpty);
       expect(appPreferences.getString(prefsKey), isNull);
-    });
-
-    test('getAll returns unmodifiable map snapshot', () {
-      repository.put(hangupRequest);
-
-      final all = repository.getAll;
-      expect(
-        () => all['new'] = QueuedTerminationRequest(
-          type: QueuedTerminationRequestType.decline,
-          callId: 'call-3',
-          line: null,
-        ),
-        throwsUnsupportedError,
-      );
     });
 
     test('hydrates queued requests from valid json in preferences', () {

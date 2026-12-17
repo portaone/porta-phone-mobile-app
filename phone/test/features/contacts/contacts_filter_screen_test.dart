@@ -205,42 +205,6 @@ void main() {
       expect(find.text('external'), findsNothing);
     });
 
-    testWidgets('remembers the favourites the moment they are picked', (tester) async {
-      final contactsBloc = await pumpScreen(tester, selections: const [local, external, favorites]);
-
-      await pick(tester, find.byKey(contactsSourceFavoritesKey));
-
-      final remembered = contactsBloc.activeContactsListRepository as _RememberedSourceType;
-      expect(remembered.favorites, isTrue);
-    });
-
-    testWidgets('and forgets them again when an address book is picked', (tester) async {
-      // Picking a book is how the favourites are left: the chooser offers one
-      // list at a time, so the next start must not come back to them.
-      final contactsBloc = await pumpScreen(
-        tester,
-        selections: const [local, external, favorites],
-        rememberedFavorites: true,
-      );
-
-      await pick(tester, find.text('Your phone').last);
-
-      final remembered = contactsBloc.activeContactsListRepository as _RememberedSourceType;
-      expect(remembered.favorites, isFalse);
-      expect(remembered.getSourceType(), ContactSourceType.local);
-    });
-
-    testWidgets('offers favourites as one more entry rather than a control of its own', (tester) async {
-      // The question a person is answering is the same either way - which list
-      // do I want - and two controls asking it invite the combination nobody
-      // meant: the favourites of one address book, under a header naming it.
-      await pumpScreen(tester, selections: const [local, external, favorites]);
-
-      await openChooser(tester);
-
-      expect(find.byKey(contactsSourceFavoritesKey), findsOneWidget);
-    });
-
     testWidgets('shows the favourites section own list when that entry is picked', (tester) async {
       await pumpScreen(tester, selections: const [local, external, favorites]);
 
@@ -307,30 +271,22 @@ void main() {
       expect(find.text('local'), findsOneWidget);
     });
 
-    testWidgets('keeps a list alive across a change of address book', (tester) async {
-      // The two address books used to share one slot, so changing book tore
-      // one down and built the other from scratch: a spinner, and the place
-      // someone had in the list lost.
+    testWidgets('keeps every list alive rather than building one from nothing on every pick', (tester) async {
+      // Each list is watched by a bloc of its own, and the two address books
+      // used to share one slot. Swapped in and out, a pick tore one list down
+      // and built the other from scratch: a spinner where a list already
+      // stood, and the place someone had in it lost.
       await pumpScreen(tester, selections: const [local, external, favorites]);
-      final book = find.text('local', skipOffstage: false);
+      final phoneBook = find.text('local', skipOffstage: false);
+      final book = find.text('external', skipOffstage: false);
+      final favouritesList = find.text('favorites', skipOffstage: false);
 
+      final localElement = tester.element(phoneBook);
       final bookElement = tester.element(book);
 
       await pick(tester, find.text('Cloud PBX').last);
       await pick(tester, find.text('Your phone').last);
-
-      expect(tester.element(book), same(bookElement));
-    });
-
-    testWidgets('keeps both lists alive rather than building one from nothing on every pick', (tester) async {
-      // Each list is watched by a bloc of its own. Swapped in and out, a pick
-      // would tear one down and build the other from scratch - a spinner where
-      // a list already stood, in both directions.
-      await pumpScreen(tester, selections: const [local, external, favorites]);
-      final book = find.text('external', skipOffstage: false);
-      final favouritesList = find.text('favorites', skipOffstage: false);
-
-      final bookElement = tester.element(book);
+      expect(tester.element(phoneBook), same(localElement), reason: 'the phone book was torn down');
 
       await pick(tester, find.byKey(contactsSourceFavoritesKey));
 
@@ -343,20 +299,15 @@ void main() {
       expect(tester.element(favouritesList), same(favouritesElement), reason: 'the favourites list was torn down');
     });
 
-    testWidgets('lives on the line under the title, not on the title row', (tester) async {
+    testWidgets('lives on the line under the title and takes no line of its own', (tester) async {
       // Which list is shown is about the list, so it belongs where the list's
-      // own controls are - not beside the avatar.
+      // own controls are - not beside the avatar - and the list starts higher.
       await pumpScreen(tester, selections: const [external, favorites]);
 
       final picker = find.byKey(contactsSourcePickerKey);
 
       expect(find.descendant(of: find.byType(ContactsSearchRow), matching: picker), findsOneWidget);
       expect(find.descendant(of: find.byType(NavigationToolbar), matching: picker), findsNothing);
-    });
-
-    testWidgets('takes no line of its own, so the list starts higher', (tester) async {
-      await pumpScreen(tester, selections: const [external, favorites]);
-
       expect(find.byType(ContactsSearchRow), findsOneWidget);
       expect(find.byType(ExtTabBar), findsNothing);
     });
@@ -370,20 +321,6 @@ void main() {
 
       expect(find.text('local'), findsNothing);
       expect(find.text('external'), findsOneWidget);
-    });
-
-    testWidgets('never offers the entry', (tester) async {
-      await pumpScreen(tester, selections: const [local, external]);
-
-      await openChooser(tester);
-
-      expect(find.byKey(contactsSourceFavoritesKey), findsNothing);
-    });
-
-    testWidgets('and keeps the search control, because an address book is all there is', (tester) async {
-      await pumpScreen(tester, selections: const [local, external]);
-
-      expect(find.byKey(contactsSearchOpenKey), findsOneWidget);
     });
   });
 
@@ -458,21 +395,20 @@ void main() {
       }
     });
 
-    testWidgets('but is drawn for one address book plus favourites, which are two lists', (tester) async {
+    testWidgets('but takes the line for two lists, with search on a button', (tester) async {
       // The rule is about how many lists there are to pick between, not how
-      // many address books.
-      await pumpScreen(tester, selections: const [local, favorites]);
+      // many address books: one book plus favourites is two lists.
+      for (final selections in const [
+        [local, external],
+        [local, favorites],
+      ]) {
+        await pumpScreen(tester, selections: selections);
 
-      expect(find.byKey(contactsSourcePickerKey), findsOneWidget);
-      expect(find.byKey(contactsSearchOpenKey), findsOneWidget);
-    });
-
-    testWidgets('takes the line when there are two, with search on a button', (tester) async {
-      await pumpScreen(tester, selections: const [local, external]);
-
-      expect(find.byKey(contactsSourcePickerKey), findsOneWidget);
-      expect(find.byKey(contactsSearchOpenKey), findsOneWidget);
-      expect(find.byKey(contactsSearchInputKey), findsNothing);
+        final reason = '$selections';
+        expect(find.byKey(contactsSourcePickerKey), findsOneWidget, reason: reason);
+        expect(find.byKey(contactsSearchOpenKey), findsOneWidget, reason: reason);
+        expect(find.byKey(contactsSearchInputKey), findsNothing, reason: reason);
+      }
     });
 
     testWidgets('gives the line to the search box once it is opened', (tester) async {
@@ -545,7 +481,7 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('says which of the two things it will do', (tester) async {
+    testWidgets('says which of the two things it will do, and reaches the rows', (tester) async {
       // The icon alone says two different things depending on whether
       // rearranging is already under way.
       final handle = tester.ensureSemantics();
@@ -561,21 +497,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(tester.getSemantics(button), isSemantics(label: 'Finish reordering', isButton: true));
-      handle.dispose();
-    });
-
-    testWidgets('reaches the rows, not only the button', (tester) async {
       // The button and the list are told by the same controller, but they sit
       // in different parts of the tree: a button that changes its icon while
       // the rows stay put is the whole feature not working.
-      final handle = tester.ensureSemantics();
-      await pumpScreen(tester, selections: const [local, favorites], favorites: [aFavorite(1), aFavorite(2)]);
-      await pick(tester, find.byKey(contactsSourceFavoritesKey));
-      await tester.pump(const Duration(milliseconds: 400));
-
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(contactsFavoritesReorderId));
-      await tester.pump(const Duration(milliseconds: 400));
-
       expect(find.text('favorites rearranging'), findsOneWidget);
       handle.dispose();
     });
@@ -605,12 +529,15 @@ void main() {
   group('a tab left with favourites and no address book', () {
     // Reachable without anyone meaning it: a contacts tab configured for
     // extensions, on a core that does not carry them, loses its only source.
-    testWidgets('shows the favourites and nothing else', (tester) async {
-      await pumpScreen(tester, selections: const [favorites]);
+    testWidgets('shows the favourites and nothing else, and never names an address book', (tester) async {
+      // Falling back to some address book here would watch a phone book nobody
+      // asked for and never show it.
+      await pumpScreen(tester, selections: const [favorites], remembered: ContactSourceType.external);
 
       expect(find.text('favorites'), findsOneWidget);
       expect(find.text('local'), findsNothing);
       expect(find.text('external'), findsNothing);
+      expect(find.byKey(contactsSourcePickerKey), findsNothing);
     });
 
     testWidgets('still offers the rearrange button, though nobody picked the favourites', (tester) async {
@@ -621,15 +548,6 @@ void main() {
       await pumpScreen(tester, selections: const [favorites], favorites: [aFavorite(0), aFavorite(1)]);
 
       expect(find.bySemanticsIdentifier(contactsFavoritesReorderId), findsOneWidget);
-    });
-
-    testWidgets('and never names an address book it was not given', (tester) async {
-      // Falling back to some address book here would watch a phone book nobody
-      // asked for and never show it.
-      await pumpScreen(tester, selections: const [favorites], remembered: ContactSourceType.external);
-
-      expect(find.byKey(contactsSourcePickerKey), findsNothing);
-      expect(find.text('favorites'), findsOneWidget);
     });
   });
 

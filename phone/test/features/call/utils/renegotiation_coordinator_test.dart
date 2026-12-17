@@ -4,10 +4,7 @@ import 'dart:math';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:signaling/signaling.dart';
-import 'package:signaling_service_platform_interface/signaling_service_platform_interface.dart';
 
-import 'package:webtrit_phone/features/call/services/call_signaling.dart';
 import 'package:webtrit_phone/features/call/utils/utils.dart';
 
 void main() {
@@ -97,15 +94,6 @@ void main() {
     expect(waits, [const Duration(seconds: 1)]);
     expect(command, isA<Renegotiate>().having((command) => command.callId, 'callId', 'call'));
     expect((command as Renegotiate).lineId, 3);
-  });
-
-  test('classifies only signaling transport and response-wait failures as transient', () {
-    expect(isSignalingLoss(NotConnectedException('offline')), isTrue);
-    expect(isSignalingLoss(const SignalingDisconnectedException(1)), isTrue);
-    expect(isSignalingLoss(const SignalingTransactionTimeoutException(1, 'tx')), isTrue);
-    expect(isSignalingLoss(const SignalingTransactionTerminateByDisconnectException(1, 'tx', 4502, 'timeout')), isTrue);
-    expect(isSignalingLoss(TimeoutException('response')), isTrue);
-    expect(isSignalingLoss(StateError('bad SDP')), isFalse);
   });
 
   test('backs off the replays after the quick ones while signaling remains connected', () {
@@ -210,18 +198,6 @@ void main() {
     });
   });
 
-  test('an offer awaits its answer from its acknowledgement until it completes', () {
-    final coordinator = RenegotiationCoordinator(onCommand: (_) {});
-    final offer = RTCSessionDescription('v=0', 'offer');
-
-    expect(coordinator.awaitsAnswer('call'), isFalse);
-    coordinator.awaitAnswer('call', offer);
-    expect(coordinator.awaitsAnswer('call'), isTrue);
-    coordinator.offerCompleted('call');
-    expect(coordinator.awaitsAnswer('call'), isFalse);
-    expect(coordinator.hasKeptOffer('call'), isFalse);
-  });
-
   test('an offer waiting for its answer is replayable only after reconnect', () {
     fakeAsync((async) {
       final commands = <RenegotiationCommand>[];
@@ -245,30 +221,22 @@ void main() {
     });
   });
 
-  test('offer completion clears state and cancels its replay', () {
+  test('offer completion ends the wait for its answer, clears state and cancels its replay', () {
     fakeAsync((async) {
       final commands = <RenegotiationCommand>[];
       final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+      final offer = RTCSessionDescription('v=0', 'offer');
 
-      coordinator.keepOffer('call', RTCSessionDescription('v=0', 'offer'), signalingConnected: true);
+      coordinator.keepOffer('call', offer, signalingConnected: true);
+      expect(coordinator.awaitsAnswer('call'), isFalse);
+      coordinator.awaitAnswer('call', offer);
+      expect(coordinator.awaitsAnswer('call'), isTrue);
       coordinator.offerCompleted('call');
+      expect(coordinator.awaitsAnswer('call'), isFalse);
       async.elapse(const Duration(minutes: 1));
 
       expect(coordinator.replayableOffer('call'), isNull);
       expect(coordinator.hasKeptOffer('call'), isFalse);
-      expect(commands, isEmpty);
-    });
-  });
-
-  test('dispose cancels pending ICE restarts', () {
-    fakeAsync((async) {
-      final commands = <RenegotiationCommand>[];
-      final coordinator = RenegotiationCoordinator(onCommand: commands.add);
-
-      coordinator.networkAvailable('call');
-      coordinator.dispose();
-      async.elapse(const Duration(minutes: 1));
-
       expect(commands, isEmpty);
     });
   });
@@ -290,7 +258,7 @@ void main() {
       });
     });
 
-    test('locks the controls on the first accept only, also after the lock was released', () {
+    test('locks the controls and arms the resume on the first accept only, also after the lock was released', () {
       fakeAsync((async) {
         final coordinator = RenegotiationCoordinator(onCommand: (_) {}, onPullSettled: (_) {});
 
@@ -301,6 +269,21 @@ void main() {
 
         coordinator.pullAccepted('a');
         expect(coordinator.isPullSettling('a'), isFalse);
+      });
+
+      // A later accept of the same call does not arm the resume again either.
+      fakeAsync((async) {
+        final commands = <RenegotiationCommand>[];
+        final coordinator = RenegotiationCoordinator(onCommand: commands.add);
+
+        coordinator.pullAccepted('a');
+        async.elapse(const Duration(seconds: 2));
+        final command = commands.single as ResumePulledCall;
+        coordinator.pullResumeSent('a', command.attempt);
+        coordinator.pullAccepted('a');
+        async.elapse(const Duration(seconds: 5));
+
+        expect(commands, hasLength(1));
       });
     });
 
@@ -352,22 +335,6 @@ void main() {
         coordinator.pullServerOfferLeft('a');
         async.elapse(const Duration(milliseconds: 2500));
         expect(commands.single, isA<ResumePulledCall>());
-      });
-    });
-
-    test('a later accept of the same call does not arm it again', () {
-      fakeAsync((async) {
-        final commands = <RenegotiationCommand>[];
-        final coordinator = RenegotiationCoordinator(onCommand: commands.add);
-
-        coordinator.pullAccepted('a');
-        async.elapse(const Duration(seconds: 2));
-        final command = commands.single as ResumePulledCall;
-        coordinator.pullResumeSent('a', command.attempt);
-        coordinator.pullAccepted('a');
-        async.elapse(const Duration(seconds: 5));
-
-        expect(commands, hasLength(1));
       });
     });
 

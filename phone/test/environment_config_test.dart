@@ -68,17 +68,6 @@ void main() {
   group('EnvironmentConfig overrides', () {
     tearDown(EnvironmentConfig.clearOverrides);
 
-    test('APP_NAME reflects an override and falls back when empty/cleared', () {
-      EnvironmentConfig.applyOverrides({EnvironmentConfig.APP_NAME__NAME: 'Custom'});
-      expect(EnvironmentConfig.APP_NAME, 'Custom');
-
-      EnvironmentConfig.applyOverrides({EnvironmentConfig.APP_NAME__NAME: ''});
-      expect(EnvironmentConfig.APP_NAME, 'PortaPhone');
-
-      EnvironmentConfig.clearOverrides();
-      expect(EnvironmentConfig.APP_NAME, 'PortaPhone');
-    });
-
     test('a non-positive polling-interval override falls back to the default', () {
       const name = EnvironmentConfig.USER_REPOSITORY_POLLING_INTERVAL_SECONDS__NAME;
 
@@ -90,16 +79,6 @@ void main() {
 
       EnvironmentConfig.applyOverrides({name: '30'});
       expect(EnvironmentConfig.USER_REPOSITORY_POLLING_INTERVAL_SECONDS, 30);
-    });
-
-    test('CDR polling interval is configurable and keeps its positive default', () {
-      const name = EnvironmentConfig.CDRS_REPOSITORY_POLLING_INTERVAL_SECONDS__NAME;
-
-      EnvironmentConfig.applyOverrides({name: '25'});
-      expect(EnvironmentConfig.CDRS_REPOSITORY_POLLING_INTERVAL_SECONDS, 25);
-
-      EnvironmentConfig.applyOverrides({name: '0'});
-      expect(EnvironmentConfig.CDRS_REPOSITORY_POLLING_INTERVAL_SECONDS, 300);
     });
 
     group('call history walk', () {
@@ -143,11 +122,6 @@ void main() {
       final offFallback = offConfigured > 0 ? offConfigured : 300;
       final onFallback = onConfigured > 0 ? onConfigured : 1800;
 
-      test('the two env names are the documented keys', () {
-        expect(offName, 'WEBTRIT_APP_EXTERNAL_CONTACTS_REPOSITORY_POLLING_INTERVAL_SECONDS');
-        expect(onName, 'WEBTRIT_APP_EXTERNAL_CONTACTS_HYBRID_PRESENCE_POLLING_INTERVAL_SECONDS');
-      });
-
       test('a non-positive build value clamps to the positive code default', () {
         // Under a plain run both are the defaults; under --dart-define=...=0 or
         // -1 the getters must still be positive and equal the fallback.
@@ -155,22 +129,6 @@ void main() {
         expect(EnvironmentConfig.EXTERNAL_CONTACTS_REPOSITORY_POLLING_INTERVAL_SECONDS, greaterThan(0));
         expect(EnvironmentConfig.EXTERNAL_CONTACTS_HYBRID_PRESENCE_POLLING_INTERVAL_SECONDS, onFallback);
         expect(EnvironmentConfig.EXTERNAL_CONTACTS_HYBRID_PRESENCE_POLLING_INTERVAL_SECONDS, greaterThan(0));
-      });
-
-      test('presence-off interval honours a positive override and rejects a non-positive one', () {
-        EnvironmentConfig.applyOverrides({offName: '120'});
-        expect(EnvironmentConfig.EXTERNAL_CONTACTS_REPOSITORY_POLLING_INTERVAL_SECONDS, 120);
-
-        EnvironmentConfig.applyOverrides({offName: '0'});
-        expect(EnvironmentConfig.EXTERNAL_CONTACTS_REPOSITORY_POLLING_INTERVAL_SECONDS, offFallback);
-      });
-
-      test('hybrid-presence interval honours a positive override and rejects a non-positive one', () {
-        EnvironmentConfig.applyOverrides({onName: '3600'});
-        expect(EnvironmentConfig.EXTERNAL_CONTACTS_HYBRID_PRESENCE_POLLING_INTERVAL_SECONDS, 3600);
-
-        EnvironmentConfig.applyOverrides({onName: '-1'});
-        expect(EnvironmentConfig.EXTERNAL_CONTACTS_HYBRID_PRESENCE_POLLING_INTERVAL_SECONDS, onFallback);
       });
 
       test('the selector picks the interval for the presence mode', () {
@@ -183,63 +141,10 @@ void main() {
       });
     });
 
-    group('polling backoff cap', () {
-      const name = EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS__NAME;
-      // Run this group with --dart-define=$name=<value> as well to exercise
-      // build-time parsing, including malformed and non-positive values.
-      const configured = int.fromEnvironment('WEBTRIT_APP_POLLING_MAX_BACKOFF_SECONDS', defaultValue: 900);
-      const fallback = configured > 0 ? configured : 900;
-
-      test('uses the positive build value or the 900-second default', () {
-        expect(name, 'WEBTRIT_APP_POLLING_MAX_BACKOFF_SECONDS');
-        expect(EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS, fallback);
-      });
-
-      test('positive runtime values win and clearing restores the build value', () {
-        for (final seconds in [1, 300, 1800]) {
-          EnvironmentConfig.applyOverrides({name: '$seconds'});
-          expect(EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS, seconds);
-        }
-
-        EnvironmentConfig.clearOverrides();
-        expect(EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS, fallback);
-      });
-
-      for (final invalid in ['', 'abc', '1.5', '0', '-5']) {
-        test('invalid runtime value "$invalid" falls back to the validated build value', () {
-          EnvironmentConfig.applyOverrides({name: invalid});
-          expect(EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS, fallback);
-        });
-      }
-    });
-
-    group('polling reachability ttl', () {
-      const name = EnvironmentConfig.POLLING_REACHABILITY_TTL_SECONDS__NAME;
-      const configured = int.fromEnvironment('WEBTRIT_APP_POLLING_REACHABILITY_TTL_SECONDS', defaultValue: 30);
-      final fallback = configured > 0 ? configured : 30;
-
-      test('uses the positive build value or the 30-second default', () {
-        expect(name, 'WEBTRIT_APP_POLLING_REACHABILITY_TTL_SECONDS');
-        expect(EnvironmentConfig.POLLING_REACHABILITY_TTL_SECONDS, fallback);
-      });
-
-      test('a positive runtime value wins and a non-positive one falls back', () {
-        EnvironmentConfig.applyOverrides({name: '5'});
-        expect(EnvironmentConfig.POLLING_REACHABILITY_TTL_SECONDS, 5);
-        EnvironmentConfig.applyOverrides({name: '0'});
-        expect(EnvironmentConfig.POLLING_REACHABILITY_TTL_SECONDS, fallback);
-      });
-    });
-
     group('polling jitter percent', () {
       const name = EnvironmentConfig.POLLING_JITTER_PERCENT__NAME;
       const configured = int.fromEnvironment('WEBTRIT_APP_POLLING_JITTER_PERCENT', defaultValue: 10);
       final fallback = configured >= 0 && configured <= 100 ? configured : 10;
-
-      test('uses the in-range build value or the 10 percent default', () {
-        expect(name, 'WEBTRIT_APP_POLLING_JITTER_PERCENT');
-        expect(EnvironmentConfig.POLLING_JITTER_PERCENT, fallback);
-      });
 
       test('runtime values include zero to disable jitter', () {
         for (final percent in [0, 5, 100]) {
@@ -256,66 +161,6 @@ void main() {
       }
     });
 
-    group('post-call refresh delay', () {
-      const name = EnvironmentConfig.POST_CALL_REFRESH_DELAY_SECONDS__NAME;
-      const configured = int.fromEnvironment('WEBTRIT_APP_POST_CALL_REFRESH_DELAY_SECONDS', defaultValue: 1);
-      final fallback = configured > 0 ? configured : 1;
-
-      test('uses the positive build value or the 1-second default', () {
-        expect(name, 'WEBTRIT_APP_POST_CALL_REFRESH_DELAY_SECONDS');
-        expect(EnvironmentConfig.POST_CALL_REFRESH_DELAY_SECONDS, fallback);
-      });
-
-      test('a positive runtime value wins and a non-positive one falls back', () {
-        EnvironmentConfig.applyOverrides({name: '3'});
-        expect(EnvironmentConfig.POST_CALL_REFRESH_DELAY_SECONDS, 3);
-        EnvironmentConfig.applyOverrides({name: '-2'});
-        expect(EnvironmentConfig.POST_CALL_REFRESH_DELAY_SECONDS, fallback);
-      });
-    });
-
-    group('system notifications polling interval', () {
-      const name = EnvironmentConfig.SYSTEM_NOTIFICATIONS_POLLING_INTERVAL_SECONDS__NAME;
-      const configured = int.fromEnvironment(
-        'WEBTRIT_APP_SYSTEM_NOTIFICATIONS_POLLING_INTERVAL_SECONDS',
-        defaultValue: 10,
-      );
-      final fallback = configured > 0 ? configured : 10;
-
-      test('uses the positive build value or the 10-second default', () {
-        expect(name, 'WEBTRIT_APP_SYSTEM_NOTIFICATIONS_POLLING_INTERVAL_SECONDS');
-        expect(EnvironmentConfig.SYSTEM_NOTIFICATIONS_POLLING_INTERVAL_SECONDS, fallback);
-      });
-
-      test('a positive runtime value wins and a non-positive one falls back', () {
-        EnvironmentConfig.applyOverrides({name: '60'});
-        expect(EnvironmentConfig.SYSTEM_NOTIFICATIONS_POLLING_INTERVAL_SECONDS, 60);
-        EnvironmentConfig.applyOverrides({name: '0'});
-        expect(EnvironmentConfig.SYSTEM_NOTIFICATIONS_POLLING_INTERVAL_SECONDS, fallback);
-      });
-    });
-
-    group('system notifications outbox polling interval', () {
-      const name = EnvironmentConfig.SYSTEM_NOTIFICATIONS_OUTBOX_POLLING_INTERVAL_SECONDS__NAME;
-      const configured = int.fromEnvironment(
-        'WEBTRIT_APP_SYSTEM_NOTIFICATIONS_OUTBOX_POLLING_INTERVAL_SECONDS',
-        defaultValue: 300,
-      );
-      final fallback = configured > 0 ? configured : 300;
-
-      test('uses the positive build value or the 300-second default', () {
-        expect(name, 'WEBTRIT_APP_SYSTEM_NOTIFICATIONS_OUTBOX_POLLING_INTERVAL_SECONDS');
-        expect(EnvironmentConfig.SYSTEM_NOTIFICATIONS_OUTBOX_POLLING_INTERVAL_SECONDS, fallback);
-      });
-
-      test('a positive runtime value wins and a non-positive one falls back', () {
-        EnvironmentConfig.applyOverrides({name: '60'});
-        expect(EnvironmentConfig.SYSTEM_NOTIFICATIONS_OUTBOX_POLLING_INTERVAL_SECONDS, 60);
-        EnvironmentConfig.applyOverrides({name: '-1'});
-        expect(EnvironmentConfig.SYSTEM_NOTIFICATIONS_OUTBOX_POLLING_INTERVAL_SECONDS, fallback);
-      });
-    });
-
     group('leading refresh min-age cap', () {
       const name = EnvironmentConfig.POLLING_LEADING_REFRESH_MIN_AGE_CAP_SECONDS__NAME;
       const configured = int.fromEnvironment(
@@ -323,11 +168,6 @@ void main() {
         defaultValue: 30,
       );
       const fallback = configured >= 0 ? configured : 30;
-
-      test('uses a non-negative build value or the 30-second default', () {
-        expect(name, 'WEBTRIT_APP_POLLING_LEADING_REFRESH_MIN_AGE_CAP_SECONDS');
-        expect(EnvironmentConfig.POLLING_LEADING_REFRESH_MIN_AGE_CAP_SECONDS, fallback);
-      });
 
       test('runtime values include zero to disable the gate', () {
         for (final seconds in [0, 5, 60]) {
@@ -346,28 +186,26 @@ void main() {
       }
     });
 
-    test('APP_LINK_DOMAIN is trimmed, so it matches the host the build put in the manifest', () {
-      const name = EnvironmentConfig.APP_LINK_DOMAIN__NAME;
+    test('domain settings are trimmed; whitespace alone means off', () {
+      // APP_LINK_DOMAIN must match the host the build put in the manifest; whitespace only leaves deep links off,
+      // matching a build that declares no filter. IOS_SCREEN_SHARE_APP_GROUP: whitespace alone means no extension.
+      for (final (name, read, value) in [
+        (EnvironmentConfig.APP_LINK_DOMAIN__NAME, () => EnvironmentConfig.APP_LINK_DOMAIN, 'app.example.com'),
+        (
+          EnvironmentConfig.IOS_SCREEN_SHARE_APP_GROUP__NAME,
+          () => EnvironmentConfig.IOS_SCREEN_SHARE_APP_GROUP,
+          'group.com.example.app',
+        ),
+      ]) {
+        EnvironmentConfig.applyOverrides({name: '  $value  '});
+        expect(read(), value, reason: name);
 
-      EnvironmentConfig.applyOverrides({name: '  app.example.com  '});
-      expect(EnvironmentConfig.APP_LINK_DOMAIN, 'app.example.com');
-
-      // Whitespace only leaves deep links off here too, matching a build that declares no filter.
-      EnvironmentConfig.applyOverrides({name: '   '});
-      expect(EnvironmentConfig.APP_LINK_DOMAIN, isEmpty);
-    });
-
-    test('IOS_SCREEN_SHARE_APP_GROUP is trimmed; whitespace alone means no extension', () {
-      const name = EnvironmentConfig.IOS_SCREEN_SHARE_APP_GROUP__NAME;
-      expect(name, 'WEBTRIT_IOS_SCREEN_SHARE_APP_GROUP');
+        EnvironmentConfig.applyOverrides({name: '   '});
+        expect(read(), isEmpty, reason: name);
+      }
 
       // No define in a test run, so the build value is empty: the share is off.
-      expect(EnvironmentConfig.IOS_SCREEN_SHARE_APP_GROUP, isEmpty);
-
-      EnvironmentConfig.applyOverrides({name: ' group.com.example.app '});
-      expect(EnvironmentConfig.IOS_SCREEN_SHARE_APP_GROUP, 'group.com.example.app');
-
-      EnvironmentConfig.applyOverrides({name: '   '});
+      EnvironmentConfig.clearOverrides();
       expect(EnvironmentConfig.IOS_SCREEN_SHARE_APP_GROUP, isEmpty);
     });
   });

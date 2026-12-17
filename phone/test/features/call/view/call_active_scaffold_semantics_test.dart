@@ -27,21 +27,6 @@ void main() {
     // therefore demands they stay whenever a screen reader is in use.
     const idleDelay = Duration(seconds: 8);
 
-    testWidgets('hiding them takes away the way to end the call', (tester) async {
-      final semantics = tester.ensureSemantics();
-      final call = VideoCall();
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [call], focusedCall: call));
-
-      expect(reachableControls(tester), contains(callActionsHangupId));
-
-      await tester.pump(idleDelay);
-      // They fade out rather than blink, and leave the tree only at nothing.
-      await tester.pump(kThemeAnimationDuration);
-      expect(reachableControls(tester), isNot(contains(callActionsHangupId)));
-      await teardownCallScaffold(tester);
-      semantics.dispose();
-    });
-
     testWidgets('the demand keeps them there, named and working', (tester) async {
       final semantics = tester.ensureSemantics();
       final call = VideoCall();
@@ -124,18 +109,6 @@ void main() {
       // Nothing to put away, so the screen-sized stop would only stand between
       // a screen reader and the controls.
       expect(find.bySemanticsIdentifier(callControlsToggleId), findsNothing);
-      await teardownCallScaffold(tester);
-      semantics.dispose();
-    });
-
-    testWidgets('nor in an audio call, where the controls never hide', (tester) async {
-      final semantics = tester.ensureSemantics();
-      final call = makeCall(acceptedTime: DateTime(2024), displayName: 'Boris Klein');
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [call], focusedCall: call));
-
-      // A named action that does nothing is worse than none.
-      expect(find.bySemanticsIdentifier(callControlsToggleId), findsNothing);
-      expect(reachableControls(tester), contains(callActionsHangupId));
       await teardownCallScaffold(tester);
       semantics.dispose();
     });

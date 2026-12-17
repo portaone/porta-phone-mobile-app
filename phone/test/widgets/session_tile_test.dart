@@ -54,18 +54,18 @@ void main() {
     expect(find.text('Android app'), findsNothing);
   });
 
-  testWidgets('falls back to the app type when the User-Agent is not one the app writes', (tester) async {
-    await tester.pumpWidget(
-      wrap(const ActiveSession(id: 'a', current: false, appType: AppType.ios, userAgent: 'Dart/3.9 (dart:io)')),
-    );
+  testWidgets('falls back to the app type, then to an unknown device, when the User-Agent names nothing', (
+    tester,
+  ) async {
+    final cases = <(ActiveSession, String)>[
+      (const ActiveSession(id: 'a', current: false, appType: AppType.ios, userAgent: 'Dart/3.9 (dart:io)'), 'iOS app'),
+      (const ActiveSession(id: 'a', current: false), 'Unknown device'),
+    ];
+    for (final (session, title) in cases) {
+      await tester.pumpWidget(wrap(session));
 
-    expect(find.text('iOS app'), findsOneWidget);
-  });
-
-  testWidgets('falls back to an unknown device when nothing names it', (tester) async {
-    await tester.pumpWidget(wrap(const ActiveSession(id: 'a', current: false)));
-
-    expect(find.text('Unknown device'), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
+    }
   });
 
   testWidgets('says how long ago the device was seen, and the date once it is more than a day', (tester) async {
@@ -149,7 +149,9 @@ void main() {
     expect(find.byIcon(Icons.tablet_android), findsOneWidget);
   });
 
-  testWidgets('reports the session to revoke when its button is tapped', (tester) async {
+  testWidgets('reports the session to revoke when its button is tapped, and shows progress while it is revoked', (
+    tester,
+  ) async {
     const session = ActiveSession(id: 'a', current: false, appType: AppType.android);
     final revoked = <ActiveSession>[];
     await tester.pumpWidget(wrap(session, onRevoke: revoked.add));
@@ -157,12 +159,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.logout));
 
     expect(revoked, equals([session]));
-  });
 
-  testWidgets('shows progress instead of the button while the session is being revoked', (tester) async {
-    await tester.pumpWidget(
-      wrap(const ActiveSession(id: 'a', current: false, appType: AppType.android), revoking: true),
-    );
+    await tester.pumpWidget(wrap(session, revoking: true));
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsNothing);

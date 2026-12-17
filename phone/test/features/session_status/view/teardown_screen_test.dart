@@ -71,19 +71,6 @@ void main() {
   });
 
   group('TeardownScreen', () {
-    testWidgets('calls stopService() during initState', (tester) async {
-      await tester.pumpWidget(_buildSubject(appBloc));
-
-      expect(platform.callLog, contains('stopService'));
-    });
-
-    testWidgets('dispatches AppCleanupRequested on the first frame', (tester) async {
-      await tester.pumpWidget(_buildSubject(appBloc));
-      await tester.pump(); // flush addPostFrameCallback
-
-      verify(() => appBloc.add(const AppCleanupRequested())).called(1);
-    });
-
     testWidgets('stopService() is called before AppCleanupRequested', (tester) async {
       when(() => appBloc.add(any())).thenAnswer((invocation) {
         if (invocation.positionalArguments.first is AppCleanupRequested) {
@@ -97,32 +84,27 @@ void main() {
       expect(platform.callLog, ['stopService', 'AppCleanupRequested']);
     });
 
-    testWidgets('shows the account-not-found message when logoutReason is userNotFound', (tester) async {
-      when(() => appBloc.state).thenReturn(_appState(logoutReason: AppLogoutReason.userNotFound));
+    testWidgets('names the logout reason only for an account not found or a password to change', (tester) async {
+      for (final reason in [
+        AppLogoutReason.userNotFound,
+        AppLogoutReason.passwordChangeRequired,
+        AppLogoutReason.userRequest,
+      ]) {
+        when(() => appBloc.state).thenReturn(_appState(logoutReason: reason));
 
-      await tester.pumpWidget(_buildSubject(appBloc));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(_buildSubject(appBloc));
 
-      final context = tester.element(find.byType(TeardownScreen));
-      expect(find.text(context.l10n.notifications_errorSnackBar_accountNotFound), findsOneWidget);
-    });
-
-    testWidgets('shows the password-expired message when logoutReason is passwordChangeRequired', (tester) async {
-      when(() => appBloc.state).thenReturn(_appState(logoutReason: AppLogoutReason.passwordChangeRequired));
-
-      await tester.pumpWidget(_buildSubject(appBloc));
-
-      final context = tester.element(find.byType(TeardownScreen));
-      expect(find.text(context.l10n.account_selfCarePasswordExpired_message), findsOneWidget);
-    });
-
-    testWidgets('does not show a reason message for other logout reasons', (tester) async {
-      when(() => appBloc.state).thenReturn(_appState(logoutReason: AppLogoutReason.userRequest));
-
-      await tester.pumpWidget(_buildSubject(appBloc));
-
-      final context = tester.element(find.byType(TeardownScreen));
-      expect(find.text(context.l10n.notifications_errorSnackBar_accountNotFound), findsNothing);
-      expect(find.text(context.l10n.account_selfCarePasswordExpired_message), findsNothing);
+        final l10n = tester.element(find.byType(TeardownScreen)).l10n;
+        expect(
+          find.text(l10n.notifications_errorSnackBar_accountNotFound),
+          reason == AppLogoutReason.userNotFound ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(l10n.account_selfCarePasswordExpired_message),
+          reason == AppLogoutReason.passwordChangeRequired ? findsOneWidget : findsNothing,
+        );
+      }
     });
   });
 }

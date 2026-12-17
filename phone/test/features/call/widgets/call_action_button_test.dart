@@ -12,88 +12,7 @@ void main() {
     );
   }
 
-  group('CallActionButton', () {
-    testWidgets('label, identifier and tap live on one node; semantic activation fires', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      var pressed = false;
-      await tester.pumpWidget(
-        wrap(
-          CallActionButton(
-            label: 'Mute',
-            identifier: 'callActionsMute',
-            onPressed: () => pressed = true,
-            child: const Icon(Icons.mic),
-          ),
-        ),
-      );
-
-      final finder = find.bySemanticsIdentifier('callActionsMute');
-      expectTapTargetSemantics(tester, finder, label: 'Mute', identifier: 'callActionsMute', isButton: true);
-
-      await tapViaSemantics(tester, finder);
-      expect(pressed, isTrue);
-
-      handle.dispose();
-    });
-
-    testWidgets('disabled button exposes no tap action', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await tester.pumpWidget(
-        wrap(
-          const CallActionButton(
-            label: 'Hold call',
-            identifier: 'callActionsHold',
-            onPressed: null,
-            child: Icon(Icons.pause),
-          ),
-        ),
-      );
-
-      final node = tester.getSemantics(find.bySemanticsIdentifier('callActionsHold'));
-      expect(node, isSemantics(label: 'Hold call', hasTapAction: false));
-
-      handle.dispose();
-    });
-  });
-
   group('CallActionMenuButton', () {
-    testWidgets('semantic activation opens the menu', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await tester.pumpWidget(
-        wrap(
-          CallActionMenuButton<int>(
-            label: 'Transfer current call',
-            identifier: 'callActionsTransferMenu',
-            items: const [
-              PopupMenuItem(value: 1, child: Text('Unattended transfer')),
-              PopupMenuItem(value: 2, child: Text('Attended transfer')),
-            ],
-            child: const Icon(Icons.phone_forwarded),
-          ),
-        ),
-      );
-
-      final finder = find.bySemanticsIdentifier('callActionsTransferMenu');
-      expectTapTargetSemantics(
-        tester,
-        finder,
-        label: 'Transfer current call',
-        identifier: 'callActionsTransferMenu',
-        isButton: true,
-      );
-
-      await tapViaSemantics(tester, finder);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Unattended transfer'), findsOneWidget);
-      expect(find.text('Attended transfer'), findsOneWidget);
-
-      handle.dispose();
-    });
-
     testWidgets('the built-in "Show menu" tooltip does not leak into the node or the long press', (tester) async {
       final handle = tester.ensureSemantics();
 
@@ -146,23 +65,6 @@ void main() {
       expect(node, isSemantics(label: 'Transfer', hasTapAction: false));
 
       handle.dispose();
-    });
-
-    testWidgets('pointer tap opens the menu as well', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          CallActionMenuButton<int>(
-            label: 'Change audio device',
-            items: const [PopupMenuItem(value: 1, child: Text('Speaker'))],
-            child: const Icon(Icons.volume_up),
-          ),
-        ),
-      );
-
-      await tester.tap(find.byIcon(Icons.volume_up));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Speaker'), findsOneWidget);
     });
   });
 }

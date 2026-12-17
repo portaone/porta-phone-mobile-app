@@ -33,13 +33,13 @@ void main() {
   }
 
   group('what a row says', () {
-    testWidgets('an unknown number of waiting callers is a dash, a reported zero is a zero', (tester) async {
+    testWidgets('the row carries the queue number, the agent count and the waiting callers', (tester) async {
       await pumpScreen(
         tester,
         CallQueuesSnapshot(
           known: true,
           queues: [
-            testQueue('0111', name: 'Support', callersWaiting: null),
+            testQueue('0111', name: 'Support', callersWaiting: null, agentsLoggedIn: 2, agentsTotal: 3),
             testQueue('0222', name: 'Sales', callersWaiting: 0),
           ],
         ),
@@ -48,31 +48,29 @@ void main() {
       final support = tester.widget<ListTile>(find.ancestor(of: find.text('Support'), matching: find.byType(ListTile)));
       final sales = tester.widget<ListTile>(find.ancestor(of: find.text('Sales'), matching: find.byType(ListTile)));
 
+      // An unknown number of waiting callers is a dash, a reported zero is a zero.
       expect(_subtitleOf(tester, support), contains('— waiting'));
       expect(_subtitleOf(tester, sales), contains('0 waiting'));
+      expect(_subtitleOf(tester, support), contains('0111'));
+      expect(_subtitleOf(tester, support), contains('2 of 3 agents'));
+      expect(_subtitleOf(tester, support), contains('Online'));
     });
 
-    testWidgets('the row carries the queue number and the agent count', (tester) async {
+    testWidgets('a row whose write is in flight shows progress instead of a switch', (tester) async {
+      final handle = tester.ensureSemantics();
       await pumpScreen(
         tester,
         CallQueuesSnapshot(
           known: true,
-          queues: [testQueue('0111', name: 'Support', agentsLoggedIn: 2, agentsTotal: 3)],
+          queues: [testQueue('0111', name: 'Support')],
+          pendingIds: const {'0111'},
         ),
       );
 
-      final row = tester.widget<ListTile>(find.ancestor(of: find.text('Support'), matching: find.byType(ListTile)));
-
-      expect(_subtitleOf(tester, row), contains('0111'));
-      expect(_subtitleOf(tester, row), contains('2 of 3 agents'));
-      expect(_subtitleOf(tester, row), contains('Online'));
-    });
-
-    testWidgets('a row whose write is in flight shows progress instead of a switch', (tester) async {
-      await pumpScreen(
-        tester,
-        CallQueuesSnapshot(known: true, queues: [testQueue('0111')], pendingIds: const {'0111'}),
-      );
+      // The row has to stay findable by the same id - a reader that lost it
+      // would have nothing to announce where the switch used to be.
+      expect(find.bySemanticsIdentifier(callCenterQueueSwitchId('0111')), findsOneWidget);
+      expect(find.text('Support'), findsOneWidget);
 
       expect(find.byKey(callCenterQueueSwitchKey('0111')), findsOneWidget);
       expect(
@@ -86,37 +84,39 @@ void main() {
         find.descendant(of: find.byKey(callCenterQueueSwitchKey('0111')), matching: find.byType(Switch)),
         findsNothing,
       );
+      handle.dispose();
     });
   });
 
   group('the control for every queue', () {
-    testWidgets('is on when every queue is', (tester) async {
-      await pumpScreen(tester, CallQueuesSnapshot(known: true, queues: [testQueue('0111'), testQueue('0222')]));
+    testWidgets('is on when every queue is, off when none is, and marked as mixed in between', (tester) async {
+      final cases = <(List<bool>, bool, bool, String?)>[
+        // (queues logged in, switch value, mixed thumb, caption)
+        ([true, true], true, false, null),
+        ([false, false], false, false, null),
+        ([true, false], false, true, 'Taking calls from 1 of 2 queues'),
+      ];
+      for (final (loggedIn, value, mixed, caption) in cases) {
+        await pumpScreen(
+          tester,
+          CallQueuesSnapshot(
+            known: true,
+            queues: [
+              testQueue('0111', loggedIn: loggedIn[0]),
+              testQueue('0222', loggedIn: loggedIn[1]),
+            ],
+          ),
+        );
 
-      expect(_masterSwitch(tester).value, isTrue);
-    });
-
-    testWidgets('is off when no queue is', (tester) async {
-      await pumpScreen(
-        tester,
-        CallQueuesSnapshot(
-          known: true,
-          queues: [testQueue('0111', loggedIn: false), testQueue('0222', loggedIn: false)],
-        ),
-      );
-
-      expect(_masterSwitch(tester).value, isFalse);
-    });
-
-    testWidgets('a mixed list reads as off and is marked as mixed', (tester) async {
-      await pumpScreen(
-        tester,
-        CallQueuesSnapshot(known: true, queues: [testQueue('0111'), testQueue('0222', loggedIn: false)]),
-      );
-
-      expect(_masterSwitch(tester).value, isFalse);
-      expect(_masterSwitch(tester).thumbIcon, isNotNull, reason: 'mixed is a third appearance, not a plain off');
-      expect(find.text('Taking calls from 1 of 2 queues'), findsOneWidget);
+        expect(_masterSwitch(tester).value, value, reason: '$loggedIn');
+        if (mixed) {
+          expect(_masterSwitch(tester).thumbIcon, isNotNull, reason: 'mixed is a third appearance, not a plain off');
+        }
+        if (caption != null) expect(find.text(caption), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        repository.dispose();
+      }
+      repository = FakeCallQueuesRepository();
     });
 
     testWidgets('from a mixed list it logs into every queue', (tester) async {
@@ -159,39 +159,37 @@ void main() {
       expect(repository.writes, ['0111:false']);
     });
 
-    testWidgets('a refused write is reported and the row is left as it was', (tester) async {
-      await pumpScreen(tester, CallQueuesSnapshot(known: true, queues: [testQueue('0111', loggedIn: true)]));
-      repository.failWith = api.RequestFailure(url: Uri.https('demo.webtrit.com'), requestId: 'r', statusCode: 500);
+    testWidgets('a failed write is reported by what went wrong and the row is left as it was', (tester) async {
+      final url = Uri.https('demo.webtrit.com');
+      final cases = <(Object, String)>[
+        (
+          api.RequestFailure(url: url, requestId: 'r', statusCode: 500),
+          'Could not change your status in the queue. Please try again.',
+        ),
+        (
+          api.RequestFailure(url: url, requestId: 'r', statusCode: 503),
+          'The server is read-only right now, so queue status cannot be changed.',
+        ),
+        (
+          api.CallQueueNotFoundException(url: url, requestId: 'r', statusCode: 404),
+          'That queue is no longer yours. The list has been refreshed.',
+        ),
+      ];
+      for (final (failure, message) in cases) {
+        await pumpScreen(tester, CallQueuesSnapshot(known: true, queues: [testQueue('0111', loggedIn: true)]));
+        repository.failWith = failure;
 
-      await tester.tap(find.byKey(callCenterQueueSwitchKey('0111')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(callCenterQueueSwitchKey('0111')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Could not change your status in the queue. Please try again.'), findsOneWidget);
-      expect(_queueSwitch(tester, '0111').value, isTrue);
-    });
-
-    testWidgets('a read-only site says so rather than reporting a plain failure', (tester) async {
-      await pumpScreen(tester, CallQueuesSnapshot(known: true, queues: [testQueue('0111', loggedIn: true)]));
-      repository.failWith = api.RequestFailure(url: Uri.https('demo.webtrit.com'), requestId: 'r', statusCode: 503);
-
-      await tester.tap(find.byKey(callCenterQueueSwitchKey('0111')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('The server is read-only right now, so queue status cannot be changed.'), findsOneWidget);
-    });
-
-    testWidgets('a queue that is not the agent is any more says the list was refreshed', (tester) async {
-      await pumpScreen(tester, CallQueuesSnapshot(known: true, queues: [testQueue('0111', loggedIn: true)]));
-      repository.failWith = api.CallQueueNotFoundException(
-        url: Uri.https('demo.webtrit.com'),
-        requestId: 'r',
-        statusCode: 404,
-      );
-
-      await tester.tap(find.byKey(callCenterQueueSwitchKey('0111')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('That queue is no longer yours. The list has been refreshed.'), findsOneWidget);
+        expect(find.text(message), findsOneWidget);
+        expect(_queueSwitch(tester, '0111').value, isTrue);
+        // Let the snackbar go before the next screen.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+        repository.dispose();
+      }
+      repository = FakeCallQueuesRepository();
     });
   });
 

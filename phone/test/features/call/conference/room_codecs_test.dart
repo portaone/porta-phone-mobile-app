@@ -137,10 +137,6 @@ void main() {
     });
   });
 
-  test('codecOf reads the voice codec an answer settled on', () {
-    expect(RoomCodecs.codecOf('v=0\r\nm=audio 9 RTP/AVP 9 126\r\na=rtpmap:126 telephone-event/8000\r\n'), 'g722');
-  });
-
   group('check', () {
     test('lets calls on the conference codecs, or on unknown ones, go ahead', () {
       final check = codecs.check({

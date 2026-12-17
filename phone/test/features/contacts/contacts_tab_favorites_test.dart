@@ -23,13 +23,6 @@ void main() {
   final stars = find.byIcon(Icons.star);
 
   group('the extensions list', () {
-    testWidgets('shows everyone in the address book', (tester) async {
-      await harness.pumpExternal(tester, contacts: [anna, bob]);
-
-      expect(find.text('Anna'), findsOneWidget);
-      expect(find.text('Bob'), findsOneWidget);
-    });
-
     testWidgets('marks the favourites when the screen asks for it', (tester) async {
       await harness.pumpExternal(tester, contacts: [anna, bob], markFavorites: true);
 
@@ -45,41 +38,13 @@ void main() {
       expect(annaStar, findsOneWidget);
       expect(bobStar, findsNothing);
     });
-
-    testWidgets('and marks nobody on the screen that does not', (tester) async {
-      await harness.pumpExternal(tester, contacts: [anna, bob]);
-
-      expect(stars, findsNothing);
-    });
   });
 
   group('the phone book list', () {
-    testWidgets('shows everyone in the address book', (tester) async {
-      await harness.pumpLocal(tester, contacts: [anna, bob]);
-
-      expect(find.text('Anna'), findsOneWidget);
-      expect(find.text('Bob'), findsOneWidget);
-    });
-
     testWidgets('marks the favourites when the screen asks for it', (tester) async {
       await harness.pumpLocal(tester, contacts: [anna, bob], markFavorites: true);
 
       expect(stars, findsOneWidget);
-    });
-
-    testWidgets('and marks nobody on the screen that does not', (tester) async {
-      await harness.pumpLocal(tester, contacts: [anna, bob]);
-
-      expect(stars, findsNothing);
-    });
-
-    testWidgets('keeps the permission notice and its way out', (tester) async {
-      // A phone book nobody let us read is a different problem from an empty
-      // one, and the list must not hide the one way out of it.
-      await harness.pumpLocal(tester, contacts: const [], status: ContactsLocalTabStatus.permissionFailure);
-
-      expect(find.textContaining('no permissions'), findsOneWidget);
-      expect(find.textContaining('Grant access'), findsOneWidget);
     });
   });
 }

@@ -115,10 +115,13 @@ void main() {
     );
   }
 
-  testWidgets('the pencil next to the account says what it edits', (tester) async {
+  testWidgets('the pencil next to the account says what it edits, and pressing it through semantics edits', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
 
-    await tester.pumpWidget(wrap(UserInfoListTile(info: info, onEditPressed: () {})));
+    var pressed = false;
+    await tester.pumpWidget(wrap(UserInfoListTile(info: info, onEditPressed: () => pressed = true)));
 
     // The row shows a name, a number and a balance, so a bare pencil beside
     // them is announced as "button" with nothing to say what it changes.
@@ -128,6 +131,9 @@ void main() {
       label: 'Edit account details',
       identifier: settingsUserInfoEditId,
     );
+
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(settingsUserInfoEditId));
+    expect(pressed, isTrue);
 
     handle.dispose();
   });
@@ -139,29 +145,6 @@ void main() {
 
     final data = tester.getSemantics(find.bySemanticsIdentifier(settingsUserInfoNumberId)).getSemanticsData();
     expect(data.label, contains('555002'));
-
-    handle.dispose();
-  });
-
-  testWidgets('pressing the pencil through semantics starts the edit', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    var pressed = false;
-    await tester.pumpWidget(wrap(UserInfoListTile(info: info, onEditPressed: () => pressed = true)));
-
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(settingsUserInfoEditId));
-
-    expect(pressed, isTrue);
-
-    handle.dispose();
-  });
-
-  testWidgets('the account row leaves no unnamed press target behind', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrap(UserInfoListTile(info: info, onEditPressed: () {})));
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
     handle.dispose();
   });

@@ -44,24 +44,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(explanation, findsNothing);
     });
-
-    testWidgets('says which option it belongs to', (tester) async {
-      final harness = PresenceSettingsHarness();
-      await harness.pump(tester);
-
-      for (final option in {1: 'Note', 2: 'Activity', 3: 'Reject calls (DND)'}.entries) {
-        await harness.pressExplanation(tester, option.key);
-        expect(find.widgetWithText(AlertDialog, option.value), findsOneWidget, reason: option.value);
-        await tester.tap(find.widgetWithText(TextButton, 'Ok'));
-        await tester.pumpAndSettle();
-      }
-    });
   });
 
   group('the sheet that picks a status icon', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    testWidgets('shows the picker whole instead of cutting its controls off', (tester) async {
+    testWidgets('shows the picker whole, with no dead backspace and categories big enough to hit', (tester) async {
       final harness = PresenceSettingsHarness();
       await harness.pump(tester);
       await harness.openStatusIconPicker(tester);
@@ -75,23 +63,12 @@ void main() {
       final searchButton = tester.getRect(find.byType(SearchButton));
       expect(picker.contains(searchButton.topLeft), isTrue);
       expect(picker.contains(searchButton.bottomRight - const Offset(1, 1)), isTrue);
-    });
-
-    testWidgets('does not offer a backspace that does nothing', (tester) async {
-      final harness = PresenceSettingsHarness();
-      await harness.pump(tester);
-      await harness.openStatusIconPicker(tester);
 
       // The picker's backspace edits the text field it is attached to, and
       // this sheet has none to attach it to.
       expect(find.byType(BackspaceButton), findsNothing);
-    });
 
-    testWidgets('gives every category a target big enough to hit', (tester) async {
-      final harness = PresenceSettingsHarness();
-      await harness.pump(tester);
-      await harness.openStatusIconPicker(tester);
-
+      // Every category is a target big enough to hit.
       final tabs = find.byType(Tab);
       expect(tabs, findsNWidgets(9));
       for (var i = 0; i < 9; i++) {

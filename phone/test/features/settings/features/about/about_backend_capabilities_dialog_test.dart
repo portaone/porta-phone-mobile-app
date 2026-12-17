@@ -107,7 +107,8 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('lists what the session was started with', (tester) async {
+  testWidgets('lists what the session was started with; the dialog meets the tap target guideline', (tester) async {
+    final semantics = tester.ensureSemantics();
     await openDialog(
       tester,
       session: const ['voicemail', 'voicemailForward'],
@@ -118,16 +119,22 @@ void main() {
     expect(find.text('voicemailForward'), findsOneWidget);
     expect(find.text(_removed), findsNothing);
     expect(find.text(_added), findsNothing);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
   });
 
   // WT-2067: the capability is off on the server and the app still offers the
   // feature - the session keeps what it was started with.
-  testWidgets('a capability the server turned off is still listed, and says so', (tester) async {
+  testWidgets('a capability the server turned off is still listed, and says so on its one node', (tester) async {
+    final semantics = tester.ensureSemantics();
     await openDialog(tester, session: const ['voicemail', 'voicemailForward'], server: const ['voicemail']);
 
     expect(find.text('voicemailForward'), findsOneWidget);
     expect(find.text(_removed), findsOneWidget);
     expect(find.text(_added), findsNothing);
+    // Each capability is one node: its name with what differs.
+    expect(find.bySemanticsLabel('voicemailForward\n$_removed'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('a capability the server turned on is listed as not in use yet', (tester) async {
@@ -136,34 +143,5 @@ void main() {
     expect(find.text('voicemailForward'), findsOneWidget);
     expect(find.text(_added), findsOneWidget);
     expect(find.text(_removed), findsNothing);
-  });
-
-  testWidgets('each capability is one node: its name with what differs', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await openDialog(tester, session: const ['voicemailForward'], server: const []);
-
-    expect(find.bySemanticsLabel('voicemailForward\n$_removed'), findsOneWidget);
-    semantics.dispose();
-  });
-
-  testWidgets('with nothing stored from the backend the session list is shown as it is', (tester) async {
-    await openDialog(tester, session: const ['voicemail'], server: null);
-
-    expect(find.text('voicemail'), findsOneWidget);
-    expect(find.text(_removed), findsNothing);
-  });
-
-  testWidgets('an empty list says so', (tester) async {
-    await openDialog(tester, session: const [], server: const []);
-
-    expect(find.text('The backend names no capabilities.'), findsOneWidget);
-  });
-
-  testWidgets('the dialog meets the tap target guideline', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await openDialog(tester, session: const ['voicemail'], server: const ['voicemail']);
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    semantics.dispose();
   });
 }

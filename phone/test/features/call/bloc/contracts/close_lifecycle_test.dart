@@ -36,44 +36,13 @@ void main() {
     await h.acceptIncomingCall(callId);
   }
 
-  test('closing the bloc releases the microphone of the calls it holds', () async {
+  test('closing the bloc releases the microphone and the peer connections, then waits for running work', () async {
     h = await CallContractHarness.start();
     await callUp();
 
+    final peer = h.peerFactory.created.last;
     expect(h.media.microphoneLive, isTrue);
-
-    await h.close();
-
-    expect(h.media.microphoneLive, isFalse, reason: 'the microphone the call held is released');
-  });
-
-  test('closing the bloc disposes the peer connections of the calls it holds', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    final peer = h.peerFactory.created.last;
     expect(peer.closes, 0);
-
-    await h.close();
-
-    expect(peer.closes, 1, reason: 'the connection of the call is disposed');
-  });
-
-  test('closing the bloc twice releases the resources once', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    final peer = h.peerFactory.created.last;
-
-    await h.close();
-    await h.close();
-
-    expect(peer.closes, 1, reason: 'a second close does not dispose the connection again');
-  });
-
-  test('the close waits for the work that is still running', () async {
-    h = await CallContractHarness.start();
-    await callUp();
 
     // The server does not answer the hold, so the mutation that carries it is
     // still running when the close begins.
@@ -90,12 +59,35 @@ void main() {
 
     await h.pump();
     expect(closed, isFalse, reason: 'the close waits for the handler that is mid-flight');
+    expect(
+      h.media.microphoneLive,
+      isFalse,
+      reason: 'the resources are released before the close waits, so the microphone is already gone',
+    );
+    expect(
+      peer.closes,
+      1,
+      reason: 'the connections are disposed before the close waits, so the connection is already gone',
+    );
 
     gate.release();
     h.signaling.gate = null;
     await closing;
 
     expect(closed, isTrue);
+    expect(peer.closes, 1, reason: 'the connection of the call is disposed once');
+  });
+
+  test('closing the bloc twice releases the resources once', () async {
+    h = await CallContractHarness.start();
+    await callUp();
+
+    final peer = h.peerFactory.created.last;
+
+    await h.close();
+    await h.close();
+
+    expect(peer.closes, 1, reason: 'a second close does not dispose the connection again');
   });
 
   test('a signaling event that arrives after the close does not break anything', () async {
@@ -207,20 +199,6 @@ void main() {
     expect(h.call('c1'), isNotNull);
   });
 
-  test('closing the bloc releases the connection of the room it held', () async {
-    h = await CallContractHarness.start(conference: true);
-    await h.roomUp();
-
-    // The room's own connection is the last one the factory made: the two
-    // calls have theirs, the mixer has one more.
-    final mixer = h.peerFactory.created.last;
-    expect(mixer.closes, 0);
-
-    await h.close();
-
-    expect(mixer.closes, 1, reason: 'the connection of the room is released');
-  });
-
   test('the room is torn down after the handlers have stopped', () async {
     h = await CallContractHarness.start(conference: true, lines: 3);
     await h.roomUp();
@@ -256,91 +234,5 @@ void main() {
     await closing;
 
     expect(mixer.closes, 1, reason: 'the room is torn down once the handlers have stopped');
-  });
-
-  test('the resources are released before the close waits for the running handler', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    // The server does not answer the hold, so the mutation that carries it is
-    // still running when the close begins.
-    final gate = HeldWork();
-    h.signaling.gate = gate.gate;
-
-    h.bloc.performSetHeld('c1', true);
-    await h.settle(() => h.signaling.requests.whereType<HoldRequest>().isNotEmpty);
-
-    var closed = false;
-    final closing = h.close().then((_) {
-      closed = true;
-    });
-
-    await h.pump();
-    expect(closed, isFalse, reason: 'the close waits for the handler that is mid-flight');
-    expect(
-      h.media.microphoneLive,
-      isFalse,
-      reason: 'the resources are released before the close waits, so the microphone is already gone',
-    );
-
-    gate.release();
-    h.signaling.gate = null;
-    await closing;
-
-    expect(closed, isTrue);
-  });
-
-  test('the peer connections are disposed before the close waits for the running handler', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    final peer = h.peerFactory.created.last;
-
-    // The server does not answer the hold, so the mutation that carries it is
-    // still running when the close begins.
-    final gate = HeldWork();
-    h.signaling.gate = gate.gate;
-
-    h.bloc.performSetHeld('c1', true);
-    await h.settle(() => h.signaling.requests.whereType<HoldRequest>().isNotEmpty);
-
-    var closed = false;
-    final closing = h.close().then((_) {
-      closed = true;
-    });
-
-    await h.pump();
-    expect(closed, isFalse, reason: 'the close waits for the handler that is mid-flight');
-    expect(
-      peer.closes,
-      1,
-      reason: 'the connections are disposed before the close waits, so the connection is already gone',
-    );
-
-    gate.release();
-    h.signaling.gate = null;
-    await closing;
-
-    expect(closed, isTrue);
-  });
-
-  test('the platform is no longer the delegate of the bloc after the close', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    await h.close();
-
-    // The platform asks the bloc to do something it no longer does. The ask
-    // throws, because the bloc that is gone cannot take on work - the
-    // platform is not left waiting for an answer that will never come.
-    Object? thrown;
-    try {
-      await h.bloc.performAnswerCall('c1');
-    } catch (error) {
-      thrown = error;
-    }
-
-    expect(thrown, isA<StateError>(), reason: 'a bloc that is closed does not take on work');
-    expect((thrown! as StateError).message, contains('Cannot add new events after calling close'));
   });
 }

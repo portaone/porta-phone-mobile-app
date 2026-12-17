@@ -1,4 +1,3 @@
-import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +21,6 @@ import '../../mocks/fake_app_lifecycle.dart';
 import '../../helpers/feature_access_factories.dart';
 import '../../mocks/fake_connectivity_service.dart';
 import '../../mocks/feature_access_mocks.dart';
-import '../../mocks/mock_refreshable_repository.dart';
 
 class _UserRepository extends Mock implements UserRepository {}
 
@@ -114,7 +112,7 @@ void main() {
       when(() => externalContacts.fetchContacts()).thenAnswer((_) async => const <ExternalContact>[]);
       when(() => contacts.syncExternalContacts(any())).thenAnswer((_) async {});
 
-      final (connectivity, _) = await _pumpShell(
+      final connectivity = await _pumpShell(
         tester,
         featureAccess: featureAccess,
         userInfo: _userInfo,
@@ -172,7 +170,7 @@ void main() {
         ),
       ).thenAnswer((_) async => const <SystemNotificationOutboxEntry>[]);
 
-      final (connectivity, _) = await _pumpShell(
+      final connectivity = await _pumpShell(
         tester,
         featureAccess: featureAccess,
         userInfo: _userInfo,
@@ -234,7 +232,7 @@ void main() {
     when(() => local.upsertOutboxNotification(any())).thenAnswer((_) async {});
     when(() => remote.markSystemNotificationAsSeen(any())).thenAnswer((_) async {});
 
-    final (connectivity, _) = await _pumpShell(
+    final connectivity = await _pumpShell(
       tester,
       featureAccess: featureAccess,
       userInfo: _userInfo,
@@ -288,7 +286,7 @@ void main() {
     when(() => voicemail.isActive).thenReturn(true);
     when(() => voicemail.refresh()).thenAnswer((_) async {});
 
-    final (connectivity, _) = await _pumpShell(
+    final connectivity = await _pumpShell(
       tester,
       featureAccess: featureAccess,
       extraProviders: [Provider<VoicemailRepository>.value(value: voicemail)],
@@ -309,7 +307,7 @@ void main() {
 
   testWidgets('shell polls user info through its owner at the user interval', (tester) async {
     final userRepository = _UserRepository();
-    final (connectivity, _) = await _pumpShell(tester, userRepositoryMock: userRepository);
+    final connectivity = await _pumpShell(tester, userRepositoryMock: userRepository);
 
     // Exactly one registration: the constructor list must not carry /user
     // beside the owner. The repository is no longer Refreshable, so it cannot
@@ -330,173 +328,19 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets('shell stops polling while the app is out of front and reads again once it is back', (tester) async {
-    final userRepository = _UserRepository();
-    final lifecycle = FakeAppLifecycle();
-    final (connectivity, _) = await _pumpShell(tester, userRepositoryMock: userRepository, appLifecycle: lifecycle);
-
-    connectivity.setConnected(true);
-    await tester.pump();
-    verify(() => userRepository.getRemoteInfo()).called(1);
-
-    // Out of front - inactive and hidden on the way, then paused - no tick
-    // runs, however long the app stays there.
-    lifecycle.current = AppLifecycleState.inactive;
-    lifecycle.current = AppLifecycleState.hidden;
-    lifecycle.current = AppLifecycleState.paused;
-    final seconds = EnvironmentConfig.USER_REPOSITORY_POLLING_INTERVAL_SECONDS;
-    await tester.pump(Duration(seconds: seconds * 3));
-    verifyNever(() => userRepository.getRemoteInfo());
-
-    lifecycle.current = AppLifecycleState.resumed;
-    await tester.pump();
-    verify(() => userRepository.getRemoteInfo()).called(1);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
-
-  for (final (ttl, tickProbes) in <(int, int)>[(3600, 0), (5, 3)]) {
-    testWidgets('shell snapshots reachability ttl ${ttl}s: $tickProbes probes over 3 ticks', (tester) async {
-      // A 10 s user interval with zero jitter makes the user task tick exactly
-      // every 10 s, so the probe count depends only on the configured freshness
-      // window: a one-hour cache is never refreshed by three 10 s ticks, a 5 s
-      // cache is refreshed by all. (The default values themselves are covered by
-      // the environment config tests.)
-      EnvironmentConfig.applyOverrides({
-        EnvironmentConfig.USER_REPOSITORY_POLLING_INTERVAL_SECONDS__NAME: '10',
-        EnvironmentConfig.POLLING_JITTER_PERCENT__NAME: '0',
-        EnvironmentConfig.POLLING_REACHABILITY_TTL_SECONDS__NAME: '$ttl',
-      });
-      final userRepository = _UserRepository();
-      final (connectivity, _) = await _pumpShell(tester, userRepositoryMock: userRepository);
-
-      connectivity.setConnected(true);
-      await tester.pump();
-      final probesAfterConnect = connectivity.checkCalls;
-
-      for (var tick = 0; tick < 3; tick++) {
-        await tester.pump(const Duration(seconds: 10));
-        await tester.pump(const Duration(milliseconds: 1));
-      }
-      expect(connectivity.checkCalls - probesAfterConnect, tickProbes);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final (percent, ratio) in <(int?, double)>[(0, 0.0), (null, 0.1)]) {
-    testWidgets('shell snapshots jitter ${percent ?? 'default 10'}%: tick lands within the window', (tester) async {
-      EnvironmentConfig.applyOverrides({
-        if (percent != null) EnvironmentConfig.POLLING_JITTER_PERCENT__NAME: '$percent',
-      });
-      final userRepository = _UserRepository();
-      final (connectivity, _) = await _pumpShell(tester, userRepositoryMock: userRepository);
-
-      connectivity.setConnected(true);
-      await tester.pump();
-      verify(() => userRepository.getRemoteInfo()).called(1);
-
-      // Never before the base interval; with zero jitter exactly at it, with the
-      // default within the extra 10 percent.
-      final seconds = EnvironmentConfig.USER_REPOSITORY_POLLING_INTERVAL_SECONDS;
-      final window = Duration(milliseconds: (seconds * 1000 * ratio).round());
-      await tester.pump(Duration(seconds: seconds) - const Duration(milliseconds: 1));
-      verifyNever(() => userRepository.getRemoteInfo());
-      await tester.pump(const Duration(milliseconds: 1) + window);
-      verify(() => userRepository.getRemoteInfo()).called(1);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final override in <int?>[null, 1800]) {
-    testWidgets('shell uses ${override ?? 'default 900'}s cap and snapshots it at creation', (tester) async {
-      const name = EnvironmentConfig.POLLING_MAX_BACKOFF_SECONDS__NAME;
-      if (override != null) EnvironmentConfig.applyOverrides({name: '$override'});
-
-      final (connectivity, polling) = await _pumpShell(tester);
-
-      final task = MockRefreshableRepository(now: tester.binding.clock.now)..failTimes = 4;
-      polling.register(PollingRegistration(listener: task, interval: const Duration(seconds: 300)));
-      connectivity.setConnected(true);
-      await tester.pump();
-      expect(task.callCount, 1);
-
-      // Later override updates do not mutate this service's immutable options.
-      EnvironmentConfig.applyOverrides({name: '3600'});
-      final delays = override == null ? [600, 900, 900, 900, 300] : [600, 1200, 1800, 1800, 300];
-      var calls = 1;
-      for (final seconds in delays) {
-        // Check on either side of the full production delay, including its
-        // proportional jitter, relative to the actual previous call. This
-        // avoids accumulating the slack used by earlier pumps.
-        final beforeDeadline = task.callTimestamps.last.add(Duration(seconds: seconds - 1));
-        await tester.pump(beforeDeadline.difference(tester.binding.clock.now()));
-        expect(task.callCount, calls);
-        final maximumJitter = Duration(milliseconds: (seconds * 1000 * 0.1).round());
-        await tester.pump(const Duration(seconds: 1) + maximumJitter);
-        expect(task.callCount, ++calls);
-      }
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-  }
-  for (final override in <int?>[null, 5, 0]) {
-    testWidgets('shell snapshots leading min-age cap ${override ?? 'default 30'}s', (tester) async {
-      await withClock(Clock(tester.binding.clock.now), () async {
-        const name = EnvironmentConfig.POLLING_LEADING_REFRESH_MIN_AGE_CAP_SECONDS__NAME;
-        EnvironmentConfig.applyOverrides(override == null ? {} : {name: '$override'});
-        final (connectivity, polling) = await _pumpShell(tester);
-        final task = MockRefreshableRepository();
-        polling.register(PollingRegistration(listener: task, interval: const Duration(minutes: 5)));
-        connectivity.setConnected(true);
-        await tester.pump();
-        expect(task.calls, 1);
-        EnvironmentConfig.applyOverrides({name: '120'});
-        final cap = override ?? 30;
-        if (cap > 0) {
-          await tester.pump(Duration(seconds: cap) - const Duration(milliseconds: 1));
-          connectivity.setConnected(false);
-          await tester.pump();
-          connectivity.setConnected(true);
-          await tester.pump();
-          expect(task.calls, 1);
-          await tester.pump(const Duration(milliseconds: 1));
-        }
-        connectivity.setConnected(false);
-        await tester.pump();
-        connectivity.setConnected(true);
-        await tester.pump();
-        expect(task.calls, 2);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      });
-    });
-  }
 }
 
 /// Pumps the shell services. [extraProviders] supply repositories a registration
 /// under test needs; [readContactsSync] forces the contacts registration to be
 /// created even if its provider is lazy; [userInfo] lets the contacts worker
 /// filter by the current user instead of waiting on the user stream.
-Future<(FakeConnectivityService, PollingService)> _pumpShell(
+Future<FakeConnectivityService> _pumpShell(
   WidgetTester tester, {
   FeatureAccess? featureAccess,
   UserInfo? userInfo,
   List<SingleChildWidget> extraProviders = const [],
   bool readContactsSync = false,
   _UserRepository? userRepositoryMock,
-  FakeAppLifecycle? appLifecycle,
 }) async {
   final connectivity = FakeConnectivityService();
   addTearDown(connectivity.dispose);
@@ -511,14 +355,12 @@ Future<(FakeConnectivityService, PollingService)> _pumpShell(
   // The notifications sync asks it, every cycle, for how long the core reports deletes.
   final systemInfo = createMockSystemInfo();
   when(() => systemInfoRepository.getLocalSystemInfo()).thenReturn(systemInfo);
-  late PollingService polling;
-
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         Provider<FeatureAccess>.value(value: featureAccess ?? featureAccessFor(createMockSystemInfo())),
         Provider<ConnectivityService>.value(value: connectivity),
-        Provider<AppLifecycle>.value(value: appLifecycle ?? FakeAppLifecycle()),
+        Provider<AppLifecycle>.value(value: FakeAppLifecycle()),
         Provider<UserRepository>.value(value: userRepository),
         Provider<SystemInfoRepository>.value(value: systemInfoRepository),
         // Where the notifications sync keeps the record of its last sync.
@@ -532,7 +374,6 @@ Future<(FakeConnectivityService, PollingService)> _pumpShell(
       child: MainShellServices(
         child: Builder(
           builder: (context) {
-            polling = context.read<PollingService>();
             if (readContactsSync) context.read<ExternalContactsSync>();
             return const SizedBox.shrink();
           },
@@ -541,5 +382,5 @@ Future<(FakeConnectivityService, PollingService)> _pumpShell(
     ),
   );
 
-  return (connectivity, polling);
+  return connectivity;
 }

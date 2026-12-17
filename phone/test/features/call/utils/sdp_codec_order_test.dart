@@ -42,29 +42,26 @@ void main() {
       return description.sdp!;
     }
 
-    test('keeps the caller\'s order, G.722 first, with the person\'s default order', () {
-      final out = sanitized(callerOffer, settings: EncodingSettings(audioProfiles: defaults));
-      expect(_payloads(out, 'audio'), '9 111 0 101');
-    });
-
-    test('keeps the caller\'s PCMU first', () {
+    test('keeps the caller\'s order on an offer, whatever order the person set', () {
       final pcmuFirst = callerOffer.replaceFirst(
         'm=audio 9 UDP/TLS/RTP/SAVPF 9 111 0 18 101',
         'm=audio 9 UDP/TLS/RTP/SAVPF 0 9 111 101',
       );
-      final out = sanitized(pcmuFirst, settings: EncodingSettings(audioProfiles: defaults));
-      expect(_payloads(out, 'audio'), '0 9 111 101');
-    });
-
-    test('does not follow a custom order on an offer', () {
       final custom = profiles({
         RTPCodecProfile.pcmu: true,
         RTPCodecProfile.g722: true,
         RTPCodecProfile.opus: true,
         RTPCodecProfile.telephoneEvent_8k: true,
       });
-      final out = sanitized(callerOffer, settings: EncodingSettings(audioProfiles: custom));
-      expect(_payloads(out, 'audio'), '9 111 0 101');
+      final cases = <String, (String, EncodingSettings, String)>{
+        'G.722 first, default order': (callerOffer, EncodingSettings(audioProfiles: defaults), '9 111 0 101'),
+        'PCMU first, default order': (pcmuFirst, EncodingSettings(audioProfiles: defaults), '0 9 111 101'),
+        'a custom order': (callerOffer, EncodingSettings(audioProfiles: custom), '9 111 0 101'),
+        'no codec list': (callerOffer, EncodingSettings.blank(), '9 111 0 101'),
+      };
+      for (final MapEntry(key: name, value: (offer, settings, expected)) in cases.entries) {
+        expect(_payloads(sanitized(offer, settings: settings), 'audio'), expected, reason: name);
+      }
     });
 
     test('removes a disabled codec with its lines, so it is never sent', () {
@@ -238,11 +235,6 @@ void main() {
       expect(_payloads(out, 'audio'), '9 111 0 101');
     });
 
-    test('keeps the caller\'s order when the person set no codec list', () {
-      final out = sanitized(callerOffer, settings: EncodingSettings.blank());
-      expect(_payloads(out, 'audio'), '9 111 0 101');
-    });
-
     test('keeps the caller\'s video order and removes the disabled codecs', () {
       final video = _sdp(
         audio: '111',
@@ -259,17 +251,6 @@ void main() {
       expect(_payloads(out, 'video'), '96 97');
     });
 
-    test('leaves Janus\'s inactive video stub alone', () {
-      final stub =
-          '${_sdp(audio: '111', audioLines: ['a=rtpmap:111 opus/48000/2'])}'
-          'm=video 0 UDP/TLS/RTP/SAVPF 0\r\nc=IN IP4 0.0.0.0\r\na=mid:1\r\na=inactive\r\n';
-      final out = sanitized(
-        stub,
-        settings: EncodingSettings(videoProfiles: EncodingSettings.defaultVideoProfilesOrder),
-      );
-      expect(out, contains('m=video 0 UDP/TLS/RTP/SAVPF 0'));
-    });
-
     test('knows a codec the far end names in another case', () {
       final ilbc = _sdp(
         audio: '97 0',
@@ -279,32 +260,29 @@ void main() {
       expect(_payloads(out, 'audio'), '97 0');
     });
 
-    test('leaves the media server\'s inactive video stub alone, a disabled video codec notwithstanding', () {
-      final stub =
-          '${_sdp(audio: '111', audioLines: ['a=rtpmap:111 opus/48000/2'])}'
-          'm=video 0 UDP/TLS/RTP/SAVPF 0\r\nc=IN IP4 0.0.0.0\r\na=mid:1\r\na=inactive\r\n';
-      final noVp8 = profiles({RTPCodecProfile.vp8: false, RTPCodecProfile.vp9: true});
-      final description = RTCSessionDescription(stub, 'offer');
-      RemoteSdpSanitizer(settings: () => EncodingSettings(videoProfiles: noVp8)).apply(description);
-      expect(description.sdp, contains('m=video 0 UDP/TLS/RTP/SAVPF 0'));
-    });
+    test(
+      'leaves an inactive video stub alone (Janus\'s, the media server\'s), a disabled video codec notwithstanding',
+      () {
+        final stub =
+            '${_sdp(audio: '111', audioLines: ['a=rtpmap:111 opus/48000/2'])}'
+            'm=video 0 UDP/TLS/RTP/SAVPF 0\r\nc=IN IP4 0.0.0.0\r\na=mid:1\r\na=inactive\r\n';
+        final noVp8 = profiles({RTPCodecProfile.vp8: false, RTPCodecProfile.vp9: true});
+        for (final videoProfiles in [EncodingSettings.defaultVideoProfilesOrder, noVp8]) {
+          final out = sanitized(stub, settings: EncodingSettings(videoProfiles: videoProfiles));
+          expect(out, contains('m=video 0 UDP/TLS/RTP/SAVPF 0'));
+        }
+      },
+    );
 
-    test('does not reorder an answer, and still drops the codecs this app does not know', () {
-      final out = sanitized(
-        callerOffer,
-        settings: EncodingSettings(audioProfiles: defaults),
-        type: 'answer',
-      );
-      expect(_payloads(out, 'audio'), '9 111 0 101');
-    });
-
-    test('does not reorder a provisional answer of early media', () {
-      final out = sanitized(
-        callerOffer,
-        settings: EncodingSettings(audioProfiles: defaults),
-        type: 'pranswer',
-      );
-      expect(_payloads(out, 'audio'), '9 111 0 101');
+    test('does not reorder an answer or a provisional answer of early media, and still drops the codecs this app does not know', () {
+      for (final type in ['answer', 'pranswer']) {
+        final out = sanitized(
+          callerOffer,
+          settings: EncodingSettings(audioProfiles: defaults),
+          type: type,
+        );
+        expect(_payloads(out, 'audio'), '9 111 0 101', reason: type);
+      }
     });
   });
 
@@ -370,12 +348,6 @@ void main() {
         'a=rtpmap:101 telephone-event/8000',
       ],
     );
-
-    test('keeps the order of the offer in an answer', () {
-      final description = RTCSessionDescription(answer, 'answer');
-      munger(EncodingSettings(audioProfiles: defaults)).apply(description);
-      expect(_payloads(description.sdp!, 'audio'), '9 111 0 101');
-    });
 
     test('still removes a disabled codec from an answer', () {
       final noG722 = profiles({

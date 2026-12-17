@@ -32,34 +32,27 @@ void main() {
     return picked;
   }
 
-  testWidgets('says which list is showing without being opened', (tester) async {
-    await pumpPicker(tester, selected: external);
+  testWidgets('says which list is showing without being opened, favourites the same way', (tester) async {
+    // Here favourites are one more list.
+    for (final (selected, name) in [(external, 'Cloud PBX'), (favorites, 'Favorites')]) {
+      await pumpPicker(tester, selected: selected);
 
-    expect(find.text('Cloud PBX'), findsOneWidget);
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
   });
 
-  testWidgets('names favourites the same way, because here they are one more list', (tester) async {
-    await pumpPicker(tester, selected: favorites);
-
-    expect(find.text('Favorites'), findsOneWidget);
-  });
-
-  testWidgets('hands the chosen list back', (tester) async {
-    final picked = await pumpPicker(tester, selected: external);
-
-    await tester.tap(find.byKey(contactsSourcePickerKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Your phone').last);
-    await tester.pumpAndSettle();
-
-    expect(picked, [local]);
-  });
-
-  testWidgets('offers favourites by an anchor automation can reach', (tester) async {
+  testWidgets('hands the chosen list back and offers favourites by an anchor automation can reach', (tester) async {
     // The star on the title row this replaced had an identifier of its own, so
     // dropping the anchor rather than moving it is what breaks an end-to-end
     // run while every widget test stays green.
     final picked = await pumpPicker(tester, selected: external);
+
+    // The chosen list is handed back.
+    await tester.tap(find.byKey(contactsSourcePickerKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your phone').last);
+    await tester.pumpAndSettle();
+    expect(picked, [local]);
 
     await tester.tap(find.byKey(contactsSourcePickerKey));
     await tester.pumpAndSettle();
@@ -69,16 +62,7 @@ void main() {
     await tester.tap(find.byKey(contactsSourceFavoritesKey));
     await tester.pumpAndSettle();
 
-    expect(picked, [favorites]);
-  });
-
-  testWidgets('leaves favourites out where the deployment does not offer them', (tester) async {
-    await pumpPicker(tester, selected: external, selections: const [local, external]);
-
-    await tester.tap(find.byKey(contactsSourcePickerKey));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(contactsSourceFavoritesKey), findsNothing);
+    expect(picked, [local, favorites]);
   });
 
   testWidgets('names itself for a screen reader, on the node that opens it', (tester) async {

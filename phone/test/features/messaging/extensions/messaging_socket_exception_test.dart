@@ -7,31 +7,16 @@ MessagingSocketException _exception(Map<String, dynamic> details) {
 }
 
 void main() {
-  group('a request lost to the connection', () {
-    test('a closed socket', () {
-      expect(_exception({'code': kPhxSocketClosedCode}).isConnectionLoss, isTrue);
-    });
-
-    test('a closed channel', () {
-      expect(_exception({'code': kPhxChannelClosedCode}).isConnectionLoss, isTrue);
-    });
-
-    test('a request nobody answered in time', () {
-      expect(_exception({'code': kPhxTimeoutCode}).isConnectionLoss, isTrue);
-    });
-  });
-
-  group('a request that failed for another reason', () {
-    test('a socket error', () {
-      expect(_exception({'code': kPhxSocketErrorCode}).isConnectionLoss, isFalse);
-    });
-
-    test('a refusal of the server', () {
-      expect(_exception({'code': 'forbidden'}).isConnectionLoss, isFalse);
-    });
-
-    test('a failure with no code at all', () {
-      expect(_exception(const {}).isConnectionLoss, isFalse);
-    });
+  test('only a request lost to the connection counts as a connection loss', () {
+    for (final (details, lost, reason) in [
+      ({'code': kPhxSocketClosedCode}, true, 'a closed socket'),
+      ({'code': kPhxChannelClosedCode}, true, 'a closed channel'),
+      ({'code': kPhxTimeoutCode}, true, 'a request nobody answered in time'),
+      ({'code': kPhxSocketErrorCode}, false, 'a socket error'),
+      ({'code': 'forbidden'}, false, 'a refusal of the server'),
+      (<String, dynamic>{}, false, 'a failure with no code at all'),
+    ]) {
+      expect(_exception(details).isConnectionLoss, lost, reason: reason);
+    }
   });
 }

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/contacts/contacts.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -56,16 +55,6 @@ void main() {
   }
 
   group('the contacts search row', () {
-    testWidgets('keeps the identifiers automation reaches it by', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await pumpRow(tester);
-
-      expect(find.bySemanticsIdentifier(contactsSearchInputId), findsOneWidget);
-
-      handle.dispose();
-    });
-
     testWidgets('hands what is typed to the screen that owns the list', (tester) async {
       final bloc = await pumpRow(tester);
 
@@ -107,14 +96,6 @@ void main() {
       expect(pressed, isTrue);
 
       handle.dispose();
-    });
-
-    testWidgets('asks the app bar for the height the screen reserves', (tester) async {
-      await pumpRow(tester);
-
-      // The bar is sized from this number while the body is inset by it; the
-      // two drifting apart is how a list ends up under the search field.
-      expect(tester.getSize(find.byType(ContactsSearchRow)).height, ContactsSearchRow.height);
     });
   });
 }

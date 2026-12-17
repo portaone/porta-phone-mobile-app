@@ -46,36 +46,9 @@ void main() {
     home: BlocProvider<CallerIdSettingsCubit>.value(value: cubit, child: const CallerIdSettingsScreen()),
   );
 
-  testWidgets('the screen says which one it is before anything on it is touched', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrap());
-
-    expect(find.bySemanticsIdentifier(callerIdScreenId), findsOneWidget);
-
-    handle.dispose();
-  });
-
-  testWidgets('the default number chooser is named by the caption beside it', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    stub();
-    await tester.pumpWidget(wrap());
-
-    // On its own the chooser announces the number it shows and nothing else.
-    // The name, the id and the field itself have to be ONE node: a name
-    // sitting on a node above the field leaves the field nameless, which is
-    // what a screen reader actually reads out.
-    final chooser = tester.getSemantics(find.bySemanticsIdentifier(callerIdDefaultNumberId)).getSemanticsData();
-    expect(chooser.label, 'Number to call from by default');
-    expect(chooser.identifier, callerIdDefaultNumberId);
-    expect(chooser.value, '440', reason: 'and it says which number is chosen');
-    expect(chooser.flagsCollection.isTextField, isTrue, reason: 'the named node IS the chooser');
-
-    handle.dispose();
-  });
-
-  testWidgets('an existing rule reads as the sentence it states, not as three fragments', (tester) async {
+  testWidgets('an existing rule reads as the sentence it states; the screen names itself and every press target', (
+    tester,
+  ) async {
     // The row draws a flag with a dial code, an arrow and a number. Left to
     // themselves each was announced separately, the arrow as the glyph it is:
     // "+1", "button, disabled", "=>  441". None of the three answers a press.
@@ -97,21 +70,44 @@ void main() {
       label: 'Remove the match for +1',
       identifier: numberedId(callerIdRemoveMatchId, 0),
     );
+    // Every row carries the same cross, so the name has to say which rule goes
+    // away, and the id has to keep the two rows apart.
+    expectTapTargetSemantics(
+      tester,
+      find.bySemanticsIdentifier(numberedId(callerIdRemoveMatchId, 1)),
+      label: 'Remove the match for +44',
+      identifier: numberedId(callerIdRemoveMatchId, 1),
+    );
+
+    // The screen says which one it is, and leaves no unnamed press target.
+    expect(find.bySemanticsIdentifier(callerIdScreenId), findsOneWidget);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
     handle.dispose();
   });
 
-  testWidgets('the default number chooser says what is chosen, not only what it is for', (tester) async {
+  testWidgets('the default number chooser is named by the caption beside it and says what is chosen', (tester) async {
+    final handle = tester.ensureSemantics();
+
+    stub();
+    await tester.pumpWidget(wrap());
+
+    // On its own the chooser announces the number it shows and nothing else.
+    // The name, the id and the field itself have to be ONE node: a name
+    // sitting on a node above the field leaves the field nameless, which is
+    // what a screen reader actually reads out.
+    final chooser = tester.getSemantics(find.bySemanticsIdentifier(callerIdDefaultNumberId)).getSemanticsData();
+    expect(chooser.label, 'Number to call from by default');
+    expect(chooser.identifier, callerIdDefaultNumberId);
+    expect(chooser.value, '440', reason: 'and it says which number is chosen');
+    expect(chooser.flagsCollection.isTextField, isTrue, reason: 'the named node IS the chooser');
+
     // The value is put there by us, not by the field inside the chooser: on the
     // web the framework drops that field from the tree, and the chosen number
     // would go with it. A widget test always runs off the web, so what is
     // pinned here is that our own node carries it.
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrap());
-
-    final chooser = tester.widget<NumberDropdown<String?>>(find.byType(NumberDropdown<String?>));
-    expect(chooser.value, '440', reason: 'the main number is what a fresh account calls from');
+    final dropdown = tester.widget<NumberDropdown<String?>>(find.byType(NumberDropdown<String?>));
+    expect(dropdown.value, '440', reason: 'the main number is what a fresh account calls from');
 
     // Asserting the value on the merged node would prove nothing here: off the
     // web the field inside supplies one too. What is checked instead is the node
@@ -126,7 +122,9 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the halves of a new rule say what each of them chooses', (tester) async {
+  testWidgets('the halves of a new rule say what each of them chooses, and nothing in the form is unnamed', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
 
     stub();
@@ -152,6 +150,9 @@ void main() {
       identifier: callerIdMatchPrefixId,
     );
 
+    // The form that adds a rule leaves no unnamed press target behind.
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
     handle.dispose();
   });
 
@@ -174,7 +175,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the button that adds a rule says what it does', (tester) async {
+  testWidgets('the button that adds a rule says what it does and opens the form through semantics', (tester) async {
     final handle = tester.ensureSemantics();
 
     await tester.pumpWidget(wrap());
@@ -188,43 +189,11 @@ void main() {
       identifier: callerIdAddMatchId,
     );
 
-    handle.dispose();
-  });
-
-  testWidgets('pressing the add button through semantics opens the form', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrap());
-
     await tapViaSemantics(tester, find.bySemanticsIdentifier(callerIdAddMatchId));
     await tester.pumpAndSettle();
 
     expect(find.text('Save'), findsOneWidget);
     expect(find.bySemanticsIdentifier(callerIdAddMatchId), findsNothing);
-
-    handle.dispose();
-  });
-
-  testWidgets('each rule row names the dial code it removes and is numbered by its place', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    stub(matchers: matchers);
-    await tester.pumpWidget(wrap());
-
-    // Every row carries the same cross, so the name has to say which rule goes
-    // away, and the id has to keep the two rows apart.
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(callerIdRemoveMatchId),
-      label: 'Remove the match for +1',
-      identifier: callerIdRemoveMatchId,
-    );
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(numberedId(callerIdRemoveMatchId, 1)),
-      label: 'Remove the match for +44',
-      identifier: numberedId(callerIdRemoveMatchId, 1),
-    );
 
     handle.dispose();
   });
@@ -239,30 +208,6 @@ void main() {
     await tapViaSemantics(tester, find.bySemanticsIdentifier(numberedId(callerIdRemoveMatchId, 1)));
 
     verify(() => cubit.removePrefixMatcher('+44')).called(1);
-
-    handle.dispose();
-  });
-
-  testWidgets('the form that adds a rule leaves no unnamed press target behind', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    stub();
-    await tester.pumpWidget(wrap());
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(callerIdAddMatchId));
-    await tester.pumpAndSettle();
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    handle.dispose();
-  });
-
-  testWidgets('the screen leaves no unnamed press target behind', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    stub(matchers: matchers);
-    await tester.pumpWidget(wrap());
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
     handle.dispose();
   });

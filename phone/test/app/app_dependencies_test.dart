@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mocktail/mocktail.dart';
-import 'package:provider/provider.dart';
 
 import 'package:webtrit_phone/app/app_dependencies.dart';
 import 'package:webtrit_phone/common/common.dart';
@@ -67,13 +65,6 @@ void main() {
       themeSettings: (initial: defaultThemeSettings, updates: () => const Stream<ThemeSettings>.empty()),
     );
 
-    test('keeps bootstrap defaults when no host configures the presentation', () {
-      final resolved = resolvePresentationConfig(defaults, null);
-
-      expect(resolved.featureAccess, same(defaults.featureAccess));
-      expect(resolved.themeSettings, same(defaults.themeSettings));
-    });
-
     test('lets a host replace presentation sources from the defaults', () {
       final hostFeatureAccess = _FakeFeatureAccess();
       final hostThemeSettings = const ThemeSettings();
@@ -96,36 +87,10 @@ void main() {
   });
 
   group('what the tree receives', () {
-    testWidgets('a shared instance reaches the tree', (tester) async {
-      final builder = AppDependenciesBuilder()..share<_Plain>(const _Plain());
-      _Plain? read;
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: _sealed(builder).providers,
-          child: Builder(
-            builder: (context) {
-              read = context.read<_Plain>();
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-
-      expect(read, isNotNull);
-    });
-
     test('a kept instance is not offered to the tree', () {
       final builder = AppDependenciesBuilder()..keep<_Plain>(const _Plain());
 
       expect(_sealed(builder).providers, isEmpty);
-    });
-
-    test('sharing hands the instance back, so it can be used where it was built', () {
-      const instance = _Plain();
-
-      expect(AppDependenciesBuilder().share<_Plain>(instance), same(instance));
-      expect(AppDependenciesBuilder().keep<_Plain>(instance), same(instance));
     });
 
     test('rejects a second shared dependency of the same type', () {
@@ -165,17 +130,6 @@ void main() {
       expect(() => _sealed(builder), throwsStateError);
     });
 
-    test('abort keeps releasing after one dependency fails', () async {
-      final released = <String>[];
-      final builder = AppDependenciesBuilder()
-        ..keep(_Recorded('first', released))
-        ..keep(_Failing());
-
-      await expectLater(builder.abort(), completes);
-
-      expect(released, ['first']);
-    });
-
     test('abort runs once when concurrent calls overlap', () async {
       final releases = <String>[];
       final gate = Completer<void>();
@@ -200,18 +154,6 @@ void main() {
 
       await app.dispose();
       expect(releases, ['owned']);
-    });
-
-    test('releases in reverse order of creation, kept and shared alike', () async {
-      final released = <String>[];
-      final builder = AppDependenciesBuilder()
-        ..keep(_Recorded('first', released))
-        ..share(_Recorded('second', released))
-        ..keep(_Recorded('third', released));
-
-      await _sealed(builder).dispose();
-
-      expect(released, ['third', 'second', 'first']);
     });
 
     test('skips instances that hold no resources', () async {

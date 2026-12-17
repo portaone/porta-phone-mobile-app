@@ -39,17 +39,17 @@ void main() {
     ),
   );
 
+  // The two kinds differ only in their text; the layout is checked on the one
+  // the semantics test below does not open.
   for (final preset in watchPresets) {
-    for (final undefinedType in UndefinedType.values) {
-      testWidgets('on $preset ${undefinedType.name}: the state page with Continue on the edge', (tester) async {
-        preset.apply(tester);
-        await tester.pumpWidget(subject(undefinedType));
+    testWidgets('on $preset the state page with Continue on the edge', (tester) async {
+      preset.apply(tester);
+      await tester.pumpWidget(subject(UndefinedType.stackScreenNotSupported));
 
-        expect(find.byType(WatchStatePage), findsOneWidget);
-        expect(find.descendant(of: find.byType(WatchEdgeButton), matching: find.text('Continue')), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-    }
+      expect(find.byType(WatchStatePage), findsOneWidget);
+      expect(find.descendant(of: find.byType(WatchEdgeButton), matching: find.text('Continue')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('Continue through semantics goes back', (tester) async {

@@ -24,12 +24,9 @@ void main() {
     expect(l10n.voicemail_Snackbar_restoreFailed(0), "Les messages n'ont pas pu être restaurés");
   });
 
-  test('one item keeps the singular', () {
+  test('one item keeps the singular, a count is shown with its number', () {
     expect(l10n.cacheManagement_Label_itemsCount(1), '1 enregistrement');
     expect(l10n.voicemail_Snackbar_deleteFailed(1), "Le message n'a pas pu être supprimé");
-  });
-
-  test('a count is shown with its number', () {
     expect(l10n.cacheManagement_Label_itemsCount(5), '5 enregistrements');
   });
 }

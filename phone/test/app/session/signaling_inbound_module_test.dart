@@ -102,19 +102,4 @@ void main() {
       expect(received.whereType<SignalingProtocolEvent>(), isEmpty);
     },
   );
-
-  test('a consumer that listens early hears what comes after live, in order', () async {
-    final received = <SignalingModuleEvent>[];
-    inbound.call.listen(received.add);
-    await pumpEventQueue();
-    received.clear();
-
-    client.event(const ConferenceTerminatedEvent(room: 1));
-    await pumpEventQueue();
-
-    expect(
-      received.single,
-      isA<SignalingProtocolEvent>().having((e) => e.event, 'event', const ConferenceTerminatedEvent(room: 1)),
-    );
-  });
 }

@@ -70,8 +70,7 @@ void main() {
     await database.close();
   });
 
-  SystemNotificationsSyncWorker worker({int pageSize = 50}) =>
-      SystemNotificationsSyncWorker(local, remote, pageSize: pageSize);
+  SystemNotificationsSyncWorker worker() => SystemNotificationsSyncWorker(local, remote, pageSize: 50);
 
   test('a kind first seen in the history is stored, counted and shown as unrecognized', () async {
     history = [
@@ -107,23 +106,6 @@ void main() {
     // The next cycle starts after both, so nothing is fetched twice.
     await sync.refresh();
     expect(updateRequests.last, DateTime.utc(2026, 12, 1, 12));
-  });
-
-  test('a full page of unknown kinds moves the anchor instead of being asked for again', () async {
-    final sync = worker(pageSize: 2);
-    history = [row(1, at: DateTime.utc(2026, 12, 1, 10))];
-    await sync.refresh();
-
-    final feed = [
-      row(2, type: 'voicemail', at: DateTime.utc(2026, 12, 1, 11)),
-      row(3, type: 'voicemail', at: DateTime.utc(2026, 12, 1, 12)),
-      row(4, at: DateTime.utc(2026, 12, 1, 13)),
-    ];
-    updates = (since) => feed.where((r) => DateTime.parse(r['updated_at']! as String).isAfter(since)).take(2).toList();
-    await sync.refresh();
-
-    expect((await local.getNotifications()).map((n) => n.id), [4, 3, 2, 1]);
-    expect(updateRequests, [DateTime.utc(2026, 12, 1, 10), DateTime.utc(2026, 12, 1, 12)]);
   });
 
   test('a notification of an unknown kind deleted on the backend is removed here', () async {

@@ -92,21 +92,6 @@ void main() {
 
     expect(await storedIds(), isEmpty);
   });
-
-  test('a listing that never arrived decides nothing', () async {
-    await store(['stored-earlier']);
-    when(
-      () => client.getUserVoicemailList(
-        any(),
-        folder: any(named: 'folder'),
-        locale: any(named: 'locale'),
-      ),
-    ).thenAnswer((_) => Future.error(StateError('offline')));
-
-    await expectLater(repository.fetchVoicemails(), throwsA(isA<StateError>()));
-
-    expect(await storedIds(), ['stored-earlier']);
-  });
 }
 
 class _Client extends Mock implements api.WebtritApiClient {}

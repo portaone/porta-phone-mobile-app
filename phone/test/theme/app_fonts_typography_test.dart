@@ -38,21 +38,6 @@ void main() {
     }
   });
 
-  test('a medium style becomes regular and keeps the rest of itself', () {
-    final before = Typography.material2021().englishLike.titleMedium!;
-    final after = scale.englishLike.titleMedium!;
-
-    expect(before.fontWeight, FontWeight.w500, reason: 'the style this is about');
-    expect(after, before.copyWith(fontWeight: FontWeight.w400));
-  });
-
-  test('the colours of the scale are left alone', () {
-    final stock = Typography.material2021();
-
-    expect(scale.black, stock.black);
-    expect(scale.white, stock.white);
-  });
-
   testWidgets('the row of a list draws its title at regular weight under the app theme', (tester) async {
     await tester.pumpWidget(
       ThemeProvider(

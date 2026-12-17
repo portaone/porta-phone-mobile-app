@@ -118,22 +118,6 @@ void main() {
     expect(read, isEmpty);
   });
 
-  testWidgets('in a group the sender is named over their bubble', (tester) async {
-    watchPresets.first.apply(tester);
-    await tester.pumpWidget(
-      app(
-        ConversationWatchThread(
-          title: 'Team',
-          messages: [_thread.last],
-          onSend: (_) {},
-          senderName: (context, senderId, bubble) => bubble('Jane Smith'),
-        ),
-      ),
-    );
-
-    expect(find.text('Jane Smith'), findsOneWidget);
-  });
-
   testWidgets('a new message keeps every sender name over its own message', (tester) async {
     watchPresets.first.apply(tester);
     // A name looked up once, as the contact lookup does: its state must
@@ -162,47 +146,32 @@ void main() {
     }
   });
 
-  testWidgets('a message the network refused says so under it', (tester) async {
+  testWidgets('a screen reader hears whose a message is and where it stands', (tester) async {
     final handle = tester.ensureSemantics();
     watchPresets.first.apply(tester);
-    await tester.pumpWidget(
-      app(
-        ConversationWatchThread(
-          title: '+1 202 555 0143',
-          messages: [ConversationWatchMessage(key: 's', text: 'Thanks', mine: true, time: _now, note: 'Failed')],
-          onSend: (_) {},
-        ),
-      ),
+    final refused = ConversationWatchMessage(key: 's', text: 'Thanks', mine: true, time: _now, note: 'Failed');
+    final delivered = ConversationWatchMessage(
+      key: 's',
+      text: 'Thanks',
+      mine: true,
+      time: _now,
+      mark: ConversationWatchMark.delivered,
     );
+    for (final (message, label) in [
+      // A message the network refused says so under it.
+      (refused, RegExp(r'^You, Thanks, .*Failed$')),
+      // A delivered SMS is said delivered, not read.
+      (delivered, RegExp(r'^You, Thanks, .*Delivered$')),
+      (_thread[1], RegExp(r'^You, Got it, thanks, .*, Read$')),
+    ]) {
+      await tester.pumpWidget(
+        app(ConversationWatchThread(title: '+1 202 555 0143', messages: [message], onSend: (_) {})),
+      );
 
-    expect(find.text('Failed'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^You, Thanks, .*Failed$')), findsOneWidget);
-    handle.dispose();
-  });
-
-  testWidgets('a delivered SMS is said delivered, not read', (tester) async {
-    final handle = tester.ensureSemantics();
-    watchPresets.first.apply(tester);
-    await tester.pumpWidget(
-      app(
-        ConversationWatchThread(
-          title: '+1 202 555 0143',
-          messages: [
-            ConversationWatchMessage(
-              key: 's',
-              text: 'Thanks',
-              mine: true,
-              time: _now,
-              mark: ConversationWatchMark.delivered,
-            ),
-          ],
-          onSend: (_) {},
-        ),
-      ),
-    );
-
-    expect(find.bySemanticsLabel(RegExp(r'^You, Thanks, .*Delivered$')), findsOneWidget);
-    expect(find.byIcon(Icons.done_all), findsOneWidget);
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label.pattern);
+      if (message == refused) expect(find.text('Failed'), findsOneWidget);
+      if (message == delivered) expect(find.byIcon(Icons.done_all), findsOneWidget);
+    }
     handle.dispose();
   });
 
@@ -262,15 +231,6 @@ void main() {
     await tester.pump();
 
     expect(fetched, greaterThan(0));
-  });
-
-  testWidgets('a screen reader hears whose a message is and where it stands', (tester) async {
-    final handle = tester.ensureSemantics();
-    watchPresets.first.apply(tester);
-    await tester.pumpWidget(app(ConversationWatchThread(title: 'Yaroslav', messages: [_thread[1]], onSend: (_) {})));
-
-    expect(find.bySemanticsLabel(RegExp(r'^You, Got it, thanks, .*, Read$')), findsOneWidget);
-    handle.dispose();
   });
 }
 

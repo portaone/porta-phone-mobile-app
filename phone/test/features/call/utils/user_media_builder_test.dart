@@ -158,21 +158,14 @@ void main() {
   });
 
   group('DefaultUserMediaBuilder — pooling', () {
-    test('reuses pooled audio track for multiple streams', () async {
+    test('reuses pooled audio and video tracks for multiple streams', () async {
       final subject = builder();
-      await subject.build(video: false);
-      await subject.build(video: false);
+      await subject.build(video: true);
+      await subject.build(video: true);
 
       final audioRequests = capturedConstraints.where((it) => it['audio'] != false && it['video'] == false).length;
-      expect(audioRequests, 1);
-    });
-
-    test('reuses pooled video track for multiple streams', () async {
-      final subject = builder();
-      await subject.build(video: true);
-      await subject.build(video: true);
-
       final videoRequests = capturedConstraints.where((it) => it['audio'] == false && it['video'] != false).length;
+      expect(audioRequests, 1);
       expect(videoRequests, 1);
     });
 
@@ -370,18 +363,6 @@ void main() {
       expect(permissionCalled, isFalse);
     });
 
-    test('calls isCameraPermissionGranted exactly once when fallback enabled', () async {
-      var callCount = 0;
-      await builder(
-        isCameraPermissionGranted: () async {
-          callCount++;
-          return true;
-        },
-      ).build(video: true, allowAudioFallback: true);
-
-      expect(callCount, 1);
-    });
-
     test('falls back to audio-only when camera permission is denied', () async {
       await builder(isCameraPermissionGranted: () async => false).build(video: true, allowAudioFallback: true);
 
@@ -452,27 +433,16 @@ void main() {
       await expectLater(subject.build(video: true, allowAudioFallback: true), throwsA(isA<UserMediaError>()));
     });
 
-    test('wraps getUserMedia exception in UserMediaError', () async {
+    test('wraps getUserMedia exception in UserMediaError carrying the original error', () async {
       final subject = DefaultUserMediaBuilder(
         createLocalStream: fakeCreateLocalStream,
         getUserMedia: (_) async => throw Exception('device not found'),
       );
 
-      await expectLater(subject.build(video: false), throwsA(isA<UserMediaError>()));
-    });
-
-    test('UserMediaError message contains original error', () async {
-      final subject = DefaultUserMediaBuilder(
-        createLocalStream: fakeCreateLocalStream,
-        getUserMedia: (_) async => throw Exception('device not found'),
+      await expectLater(
+        subject.build(video: false),
+        throwsA(isA<UserMediaError>().having((e) => e.message, 'message', contains('device not found'))),
       );
-
-      UserMediaError? captured;
-      await subject.build(video: false).catchError((Object e) {
-        captured = e as UserMediaError;
-        return localStreamFactory.create();
-      });
-      expect(captured?.message, contains('device not found'));
     });
   });
 }

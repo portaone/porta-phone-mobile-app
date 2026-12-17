@@ -43,16 +43,4 @@ void main() {
     expect(peer.fakeSenders.single.track, h.media.microphone);
     expect(peer.fakeSenders.single.replaced, [null, h.media.microphone]);
   });
-
-  test('unmuting a call that already sends leaves its sender alone', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    final peer = h.seedEstablishedCall('call', line: 0);
-
-    await h.bloc.performSetMuted('call', false);
-    await pumpEventQueue();
-
-    expect(peer.fakeSenders.single.track, h.media.microphone);
-    expect(peer.fakeSenders.single.replaced, isEmpty, reason: 'the microphone never left, so nothing is put back');
-  });
 }

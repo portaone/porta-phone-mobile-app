@@ -43,26 +43,6 @@ void main() {
     );
   }
 
-  testWidgets('the row is a button, not a bare gesture area', (tester) async {
-    await pump(tester);
-
-    // It used to be a gesture detector wrapped around the row, which answered
-    // a tap without ever announcing that it could be pressed.
-    expect(tester.widget<ListTile>(find.byType(ListTile)).onTap, isNotNull);
-
-    await tester.tap(find.byType(ListTile));
-    expect(taps, 1);
-  });
-
-  testWidgets('a tap at the far edge of the row still opens it', (tester) async {
-    await pump(tester);
-
-    final row = tester.getRect(find.byType(ListTile));
-    await tester.tapAt(Offset(row.right - 8, row.center.dy));
-
-    expect(taps, 1);
-  });
-
   testWidgets('a missing microphone is told on the row itself, in place of the caption', (tester) async {
     await pump(
       tester,

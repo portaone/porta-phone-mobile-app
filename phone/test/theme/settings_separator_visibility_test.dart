@@ -26,35 +26,29 @@ void main() {
     ).create().primary?.showSeparators;
   }
 
-  test('a style that says to hide them hides them', () {
-    expect(visibility('{"separator": {"enabled": false}}'), isFalse);
-  });
-
-  test('a style that says to show them shows them', () {
-    expect(visibility('{"separator": {"enabled": true}}'), isTrue);
-  });
-
-  // The case the object-presence rule got wrong: colouring a separator used to
-  // produce a style that said nothing, and nothing read as shown.
-  test('a style that names only a colour still answers', () {
-    expect(visibility('{"separator": {"color": "#CCCCCC"}}'), isTrue);
-  });
-
-  // The shape the store emits for that theme: the column is empty, so the key
-  // arrives explicitly null rather than absent.
-  test('a style whose visibility is null still answers', () {
-    expect(visibility('{"separator": {"enabled": null, "color": "#CCCCCC"}}'), isTrue);
-  });
-
-  // Hiding one and colouring it is a style that answers both questions.
-  test('a hidden separator stays hidden when it is coloured', () {
-    expect(visibility('{"separator": {"enabled": false, "color": "#CCCCCC"}}'), isFalse);
-  });
-
-  // A theme with no separator style at all decides nothing here, and the screen
-  // reads that as shown. The default moved there when the retired boolean - and
-  // its own default of `true` - went.
-  test('a theme with no separator style leaves the answer to the screen', () {
-    expect(visibility('{}'), isNull);
+  test('whether separators are drawn', () {
+    final cases = <(String, String, bool?)>[
+      ('a style that says to hide them hides them', '{"separator": {"enabled": false}}', false),
+      ('a style that says to show them shows them', '{"separator": {"enabled": true}}', true),
+      // The case the object-presence rule got wrong: colouring a separator used to
+      // produce a style that said nothing, and nothing read as shown.
+      ('a style that names only a colour still answers', '{"separator": {"color": "#CCCCCC"}}', true),
+      // The shape the store emits for that theme: the column is empty, so the key
+      // arrives explicitly null rather than absent.
+      ('a style whose visibility is null still answers', '{"separator": {"enabled": null, "color": "#CCCCCC"}}', true),
+      // Hiding one and colouring it is a style that answers both questions.
+      (
+        'a hidden separator stays hidden when it is coloured',
+        '{"separator": {"enabled": false, "color": "#CCCCCC"}}',
+        false,
+      ),
+      // A theme with no separator style at all decides nothing here, and the screen
+      // reads that as shown. The default moved there when the retired boolean - and
+      // its own default of `true` - went.
+      ('a theme with no separator style leaves the answer to the screen', '{}', null),
+    ];
+    for (final (reason, json, expected) in cases) {
+      expect(visibility(json), expected, reason: reason);
+    }
   });
 }

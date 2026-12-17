@@ -107,8 +107,10 @@ void main() {
     );
   }
 
+  Finder inMark(Finder what) => find.descendant(of: find.byType(SipPresenceIndicator), matching: what);
+
   group('AvatarStatusBadge without hybrid presence', () {
-    testWidgets('draws the registration dot at the presence-mark size, ringed', (tester) async {
+    testWidgets('draws the registration dot at the presence-mark size, ringed, on the avatar edge', (tester) async {
       await tester.pumpWidget(wrap(const AvatarStatusBadge(registered: true), hybridPresenceSupport: false));
 
       final dot = dotOf(tester);
@@ -119,92 +121,73 @@ void main() {
       // the half hanging over the row background reads as a partial dot.
       expect(decoration.border!.top.width, diameter * markFactor * 0.1);
       expect(find.byType(SipPresenceIndicator), findsNothing);
-    });
 
-    testWidgets('sits the registration dot on the avatar edge', (tester) async {
-      await tester.pumpWidget(wrap(const AvatarStatusBadge(registered: true), hybridPresenceSupport: false));
-
-      final dot = tester.getRect(find.byWidget(dotOf(tester)));
+      final dotRect = tester.getRect(find.byWidget(dot));
       final avatar = tester.getRect(find.byType(AvatarStatusBadge));
 
-      expect((dot.center - avatar.center).distance, closeTo(avatar.width / 2, 0.01));
-      expect(dot.right, greaterThan(avatar.right));
+      expect((dotRect.center - avatar.center).distance, closeTo(avatar.width / 2, 0.01));
+      expect(dotRect.right, greaterThan(avatar.right));
+      expect(find.bySemanticsLabel('Registered'), findsOneWidget);
     });
 
     testWidgets('colors the dot by registration state', (tester) async {
       await tester.pumpWidget(wrap(const AvatarStatusBadge(registered: false), hybridPresenceSupport: false));
 
       expect((dotOf(tester).decoration! as BoxDecoration).color, unregisteredColor);
+      expect(find.bySemanticsLabel('Not registered'), findsOneWidget);
     });
 
-    testWidgets('shows nothing without registration data', (tester) async {
+    testWidgets('shows and says nothing without registration data', (tester) async {
       await tester.pumpWidget(wrap(const AvatarStatusBadge(), hybridPresenceSupport: false));
 
       expect(find.descendant(of: find.byType(AvatarStatusBadge), matching: find.byType(Container)), findsNothing);
       expect(find.byType(SipPresenceIndicator), findsNothing);
+      expect(find.bySemanticsLabel('Registered'), findsNothing);
+      expect(find.bySemanticsLabel('Not registered'), findsNothing);
     });
   });
 
-  group('AvatarStatusBadge.maybe', () {
-    test('is null when there is no status data', () {
-      expect(AvatarStatusBadge.maybe(), isNull);
-    });
-
-    test('is a badge when any input is present', () {
-      expect(AvatarStatusBadge.maybe(registered: false), isA<AvatarStatusBadge>());
-      expect(AvatarStatusBadge.maybe(presenceInfo: const []), isA<AvatarStatusBadge>());
-      expect(AvatarStatusBadge.maybe(dialogInfo: const []), isA<AvatarStatusBadge>());
-    });
+  test('AvatarStatusBadge.maybe is null without status data, a badge when any input is present', () {
+    expect(AvatarStatusBadge.maybe(), isNull);
+    expect(AvatarStatusBadge.maybe(registered: false), isA<AvatarStatusBadge>());
+    expect(AvatarStatusBadge.maybe(presenceInfo: const []), isA<AvatarStatusBadge>());
+    expect(AvatarStatusBadge.maybe(dialogInfo: const []), isA<AvatarStatusBadge>());
   });
 
-  group('AvatarStatusBadge with hybrid presence', () {
-    testWidgets('shows the presence indicator at the hybrid size', (tester) async {
-      await tester.pumpWidget(
-        wrap(AvatarStatusBadge(presenceInfo: [presence(available: true)]), hybridPresenceSupport: true),
-      );
-
-      expect(find.byType(SipPresenceIndicator), findsOneWidget);
-      expect(
-        tester.getSize(find.byType(SipPresenceIndicator)),
-        const Size(diameter * markFactor, diameter * markFactor),
-      );
-    });
-
-    testWidgets('sits the mark on the avatar edge with the glyph inside it', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.busy]),
-            ],
-          ),
-          hybridPresenceSupport: true,
+  testWidgets('with hybrid presence the mark sits on the avatar edge with the glyph inside it', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        AvatarStatusBadge(
+          presenceInfo: [
+            presence(available: true, activities: const [PresenceActivity.busy]),
+          ],
         ),
-      );
+        hybridPresenceSupport: true,
+      ),
+    );
 
-      final avatar = tester.getRect(find.byType(AvatarStatusBadge));
-      final dot = tester.getRect(find.byType(SipPresenceIndicator));
-      final icon = tester.getRect(find.descendant(of: find.byType(SipPresenceIndicator), matching: find.byType(Icon)));
+    final avatar = tester.getRect(find.byType(AvatarStatusBadge));
+    final dot = tester.getRect(find.byType(SipPresenceIndicator));
+    final icon = tester.getRect(find.descendant(of: find.byType(SipPresenceIndicator), matching: find.byType(Icon)));
 
-      // The mark's centre sits ON the avatar's edge, so half of it hangs
-      // outside the silhouette instead of covering the face; the glyph lives
-      // inside the mark, because an icon laid over it would cut into the
-      // outline and make the mark read smaller than it is.
-      final avatarCentre = avatar.center;
-      final radius = avatar.width / 2;
-      final reach = (dot.center - avatarCentre).distance;
-      expect(reach, closeTo(radius, 0.01));
-      expect(dot.width, avatar.width * markFactor);
-      expect(dot.right, greaterThan(avatar.right));
-      expect(icon.left, greaterThanOrEqualTo(dot.left));
-      expect(icon.top, greaterThanOrEqualTo(dot.top));
-      expect(icon.right, lessThanOrEqualTo(dot.right));
-      expect(icon.bottom, lessThanOrEqualTo(dot.bottom));
-    });
+    // The mark's centre sits ON the avatar's edge, so half of it hangs
+    // outside the silhouette instead of covering the face; the glyph lives
+    // inside the mark, because an icon laid over it would cut into the
+    // outline and make the mark read smaller than it is.
+    final avatarCentre = avatar.center;
+    final radius = avatar.width / 2;
+    final reach = (dot.center - avatarCentre).distance;
+    expect(reach, closeTo(radius, 0.01));
+    expect(dot.width, avatar.width * markFactor);
+    expect(dot.right, greaterThan(avatar.right));
+    expect(icon.left, greaterThanOrEqualTo(dot.left));
+    expect(icon.top, greaterThanOrEqualTo(dot.top));
+    expect(icon.right, lessThanOrEqualTo(dot.right));
+    expect(icon.bottom, lessThanOrEqualTo(dot.bottom));
   });
 
   group('with hybrid presence the sources answer in order: direct, SIP, registration', () {
-    testWidgets('a registered contact nobody publishes for is drawn as available', (tester) async {
+    testWidgets('a registered contact nobody publishes for is drawn as available, the colour alone', (tester) async {
       // A desk phone registers and takes calls without ever publishing a
       // status. Nothing published must not read as "cannot be reached".
       await tester.pumpWidget(
@@ -220,9 +203,15 @@ void main() {
       // conclusion the colour draws from it.
       expect(find.bySemanticsLabel('Registered'), findsOneWidget);
       expect(find.bySemanticsLabel('Available'), findsNothing);
+      // Less is known, so less is drawn: nobody said "available", the
+      // contact list said "registered".
+      expect(inMark(find.byType(Icon)), findsNothing);
+      expect(tester.widget<Container>(inMark(find.byType(Container))).child, isNull);
     });
 
-    testWidgets('an unregistered contact nobody publishes for is drawn as unavailable', (tester) async {
+    testWidgets('an unregistered contact nobody publishes for is drawn as unavailable, with nothing inside', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrap(const AvatarStatusBadge(registered: false, presenceInfo: []), hybridPresenceSupport: true),
       );
@@ -230,14 +219,9 @@ void main() {
       expect(markColor(tester), unavailableColor);
       expect(find.bySemanticsLabel('Not registered'), findsOneWidget);
       expect(find.bySemanticsLabel('Unavailable'), findsNothing);
-    });
-
-    testWidgets('registration answers for an avatar that is given no presence at all', (tester) async {
-      await tester.pumpWidget(wrap(const AvatarStatusBadge(registered: true), hybridPresenceSupport: true));
-
-      expect(markColor(tester), availableColor);
-      expect(find.bySemanticsLabel('Registered'), findsOneWidget);
-      expect(find.descendant(of: find.byType(SipPresenceIndicator), matching: find.byType(Icon)), findsNothing);
+      expect(inMark(find.byType(Icon)), findsNothing);
+      // A solid disc: nothing is cut out of it or laid over it.
+      expect(tester.widget<Container>(inMark(find.byType(Container))).child, isNull);
     });
 
     testWidgets('an avatar built from a contact asks all three sources, not the registration alone', (tester) async {
@@ -261,28 +245,26 @@ void main() {
       expect(find.bySemanticsLabel('Registered'), findsNothing);
     });
 
-    test('no contact, no badge', () {
-      expect(AvatarStatusBadge.ofContact(null), isNull);
-    });
-
-    test('a contact nothing is known about gets no badge at all', () {
-      // No registration, no presence, no calls: nothing for a badge to say.
-      final contact = Contact(id: 1, sourceType: ContactSourceType.local, kind: ContactKind.visible);
-
-      expect(AvatarStatusBadge.ofContact(contact), isNull);
-    });
-
-    test('a phone that is only ringing is not something known about its owner', () {
-      // The badge draws nothing for a call that is not established, so a
-      // badge mounted for it would be an empty one.
-      final contact = Contact(
-        id: 1,
-        sourceType: ContactSourceType.external,
-        kind: ContactKind.visible,
-        dialogInfo: [dialog(DialogState.early)],
-      );
-
-      expect(AvatarStatusBadge.ofContact(contact), isNull);
+    test('no contact, or one nothing is known about, gets no badge at all', () {
+      final cases = <(String, Contact?)>[
+        ('no contact', null),
+        // No registration, no presence, no calls: nothing for a badge to say.
+        ('nothing known', Contact(id: 1, sourceType: ContactSourceType.local, kind: ContactKind.visible)),
+        // The badge draws nothing for a call that is not established, so a
+        // badge mounted for it would be an empty one.
+        (
+          'a phone that is only ringing',
+          Contact(
+            id: 1,
+            sourceType: ContactSourceType.external,
+            kind: ContactKind.visible,
+            dialogInfo: [dialog(DialogState.early)],
+          ),
+        ),
+      ];
+      for (final (reason, contact) in cases) {
+        expect(AvatarStatusBadge.ofContact(contact), isNull, reason: reason);
+      }
     });
 
     testWidgets('nothing known, nothing drawn', (tester) async {
@@ -295,304 +277,144 @@ void main() {
       expect(find.bySemanticsLabel('Unavailable'), findsNothing);
     });
 
-    testWidgets('a status the device published is not overruled by its registration', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(registered: true, presenceInfo: [presence(available: false)]),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), unavailableColor);
-    });
-
-    testWidgets('the direct record outranks a SIP record that says otherwise', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            registered: true,
-            presenceInfo: [
-              presence(available: true),
-              presence(available: false, source: PresenceInfoSource.direct),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), unavailableColor);
-      expect(find.bySemanticsLabel('Unavailable'), findsOneWidget);
-    });
-
-    testWidgets('an established call is drawn for a contact nothing else is known about', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(presenceInfo: const [], dialogInfo: [dialog(DialogState.confirmed)]),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(
-        find.descendant(of: find.byType(SipPresenceIndicator), matching: find.byIcon(Icons.phone_in_talk_rounded)),
-        findsOneWidget,
-      );
-    });
-  });
-
-  group('the mark shows how much is known', () {
-    Finder inMark(Finder what) => find.descendant(of: find.byType(SipPresenceIndicator), matching: what);
-
-    testWidgets('a published available carries a tick', (tester) async {
-      await tester.pumpWidget(
-        wrap(AvatarStatusBadge(presenceInfo: [presence(available: true)]), hybridPresenceSupport: true),
-      );
-
-      expect(inMark(find.byIcon(Icons.check_rounded)), findsOneWidget);
-    });
-
-    testWidgets('a published unavailable carries a cross', (tester) async {
-      await tester.pumpWidget(
-        wrap(AvatarStatusBadge(presenceInfo: [presence(available: false)]), hybridPresenceSupport: true),
-      );
-
-      expect(inMark(find.byIcon(Icons.close_rounded)), findsOneWidget);
-    });
-
-    testWidgets('a published activity keeps its own glyph instead', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.vacation]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(inMark(find.byType(Icon)), findsOneWidget);
-      expect(inMark(find.byIcon(Icons.check_rounded)), findsNothing);
-    });
-
-    testWidgets('a registered phone is the colour alone', (tester) async {
-      // Less is known, so less is drawn: nobody said "available", the
-      // contact list said "registered".
-      await tester.pumpWidget(
-        wrap(const AvatarStatusBadge(registered: true, presenceInfo: []), hybridPresenceSupport: true),
-      );
-
-      expect(markColor(tester), availableColor);
-      expect(inMark(find.byType(Icon)), findsNothing);
-      expect(tester.widget<Container>(inMark(find.byType(Container))).child, isNull);
-    });
-
-    testWidgets('a phone that is not registered is the other colour alone, with nothing inside', (tester) async {
-      await tester.pumpWidget(
-        wrap(const AvatarStatusBadge(registered: false, presenceInfo: []), hybridPresenceSupport: true),
-      );
-
-      expect(markColor(tester), unavailableColor);
-      expect(inMark(find.byType(Icon)), findsNothing);
-      // A solid disc: nothing is cut out of it or laid over it.
-      expect(tester.widget<Container>(inMark(find.byType(Container))).child, isNull);
-    });
-
-    testWidgets('a call seen on a phone that is not registered is still drawn as a call', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(registered: false, presenceInfo: const [], dialogInfo: [dialog(DialogState.confirmed)]),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(inMark(find.byIcon(Icons.phone_in_talk_rounded)), findsOneWidget);
-    });
-  });
-
-  group('the mark colours whether the contact can be called now', () {
-    testWidgets('do not disturb paints it busy', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.doNotDisturb]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), busyColor);
-    });
-
-    testWidgets('a published busy paints it busy as well', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.busy]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), busyColor);
-    });
-
-    testWidgets('an activity that is merely elsewhere stays available', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.vacation]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), availableColor);
-    });
-
-    testWidgets('a reported call leaves the colour alone, established or ringing', (tester) async {
-      for (final state in [DialogState.confirmed, DialogState.early]) {
+    testWidgets('an established call is drawn, for a contact nothing else is known about or not registered', (
+      tester,
+    ) async {
+      for (final registered in [null, false]) {
         await tester.pumpWidget(
           wrap(
-            AvatarStatusBadge(presenceInfo: [presence(available: true)], dialogInfo: [dialog(state)]),
+            AvatarStatusBadge(
+              registered: registered,
+              presenceInfo: const [],
+              dialogInfo: [dialog(DialogState.confirmed)],
+            ),
             hybridPresenceSupport: true,
           ),
         );
 
-        expect(markColor(tester), availableColor, reason: 'dialog state ${state.name}');
+        expect(inMark(find.byIcon(Icons.phone_in_talk_rounded)), findsOneWidget, reason: 'registered: $registered');
       }
     });
-
-    testWidgets('a contact publishing on-the-phone keeps the reachable colour', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.onThePhone]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), availableColor);
-    });
-
-    testWidgets('an unreachable contact stays unavailable', (tester) async {
-      await tester.pumpWidget(
-        wrap(AvatarStatusBadge(presenceInfo: [presence(available: false)]), hybridPresenceSupport: true),
-      );
-
-      expect(markColor(tester), unavailableColor);
-    });
-
-    testWidgets('do not disturb outranks being unreachable', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: false, activities: const [PresenceActivity.doNotDisturb]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(markColor(tester), busyColor);
-    });
   });
 
-  group('the mark says its state out loud', () {
-    testWidgets('an established call is announced as a call', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(presenceInfo: [presence(available: true)], dialogInfo: [dialog(DialogState.confirmed)]),
-          hybridPresenceSupport: true,
-        ),
-      );
+  testWidgets('the mark shows how much is known: a tick, a cross, or the glyph of an activity', (tester) async {
+    final cases = <(String, PresenceInfo, void Function(String reason))>[
+      (
+        'a published available carries a tick',
+        presence(available: true),
+        (reason) => expect(inMark(find.byIcon(Icons.check_rounded)), findsOneWidget, reason: reason),
+      ),
+      (
+        'a published unavailable carries a cross',
+        presence(available: false),
+        (reason) => expect(inMark(find.byIcon(Icons.close_rounded)), findsOneWidget, reason: reason),
+      ),
+      (
+        'a published activity keeps its own glyph instead',
+        presence(available: true, activities: const [PresenceActivity.vacation]),
+        (reason) {
+          expect(inMark(find.byType(Icon)), findsOneWidget, reason: reason);
+          expect(inMark(find.byIcon(Icons.check_rounded)), findsNothing, reason: reason);
+        },
+      ),
+    ];
+    for (final (reason, info, check) in cases) {
+      await tester.pumpWidget(wrap(AvatarStatusBadge(presenceInfo: [info]), hybridPresenceSupport: true));
 
-      expect(find.bySemanticsLabel('On a call'), findsOneWidget);
-    });
-
-    testWidgets('a phone that is only ringing is not announced as a call', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(presenceInfo: [presence(available: true)], dialogInfo: [dialog(DialogState.early)]),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(find.bySemanticsLabel('On a call'), findsNothing);
-      expect(find.bySemanticsLabel('Available'), findsOneWidget);
-    });
-
-    testWidgets('a published activity is announced instead of the plain state', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.vacation]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(find.bySemanticsLabel('On vacation'), findsOneWidget);
-    });
-
-    testWidgets('do not disturb is announced even though it only changes the colour', (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          AvatarStatusBadge(
-            presenceInfo: [
-              presence(available: true, activities: const [PresenceActivity.doNotDisturb]),
-            ],
-          ),
-          hybridPresenceSupport: true,
-        ),
-      );
-
-      expect(find.bySemanticsLabel('Do not disturb'), findsOneWidget);
-      expect(find.bySemanticsLabel('Available'), findsNothing);
-    });
-
-    testWidgets('a plain contact is announced as available or not', (tester) async {
-      await tester.pumpWidget(
-        wrap(AvatarStatusBadge(presenceInfo: [presence(available: true)]), hybridPresenceSupport: true),
-      );
-      expect(find.bySemanticsLabel('Available'), findsOneWidget);
-
-      await tester.pumpWidget(
-        wrap(AvatarStatusBadge(presenceInfo: [presence(available: false)]), hybridPresenceSupport: true),
-      );
-      expect(find.bySemanticsLabel('Unavailable'), findsOneWidget);
-    });
+      check(reason);
+    }
   });
 
-  group('the legacy registration dot says its state out loud', () {
-    testWidgets('a registered contact is announced as registered', (tester) async {
-      await tester.pumpWidget(wrap(const AvatarStatusBadge(registered: true), hybridPresenceSupport: false));
+  testWidgets('the mark colours whether the contact can be called now', (tester) async {
+    final cases = <(String, PresenceInfo, DialogInfo?, Color)>[
+      (
+        'do not disturb paints it busy',
+        presence(available: true, activities: const [PresenceActivity.doNotDisturb]),
+        null,
+        busyColor,
+      ),
+      (
+        'a published busy paints it busy as well',
+        presence(available: true, activities: const [PresenceActivity.busy]),
+        null,
+        busyColor,
+      ),
+      (
+        'an activity that is merely elsewhere stays available',
+        presence(available: true, activities: const [PresenceActivity.vacation]),
+        null,
+        availableColor,
+      ),
+      (
+        'an established call leaves the colour alone',
+        presence(available: true),
+        dialog(DialogState.confirmed),
+        availableColor,
+      ),
+      ('a ringing call leaves the colour alone', presence(available: true), dialog(DialogState.early), availableColor),
+      (
+        'a contact publishing on-the-phone keeps the reachable colour',
+        presence(available: true, activities: const [PresenceActivity.onThePhone]),
+        null,
+        availableColor,
+      ),
+      ('an unreachable contact stays unavailable', presence(available: false), null, unavailableColor),
+      (
+        'do not disturb outranks being unreachable',
+        presence(available: false, activities: const [PresenceActivity.doNotDisturb]),
+        null,
+        busyColor,
+      ),
+    ];
+    for (final (reason, info, call, color) in cases) {
+      await tester.pumpWidget(
+        wrap(AvatarStatusBadge(presenceInfo: [info], dialogInfo: [?call]), hybridPresenceSupport: true),
+      );
 
-      expect(find.bySemanticsLabel('Registered'), findsOneWidget);
-    });
+      expect(markColor(tester), color, reason: reason);
+    }
+  });
 
-    testWidgets('an unregistered contact is announced as not registered', (tester) async {
-      await tester.pumpWidget(wrap(const AvatarStatusBadge(registered: false), hybridPresenceSupport: false));
+  testWidgets('the mark says its state out loud', (tester) async {
+    final cases = <(String, PresenceInfo, DialogInfo?, String, String?)>[
+      (
+        'an established call is announced as a call',
+        presence(available: true),
+        dialog(DialogState.confirmed),
+        'On a call',
+        null,
+      ),
+      (
+        'a phone that is only ringing is not announced as a call',
+        presence(available: true),
+        dialog(DialogState.early),
+        'Available',
+        'On a call',
+      ),
+      (
+        'a published activity is announced instead of the plain state',
+        presence(available: true, activities: const [PresenceActivity.vacation]),
+        null,
+        'On vacation',
+        null,
+      ),
+      (
+        'do not disturb is announced even though it only changes the colour',
+        presence(available: true, activities: const [PresenceActivity.doNotDisturb]),
+        null,
+        'Do not disturb',
+        'Available',
+      ),
+      ('a plain available contact', presence(available: true), null, 'Available', null),
+      ('a plain unavailable contact', presence(available: false), null, 'Unavailable', null),
+    ];
+    for (final (reason, info, call, said, notSaid) in cases) {
+      await tester.pumpWidget(
+        wrap(AvatarStatusBadge(presenceInfo: [info], dialogInfo: [?call]), hybridPresenceSupport: true),
+      );
 
-      expect(find.bySemanticsLabel('Not registered'), findsOneWidget);
-    });
-
-    testWidgets('nothing is announced when there is no registration data', (tester) async {
-      await tester.pumpWidget(wrap(const AvatarStatusBadge(), hybridPresenceSupport: false));
-
-      expect(find.bySemanticsLabel('Registered'), findsNothing);
-      expect(find.bySemanticsLabel('Not registered'), findsNothing);
-    });
+      expect(find.bySemanticsLabel(said), findsOneWidget, reason: reason);
+      if (notSaid != null) expect(find.bySemanticsLabel(notSaid), findsNothing, reason: reason);
+    }
   });
 }

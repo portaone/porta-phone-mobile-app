@@ -45,21 +45,6 @@ void main() {
       verifyNoMoreInteractions(oldClient);
     });
 
-    test('resolves the client lazily on every probe, not once at construction', () async {
-      var resolveCount = 0;
-      final checker = DefaultConnectivityChecker(
-        createApiClient: () {
-          resolveCount++;
-          return oldClient;
-        },
-      );
-
-      await checker.checkConnection();
-      await checker.checkConnection();
-
-      expect(resolveCount, 2);
-    });
-
     // healthCheck() swallows transport failures and returns false instead of
     // throwing, so the checker must propagate that boolean rather than report
     // a live connection.

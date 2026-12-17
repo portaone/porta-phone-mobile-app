@@ -116,29 +116,16 @@ void main() {
     expect(CallShell.floatingOf(state), CallFloating.screenShareTile);
   });
 
-  test('a share on the call\'s own sender floats its tile in the preview\'s place', () {
-    final state = CallState(
-      activeCalls: [call('a')],
-      screenShare: const ScreenShareState(target: CallScreenShareTarget('a'), status: ScreenShareStatus.sharing),
-    );
+  test('a share on the call\'s own sender, or to the room the far end invited it to, floats its tile', () {
+    // In the preview's place, as in a call.
+    for (final target in const [CallScreenShareTarget('a'), RoomScreenShareTarget(invitedCallId: 'a')]) {
+      final state = CallState(
+        activeCalls: [call('a')],
+        screenShare: ScreenShareState(target: target, status: ScreenShareStatus.sharing),
+      );
 
-    expect(CallShell.floatingOf(state), CallFloating.screenShareTile);
-  });
-
-  test('a share to the room the far end invited the call to floats its tile, as in a call', () {
-    final state = CallState(
-      activeCalls: [call('a')],
-      screenShare: const ScreenShareState(
-        target: RoomScreenShareTarget(invitedCallId: 'a'),
-        status: ScreenShareStatus.sharing,
-      ),
-    );
-
-    expect(CallShell.floatingOf(state), CallFloating.screenShareTile);
-  });
-
-  test('an ordinary call floats its preview while its camera is on', () {
-    expect(CallShell.floatingOf(CallState(activeCalls: [call('a')])), CallFloating.none);
+      expect(CallShell.floatingOf(state), CallFloating.screenShareTile, reason: '$target');
+    }
   });
 }
 

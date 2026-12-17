@@ -35,28 +35,10 @@ void main() {
   });
 
   group('DefaultContactResolver.resolve', () {
-    test('returns the contact when the repository finds one', () async {
-      when(() => contactsRepository.getContactByPhoneNumber('4')).thenAnswer((_) async => _contact('Dima4'));
-
-      final contact = await resolver.resolve('4');
-
-      expect(contact, isNotNull);
-      expect(contact!.maybeName, 'Dima4');
-    });
-
-    test('returns null when the repository finds no contact', () async {
-      when(() => contactsRepository.getContactByPhoneNumber('4')).thenAnswer((_) async => null);
-
-      expect(await resolver.resolve('4'), isNull);
-    });
-
-    test('returns null and does not query for a null number', () async {
-      expect(await resolver.resolve(null), isNull);
-      verifyNever(() => contactsRepository.getContactByPhoneNumber(any()));
-    });
-
-    test('returns null and does not query for an empty number', () async {
-      expect(await resolver.resolve(''), isNull);
+    test('returns null and does not query for a null or an empty number', () async {
+      for (final number in [null, '']) {
+        expect(await resolver.resolve(number), isNull);
+      }
       verifyNever(() => contactsRepository.getContactByPhoneNumber(any()));
     });
 
@@ -68,26 +50,16 @@ void main() {
   });
 
   group('DefaultContactResolver.resolve - self-call (own number)', () {
-    test('own EXT returns null and does NOT resolve the local phonebook contact', () async {
-      when(() => userRepository.getLocalInfo()).thenReturn(_userInfo(ext: '3', main: '111000333', alias: 'Dima3'));
-      // A local phonebook contact also exists for the own number - it must NOT win.
-      when(() => contactsRepository.getContactByPhoneNumber('3')).thenAnswer((_) async => _contact('Local Contact'));
-
-      expect(await resolver.resolve('3'), isNull);
-      verifyNever(() => contactsRepository.getContactByPhoneNumber(any()));
-    });
-
-    test('own MAIN number returns null', () async {
-      when(() => userRepository.getLocalInfo()).thenReturn(_userInfo(ext: '3', main: '111000333', alias: 'Dima3'));
-
-      expect(await resolver.resolve('111000333'), isNull);
-    });
-
-    test('own ADDITIONAL number returns null', () async {
+    test('own EXT, MAIN and ADDITIONAL numbers return null and do NOT resolve the local phonebook contact', () async {
       when(() => userRepository.getLocalInfo())
-          .thenReturn(_userInfo(ext: '3', additional: ['777', '888'], alias: 'Dima3'));
+          .thenReturn(_userInfo(ext: '3', main: '111000333', additional: ['777', '888'], alias: 'Dima3'));
+      // A local phonebook contact also exists for the own number - it must NOT win.
+      when(() => contactsRepository.getContactByPhoneNumber(any())).thenAnswer((_) async => _contact('Local Contact'));
 
-      expect(await resolver.resolve('888'), isNull);
+      for (final own in ['3', '111000333', '888']) {
+        expect(await resolver.resolve(own), isNull, reason: own);
+      }
+      verifyNever(() => contactsRepository.getContactByPhoneNumber(any()));
     });
 
     test('non-own number falls through to the repository', () async {

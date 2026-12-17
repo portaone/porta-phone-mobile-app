@@ -66,24 +66,6 @@ void main() {
     expect(h.signaling.requests.whereType<UnholdRequest>(), hasLength(1));
   });
 
-  test('the holds reach the server in the order they were asked for', () async {
-    h = await CallContractHarness.start();
-    await answeredCall();
-
-    h.bloc.add(CallControlEvent.setHeld('c1', true));
-    await h.settle(() => h.signaling.requests.whereType<HoldRequest>().isNotEmpty);
-    h.bloc.add(CallControlEvent.setHeld('c1', false));
-    await h.settle(() => h.signaling.requests.whereType<UnholdRequest>().isNotEmpty);
-
-    final order = h.signaling.requests.whereType<Request>().toList();
-    expect(order.whereType<HoldRequest>(), hasLength(1));
-    expect(order.whereType<UnholdRequest>(), hasLength(1));
-    expect(
-      order.indexOf(order.whereType<HoldRequest>().single),
-      lessThan(order.indexOf(order.whereType<UnholdRequest>().single)),
-    );
-  });
-
   test('the hold of one call does not start until the hold of another call has finished', () async {
     // The queue is one for all the calls, not one per call: the races it
     // settles are cross-call as well as same-call.

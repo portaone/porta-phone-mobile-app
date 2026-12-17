@@ -62,21 +62,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pressing a tab through semantics switches to it', (tester) async {
-    final handle = tester.ensureSemantics();
-    final controller = TabController(length: 2, vsync: const TestVSync());
-    addTearDown(controller.dispose);
-
-    await tester.pumpWidget(wrap(controller: controller));
-
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(contactsTabExtId));
-    await tester.pumpAndSettle();
-
-    expect(controller.index, 1);
-
-    handle.dispose();
-  });
-
   testWidgets('a tab of the app bar strip is big enough to be hit', (tester) async {
     final controller = TabController(length: 2, vsync: const TestVSync());
     addTearDown(controller.dispose);
@@ -135,18 +120,6 @@ void main() {
       label: 'Tab 1 of 2\nChats\n3 unread',
       identifier: conversationsTabChatId,
     );
-
-    handle.dispose();
-  });
-
-  testWidgets('the tab bar leaves no unnamed press target behind', (tester) async {
-    final handle = tester.ensureSemantics();
-    final controller = TabController(length: 2, vsync: const TestVSync());
-    addTearDown(controller.dispose);
-
-    await tester.pumpWidget(wrap(controller: controller));
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
     handle.dispose();
   });

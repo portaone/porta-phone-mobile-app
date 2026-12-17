@@ -55,24 +55,24 @@ void main() {
     return cubit;
   }
 
-  test('system-info failure without a WebTrit error body sets the inline core URL error', () async {
-    final cubit = await submitCoreUrl(
+  test('a core that cannot be reached sets the inline core URL error', () async {
+    final errors = <Object>[
+      // A failure without a WebTrit error body.
       RequestFailure(
         url: Uri.parse('https://demo.example.com/api/v1/system-info'),
         statusCode: 404,
         requestId: 'test-request-id',
         rawBody: '404 page not found',
       ),
-    );
+      // A non-JSON payload on a success status.
+      const FormatException('Unexpected character'),
+    ];
+    for (final error in errors) {
+      final cubit = await submitCoreUrl(error);
 
-    expect(cubit.state.coreUrlAssignError, isA<RequestFailure>());
-    expect(cubit.state.processing, isFalse);
-  });
-
-  test('non-JSON payload on a success status sets the inline core URL error', () async {
-    final cubit = await submitCoreUrl(const FormatException('Unexpected character'));
-
-    expect(cubit.state.coreUrlAssignError, isA<FormatException>());
+      expect(cubit.state.coreUrlAssignError, same(error), reason: '$error');
+      expect(cubit.state.processing, isFalse, reason: '$error');
+    }
   });
 
   test('structured WebTrit error keeps the generic error path instead of the inline error', () async {

@@ -33,44 +33,27 @@ void main() {
     return shown;
   }
 
-  test('an ordinary end of a call says nothing', () {
-    expect(hangup(603), isEmpty);
-    expect(hangup(480), isEmpty);
-    expect(hangup(487), isEmpty);
+  test('an ordinary end of a call and a code the app does not know say nothing', () {
+    for (final code in [603, 480, 487, 402, 0]) {
+      expect(hangup(code), isEmpty, reason: '$code');
+    }
   });
 
-  test('a code the app does not know says nothing', () {
-    expect(hangup(402), isEmpty);
-    expect(hangup(0), isEmpty);
-  });
-
-  test('a code with a message of its own names it', () {
-    expect(hangup(486).single, isA<CallBusyNotification>());
-  });
-
-  test('busy everywhere is busy too', () {
-    expect(hangup(600).single, isA<CallBusyNotification>());
-  });
-
-  test('an invalid number, an unknown user, an unwanted and a rejected call get their messages', () {
-    hangup(484);
-    hangup(604);
-    hangup(607);
-    hangup(608);
-    expect(shown, [
-      isA<CallInvalidNumberNotification>(),
-      isA<CallUserNotExistNotification>(),
-      isA<CallUnwantedNotification>(),
-      isA<CallRejectedNotification>(),
-    ]);
-  });
-
-  test('a 403 gets the neutral message', () {
-    expect(hangup(403).single, isA<CallUnableToCompleteNotification>());
-  });
-
-  test('a known code without a message of its own gets the neutral message', () {
-    expect(hangup(488).single, isA<CallUnableToCompleteNotification>());
+  test('each code gets its message, a known code without one the neutral message', () {
+    final expected = <int, Matcher>{
+      486: isA<CallBusyNotification>(),
+      600: isA<CallBusyNotification>(),
+      484: isA<CallInvalidNumberNotification>(),
+      604: isA<CallUserNotExistNotification>(),
+      607: isA<CallUnwantedNotification>(),
+      608: isA<CallRejectedNotification>(),
+      403: isA<CallUnableToCompleteNotification>(),
+      488: isA<CallUnableToCompleteNotification>(),
+    };
+    for (final MapEntry(key: code, value: matcher) in expected.entries) {
+      shown.clear();
+      expect(hangup(code).single, matcher, reason: '$code');
+    }
   });
 
   List<Notification> refused(int code, {CallRefusalCause? cause, ActiveCall? call}) {
@@ -83,14 +66,19 @@ void main() {
   }
 
   group('a cause the server named', () {
-    test('on an unanswered outgoing call says the funds are short', () {
-      final said = refused(402, cause: CallRefusalCause.paymentRequired, call: _call());
-      expect(said.single, isA<CallPaymentRequiredNotification>());
-    });
-
-    test('on an unanswered outgoing call says the number is outside the tariff', () {
-      final said = refused(499, cause: CallRefusalCause.destinationNotCovered, call: _call());
-      expect(said.single, isA<CallDestinationNotCoveredNotification>());
+    test('on an unanswered outgoing call says what the server named', () {
+      final expected = <(int, CallRefusalCause), Matcher>{
+        (402, CallRefusalCause.paymentRequired): isA<CallPaymentRequiredNotification>(),
+        (499, CallRefusalCause.destinationNotCovered): isA<CallDestinationNotCoveredNotification>(),
+      };
+      for (final MapEntry(key: (code, cause), value: matcher) in expected.entries) {
+        shown.clear();
+        expect(
+          refused(code, cause: cause, call: _call()).single,
+          matcher,
+          reason: '$cause',
+        );
+      }
     });
 
     test('wins over the meaning the app has for the code', () {
@@ -98,18 +86,15 @@ void main() {
       expect(said.single, isA<CallPaymentRequiredNotification>());
     });
 
-    test('is not said for a call already answered', () {
-      final answered = _call(acceptedTime: DateTime(2026, 11, 28, 0, 1));
-      expect(refused(402, cause: CallRefusalCause.paymentRequired, call: answered), isEmpty);
-    });
-
-    test('is not said for an incoming call', () {
-      final incoming = _call(direction: CallDirection.incoming);
-      expect(refused(402, cause: CallRefusalCause.paymentRequired, call: incoming), isEmpty);
-    });
-
-    test('is not said for a call the app does not hold', () {
-      expect(refused(402, cause: CallRefusalCause.paymentRequired), isEmpty);
+    test('is not said for a call already answered, an incoming call or a call the app does not hold', () {
+      final calls = <ActiveCall?>[
+        _call(acceptedTime: DateTime(2026, 11, 28, 0, 1)),
+        _call(direction: CallDirection.incoming),
+        null,
+      ];
+      for (final call in calls) {
+        expect(refused(402, cause: CallRefusalCause.paymentRequired, call: call), isEmpty);
+      }
     });
   });
 
@@ -152,12 +137,9 @@ void main() {
   });
 
   group('the names the server sends', () {
-    test('map to the causes', () {
+    test('map to the causes; an unknown or missing name is no cause', () {
       expect(CallRefusalCause.named('payment_required'), CallRefusalCause.paymentRequired);
       expect(CallRefusalCause.named('destination_not_covered'), CallRefusalCause.destinationNotCovered);
-    });
-
-    test('an unknown or missing name is no cause', () {
       expect(CallRefusalCause.named('destination_barred'), isNull);
       expect(CallRefusalCause.named(''), isNull);
       expect(CallRefusalCause.named(null), isNull);
@@ -165,14 +147,13 @@ void main() {
   });
 
   group('a failure code the app has no meaning for', () {
-    test('on an unanswered outgoing call gets the neutral message', () {
-      expect(refused(404, call: _call()).single, isA<CallUnableToCompleteNotification>());
-    });
-
-    test('a 408 gets the neutral message too: the switch never answered the call', () {
+    test('on an unanswered outgoing call gets the neutral message, a 408 too', () {
       // On PortaSIP an unanswered call ends with 480 or goes to voicemail; a 408 is the timeout of an
       // INVITE nobody answered, so the call could not be made.
-      expect(refused(408, call: _call()).single, isA<CallUnableToCompleteNotification>());
+      for (final code in [404, 408]) {
+        shown.clear();
+        expect(refused(code, call: _call()).single, isA<CallUnableToCompleteNotification>(), reason: '$code');
+      }
     });
 
     test('says nothing below 400, on an answered call or on an incoming one', () {

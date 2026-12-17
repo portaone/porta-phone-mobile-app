@@ -86,40 +86,55 @@ void main() {
     expect(picking.state.purpose, isA<AddParticipantPurpose>());
   });
 
-  testWidgets('the request goes when the call it was for ends', (tester) async {
-    await pump(tester);
-    picking.ask(purpose());
-    callStates.add(away);
-    await tester.pump();
-    expect(picking.state.purpose, isA<AddParticipantPurpose>());
-
-    callStates.add(const CallState(activeCalls: [], minimized: true));
-    await tester.pump();
-
-    expect(picking.state.purpose, isNull);
-  });
-
-  testWidgets('the request goes when the leg it was asked from leaves the room', (tester) async {
-    // The room stays, but the request names a leg the bloc no longer knows;
-    // the person asks again from the room as it is now.
+  testWidgets('the request goes when the call it was asked for goes: it ends, or its leg leaves the room', (
+    tester,
+  ) async {
+    // The room stays when a leg leaves, but the request names a leg the bloc
+    // no longer knows; the person asks again from the room as it is now. A
+    // consultation request goes the same way.
     final room = CallState(
       activeCalls: [_call('a'), _call('b', line: 1)],
       minimized: true,
       conference: const ConferenceState(phase: ConferencePhase.active, legs: {'a': 0, 'b': 1}),
     );
-    whenListen(callBloc, callStates.stream, initialState: room);
-    await pump(tester);
-    picking.ask(purpose(anchorCallId: 'a'));
-
-    callStates.add(
-      room.copyWith(
-        activeCalls: [_call('b', line: 1)],
-        conference: const ConferenceState(phase: ConferencePhase.active, legs: {'b': 1}),
-      ),
+    const ended = CallState(activeCalls: [], minimized: true);
+    final consultation = AttendedTransferPurpose(
+      announcement: 'Choose who to consult before transferring',
+      pickLabel: (number) => number,
+      controller: controller,
+      anchorCallId: 'b',
     );
-    await tester.pump();
+    final cases = <String, (CallState, DestinationPickPurpose, List<CallState>)>{
+      'the call it was for ends': (onScreen, purpose(), [away, ended]),
+      'the leg it was asked from leaves the room': (
+        room,
+        purpose(anchorCallId: 'a'),
+        [
+          room.copyWith(
+            activeCalls: [_call('b', line: 1)],
+            conference: const ConferenceState(phase: ConferencePhase.active, legs: {'b': 1}),
+          ),
+        ],
+      ),
+      'a consultation call ends': (onScreen, consultation, [away, ended]),
+    };
+    for (final MapEntry(key: name, value: (initial, asked, steps)) in cases.entries) {
+      await tester.pumpWidget(const SizedBox());
+      await callStates.close();
+      await picking.close();
+      callStates = StreamController<CallState>.broadcast(sync: true);
+      picking = DestinationPickingCubit();
+      whenListen(callBloc, callStates.stream, initialState: initial);
+      await pump(tester);
+      picking.ask(asked);
 
-    expect(picking.state.purpose, isNull);
+      for (final (i, step) in steps.indexed) {
+        callStates.add(step);
+        await tester.pump();
+        if (i < steps.length - 1) expect(picking.state.purpose, isNotNull, reason: '$name: still asked');
+      }
+      expect(picking.state.purpose, isNull, reason: name);
+    }
   });
 
   testWidgets('a request for the room goes when the room ends, though its call stays', (tester) async {
@@ -135,25 +150,6 @@ void main() {
     picking.ask(purpose(anchorCallId: 'a', intoRoom: true));
 
     callStates.add(room.copyWith(conference: const ConferenceState()));
-    await tester.pump();
-
-    expect(picking.state.purpose, isNull);
-  });
-
-  testWidgets('a consultation request goes the same way when its call ends', (tester) async {
-    await pump(tester);
-    picking.ask(
-      AttendedTransferPurpose(
-        announcement: 'Choose who to consult before transferring',
-        pickLabel: (number) => number,
-        controller: controller,
-        anchorCallId: 'b',
-      ),
-    );
-    callStates.add(away);
-    await tester.pump();
-
-    callStates.add(const CallState(activeCalls: [], minimized: true));
     await tester.pump();
 
     expect(picking.state.purpose, isNull);

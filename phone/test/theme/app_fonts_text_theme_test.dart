@@ -33,31 +33,14 @@ void main() {
     }
     expect(drawn.bodyMedium!.fontWeight, FontWeight.w400);
     expect(drawn.titleMedium!.fontWeight, FontWeight.w500, reason: 'the weight stays the style\'s own');
+    // A style naming a typeface the build lacks falls back to the bundled one.
+    expect(themeFor('Brand Sans', bundled: true).bodyMedium!.fontFamilyFallback, ['Brand Sans']);
   });
 
-  testWidgets('a heavier copy of a style stays in the same family', (tester) async {
-    final drawn = await drawnWith(tester, themeFor('Brand Sans', bundled: true));
-
-    final heavier = drawn.titleMedium!.copyWith(fontWeight: FontWeight.w700);
-
-    expect(heavier.fontFamily, 'Brand Sans', reason: 'the face for 700 is the engine\'s to pick');
-  });
-
-  test('a style naming a typeface the build lacks falls back to the bundled one', () {
-    final theme = themeFor('Brand Sans', bundled: true);
-
-    expect(theme.bodyMedium!.fontFamilyFallback, ['Brand Sans']);
-  });
-
-  test('a theme that names no typeface keeps the platform one', () {
+  test('a theme that names no typeface, or one neither bundled nor known, keeps the platform one', () {
     final base = ThemeData.light().textTheme;
 
     expect(themeFor(null, bundled: false), base);
-  });
-
-  test('a typeface that is neither bundled nor known leaves the theme usable', () {
-    final base = ThemeData.light().textTheme;
-
     expect(themeFor('No Such Typeface', bundled: false), base);
   });
 

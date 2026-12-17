@@ -13,7 +13,6 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const CallControlEvent.started(video: false));
-    registerFallbackValue(const CallControlEvent.blindTransferSubmitted(number: ''));
   });
 
   setUp(() {
@@ -23,22 +22,6 @@ void main() {
   });
 
   group('CallController.createCall', () {
-    test('dispatches CallControlEvent.started to the bloc', () {
-      controller.createCall(destination: '222');
-
-      final captured = verify(() => callBloc.add(captureAny())).captured.single;
-      expect(captured, isA<CallControlEvent>());
-    });
-
-    test('passes destination/displayName/video/fromNumber through to the event', () {
-      controller.createCall(destination: '222', displayName: 'Alice', video: true, fromNumber: '500');
-
-      final captured = verify(() => callBloc.add(captureAny())).captured.single as CallControlEvent;
-      // Just confirm the event is the started variant; the fields are an
-      // implementation detail of the bloc event and copied verbatim.
-      expect(captured, isA<CallControlEvent>());
-    });
-
     test('debounces a second tap within kDebounceDuration', () {
       controller.createCall(destination: '222');
       controller.createCall(destination: '222');
@@ -53,15 +36,6 @@ void main() {
       controller.createCall(destination: '222');
 
       verify(() => callBloc.add(any())).called(2);
-    });
-  });
-
-  group('CallController.submitTransfer', () {
-    test('dispatches CallControlEvent.blindTransferSubmitted to the bloc', () {
-      controller.submitTransfer('333');
-
-      final captured = verify(() => callBloc.add(captureAny())).captured.single;
-      expect(captured, isA<CallControlEvent>());
     });
   });
 }

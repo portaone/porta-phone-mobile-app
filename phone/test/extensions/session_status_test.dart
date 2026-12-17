@@ -8,169 +8,130 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 
 void main() {
-  late AppLocalizations l10n;
-
-  Future<String> captionOf(
-    WidgetTester tester,
-    SessionStatus status, {
-    required bool registered,
-    bool updating = false,
-  }) async {
-    late String caption;
+  /// Pumps one localized app and hands back a context of it, so every case reads
+  /// its strings from the same tree.
+  Future<(BuildContext, AppLocalizations)> localized(WidgetTester tester) async {
+    late BuildContext captured;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
-            l10n = AppLocalizations.of(context)!;
-            caption = status.subtitleL10n(context, registered: registered, updating: updating);
+            captured = context;
             return const SizedBox();
           },
         ),
       ),
     );
-    return caption;
+    return (captured, AppLocalizations.of(captured)!);
   }
 
-  Future<({String title, String caption, String appBar})> textsOf(WidgetTester tester, SessionStatus status) async {
-    late String title;
-    late String caption;
-    late String appBar;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) {
-            l10n = AppLocalizations.of(context)!;
-            title = status.l10n(context);
-            caption = status.subtitleL10n(context, registered: true);
-            appBar = status.appBarl10n(context);
-            return const SizedBox();
-          },
-        ),
+  testWidgets('the caption names the reason a session is not ready', (tester) async {
+    final (context, l10n) = await localized(tester);
+    const unregistered = SessionStatus(signalingStatus: CallStatus.appUnregistered);
+
+    for (final (status, registered, updating, expected, why) in [
+      (unregistered, false, false, l10n.sessionStatus_subtitle_registrationOff, 'turned off by the user'),
+      (unregistered, true, false, l10n.sessionStatus_subtitle_diagnostic, 'unregistered unasked: diagnostics'),
+      (unregistered, true, true, l10n.sessionStatus_subtitle_inProgress, 're-registering reads as progress'),
+      (
+        const SessionStatus(signalingStatus: CallStatus.connectivityNone),
+        true,
+        false,
+        l10n.sessionStatus_subtitle_connectivityNone,
+        'a missing network names the network, not the account',
       ),
-    );
-    return (title: title, caption: caption, appBar: appBar);
-  }
-
-  testWidgets('a session the user turned off names that reason', (tester) async {
-    const status = SessionStatus(signalingStatus: CallStatus.appUnregistered);
-
-    expect(await captionOf(tester, status, registered: false), l10n.sessionStatus_subtitle_registrationOff);
+      (
+        const SessionStatus(signalingStatus: CallStatus.ready, pushTokenError: 'boom'),
+        true,
+        false,
+        l10n.sessionStatus_subtitle_diagnostic,
+        'a push token problem outranks the signaling status',
+      ),
+    ]) {
+      expect(
+        status.subtitleL10n(context, registered: registered, updating: updating),
+        expected,
+        reason: why,
+      );
+    }
   });
 
-  testWidgets('an unregistered session the user did not ask for points to diagnostics instead', (tester) async {
-    const status = SessionStatus(signalingStatus: CallStatus.appUnregistered);
-
-    expect(await captionOf(tester, status, registered: true), l10n.sessionStatus_subtitle_diagnostic);
-  });
-
-  testWidgets('re-registering after the toggle flips on reads as progress, not as a fault', (tester) async {
-    const status = SessionStatus(signalingStatus: CallStatus.appUnregistered);
-
-    expect(await captionOf(tester, status, registered: true, updating: true), l10n.sessionStatus_subtitle_inProgress);
-  });
-
-  testWidgets('a missing network names the network, not the account', (tester) async {
-    const status = SessionStatus(signalingStatus: CallStatus.connectivityNone);
-
-    expect(await captionOf(tester, status, registered: true), l10n.sessionStatus_subtitle_connectivityNone);
-  });
-
-  testWidgets('a push token problem outranks the signaling status', (tester) async {
-    const status = SessionStatus(signalingStatus: CallStatus.ready, pushTokenError: 'boom');
-
-    expect(await captionOf(tester, status, registered: true), l10n.sessionStatus_subtitle_diagnostic);
-  });
-
-  group('a phone system that refuses to serve the account', () {
-    const refused = SessionStatus(
-      signalingStatus: CallStatus.connectIssue,
-      registrationRejection: RegistrationRejection.platformUnavailable,
-    );
-
-    testWidgets('is named as the service being down, not as a connection problem', (tester) async {
-      final texts = await textsOf(tester, refused);
-
-      expect(texts.title, l10n.callStatus_serviceUnavailable);
-      expect(texts.appBar, l10n.sessionStatus_AppBar_serviceUnavailable);
-    });
-
-    testWidgets('tells the user their own connection is not at fault', (tester) async {
-      final texts = await textsOf(tester, refused);
-
-      expect(texts.caption, l10n.sessionStatus_subtitle_serviceUnavailable);
-    });
-
-    testWidgets('an unrecognised refusal keeps the generic wording', (tester) async {
-      const status = SessionStatus(signalingStatus: CallStatus.connectIssue);
-
-      final texts = await textsOf(tester, status);
-
-      expect(texts.title, l10n.callStatus_connectIssue);
-      expect(texts.appBar, l10n.sessionStatus_AppBar_waitingForConnection);
-      expect(texts.caption, l10n.sessionStatus_subtitle_diagnostic);
-    });
+  testWidgets('a phone system that refuses to serve the account is named as the service being down', (tester) async {
+    final (context, l10n) = await localized(tester);
 
     // The refusal is remembered on the state, so it must not leak into a state
     // that describes something else entirely.
-    testWidgets('a lost network still names the network', (tester) async {
-      const status = SessionStatus(
-        signalingStatus: CallStatus.connectivityNone,
-        registrationRejection: RegistrationRejection.platformUnavailable,
-      );
+    for (final (signalingStatus, rejection, title, appBar, caption, why) in [
+      (
+        CallStatus.connectIssue,
+        RegistrationRejection.platformUnavailable,
+        l10n.callStatus_serviceUnavailable,
+        l10n.sessionStatus_AppBar_serviceUnavailable,
+        l10n.sessionStatus_subtitle_serviceUnavailable,
+        'the service down, the own connection not at fault',
+      ),
+      (
+        CallStatus.connectIssue,
+        RegistrationRejection.unspecified,
+        l10n.callStatus_connectIssue,
+        l10n.sessionStatus_AppBar_waitingForConnection,
+        l10n.sessionStatus_subtitle_diagnostic,
+        'an unrecognised refusal keeps the generic wording',
+      ),
+      (
+        CallStatus.connectivityNone,
+        RegistrationRejection.platformUnavailable,
+        l10n.callStatus_connectivityNone,
+        l10n.sessionStatus_AppBar_waitingForNetwork,
+        null,
+        'a lost network still names the network',
+      ),
+      (
+        CallStatus.connectError,
+        RegistrationRejection.platformUnavailable,
+        l10n.callStatus_connectError,
+        l10n.sessionStatus_AppBar_waitingForConnection,
+        null,
+        'a transport failure still reads as a connection error',
+      ),
+    ]) {
+      final status = SessionStatus(signalingStatus: signalingStatus, registrationRejection: rejection);
 
-      final texts = await textsOf(tester, status);
-
-      expect(texts.title, l10n.callStatus_connectivityNone);
-      expect(texts.appBar, l10n.sessionStatus_AppBar_waitingForNetwork);
-    });
-
-    testWidgets('a transport failure still reads as a connection error', (tester) async {
-      const status = SessionStatus(
-        signalingStatus: CallStatus.connectError,
-        registrationRejection: RegistrationRejection.platformUnavailable,
-      );
-
-      final texts = await textsOf(tester, status);
-
-      expect(texts.title, l10n.callStatus_connectError);
-      expect(texts.appBar, l10n.sessionStatus_AppBar_waitingForConnection);
-    });
+      expect(status.l10n(context), title, reason: why);
+      expect(status.appBarl10n(context), appBar, reason: why);
+      if (caption != null) expect(status.subtitleL10n(context, registered: true), caption, reason: why);
+    }
   });
 
-  group('the semantics identifier of the session state', () {
-    test('a ready session is connected', () {
-      expect(
-        const SessionStatus(signalingStatus: CallStatus.ready).connectionStatusId,
-        mainAppBarConnectionStatusConnectedId,
-      );
-    });
-
-    test('a phone service that cannot serve the account has an identifier of its own', () {
-      const status = SessionStatus(
-        signalingStatus: CallStatus.connectIssue,
-        registrationRejection: RegistrationRejection.platformUnavailable,
-      );
-
-      expect(status.connectionStatusId, mainAppBarConnectionStatusServiceUnavailableId);
-    });
-
-    test('any other state on the way to a connection is connecting', () {
-      expect(
-        const SessionStatus(signalingStatus: CallStatus.connectIssue).connectionStatusId,
+  test('the semantics identifier of the session state', () {
+    for (final (status, id, why) in [
+      (const SessionStatus(signalingStatus: CallStatus.ready), mainAppBarConnectionStatusConnectedId, 'ready'),
+      (
+        const SessionStatus(
+          signalingStatus: CallStatus.connectIssue,
+          registrationRejection: RegistrationRejection.platformUnavailable,
+        ),
+        mainAppBarConnectionStatusServiceUnavailableId,
+        'a phone service that cannot serve the account has an identifier of its own',
+      ),
+      (
+        const SessionStatus(signalingStatus: CallStatus.connectIssue),
         mainAppBarConnectionStatusConnectingId,
-      );
-      expect(
+        'any other state on the way to a connection is connecting',
+      ),
+      (
         const SessionStatus(
           signalingStatus: CallStatus.connectivityNone,
           registrationRejection: RegistrationRejection.platformUnavailable,
-        ).connectionStatusId,
+        ),
         mainAppBarConnectionStatusConnectingId,
-      );
-    });
+        'no network, with a refusal remembered, is connecting',
+      ),
+    ]) {
+      expect(status.connectionStatusId, id, reason: why);
+    }
   });
 
   test('only a missing network or a session still connecting rule out a server request', () {
