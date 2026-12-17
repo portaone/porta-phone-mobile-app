@@ -13,7 +13,7 @@ Last reviewed: 2026-12-11
   settings in effect, bound to the address they post to.
 - `lib/common/logging/remote_logging_config_store.dart` - the copy in shared
   preferences (`remote-logging-config`).
-- `lib/common/logging/filtered_logz_io_appender.dart` - the sender. It posts
+- `lib/common/logging/remote_log_appender.dart` - the sender. It posts
   the newline-delimited JSON of `LogzIoApiAppender` as `application/json` to the
   endpoint with `?type=flutterlog` and nothing else in the query: the receiver
   takes no credential from the app, and the request line ends up in its log.

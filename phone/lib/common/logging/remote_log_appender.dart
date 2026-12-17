@@ -21,8 +21,8 @@ import 'anonymizing_formatter.dart';
 ///
 /// DO NOT USE Logger inside this class, to avoid logging cycles; use
 /// debugPrint instead.
-class FilteredLogzIoAppender extends LogzIoApiAppender {
-  FilteredLogzIoAppender({
+class RemoteLogAppender extends LogzIoApiAppender {
+  RemoteLogAppender({
     required LogRecordFormatter super.formatter,
     required super.url,
     required this.minLevel,
@@ -117,7 +117,7 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
     try {
       return identityFields?.call() ?? const {};
     } catch (e) {
-      debugPrint('FilteredLogzIoAppender: identity unreadable, records go without it: $e');
+      debugPrint('RemoteLogAppender: identity unreadable, records go without it: $e');
       return const {};
     }
   }
@@ -154,7 +154,7 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
 
       if (_isConnectionLost) {
         _isConnectionLost = false;
-        debugPrint('FilteredLogzIoAppender: Connection restored. Resuming remote logging.');
+        debugPrint('RemoteLogAppender: Connection restored. Resuming remote logging.');
       }
     } on http.ClientException catch (e) {
       _markConnectionLostOnce('ClientException: $e');
@@ -163,7 +163,7 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
     } on TimeoutException catch (e) {
       _markConnectionLostOnce('TimeoutException: $e');
     } catch (e, stackTrace) {
-      debugPrint('FilteredLogzIoAppender: Unhandled Exception: $e\n$stackTrace');
+      debugPrint('RemoteLogAppender: Unhandled Exception: $e\n$stackTrace');
     }
   }
 
@@ -191,7 +191,7 @@ class FilteredLogzIoAppender extends LogzIoApiAppender {
   void _markConnectionLostOnce(String details) {
     if (_isConnectionLost) return;
     _isConnectionLost = true;
-    debugPrint('FilteredLogzIoAppender: Connection lost. Pausing remote logging. Will retry silently. $details');
+    debugPrint('RemoteLogAppender: Connection lost. Pausing remote logging. Will retry silently. $details');
   }
 
   @override
