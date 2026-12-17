@@ -24,8 +24,10 @@ class _FakeRemote implements RemoteLoggingService {
   @override
   set readIdentity(RemoteLogIdentity? Function()? read) {}
 
+  bool disposed = false;
+
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => disposed = true;
 }
 
 void main() {
@@ -73,5 +75,24 @@ void main() {
     appLogger.applyConfig(const LoggingConfig(logLevel: Level.WARNING, monitorCheckInterval: Duration(seconds: 15)));
 
     expect(Logger.root.level, Level.FINER);
+  });
+
+  test('a new init keeps a listener attached to the root logger before it', () async {
+    final records = <LogRecord>[];
+    final subscription = Logger.root.onRecord.listen(records.add);
+    addTearDown(subscription.cancel);
+
+    final next = await AppLogger.init(config, _FakeRemote(), () => const {});
+    addTearDown(next.dispose);
+    Logger('test').info('after');
+
+    expect(records.map((r) => r.message), contains('after'));
+  });
+
+  test('a new init releases the remote logging of the one before', () async {
+    final next = await AppLogger.init(config, _FakeRemote(), () => const {});
+    addTearDown(next.dispose);
+
+    expect(remote.disposed, isTrue);
   });
 }
