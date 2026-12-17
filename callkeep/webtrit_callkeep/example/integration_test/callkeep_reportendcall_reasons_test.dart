@@ -83,7 +83,7 @@ void main() {
         await callkeep.tearDown().timeout(const Duration(seconds: 15));
       } catch (_) {}
     }
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(kTearDownSettle);
   });
 
   // -------------------------------------------------------------------------
@@ -91,43 +91,8 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('reportEndCall - all reasons', () {
-    testWidgets('reportEndCall with failed on ringing call completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Alice');
-      await expectLater(
-        callkeep.reportEndCall(id, 'Alice', CallkeepEndCallReason.failed),
-        completes,
-      );
-    });
-
-    testWidgets('reportEndCall with answeredElsewhere on ringing call completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Bob');
-      await expectLater(
-        callkeep.reportEndCall(id, 'Bob', CallkeepEndCallReason.answeredElsewhere),
-        completes,
-      );
-    });
-
-    testWidgets('reportEndCall with declinedElsewhere on ringing call completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Carol');
-      await expectLater(
-        callkeep.reportEndCall(id, 'Carol', CallkeepEndCallReason.declinedElsewhere),
-        completes,
-      );
-    });
-
-    testWidgets('reportEndCall with missed on ringing call completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Dan');
-      await expectLater(
-        callkeep.reportEndCall(id, 'Dan', CallkeepEndCallReason.missed),
-        completes,
-      );
-    });
-
-    testWidgets('all six CallkeepEndCallReason values in a loop complete without exception', (WidgetTester _) async {
+    testWidgets('every CallkeepEndCallReason value on a ringing call completes without exception',
+        (WidgetTester _) async {
       for (final reason in CallkeepEndCallReason.values) {
         final id = nextTestId();
         await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Test');

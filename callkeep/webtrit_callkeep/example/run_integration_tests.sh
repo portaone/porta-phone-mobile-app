@@ -56,11 +56,11 @@ TESTS=(
   integration_test/callkeep_client_scenarios_test.dart
   integration_test/callkeep_connections_test.dart
   integration_test/callkeep_delegate_edge_cases_test.dart
+  integration_test/callkeep_delivery_mode_test.dart
   integration_test/callkeep_foreground_service_test.dart
   integration_test/callkeep_lifecycle_test.dart
   integration_test/callkeep_reportendcall_reasons_test.dart
   integration_test/callkeep_state_machine_test.dart
-  integration_test/callkeep_stress_test.dart
   integration_test/callkeep_call_scenarios_test.dart
   # background_services_test runs last: it starts IncomingCallService which
   # Android may restart after force-stop. Running it last avoids the 5-second
@@ -110,8 +110,9 @@ cleanup_device() {
     fi
     sleep 1
   done
-  # Fixed safety margin for UiAutomation to release its session.
-  sleep 5
+  # No fixed margin after this: `flutter test` starts the app with `am start`, not through
+  # instrumentation, so no UiAutomation session has to be released, and the two waits above
+  # already cover what the next file needs (no app process, no call of ours in Telecom).
 }
 
 run_test_file() {

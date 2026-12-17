@@ -43,8 +43,6 @@ are relative to that package unless they start with `callkeep/` or `phone/`.
    - hold, mute and end from the system UI and a headset, not only from the app;
    - a reconnect that restores a call while another call is live;
    - app killed, call by VoIP push (profile or release build, see Traps).
-   The plugin's own probe runs there too:
-   `cd callkeep/webtrit_callkeep/example && flutter test integration_test/a5_concurrent_calls_probe_test.dart -d <device>`.
 
 ## Limits of the Dart tests
 

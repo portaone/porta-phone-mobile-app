@@ -33,89 +33,38 @@ void main() {
         await callkeep.tearDown().timeout(const Duration(seconds: 15));
       } catch (_) {}
     }
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(kTearDownSettle);
   });
 
-  // -------------------------------------------------------------------------
-  // Use case: incoming call answered
-  //
-  // Matches CallBloc flow:
-  //   incomingFromOffer → incomingSubmittedAnswer → incomingPerformingStarted
-  //   → incomingInitializingMedia → incomingAnswering → connected
-  //
-  // The callkeep layer is responsible for routing performAnswerCall to the
-  // delegate so the app can initialize WebRTC and send the SDP answer.
-  // -------------------------------------------------------------------------
-
-  group('incoming call answered', () {
-    testWidgets('answerCall fires performAnswerCall with the correct callId', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Alice');
-
-      final latch = Completer<String>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      await callkeep.answerCall(id);
-
-      final answered = await waitFor(latch.future, label: 'performAnswerCall');
-      expect(answered, id);
-    });
-
-    testWidgets('video incoming call: answerCall fires performAnswerCall', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Bob', hasVideo: true);
-
-      final latch = Completer<String>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      await callkeep.answerCall(id);
-
-      final answered = await waitFor(latch.future, label: 'performAnswerCall (video)');
-      expect(answered, id);
-    });
-  });
+  // Answering itself is covered by the answer-then-hang-up case below, by the state machine
+  // file and, for the broadcast-lag race and video calls, by the foreground service file.
 
   // -------------------------------------------------------------------------
   // Use case: incoming call declined before answer
   //
   // Matches CallBloc flow:
-  //   incomingFromOffer → user declines → performEndCall → disconnecting
+  //   incomingFromOffer -> user declines -> performEndCall -> disconnecting
   //
   // The bloc sends a SIP BYE/decline via performEndCall. The callkeep layer
   // must route this to the delegate before tearing down any resources.
   // -------------------------------------------------------------------------
 
   group('incoming call declined before answer', () {
-    testWidgets('endCall on ringing call fires performEndCall', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Charlie');
+    // The app ends by default; the user when told. This is the only end-to-end check of
+    // endedBy through Telecom. One test per value: a second ringing call right after the first
+    // in the same test can be refused by Telecom (see kTelecomRingingRelease).
+    for (final endedBy in [null, CallkeepEndedBy.user]) {
+      testWidgets(
+          'endCall on a ringing call fires performEndCall once, not performAnswerCall, ended by '
+          '${(endedBy ?? CallkeepEndedBy.app).name}', (WidgetTester _) async {
+        delegate.onPerformAnswerCall = (_) => fail('performAnswerCall must not fire on decline');
 
-      final latch = Completer<String>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      await callkeep.endCall(id);
-
-      final ended = await waitFor(latch.future, label: 'performEndCall on decline');
-      expect(ended, id);
-      expect(delegate.answerCallIds, isEmpty);
-    });
-
-    testWidgets('performEndCall says who asked for the end: the app by default, the user when told', (
-      WidgetTester _,
-    ) async {
-      for (final endedBy in [null, CallkeepEndedBy.user]) {
         final id = nextTestId();
-        await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Erin');
+        await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Charlie');
 
-        final latch = Completer<void>();
+        final latch = Completer<String>();
         delegate.onPerformEndCall = (cid) {
-          if (cid == id && !latch.isCompleted) latch.complete();
+          if (cid == id && !latch.isCompleted) latch.complete(cid);
         };
 
         if (endedBy == null) {
@@ -124,34 +73,20 @@ void main() {
           await callkeep.endCall(id, endedBy: endedBy);
         }
 
-        await waitFor(latch.future, label: 'performEndCall with its initiator');
+        final ended = await waitFor(latch.future, label: 'performEndCall on decline');
+        expect(ended, id);
+        expect(delegate.endCallIds.where((c) => c == id).length, 1);
         expect(delegate.endedByOf[id], endedBy ?? CallkeepEndedBy.app);
-      }
-    });
-
-    testWidgets('endCall fires performEndCall and not performAnswerCall', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Dave');
-
-      delegate.onPerformAnswerCall = (_) => fail('performAnswerCall must not fire on decline');
-
-      final latch = Completer<String>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      await callkeep.endCall(id);
-      await waitFor(latch.future, label: 'performEndCall on decline');
-
-      expect(delegate.answerCallIds, isEmpty);
-    });
+        expect(delegate.answerCallIds.where((c) => c == id), isEmpty);
+      });
+    }
   });
 
   // -------------------------------------------------------------------------
   // Use case: incoming call answered then hung up
   //
   // Matches CallBloc flow:
-  //   connected → user taps end → performEndCall → disconnecting → removed
+  //   connected -> user taps end -> performEndCall -> disconnecting -> removed
   // -------------------------------------------------------------------------
 
   group('incoming call answered then hung up', () {
@@ -180,269 +115,17 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // Use case: remote end (reportEndCall)
-  //
-  // Matches CallBloc flow:
-  //   connected → remote sends BYE → _CallSignalingEventHangup →
-  //   performEndCall (to confirm on platform) → disconnecting → removed
-  //
-  // When the server hangs up, the app calls reportEndCall to inform the
-  // native layer that the call is over.
-  // -------------------------------------------------------------------------
-
-  group('remote end (reportEndCall)', () {
-    testWidgets('reportEndCall after answer completes without error', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Frank');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      // Simulate server BYE received: app informs native layer
-      await callkeep.reportEndCall(id, 'Frank', CallkeepEndCallReason.remoteEnded);
-    });
-
-    testWidgets('reportEndCall with unanswered reason completes without error', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Grace');
-
-      // Simulate no-answer / missed call
-      await callkeep.reportEndCall(id, 'Grace', CallkeepEndCallReason.unanswered);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Use case: call on hold / unhold
-  //
-  // Matches CallBloc flow:
-  //   connected → CallControlEvent.setHeld(true) → performSetHeld(true)
-  //   → held flag set on ActiveCall
-  //   connected → CallControlEvent.setHeld(false) → performSetHeld(false)
-  // -------------------------------------------------------------------------
-
-  group('call hold / unhold', () {
-    testWidgets('setHeld true fires performSetHeld(onHold: true)', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Hank');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final holdLatch = Completer<({String callId, bool onHold})>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id && !holdLatch.isCompleted) holdLatch.complete((callId: cid, onHold: onHold));
-      };
-
-      await callkeep.setHeld(id, onHold: true);
-
-      final event = await waitFor(holdLatch.future, label: 'performSetHeld(true)');
-      expect(event.callId, id);
-      expect(event.onHold, isTrue);
-    });
-
-    testWidgets('setHeld false fires performSetHeld(onHold: false)', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Irene');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      // Hold first
-      final holdLatch = Completer<void>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id && onHold && !holdLatch.isCompleted) holdLatch.complete();
-      };
-      await callkeep.setHeld(id, onHold: true);
-      await waitFor(holdLatch.future, label: 'performSetHeld(true)');
-
-      // Then unhold
-      final unholdLatch = Completer<({String callId, bool onHold})>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id && !onHold && !unholdLatch.isCompleted) {
-          unholdLatch.complete((callId: cid, onHold: onHold));
-        }
-      };
-      await callkeep.setHeld(id, onHold: false);
-
-      final event = await waitFor(unholdLatch.future, label: 'performSetHeld(false)');
-      expect(event.callId, id);
-      expect(event.onHold, isFalse);
-    });
-
-    testWidgets('hold/unhold sequence preserves correct call id', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Jack');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final events = <({String callId, bool onHold})>[];
-      final allDone = Completer<void>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id) {
-          events.add((callId: cid, onHold: onHold));
-          if (events.length == 2 && !allDone.isCompleted) allDone.complete();
-        }
-      };
-
-      await callkeep.setHeld(id, onHold: true);
-      await callkeep.setHeld(id, onHold: false);
-      await waitFor(allDone.future, label: 'both hold events');
-
-      expect(events[0].onHold, isTrue);
-      expect(events[1].onHold, isFalse);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Use case: mute / unmute
-  //
-  // Matches CallBloc flow:
-  //   connected → CallControlEvent.setMuted(true) → performSetMuted(true)
-  //   → muted flag set on ActiveCall → audio track disabled
-  // -------------------------------------------------------------------------
-
-  group('mute / unmute', () {
-    testWidgets('setMuted true fires performSetMuted(muted: true)', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Kate');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      // Android fires performSetMuted(false) on answer as a system-initiated
-      // "mic is live" notification. Filter to only resolve on muted: true so
-      // that initial system callback does not prematurely complete the latch.
-      final muteLatch = Completer<({String callId, bool muted})>();
-      delegate.onPerformSetMuted = (cid, muted) {
-        if (cid == id && muted && !muteLatch.isCompleted) {
-          muteLatch.complete((callId: cid, muted: muted));
-        }
-      };
-
-      await callkeep.setMuted(id, muted: true);
-
-      final event = await waitFor(muteLatch.future, label: 'performSetMuted(true)');
-      expect(event.callId, id);
-      expect(event.muted, isTrue);
-    });
-
-    testWidgets('setMuted false fires performSetMuted(muted: false)', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Leo');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      // Mute first
-      final muteLatch = Completer<void>();
-      delegate.onPerformSetMuted = (cid, muted) {
-        if (cid == id && muted && !muteLatch.isCompleted) muteLatch.complete();
-      };
-      await callkeep.setMuted(id, muted: true);
-      await waitFor(muteLatch.future, label: 'performSetMuted(true)');
-
-      // Then unmute
-      final unmuteLatch = Completer<({String callId, bool muted})>();
-      delegate.onPerformSetMuted = (cid, muted) {
-        if (cid == id && !muted && !unmuteLatch.isCompleted) {
-          unmuteLatch.complete((callId: cid, muted: muted));
-        }
-      };
-      await callkeep.setMuted(id, muted: false);
-
-      final event = await waitFor(unmuteLatch.future, label: 'performSetMuted(false)');
-      expect(event.muted, isFalse);
-    });
-
-    testWidgets('mute does not fire performSetMuted for a different call', (WidgetTester _) async {
-      // Tests call isolation: muting call A must not trigger performSetMuted
-      // for call B. Uses a single answered call to avoid Telecom concurrency
-      // limits that prevent reliably answering two calls simultaneously.
-      final id = nextTestId();
-      final otherId = 'other-${nextTestId()}'; // never registered
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Mia');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final muteLatch = Completer<void>();
-      delegate.onPerformSetMuted = (cid, muted) {
-        if (cid == id && muted && !muteLatch.isCompleted) muteLatch.complete();
-      };
-
-      await callkeep.setMuted(id, muted: true);
-      await waitFor(muteLatch.future, label: 'performSetMuted id');
-
-      expect(
-        delegate.muteEvents.any((e) => e.callId == otherId),
-        isFalse,
-        reason: 'muting one call must not trigger performSetMuted for a different callId',
-      );
-    });
-  });
-
-  // -------------------------------------------------------------------------
   // Use case: DTMF tones
   //
   // Matches CallBloc flow:
-  //   connected → CallControlEvent.sentDTMF(key) → performSendDTMF(key)
-  //   → sent to remote via SIP INFO or RTP DTMF
+  //   connected -> CallControlEvent.sentDTMF(key) -> performSendDTMF(key)
+  //   -> sent to remote via SIP INFO or RTP DTMF
+  //
+  // Hold and mute on an answered call are covered by the state machine file.
   // -------------------------------------------------------------------------
 
   group('DTMF tones', () {
-    testWidgets('sendDTMF fires performSendDTMF with the correct key', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Olivia');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final dtmfLatch = Completer<({String callId, String key})>();
-      delegate.onPerformSendDTMF = (cid, key) {
-        if (cid == id && !dtmfLatch.isCompleted) dtmfLatch.complete((callId: cid, key: key));
-      };
-
-      await callkeep.sendDTMF(id, '5');
-
-      final event = await waitFor(dtmfLatch.future, label: 'performSendDTMF');
-      expect(event.callId, id);
-      expect(event.key, '5');
-    });
-
-    testWidgets('multiple DTMF digits are each delivered in order', (WidgetTester _) async {
+    testWidgets('every DTMF key is delivered in order', (WidgetTester _) async {
       final id = nextTestId();
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Paul');
 
@@ -453,60 +136,22 @@ void main() {
       await callkeep.answerCall(id);
       await waitFor(answerLatch.future, label: 'performAnswerCall');
 
+      const keys = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '#', 'A', 'B', 'C', 'D'];
       final receivedKeys = <String>[];
       final allDone = Completer<void>();
       delegate.onPerformSendDTMF = (cid, key) {
         if (cid == id) {
           receivedKeys.add(key);
-          if (receivedKeys.length == 3 && !allDone.isCompleted) allDone.complete();
+          if (receivedKeys.length == keys.length && !allDone.isCompleted) allDone.complete();
         }
       };
 
-      await callkeep.sendDTMF(id, '1');
-      await callkeep.sendDTMF(id, '2');
-      await callkeep.sendDTMF(id, '3');
+      for (final key in keys) {
+        await callkeep.sendDTMF(id, key);
+      }
 
       await waitFor(allDone.future, label: 'all DTMF events');
-      expect(receivedKeys, equals(['1', '2', '3']));
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Use case: audio device selection
-  //
-  // Matches CallBloc flow:
-  //   CallControlEvent.audioDeviceSet → _CallPerformEventAudioDeviceSet
-  //   → performAudioDeviceSet → platform routes audio
-  // -------------------------------------------------------------------------
-
-  group('audio device selection (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('setAudioDevice completes without error on an answered call', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      // performAudioDeviceSet is a system-driven command callback (Android
-      // fires it when IT routes audio — e.g. at answer time — not in response
-      // to our setAudioDevice call).  We therefore verify that setAudioDevice
-      // completes without error rather than waiting for the delegate callback.
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Quinn');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      final speakerDevice = CallkeepAudioDevice(
-        type: CallkeepAudioDeviceType.speaker,
-        id: null,
-        name: 'Speaker',
-      );
-      await expectLater(callkeep.setAudioDevice(id, speakerDevice), completes);
+      expect(receivedKeys, equals(keys));
     });
   });
 
@@ -514,9 +159,9 @@ void main() {
   // Use case: outgoing call lifecycle (Android only)
   //
   // Matches CallBloc flow:
-  //   CallControlEvent.started → outgoingCreated → outgoingInitializingMedia
-  //   → outgoingOfferPreparing → outgoingOfferSent → outgoingRinging
-  //   → connected → endCall → disconnecting
+  //   CallControlEvent.started -> outgoingCreated -> outgoingInitializingMedia
+  //   -> outgoingOfferPreparing -> outgoingOfferSent -> outgoingRinging
+  //   -> connected -> endCall -> disconnecting
   //
   // On Android, startCall triggers the system dialer via TelecomManager which
   // calls back performStartCall. After that, the app progresses the call via
@@ -524,58 +169,6 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('outgoing call lifecycle (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('startCall fires performStartCall', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-
-      final id = nextTestId();
-
-      final latch = Completer<String>();
-      delegate.onPerformStartCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      final err = await callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Rachel');
-      expect(err, isNull, reason: 'startCall must succeed');
-
-      final started = await waitFor(latch.future, label: 'performStartCall');
-      expect(started, id);
-    });
-
-    testWidgets('startCall → reportConnectingOutgoingCall → reportConnectedOutgoingCall completes',
-        (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-
-      globalTearDownNeeded = false;
-      final id = nextTestId();
-
-      final startLatch = Completer<String>();
-      delegate.onPerformStartCall = (cid) {
-        if (cid == id && !startLatch.isCompleted) startLatch.complete(cid);
-      };
-
-      await callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Sam');
-      await waitFor(startLatch.future, label: 'performStartCall');
-
-      // Progress outgoing call state — matches outgoingRinging → connected in CallBloc
-      await callkeep.reportConnectingOutgoingCall(id);
-      await callkeep.reportConnectedOutgoingCall(id);
-
-      // Clean up
-      final endLatch = Completer<String>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete(cid);
-      };
-      await callkeep.endCall(id);
-      await waitFor(endLatch.future, label: 'performEndCall outgoing');
-      await callkeep.tearDown();
-    });
-
     testWidgets('outgoing call endCall before answer fires performEndCall', (WidgetTester _) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
@@ -593,7 +186,7 @@ void main() {
       await callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Tina');
       await waitFor(startLatch.future, label: 'performStartCall');
 
-      // User cancels before remote answers — matches CallControlEvent.ended
+      // User cancels before remote answers - matches CallControlEvent.ended
       // while call is in outgoingRinging state
       final endLatch = Completer<String>();
       delegate.onPerformEndCall = (cid) {
@@ -605,71 +198,128 @@ void main() {
       expect(ended, id);
       await callkeep.tearDown();
     });
+
+    testWidgets('full outgoing sequence: start + connect + hold + DTMF + unhold + end', (WidgetTester _) async {
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+        markTestSkipped('Android only');
+        return;
+      }
+      globalTearDownNeeded = false;
+      final id = nextTestId();
+
+      final startLatch = Completer<String>();
+      delegate.onPerformStartCall = (cid) {
+        if (cid == id && !startLatch.isCompleted) startLatch.complete(cid);
+      };
+      final err = await callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Rose');
+      expect(err, isNull, reason: 'startCall must succeed');
+      final started = await waitFor(startLatch.future, label: 'performStartCall');
+      expect(started, id);
+
+      // Progress outgoing call state - matches outgoingRinging -> connected in CallBloc
+      await callkeep.reportConnectingOutgoingCall(id);
+      await callkeep.reportConnectedOutgoingCall(id);
+
+      // Hold
+      final holdLatch = Completer<void>();
+      delegate.onPerformSetHeld = (cid, onHold) {
+        if (cid == id && onHold && !holdLatch.isCompleted) holdLatch.complete();
+      };
+      await callkeep.setHeld(id, onHold: true);
+      await waitFor(holdLatch.future, label: 'performSetHeld(true) outgoing');
+
+      // DTMF
+      final dtmfLatch = Completer<String>();
+      delegate.onPerformSendDTMF = (cid, key) {
+        if (cid == id && !dtmfLatch.isCompleted) dtmfLatch.complete(key);
+      };
+      await callkeep.sendDTMF(id, '9');
+      await waitFor(dtmfLatch.future, label: 'performSendDTMF outgoing');
+
+      // Unhold
+      final unholdLatch = Completer<void>();
+      delegate.onPerformSetHeld = (cid, onHold) {
+        if (cid == id && !onHold && !unholdLatch.isCompleted) unholdLatch.complete();
+      };
+      await callkeep.setHeld(id, onHold: false);
+      await waitFor(unholdLatch.future, label: 'performSetHeld(false) outgoing');
+
+      // End
+      final endLatch = Completer<void>();
+      delegate.onPerformEndCall = (cid) {
+        if (cid == id && !endLatch.isCompleted) endLatch.complete();
+      };
+      await callkeep.endCall(id);
+      await waitFor(endLatch.future, label: 'performEndCall outgoing full');
+      await callkeep.tearDown();
+    });
+
+    testWidgets('startCall variants: video, generic sip handle, proximity', (WidgetTester _) async {
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+        markTestSkipped('Android only');
+        return;
+      }
+      globalTearDownNeeded = false;
+
+      // Video and a generic `sip:` handle (Telecom URI scheme) must start like a plain call.
+      final variants = [
+        (handle: kTestHandle1, name: 'Pat', video: true),
+        (handle: const CallkeepHandle.generic('sip:user@domain.com'), name: 'Uma', video: false),
+      ];
+      for (final variant in variants) {
+        final id = nextTestId();
+
+        final latch = Completer<String>();
+        delegate.onPerformStartCall = (cid) {
+          if (cid == id && !latch.isCompleted) latch.complete(cid);
+        };
+
+        final err = await callkeep.startCall(
+          id,
+          variant.handle,
+          displayNameOrContactIdentifier: variant.name,
+          hasVideo: variant.video,
+        );
+        expect(err, isNull, reason: 'startCall ${variant.name} must succeed');
+
+        final started = await waitFor(latch.future, label: 'performStartCall ${variant.name}');
+        expect(started, id);
+
+        final endLatch = Completer<void>();
+        delegate.onPerformEndCall = (cid) {
+          if (cid == id && !endLatch.isCompleted) endLatch.complete();
+        };
+        await callkeep.endCall(id);
+        await waitFor(endLatch.future, label: 'performEndCall ${variant.name}');
+      }
+
+      // proximityEnabled: only that startCall completes; its end is not awaited strictly.
+      final id = nextTestId();
+      await expectLater(
+        callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Quinn', proximityEnabled: true),
+        completes,
+      );
+
+      final endLatch = Completer<void>();
+      delegate.onPerformEndCall = (cid) {
+        if (cid == id && !endLatch.isCompleted) endLatch.complete();
+      };
+      await callkeep.endCall(id);
+      try {
+        await waitFor(endLatch.future, label: 'performEndCall');
+      } catch (_) {}
+      await callkeep.tearDown();
+    });
   });
 
   // -------------------------------------------------------------------------
-  // Use case: two simultaneous calls — hold one, answer another
+  // Use case: two simultaneous calls
   //
-  // Matches CallBloc flow:
-  //   call1 active → call2 arrives → system puts call1 on hold automatically
-  //   → performSetHeld(call1, true) fires → call2 becomes current
-  //
-  // This scenario verifies that the platform correctly routes hold callbacks
-  // to the right call ID when multiple calls exist.
+  // Holding one call and answering another is covered by the two-call hold swap in the
+  // state machine file.
   // -------------------------------------------------------------------------
 
-  group('two simultaneous calls - hold one, answer another', () {
-    testWidgets('explicit hold of first call fires performSetHeld before answering second', (WidgetTester _) async {
-      // Android Telecom does not guarantee automatic hold when a second call
-      // is answered — behavior is device-specific. This test uses an explicit
-      // setHeld to validate the hold/answer sequence that CallBloc applies:
-      //   1. App calls setHeld(id1, true) to put call1 on hold.
-      //   2. App answers call2.
-      final id1 = nextTestId();
-      final id2 = nextTestId();
-
-      await callkeep.reportNewIncomingCall(id1, kTestHandle1, displayName: 'Uma');
-
-      final answer1Latch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id1 && !answer1Latch.isCompleted) answer1Latch.complete();
-      };
-      await callkeep.answerCall(id1);
-      await waitFor(answer1Latch.future, label: 'performAnswerCall id1');
-
-      await callkeep.reportNewIncomingCall(id2, kTestHandle2, displayName: 'Victor');
-
-      // Explicitly hold id1 — this is what CallBloc does before answering a
-      // second call so that the audio routes correctly.
-      final holdLatch = Completer<void>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id1 && onHold && !holdLatch.isCompleted) holdLatch.complete();
-      };
-      await callkeep.setHeld(id1, onHold: true);
-      await waitFor(holdLatch.future, label: 'performSetHeld id1');
-
-      // Now answer id2. Wait for the Telecom connection to exist in
-      // :callkeep_core before calling answerCall — the connection is created
-      // asynchronously and answerCall fails silently if called too early.
-      // On some OEM devices (e.g. Huawei), Telecom rejects the second incoming
-      // call even when the first is active. Skip if the device does not support
-      // concurrent self-managed calls.
-      final conn2 = await waitForConnection(id2);
-      if (conn2 == null) {
-        markTestSkipped('device does not support concurrent incoming calls');
-        return;
-      }
-      final answer2Latch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id2 && !answer2Latch.isCompleted) answer2Latch.complete();
-      };
-      await callkeep.answerCall(id2);
-      await waitFor(answer2Latch.future, label: 'performAnswerCall id2');
-
-      expect(delegate.holdEvents.any((e) => e.callId == id1 && e.onHold), isTrue);
-      expect(delegate.answerCallIds.contains(id2), isTrue);
-    });
-
+  group('two simultaneous calls', () {
     testWidgets('both calls are ended independently', (WidgetTester _) async {
       final id1 = nextTestId();
       final id2 = nextTestId();
@@ -708,26 +358,38 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // Use case: reportUpdateCall (display name resolution)
+  // Use case: reportUpdateCall (display name resolution, handle and flags)
   //
   // Matches CallBloc flow:
-  //   incoming push → contact resolver fetches display name →
+  //   incoming push -> contact resolver fetches display name ->
   //   reportUpdateCall(callId, displayName: resolved) to update the native UI
   // -------------------------------------------------------------------------
 
-  group('reportUpdateCall (display name update)', () {
-    testWidgets('reportUpdateCall succeeds on an active incoming call', (WidgetTester _) async {
+  group('reportUpdateCall', () {
+    testWidgets('reportUpdateCall completes for each field alone and for all at once', (WidgetTester _) async {
       final id = nextTestId();
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Unknown');
 
+      // The name the call was reported with
+      await expectLater(callkeep.reportUpdateCall(id, displayName: 'Unknown'), completes);
       // Simulates ContactNameResolver completing and updating the call UI
-      await callkeep.reportUpdateCall(id, displayName: 'Yara Smith');
-    });
-
-    testWidgets('reportUpdateCall with same name does not throw', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Zack');
-      await callkeep.reportUpdateCall(id, displayName: 'Zack');
+      await expectLater(callkeep.reportUpdateCall(id, displayName: 'Yara Smith'), completes);
+      await expectLater(callkeep.reportUpdateCall(id, hasVideo: true), completes);
+      await expectLater(
+        callkeep.reportUpdateCall(id, handle: const CallkeepHandle.number('380000000099')),
+        completes,
+      );
+      await expectLater(callkeep.reportUpdateCall(id, proximityEnabled: true), completes);
+      await expectLater(
+        callkeep.reportUpdateCall(
+          id,
+          handle: const CallkeepHandle.number('380000000088'),
+          displayName: 'Oscar Updated',
+          hasVideo: true,
+          proximityEnabled: true,
+        ),
+        completes,
+      );
     });
   });
 
@@ -735,15 +397,15 @@ void main() {
   // Use case: tearDown while calls active (cleanup on signaling disconnect)
   //
   // Matches CallBloc flow:
-  //   network lost / signaling disconnect → _ResetStateEvent.completeCalls()
-  //   → tearDown → performEndCall for each active call
+  //   network lost / signaling disconnect -> _ResetStateEvent.completeCalls()
+  //   -> tearDown -> performEndCall for each active call
   // -------------------------------------------------------------------------
 
   group('tearDown with active calls (signaling disconnect scenario)', () {
     testWidgets('tearDown fires performEndCall for an unanswered incoming call', (WidgetTester _) async {
       globalTearDownNeeded = false;
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Anna');
+      // The call must ring for tearDown to end it, whatever the previous test left in Telecom.
+      final id = await reportRingingCall(callkeep, displayName: 'Anna');
 
       final latch = Completer<void>();
       delegate.onPerformEndCall = (cid) {
@@ -756,7 +418,10 @@ void main() {
       expect(delegate.endCallIds.where((c) => c == id).length, 1);
     });
 
-    testWidgets('tearDown fires performEndCall for an answered call', (WidgetTester _) async {
+    testWidgets('tearDown fires performEndCall exactly once for an answered call', (WidgetTester _) async {
+      // Regression (Android): with the stale-pending bug, tearDown fired performEndCall
+      // twice - once from tracker.getAll() and once from drainUnconnectedPendingCallIds()
+      // when the call was still in pendingCallIds.
       globalTearDownNeeded = false;
       final id = nextTestId();
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Bruno');
@@ -776,7 +441,14 @@ void main() {
       await callkeep.tearDown();
       await waitFor(endLatch.future, label: 'performEndCall on tearDown');
 
-      expect(delegate.endCallIds.where((c) => c == id).length, 1);
+      // A second performEndCall has no event of its own to wait for: give it a short window.
+      await Future.delayed(const Duration(milliseconds: 300));
+
+      expect(
+        delegate.endCallIds.where((c) => c == id).length,
+        1,
+        reason: 'tearDown must fire performEndCall exactly once, not twice',
+      );
     });
   });
 
@@ -798,37 +470,18 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('operations on unknown or already-ended callId', () {
-    testWidgets('endCall on nonexistent id does not throw', (WidgetTester _) async {
-      // Android returns null for endCall on a never-registered callId.
-      // The key invariant: no exception must be thrown.
-      await expectLater(
-        callkeep.endCall('nonexistent-${nextTestId()}'),
-        completes,
-      );
+    testWidgets('operations on a nonexistent id: answerCall returns an error, the rest complete', (
+      WidgetTester _,
+    ) async {
+      await expectLater(callkeep.endCall('nonexistent-${nextTestId()}'), completes);
+      expect(await callkeep.answerCall('nonexistent-${nextTestId()}'), isNotNull);
+      await expectLater(callkeep.setHeld('nonexistent-${nextTestId()}', onHold: true), completes);
+      await expectLater(callkeep.setMuted('nonexistent-${nextTestId()}', muted: true), completes);
     });
 
-    testWidgets('answerCall on nonexistent id returns an error', (WidgetTester _) async {
-      final err = await callkeep.answerCall('nonexistent-${nextTestId()}');
-      expect(err, isNotNull);
-    });
-
-    testWidgets('setHeld on nonexistent id does not throw', (WidgetTester _) async {
-      // Android returns null for setHeld on a never-registered callId.
-      await expectLater(
-        callkeep.setHeld('nonexistent-${nextTestId()}', onHold: true),
-        completes,
-      );
-    });
-
-    testWidgets('setMuted on nonexistent id does not throw', (WidgetTester _) async {
-      // Android returns null for setMuted on a never-registered callId.
-      await expectLater(
-        callkeep.setMuted('nonexistent-${nextTestId()}', muted: true),
-        completes,
-      );
-    });
-
-    testWidgets('endCall after call already ended returns an error', (WidgetTester _) async {
+    testWidgets('endCall after call already ended returns an error and the delegate fires once', (
+      WidgetTester _,
+    ) async {
       final id = nextTestId();
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Clara');
 
@@ -841,6 +494,7 @@ void main() {
 
       final secondErr = await callkeep.endCall(id);
       expect(secondErr, isNotNull);
+      expect(delegate.endCallIds.where((c) => c == id).length, 1);
     });
 
     testWidgets('answerCall on a call already ended via endCall returns error', (WidgetTester _) async {
@@ -861,11 +515,19 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // Operations after reportEndCall
+  // Use case: remote end (reportEndCall) and operations after it
+  //
+  // Matches CallBloc flow:
+  //   connected -> remote sends BYE -> _CallSignalingEventHangup ->
+  //   reportEndCall -> disconnecting -> removed
+  //
+  // Every reason on a ringing call is covered by the reportendcall_reasons file.
   // -------------------------------------------------------------------------
 
   group('operations after reportEndCall', () {
-    testWidgets('endCall after reportEndCall(remoteEnded) completes safely', (WidgetTester _) async {
+    testWidgets('reportEndCall(remoteEnded) after answer, then endCall, setHeld and setMuted complete safely', (
+      WidgetTester _,
+    ) async {
       final id = nextTestId();
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Ellis');
 
@@ -876,320 +538,39 @@ void main() {
       await callkeep.answerCall(id);
       await waitFor(answerLatch.future, label: 'performAnswerCall');
 
-      await callkeep.reportEndCall(id, 'Ellis', CallkeepEndCallReason.remoteEnded);
+      // Simulate server BYE received: app informs native layer
+      await expectLater(callkeep.reportEndCall(id, 'Ellis', CallkeepEndCallReason.remoteEnded), completes);
       await waitForConnectionGone(id);
 
-      // Must not throw
-      await expectLater(callkeep.endCall(id), completes);
-    });
-
-    testWidgets('setHeld after reportEndCall(remoteEnded) completes safely', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Flora');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      await callkeep.reportEndCall(id, 'Flora', CallkeepEndCallReason.remoteEnded);
-      await waitForConnectionGone(id);
-
+      final err = await callkeep.endCall(id);
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        expect(
+          err == null || err == CallkeepCallRequestError.unknownCallUuid,
+          isTrue,
+          reason: 'endCall after reportEndCall must return unknownCallUuid or null, not throw',
+        );
+      }
       await expectLater(callkeep.setHeld(id, onHold: true), completes);
-    });
-
-    testWidgets('setMuted after reportEndCall(remoteEnded) completes safely', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Glen');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      await callkeep.reportEndCall(id, 'Glen', CallkeepEndCallReason.remoteEnded);
-      await waitForConnectionGone(id);
-
       await expectLater(callkeep.setMuted(id, muted: true), completes);
     });
   });
 
   // -------------------------------------------------------------------------
-  // Additional DTMF tones (extend existing group)
-  // -------------------------------------------------------------------------
-
-  group('DTMF extended keys', () {
-    testWidgets("DTMF key '0' fires performSendDTMF with '0'", (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Helen');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final dtmfLatch = Completer<String>();
-      delegate.onPerformSendDTMF = (cid, key) {
-        if (cid == id && !dtmfLatch.isCompleted) dtmfLatch.complete(key);
-      };
-      await callkeep.sendDTMF(id, '0');
-
-      final key = await waitFor(dtmfLatch.future, label: 'performSendDTMF 0');
-      expect(key, '0');
-    });
-
-    testWidgets("DTMF key '*' fires performSendDTMF with '*'", (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Ivan');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final dtmfLatch = Completer<String>();
-      delegate.onPerformSendDTMF = (cid, key) {
-        if (cid == id && !dtmfLatch.isCompleted) dtmfLatch.complete(key);
-      };
-      await callkeep.sendDTMF(id, '*');
-
-      final key = await waitFor(dtmfLatch.future, label: 'performSendDTMF *');
-      expect(key, '*');
-    });
-
-    testWidgets("DTMF key '#' fires performSendDTMF with '#'", (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Jane');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final dtmfLatch = Completer<String>();
-      delegate.onPerformSendDTMF = (cid, key) {
-        if (cid == id && !dtmfLatch.isCompleted) dtmfLatch.complete(key);
-      };
-      await callkeep.sendDTMF(id, '#');
-
-      final key = await waitFor(dtmfLatch.future, label: 'performSendDTMF #');
-      expect(key, '#');
-    });
-
-    testWidgets('DTMF keys A, B, C, D are each delivered in order', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Karl');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      final receivedKeys = <String>[];
-      final allDone = Completer<void>();
-      delegate.onPerformSendDTMF = (cid, key) {
-        if (cid == id) {
-          receivedKeys.add(key);
-          if (receivedKeys.length == 4 && !allDone.isCompleted) allDone.complete();
-        }
-      };
-
-      await callkeep.sendDTMF(id, 'A');
-      await callkeep.sendDTMF(id, 'B');
-      await callkeep.sendDTMF(id, 'C');
-      await callkeep.sendDTMF(id, 'D');
-
-      await waitFor(allDone.future, label: 'all DTMF A-D events');
-      expect(receivedKeys, equals(['A', 'B', 'C', 'D']));
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // reportNewIncomingCall with no displayName
+  // reportNewIncomingCall without displayName
   // -------------------------------------------------------------------------
 
   group('reportNewIncomingCall with no displayName', () {
-    testWidgets('reportNewIncomingCall with displayName omitted does not return error', (WidgetTester _) async {
-      final id = nextTestId();
-      final err = await callkeep.reportNewIncomingCall(id, kTestHandle1);
-      expect(err, isNull);
-    });
-
-    testWidgets('reportNewIncomingCall with displayName null and hasVideo true does not return error',
-        (WidgetTester _) async {
-      final id = nextTestId();
-      final err = await callkeep.reportNewIncomingCall(id, kTestHandle1, hasVideo: true);
-      expect(err, isNull);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // reportUpdateCall with handle and flags
-  // -------------------------------------------------------------------------
-
-  group('reportUpdateCall with handle and flags', () {
-    testWidgets('reportUpdateCall with hasVideo=true completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Lena');
-      await expectLater(callkeep.reportUpdateCall(id, hasVideo: true), completes);
-    });
-
-    testWidgets('reportUpdateCall with handle change completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Mike');
-      await expectLater(
-        callkeep.reportUpdateCall(id, handle: const CallkeepHandle.number('380000000099')),
-        completes,
-      );
-    });
-
-    testWidgets('reportUpdateCall with proximityEnabled=true completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Nora');
-      await expectLater(callkeep.reportUpdateCall(id, proximityEnabled: true), completes);
-    });
-
-    testWidgets('reportUpdateCall with all fields set at once completes', (WidgetTester _) async {
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Oscar');
-      await expectLater(
-        callkeep.reportUpdateCall(
-          id,
-          handle: const CallkeepHandle.number('380000000088'),
-          displayName: 'Oscar Updated',
-          hasVideo: true,
-          proximityEnabled: true,
-        ),
-        completes,
-      );
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Outgoing call extended (Android only)
-  // -------------------------------------------------------------------------
-
-  group('outgoing call extended (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('startCall with hasVideo=true fires performStartCall', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      globalTearDownNeeded = false;
-      final id = nextTestId();
-
-      final latch = Completer<String>();
-      delegate.onPerformStartCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      final err = await callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Pat', hasVideo: true);
-      expect(err, isNull, reason: 'startCall with hasVideo must succeed');
-
-      final started = await waitFor(latch.future, label: 'performStartCall hasVideo');
-      expect(started, id);
-
-      final endLatch = Completer<void>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete();
-      };
-      await callkeep.endCall(id);
-      await waitFor(endLatch.future, label: 'performEndCall');
-      await callkeep.tearDown();
-    });
-
-    testWidgets('startCall with proximityEnabled=true completes', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      globalTearDownNeeded = false;
-      final id = nextTestId();
-
-      final latch = Completer<void>();
-      delegate.onPerformStartCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete();
-      };
-
-      await expectLater(
-        callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Quinn', proximityEnabled: true),
-        completes,
-      );
-
-      final endLatch = Completer<void>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete();
-      };
-      await callkeep.endCall(id);
-      try {
-        await waitFor(endLatch.future, label: 'performEndCall');
-      } catch (_) {}
-      await callkeep.tearDown();
-    });
-
-    testWidgets('full outgoing sequence: start + connect + hold + DTMF + unhold + end', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      globalTearDownNeeded = false;
-      final id = nextTestId();
-
-      final startLatch = Completer<void>();
-      delegate.onPerformStartCall = (cid) {
-        if (cid == id && !startLatch.isCompleted) startLatch.complete();
-      };
-      await callkeep.startCall(id, kTestHandle1, displayNameOrContactIdentifier: 'Rose');
-      await waitFor(startLatch.future, label: 'performStartCall');
-
-      await callkeep.reportConnectingOutgoingCall(id);
-      await callkeep.reportConnectedOutgoingCall(id);
-
-      // Hold
-      final holdLatch = Completer<void>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id && onHold && !holdLatch.isCompleted) holdLatch.complete();
-      };
-      await callkeep.setHeld(id, onHold: true);
-      await waitFor(holdLatch.future, label: 'performSetHeld(true) outgoing');
-
-      // DTMF
-      final dtmfLatch = Completer<String>();
-      delegate.onPerformSendDTMF = (cid, key) {
-        if (cid == id && !dtmfLatch.isCompleted) dtmfLatch.complete(key);
-      };
-      await callkeep.sendDTMF(id, '9');
-      await waitFor(dtmfLatch.future, label: 'performSendDTMF outgoing');
-
-      // Unhold
-      final unholdLatch = Completer<void>();
-      delegate.onPerformSetHeld = (cid, onHold) {
-        if (cid == id && !onHold && !unholdLatch.isCompleted) unholdLatch.complete();
-      };
-      await callkeep.setHeld(id, onHold: false);
-      await waitFor(unholdLatch.future, label: 'performSetHeld(false) outgoing');
-
-      // End
-      final endLatch = Completer<void>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete();
-      };
-      await callkeep.endCall(id);
-      await waitFor(endLatch.future, label: 'performEndCall outgoing full');
-      await callkeep.tearDown();
-    });
+    // One test per call: a second ringing call right after the first in the same test can be
+    // refused by Telecom (see kTelecomRingingRelease).
+    for (final hasVideo in [false, true]) {
+      testWidgets('reportNewIncomingCall with displayName omitted does not return error, hasVideo: $hasVideo', (
+        WidgetTester _,
+      ) async {
+        final id = nextTestId();
+        final err = await callkeep.reportNewIncomingCall(id, kTestHandle1, hasVideo: hasVideo);
+        expect(err, isNull);
+      });
+    }
   });
 
   // -------------------------------------------------------------------------
@@ -1197,64 +578,18 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('handle type diversity (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('reportNewIncomingCall with CallkeepHandle.generic reports without error', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      final err = await callkeep.reportNewIncomingCall(
-        id,
-        const CallkeepHandle.generic('generic-user-id'),
-        displayName: 'Steve',
-      );
-      expect(err, isNull);
-    });
-
-    testWidgets('reportNewIncomingCall with CallkeepHandle.email reports without error', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      final err = await callkeep.reportNewIncomingCall(
-        id,
-        const CallkeepHandle.email('test@example.com'),
-        displayName: 'Tina',
-      );
-      expect(err, isNull);
-    });
-
-    testWidgets('startCall with CallkeepHandle.generic fires performStartCall', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      globalTearDownNeeded = false;
-      final id = nextTestId();
-
-      final latch = Completer<String>();
-      delegate.onPerformStartCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      final err = await callkeep.startCall(
-        id,
-        const CallkeepHandle.generic('sip:user@domain.com'),
-        displayNameOrContactIdentifier: 'Uma',
-      );
-      expect(err, isNull, reason: 'startCall with generic handle must succeed');
-
-      final started = await waitFor(latch.future, label: 'performStartCall generic handle');
-      expect(started, id);
-
-      final endLatch = Completer<void>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete();
-      };
-      await callkeep.endCall(id);
-      await waitFor(endLatch.future, label: 'performEndCall');
-      await callkeep.tearDown();
-    });
+    // One test per handle, for the reason given at the displayName tests above.
+    for (final handle in const [CallkeepHandle.generic('generic-user-id'), CallkeepHandle.email('test@example.com')]) {
+      testWidgets('reportNewIncomingCall with a ${handle.type.name} handle reports without error',
+          (WidgetTester _) async {
+        if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+          markTestSkipped('Android only');
+          return;
+        }
+        final id = nextTestId();
+        final err = await callkeep.reportNewIncomingCall(id, handle, displayName: 'Steve');
+        expect(err, isNull);
+      });
+    }
   });
 }

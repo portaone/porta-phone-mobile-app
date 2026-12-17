@@ -15,7 +15,7 @@ import 'helpers/callkeep_test_helpers.dart';
 // These tests mirror the background work performed by the Dart services in
 // webtrit_phone/lib/features/call/services:
 //
-//   PushNotificationIsolateManager  — handles incoming calls arriving via FCM
+//   PushNotificationIsolateManager  - handles incoming calls arriving via FCM
 //     push notifications (device is locked / app killed). Registered in the
 //     callkeep stack as BackgroundPushNotificationService.
 //
@@ -34,7 +34,7 @@ import 'helpers/callkeep_test_helpers.dart';
 // Set to true by all_tests.dart so the load-sensitive transfer-back test is skipped in the
 // aggregate run. Reporting incoming via TelecomManager.addNewIncomingCall directly (the
 // OEM-resilient path) drops the in-process FIFO that made same-callId reuse deterministic, so the
-// re-report can transiently race the prior call's cross-process destroy() once ~140 preceding tests
+// re-report can transiently race the prior call's cross-process destroy() once the preceding tests
 // have backed Telecom up. That backlog is a suite artifact, not a production condition: the test
 // runs reliably standalone (flutter test integration_test/callkeep_background_services_test.dart).
 // Deterministic transfer-back under load is tracked as a follow-up (cross-process teardown sync).
@@ -62,16 +62,16 @@ void main() {
         await callkeep.tearDown().timeout(const Duration(seconds: 15));
       } catch (_) {}
     }
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(kTearDownSettle);
   });
 
   // =========================================================================
   // PUSH NOTIFICATION BACKGROUND SERVICE
   //
   // Simulates PushNotificationIsolateManager running in a background isolate:
-  //   FCM arrives → isolate starts → SignalingManager connects →
-  //   incoming call SIP offer → reportNewIncomingCall (push path) →
-  //   user acts → SIP BYE → endCall (push path) → isolate shuts down
+  //   FCM arrives -> isolate starts -> SignalingManager connects ->
+  //   incoming call SIP offer -> reportNewIncomingCall (push path) ->
+  //   user acts -> SIP BYE -> endCall (push path) -> isolate shuts down
   // =========================================================================
 
   group('push notification background service (Android only)',
@@ -82,20 +82,24 @@ void main() {
     // Scenario: push isolate calls reportNewIncomingCall first; then the main
     // process CallBloc (after receiving the signaling offer) also calls it.
     // The second report must be recognised as a duplicate, not a new call.
-    // Matches: IsolateManager.run → push path registration,
+    // Matches: IsolateManager.run -> push path registration,
     //          CallBloc._onCallPushEventIncoming vs _onCallSignalingEventIncoming
     // -----------------------------------------------------------------------
 
-    testWidgets('push-path report then main-process report returns callIdAlreadyExists', (WidgetTester _) async {
+    testWidgets('a call registered on one path is a duplicate on the other, both ways', (WidgetTester _) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
       }
 
+      // Push path first, then the main process.
       final id = nextTestId();
 
-      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id, kTestHandle1, displayName: 'Alice');
+      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+        id,
+        kTestHandle1,
+        displayName: 'Alice',
+      );
 
       final err = await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Alice');
 
@@ -104,9 +108,35 @@ void main() {
         CallkeepIncomingCallError.callIdAlreadyExists,
         reason: 'main-process report after push-path registration must return callIdAlreadyExists',
       );
+
+      // End it so the next call is not refused as a second ringing call.
+      await endRingingCall(callkeep, delegate, id);
+
+      // Main process first, then the push path. Wait until the main process holds the
+      // connection, then the push-path duplicate must be rejected.
+      final id2 = nextTestId();
+      await callkeep.reportNewIncomingCall(id2, kTestHandle1, displayName: 'Eve');
+      await waitForConnection(id2);
+
+      final pushErr = await AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+        id2,
+        kTestHandle1,
+        displayName: 'Eve',
+      );
+
+      expect(pushErr, isNotNull);
+      expect(
+        pushErr == CallkeepIncomingCallError.callIdAlreadyExists ||
+            pushErr == CallkeepIncomingCallError.callIdAlreadyExistsAndAnswered ||
+            pushErr == CallkeepIncomingCallError.callIdAlreadyTerminated,
+        isTrue,
+        reason: 'push-path report after main-process registration must be rejected as a duplicate, got $pushErr',
+      );
     });
 
-    testWidgets('push-path duplicate report returns callIdAlreadyExists', (WidgetTester _) async {
+    testWidgets('push-path duplicates: a sequential one is rejected, of 4 concurrent exactly one succeeds', (
+      WidgetTester _,
+    ) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
@@ -114,30 +144,35 @@ void main() {
 
       final id = nextTestId();
 
-      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id, kTestHandle1, displayName: 'Bob');
+      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+        id,
+        kTestHandle1,
+        displayName: 'Bob',
+      );
 
-      final err = await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id, kTestHandle1, displayName: 'Bob');
+      final err = await AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+        id,
+        kTestHandle1,
+        displayName: 'Bob',
+      );
 
       expect(
         err,
         CallkeepIncomingCallError.callIdAlreadyExists,
         reason: 'second push-path report for the same callId must be rejected',
       );
-    });
 
-    testWidgets('concurrent push-path spam — exactly one succeeds', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
+      // End it so the next call is not refused as a second ringing call.
+      await endRingingCall(callkeep, delegate, id);
 
-      final id = nextTestId();
+      final id2 = nextTestId();
       final futures = List.generate(
         4,
-        (_) => AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-            .reportNewIncomingCall(id, kTestHandle1, displayName: 'Charlie'),
+        (_) => AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+          id2,
+          kTestHandle1,
+          displayName: 'Charlie',
+        ),
       );
       final results = await Future.wait(futures);
       final successes = results.where((e) => e == null).length;
@@ -153,53 +188,15 @@ void main() {
     // main delegate.
     //
     // Note: BackgroundPushNotificationService.endCall() requires the push
-    // notification isolate (IncomingCallService) to be running — that service
+    // notification isolate (IncomingCallService) to be running - that service
     // is only started by a real FCM push and cannot be started in an
     // integration test.  We therefore end the call via the main-process
     // callkeep.endCall() API, which exercises the same Telecom tear-down path
     // and results in the same performEndCall callback.
-    // Matches: IsolateManager._onOwnCallHangup → endCallOnService(callId)
+    // Matches: IsolateManager._onOwnCallHangup -> endCallOnService(callId)
     // -----------------------------------------------------------------------
 
-    testWidgets('push-path call endCall fires performEndCall on main delegate', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-
-      final id = nextTestId();
-
-      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id, kTestHandle1, displayName: 'Dave');
-
-      final latch = Completer<String>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !latch.isCompleted) latch.complete(cid);
-      };
-
-      // Use the main-process API: IncomingCallService (push isolate) is not
-      // available without a real FCM push, so we end via callkeep directly.
-      await callkeep.endCall(id);
-
-      final ended = await waitFor(latch.future, label: 'performEndCall for push-path call');
-      expect(ended, id);
-    });
-
-    // -----------------------------------------------------------------------
-    // Multi-call cleanup
-    //
-    // Scenario: signaling error / unregistered event while multiple calls are
-    // active. IsolateManager calls releaseCall(callId) for each terminal path
-    // which must trigger performEndCall for every active call.
-    // Matches: IsolateManager._onSignalingError → releaseCall(callId)
-    //          IsolateManager._onUnregistered   → releaseCall(callId)
-    // -----------------------------------------------------------------------
-
-    // Note: releaseCall(callId) targets a specific call and requires
-    // IncomingCallService (push isolate), which is only started by FCM.
-    // We use callkeep.endCall() per call instead to end Telecom connections
-    // and verify performEndCall fires for each one.
-    testWidgets('push-path endCalls fires performEndCall for every active call', (WidgetTester _) async {
+    testWidgets('push-path calls: endCall fires performEndCall for each active call', (WidgetTester _) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
@@ -208,43 +205,46 @@ void main() {
       final id1 = nextTestId();
       final id2 = nextTestId();
 
-      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id1, kTestHandle1, displayName: 'Eve');
+      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+        id1,
+        kTestHandle1,
+        displayName: 'Eve',
+      );
       // Wait for id1 to be promoted (DidPushIncomingCall received) before
       // adding id2. This ensures Telecom sees id1 in RINGING state first.
       await waitForConnection(id1);
 
       // Register the callback before reporting id2. Telecom may call
-      // onCreateIncomingConnectionFailed for id2 (BUSY — id1 is RINGING),
+      // onCreateIncomingConnectionFailed for id2 (BUSY - id1 is RINGING),
       // which fires performEndCall immediately via the HungUp broadcast path.
-      // Registering here ensures that early firing is captured even if
-      // waitForConnection(id2) times out before endCall(id2) is called.
       final endedIds = <String>[];
-      final allDone = Completer<void>();
+      final expectedIds = <String>{id1};
+      var allDone = Completer<void>();
       delegate.onPerformEndCall = (cid) {
-        if ({id1, id2}.contains(cid) && !endedIds.contains(cid)) {
-          endedIds.add(cid);
-          if (endedIds.length == 2 && !allDone.isCompleted) allDone.complete();
-        }
+        if ({id1, id2}.contains(cid) && !endedIds.contains(cid)) endedIds.add(cid);
+        if (expectedIds.every(endedIds.contains) && !allDone.isCompleted) allDone.complete();
       };
 
-      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id2, kTestHandle2, displayName: 'Frank');
+      final err2 = await AndroidCallkeepServices.backgroundPushNotificationBootstrapService.reportNewIncomingCall(
+        id2,
+        kTestHandle2,
+        displayName: 'Frank',
+      );
 
-      // On OEM devices that reject concurrent incoming calls, id2 is never
-      // promoted (no DidPushIncomingCall). Skip rather than waiting the full
-      // _waitForConnection timeout on every run on such devices.
-      final conn2 = await waitForConnection(id2);
-      if (conn2 == null) {
-        markTestSkipped('device does not support concurrent incoming calls');
-        return;
+      // On devices that refuse a second concurrent incoming call only id1 is ended here.
+      final id2Accepted = await secondCallAccepted(id2, err2);
+      if (id2Accepted) {
+        expectedIds.add(id2);
+        allDone = Completer<void>();
       }
 
       await callkeep.endCall(id1);
-      await callkeep.endCall(id2);
+      if (id2Accepted) await callkeep.endCall(id2);
 
-      await waitFor(allDone.future, label: 'both performEndCall for push-path calls');
-      expect(endedIds, containsAll([id1, id2]));
+      await waitFor(allDone.future, label: 'performEndCall for push-path calls');
+      expect(endedIds, containsAll(expectedIds));
+
+      if (!id2Accepted) markTestSkipped('device does not support concurrent incoming calls; one call checked');
     });
 
     // -----------------------------------------------------------------------
@@ -259,7 +259,7 @@ void main() {
     //          CallBloc._onCallPushEventIncoming error handling
     // -----------------------------------------------------------------------
 
-    testWidgets('push-path call answered → main-process report returns callIdAlreadyExistsAndAnswered',
+    testWidgets('push-path call answered -> main-process report returns callIdAlreadyExistsAndAnswered',
         (WidgetTester _) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
@@ -303,7 +303,7 @@ void main() {
     // incoming call registers successfully with Telecom.
     //
     // Skipped in the aggregate run (see skipTransferBackUnderLoad) because it is load-sensitive
-    // under a synthetic ~140-test Telecom backlog; runs reliably standalone. retry: is a
+    // under a synthetic Telecom backlog from the preceding tests; runs reliably standalone. retry: is a
     // belt-and-braces for one-off timing in the standalone run.
     // -----------------------------------------------------------------------
 
@@ -316,7 +316,7 @@ void main() {
 
       final id = nextTestId();
 
-      // First call: register → end → wait for delegate notification.
+      // First call: register -> end -> wait for delegate notification.
       await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
           .reportNewIncomingCall(id, kTestHandle1, displayName: 'Hank');
 
@@ -354,7 +354,7 @@ void main() {
     // Scenario: app tearDown (e.g. logout) is called while push isolate has
     // active calls. The main callkeep tearDown must still fire performEndCall
     // for each call regardless of which service path registered them.
-    // Matches: CallBloc.close() → callkeep.tearDown()
+    // Matches: CallBloc.close() -> callkeep.tearDown()
     // -----------------------------------------------------------------------
 
     testWidgets('callkeep tearDown fires performEndCall for push-path active call', (WidgetTester _) async {
@@ -387,7 +387,7 @@ void main() {
     });
 
     // -----------------------------------------------------------------------
-    // releaseCall / handoffCall — channel availability contract
+    // releaseCall / handoffCall - channel availability contract
     //
     // Both methods are designed for the push background isolate context: they
     // communicate with IncomingCallService via a Pigeon channel that is only
@@ -399,28 +399,20 @@ void main() {
     // when the service is unavailable (e.g. app in foreground, no push in flight).
     // -----------------------------------------------------------------------
 
-    testWidgets('releaseCall throws PlatformException when IncomingCallService is not running', (WidgetTester _) async {
+    testWidgets('releaseCall and handoffCall throw PlatformException when IncomingCallService is not running', (
+      WidgetTester _,
+    ) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
       }
 
-      // IncomingCallService is never running in integration tests (requires FCM).
-      // releaseCall must throw a PlatformException to signal the unavailable channel.
+      // IncomingCallService is never running in integration tests (requires FCM). Both
+      // methods must throw a PlatformException to signal the unavailable channel.
       await expectLater(
         AndroidCallkeepServices.backgroundPushNotificationService.releaseCall('any-id'),
         throwsA(isA<PlatformException>()),
       );
-    });
-
-    testWidgets('handoffCall throws PlatformException when IncomingCallService is not running', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-
-      // IncomingCallService is never running in integration tests (requires FCM).
-      // handoffCall must throw a PlatformException to signal the unavailable channel.
       await expectLater(
         AndroidCallkeepServices.backgroundPushNotificationService.handoffCall('any-id'),
         throwsA(isA<PlatformException>()),
