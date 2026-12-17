@@ -28,10 +28,17 @@ void main() {
   });
 
   test('toString', () {
-    expect(CoreInfo(version: Version(0, 1, 0)).toString(), equals('CoreInfo(0.1.0, false, null, null, false, false)'));
+    expect(
+      CoreInfo(version: Version(0, 1, 0)).toString(),
+      equals(
+        'CoreInfo(0.1.0, false, null, null, false, false, MessagingInfo(SmsInfo(true), GroupMmsInfo(false, null, true)))',
+      ),
+    );
     expect(
       CoreInfo(version: Version(0, 1, 0), iceServersConfigured: true).toString(),
-      equals('CoreInfo(0.1.0, true, null, null, false, false)'),
+      equals(
+        'CoreInfo(0.1.0, true, null, null, false, false, MessagingInfo(SmsInfo(true), GroupMmsInfo(false, null, true)))',
+      ),
     );
   });
 

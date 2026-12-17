@@ -15,6 +15,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
   /// to avoid unsecurity bullshit from the backend side
   final String? recepientId;
   final int? conversationId;
+  @override
   final int sendAttempts;
   final ChatOutboxState state;
 

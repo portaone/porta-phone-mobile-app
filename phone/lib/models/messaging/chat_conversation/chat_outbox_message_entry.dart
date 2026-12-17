@@ -16,6 +16,7 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
   final int? replyToId;
   final int? forwardFromId;
   final String? authorId;
+  @override
   final int sendAttempts;
   final ChatOutboxState state;
 

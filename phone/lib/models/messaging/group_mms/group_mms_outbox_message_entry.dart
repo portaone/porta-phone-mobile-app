@@ -28,6 +28,7 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
   final List<String> toPhoneNumbers;
   final String content;
   final int? conversationId;
+  @override
   final int sendAttempts;
   final ChatOutboxState state;
 

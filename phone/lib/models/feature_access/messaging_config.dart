@@ -34,7 +34,7 @@ class MessagingConfig extends Equatable {
   final int groupMmsMaxRecipients;
 
   /// Which of the user's numbers may send an SMS or a group message
-  /// (`toll_free_senders` of `core.sms` and `core.group_mms`).
+  /// (`toll_free_senders` of `core.messaging.sms` and `core.messaging.group_mms`).
   final SmsSenderRules senderRules;
 
   /// Check if any messaging feature is enabled.

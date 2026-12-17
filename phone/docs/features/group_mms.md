@@ -11,7 +11,7 @@ another set is another conversation, and a group has no name.
 
 ## When it is offered
 
-`core.group_mms` of `system-info` (`GroupMmsInfo`) gives `available`, `max_recipients` and
+`core.messaging.group_mms` of `system-info` (`GroupMmsInfo`) gives `available`, `max_recipients` and
 `toll_free_senders` (see [Toll-free senders](#toll-free-senders)).
 `MessagingConfig.groupMmsPresent` is true when the SMS tab is present and Core can start groups
 (available, and a limit of at least two recipients). Without it `MessagingBloc` starts no
@@ -99,7 +99,9 @@ user's own is the one of their tenant, or their only one where tenants share cha
 
 A message goes into the outbox (`group_mms_outbox_messages`) and `GroupMmsOutboxWorker` sends
 it: the first message to a new set on the user topic with `to_phone_numbers`, a reply on the
-group's topic. Failures follow the rule of every outbox (`OutboxAttempts`, see "Not sent"
+group's topic. The loop over the outbox and the sending of one entry are those of
+`MessageOutboxWorker`, the base the chat and SMS workers extend too; a kind gives its channels,
+its sends and its queues. Failures follow the rule of every outbox (`OutboxAttempts`, see "Not sent"
 above); the group refusals are `group_mms_toll_free`, `group_mms_too_large`,
 `group_mms_too_small`, `group_mms_not_supported`, `invalid_phone_number`, `empty_content`,
 `idempotency_key_reused`, and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
@@ -111,9 +113,10 @@ is sent by its numbers.
 A provider may refuse texts from the user's toll-free numbers: groups only, or one-to-one SMS
 too. `system-info` says which, and the app stops offering what the core would refuse:
 
-- `core.group_mms.toll_free_senders` (`GroupMmsInfo.tollFreeSenders`) - whether a toll-free
+- `core.messaging.group_mms.toll_free_senders` (`GroupMmsInfo.tollFreeSenders`) - whether a toll-free
   number may start a group or write to one;
-- `core.sms.toll_free_senders` (`SmsInfo.tollFreeSenders`, `core.sms` read only for this) -
+- `core.messaging.sms.toll_free_senders` (`SmsInfo.tollFreeSenders`, `sms` read only for
+  this) -
   whether it may send a one-to-one SMS.
 
 Absent, as from a core that predates them, both mean allowed; the core still refuses on send

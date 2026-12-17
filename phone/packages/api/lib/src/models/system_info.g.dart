@@ -43,8 +43,7 @@ CoreInfo _$CoreInfoFromJson(Map<String, dynamic> json) => CoreInfo(
   ),
   conferenceVideo: json['conference_video'] as bool?,
   declineUpdate: json['decline_update'] as bool?,
-  groupMms: _groupMmsFromJson(json['group_mms']),
-  sms: _smsFromJson(json['sms']),
+  messaging: _messagingFromJson(json['messaging']),
 );
 
 Map<String, dynamic> _$CoreInfoToJson(CoreInfo instance) => <String, dynamic>{
@@ -55,9 +54,20 @@ Map<String, dynamic> _$CoreInfoToJson(CoreInfo instance) => <String, dynamic>{
   'mobile_remote_logging': instance.mobileRemoteLogging?.toJson(),
   'conference_video': instance.conferenceVideo,
   'decline_update': instance.declineUpdate,
-  'group_mms': instance.groupMms?.toJson(),
-  'sms': instance.sms?.toJson(),
+  'messaging': instance.messaging?.toJson(),
 };
+
+MessagingInfo _$MessagingInfoFromJson(Map<String, dynamic> json) =>
+    MessagingInfo(
+      sms: _smsFromJson(json['sms']),
+      groupMms: _groupMmsFromJson(json['group_mms']),
+    );
+
+Map<String, dynamic> _$MessagingInfoToJson(MessagingInfo instance) =>
+    <String, dynamic>{
+      'sms': instance.sms?.toJson(),
+      'group_mms': instance.groupMms?.toJson(),
+    };
 
 GroupMmsInfo _$GroupMmsInfoFromJson(Map<String, dynamic> json) => GroupMmsInfo(
   available: json['available'] as bool?,

@@ -6,8 +6,9 @@ import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
+import 'package:webtrit_phone/features/messaging/widgets/message_list_view/compose_bar.dart';
+import 'package:webtrit_phone/features/messaging/widgets/message_list_view/compose_controller.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/conversation_layout.dart';
-import 'package:webtrit_phone/features/messaging/widgets/message_list_view/message_text_field.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/read_only_notice.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -74,7 +75,7 @@ class GroupMmsMessageListView extends StatefulWidget {
 }
 
 class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
-  late final inputController = TextEditingController();
+  late final compose = ComposeController();
   late final scrollController = ScrollController();
 
   bool scrolledAway = false;
@@ -88,7 +89,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
   @override
   void dispose() {
     scrollController.dispose();
-    inputController.dispose();
+    compose.dispose();
     super.dispose();
   }
 
@@ -106,15 +107,15 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
   }
 
   Future<void> _send() async {
-    final text = inputController.text;
-    final content = text.trim();
+    final text = compose.input.text;
+    final content = compose.content;
     final userNumber = widget.userNumber;
-    if (content.isEmpty || userNumber == null) return;
+    if (content == null || userNumber == null) return;
 
     final kept = await widget.onSendMessage(content, userNumber);
     // Typed on meanwhile, the field is the user's again and is left alone.
-    if (!kept || !mounted || inputController.text != text) return;
-    inputController.text = '';
+    if (!kept || !mounted || compose.input.text != text) return;
+    compose.clearText();
     _scrollToBottom();
   }
 
@@ -193,7 +194,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
         readOnly: widget.readOnly,
         member: widget.userNumber != null,
         senderAllowed: widget.senderAllowed,
-        controller: inputController,
+        compose: compose,
         onSend: _send,
       ),
       scrolledAway: scrolledAway,
@@ -209,7 +210,7 @@ class _GroupMmsBar extends StatelessWidget {
     required this.readOnly,
     required this.member,
     required this.senderAllowed,
-    required this.controller,
+    required this.compose,
     required this.onSend,
   });
 
@@ -221,7 +222,7 @@ class _GroupMmsBar extends StatelessWidget {
   /// Whether the user's number in the group may send group messages.
   final bool senderAllowed;
 
-  final TextEditingController controller;
+  final ComposeController compose;
   final VoidCallback onSend;
 
   @override
@@ -231,7 +232,7 @@ class _GroupMmsBar extends StatelessWidget {
     if (readOnly) return notice(l10n.messaging_MessageListView_groupMmsReadOnly);
     if (!member) return notice(l10n.messaging_MessageListView_groupMmsNotMember);
     if (!senderAllowed) return notice(l10n.messaging_MessageListView_groupMmsTollFree);
-    return MessageTextField(controller: controller, onSend: onSend, maxLength: kSmsMessagingMaxLength);
+    return ComposeBar(compose: compose, onSend: onSend, maxLength: kSmsMessagingMaxLength);
   }
 }
 

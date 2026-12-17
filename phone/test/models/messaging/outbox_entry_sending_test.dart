@@ -12,6 +12,8 @@ class _Entry implements ThreadOutboxEntry {
   @override
   final String? failureCode;
   @override
+  int get sendAttempts => 0;
+  @override
   DateTime? get createdAt => null;
 }
 
