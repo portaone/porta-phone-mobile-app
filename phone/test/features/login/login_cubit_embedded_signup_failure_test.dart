@@ -126,16 +126,18 @@ void main() {
   }
 
   group('a signup of the embedded page that ends without a session', () {
-    test('for the device limit is recorded as such', () async {
-      expect((await failureOf(_deviceLimitReached()))?.reason, EmbeddedSignupFailureReason.deviceLimit);
-    });
-
-    test('for the device limit with nothing to sign out is recorded as the device limit', () async {
-      expect((await failureOf(const LoginDeviceLimitReached()))?.reason, EmbeddedSignupFailureReason.deviceLimit);
-    });
-
-    test('for the device switch limit is recorded as such', () async {
-      expect((await failureOf(_deviceSwitchLimitReached()))?.reason, EmbeddedSignupFailureReason.deviceSwitchLimit);
+    test('is recorded with the reason the failure stands for', () async {
+      final cases = <Object, EmbeddedSignupFailureReason>{
+        _deviceLimitReached(): EmbeddedSignupFailureReason.deviceLimit,
+        // The device limit with nothing to sign out is still the device limit.
+        const LoginDeviceLimitReached(): EmbeddedSignupFailureReason.deviceLimit,
+        _deviceSwitchLimitReached(): EmbeddedSignupFailureReason.deviceSwitchLimit,
+        // No connection is a failed request.
+        const SocketException('Connection refused'): EmbeddedSignupFailureReason.failed,
+      };
+      for (final MapEntry(key: error, value: reason) in cases.entries) {
+        expect((await failureOf(error))?.reason, reason, reason: '$error');
+      }
     });
 
     test('for an error answer is recorded as failed, next to the error the dialog shows', () async {
@@ -147,13 +149,6 @@ void main() {
 
       expect(cubit.state.embeddedSignupFailure?.reason, EmbeddedSignupFailureReason.failed);
       expect(cubit.state.embeddedRequestError, isA<RequestFailure>());
-    });
-
-    test('for no connection is recorded as failed', () async {
-      expect(
-        (await failureOf(const SocketException('Connection refused')))?.reason,
-        EmbeddedSignupFailureReason.failed,
-      );
     });
 
     test('on a backend this build does not fit is recorded as such', () async {

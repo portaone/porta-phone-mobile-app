@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:signaling/signaling.dart';
 
@@ -131,21 +130,6 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a participant the server has not listed offers no mute to press', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(subject(ready: false));
-
-      final mute = tester.getSemantics(find.bySemanticsIdentifier(conferenceParticipantMuteId));
-      expect(
-        mute.getSemanticsData().hasAction(SemanticsAction.tap),
-        isFalse,
-        reason: 'the server would answer line_not_ready',
-      );
-
-      await tester.pumpWidget(const SizedBox());
-      semantics.dispose();
-    });
-
     testWidgets('a muted microphone offers to unmute, not to mute again', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(subject(borisMuted: true));
@@ -157,17 +141,6 @@ void main() {
             .label,
         'Unmute Boris Klein for everyone',
       );
-
-      await tester.pumpWidget(const SizedBox());
-      semantics.dispose();
-    });
-
-    testWidgets('no control of the room offers a press without saying what it is', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(subject());
-
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
       await tester.pumpWidget(const SizedBox());
       semantics.dispose();

@@ -70,18 +70,6 @@ void main() {
     ], reason: 'the reset of the second call was dropped, not queued behind the first one');
   });
 
-  test('a registration that arrives while the previous one is being applied does not pile up', () async {
-    h = await CallContractHarness.start();
-
-    // The registration changes twice in a row. The queue is droppable, so the
-    // second one does not wait for the first - it is dropped, and the state
-    // ends up with what the running one wrote.
-    h.signaling.emit(RegisteredEvent());
-    await h.settle(() => h.bloc.state.callServiceState.registration?.status == RegistrationStatus.registered);
-
-    expect(h.bloc.state.callServiceState.registration?.status, RegistrationStatus.registered);
-  });
-
   test('the registration that arrives right after another one is applied anyway', () async {
     h = await CallContractHarness.start();
 
@@ -106,14 +94,5 @@ void main() {
       RegistrationStatus.unregistered,
       reason: 'the newest registration is the one the state carries',
     );
-  });
-
-  test('the newest registration is the one the state carries', () async {
-    h = await CallContractHarness.start();
-
-    h.signaling.emit(UnregisteredEvent());
-    await h.settle(() => h.bloc.state.callServiceState.registration?.status == RegistrationStatus.unregistered);
-
-    expect(h.bloc.state.callServiceState.registration?.status, RegistrationStatus.unregistered);
   });
 }

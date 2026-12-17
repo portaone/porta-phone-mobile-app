@@ -26,129 +26,130 @@ void main() {
   /// Longer than the debounce the route reports go through.
   Future<void> reportIsRead() => Future<void>.delayed(const Duration(milliseconds: 400));
 
-  tearDown(() async {
-    // A request a test left running would keep the bloc from closing.
-    media.release();
-    await h.close();
-  });
-
+  // On fake time: a route report is read only after the debounce of the bloc.
   group('a platform that reports the route after every request', () {
-    setUp(() async {
+    /// Runs [body] on fake time against a call that starts on the earpiece.
+    Future<void> onFakeTimeWithCall(Future<void> Function() body) => onFakeTime(() async {
       h = CallBlocHarness(mediaManager: (callkeep) => media = _MediaManager(callkeep, reportsRoute: true));
-      h.seedEstablishedCall('a');
-      media.route = earpiece;
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', earpiece));
-      await reportIsRead();
-      expect(h.bloc.state.audioDevice, earpiece, reason: 'the call starts on the earpiece');
-      expect(h.bloc.state.audioDeviceRequest, isNull);
-    });
-
-    test('shows the device asked for while the route in use is still the old one', () async {
-      media.hold();
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
-      await pumpEventQueue();
-
-      expect(h.bloc.state.shownAudioDevice, speaker);
-      expect(h.bloc.state.audioDevice, earpiece);
-    });
-
-    test('keeps showing it through a route read while the request is still running', () async {
-      media.hold();
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
-      await pumpEventQueue();
-
-      // The plugin reports a route on the way: the old device is still in use.
-      navigator.mediaDevices.ondevicechange?.call(null);
-      await reportIsRead();
-
-      expect(h.bloc.state.shownAudioDevice, speaker);
-      expect(h.bloc.state.audioDevice, earpiece);
-    });
-
-    test('gives way to the route reported after the request is over', () async {
-      media.hold();
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
-      await pumpEventQueue();
-
-      media.route = speaker;
-      media.release();
-      await reportIsRead();
-
-      expect(h.bloc.state.audioDeviceRequest, isNull);
-      expect(h.bloc.state.audioDevice, speaker);
-      expect(h.bloc.state.shownAudioDevice, speaker);
-    });
-
-    test('shows the route in use when the platform took the audio elsewhere', () async {
-      media.hold();
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
-      await pumpEventQueue();
-
-      media.route = headset;
-      media.release();
-      await reportIsRead();
-
-      expect(h.bloc.state.audioDeviceRequest, isNull);
-      expect(h.bloc.state.shownAudioDevice, headset);
-    });
-
-    test('reads the route back after a request that failed', () async {
-      // The failure is the handler's to report; here it is only kept from failing the test.
-      await h.close();
-      final failures = <Object>[];
-      await runZonedGuarded(() async {
-        h = CallBlocHarness(mediaManager: (callkeep) => media = _MediaManager(callkeep, reportsRoute: true));
+      try {
         h.seedEstablishedCall('a');
         media.route = earpiece;
+        h.bloc.add(const CallControlEvent.audioDeviceSet('a', earpiece));
+        await reportIsRead();
+        expect(h.bloc.state.audioDevice, earpiece, reason: 'the call starts on the earpiece');
+        expect(h.bloc.state.audioDeviceRequest, isNull);
+
+        await body();
+      } finally {
+        // A request a test left running would keep the bloc from closing.
+        media.release();
+        await h.close();
+      }
+    });
+
+    test('keeps showing the device asked for through a route read while the request is still running', () async {
+      await onFakeTimeWithCall(() async {
         media.hold();
         h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
         await pumpEventQueue();
+
         expect(h.bloc.state.shownAudioDevice, speaker);
+        expect(h.bloc.state.audioDevice, earpiece);
 
-        media.release(error: StateError('the session refused'));
+        // The plugin reports a route on the way: the old device is still in use.
+        navigator.mediaDevices.ondevicechange?.call(null);
         await reportIsRead();
-      }, (error, _) => failures.add(error));
 
-      expect(failures, [isA<StateError>()]);
-      expect(h.bloc.state.audioDeviceRequest, isNull);
-      expect(h.bloc.state.shownAudioDevice, earpiece);
+        expect(h.bloc.state.shownAudioDevice, speaker);
+        expect(h.bloc.state.audioDevice, earpiece);
+      });
+    });
+
+    // The route reported once the request is over wins, also when the
+    // platform took the audio elsewhere than asked.
+    for (final route in [speaker, headset]) {
+      test('gives way to the route reported after the request is over (${route.type.name})', () async {
+        await onFakeTimeWithCall(() async {
+          media.hold();
+          h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
+          await pumpEventQueue();
+
+          media.route = route;
+          media.release();
+          await reportIsRead();
+
+          expect(h.bloc.state.audioDeviceRequest, isNull);
+          expect(h.bloc.state.audioDevice, route);
+          expect(h.bloc.state.shownAudioDevice, route);
+        });
+      });
+    }
+
+    test('reads the route back after a request that failed', () async {
+      // The failure is the handler's to report; here it is only kept from failing the test.
+      final failures = <Object>[];
+      await onFakeTime(() async {
+        await runZonedGuarded(() async {
+          h = CallBlocHarness(mediaManager: (callkeep) => media = _MediaManager(callkeep, reportsRoute: true));
+          h.seedEstablishedCall('a');
+          media.route = earpiece;
+          media.hold();
+          h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
+          await pumpEventQueue();
+          expect(h.bloc.state.shownAudioDevice, speaker);
+
+          media.release(error: StateError('the session refused'));
+          await reportIsRead();
+        }, (error, _) => failures.add(error));
+
+        expect(failures, [isA<StateError>()]);
+        expect(h.bloc.state.audioDeviceRequest, isNull);
+        expect(h.bloc.state.shownAudioDevice, earpiece);
+        await h.close();
+      });
     });
 
     test('the second of two quick requests is the one shown until its own report', () async {
-      media.hold();
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
-      h.bloc.add(const CallControlEvent.audioDeviceSet('a', earpiece));
-      await pumpEventQueue();
+      await onFakeTimeWithCall(() async {
+        media.hold();
+        h.bloc.add(const CallControlEvent.audioDeviceSet('a', speaker));
+        h.bloc.add(const CallControlEvent.audioDeviceSet('a', earpiece));
+        await pumpEventQueue();
 
-      // The first request ends on the speaker; the second starts at once and is held.
-      media.route = speaker;
-      media.release();
-      media.hold();
-      await reportIsRead();
+        // The first request ends on the speaker; the second starts at once and is held.
+        media.route = speaker;
+        media.release();
+        media.hold();
+        await reportIsRead();
 
-      expect(h.bloc.state.audioDevice, speaker, reason: 'the report of the first request was read');
-      expect(h.bloc.state.shownAudioDevice, earpiece, reason: 'but the second request is still running');
+        expect(h.bloc.state.audioDevice, speaker, reason: 'the report of the first request was read');
+        expect(h.bloc.state.shownAudioDevice, earpiece, reason: 'but the second request is still running');
 
-      media.route = earpiece;
-      media.release();
-      await reportIsRead();
+        media.route = earpiece;
+        media.release();
+        await reportIsRead();
 
-      expect(h.bloc.state.audioDeviceRequest, isNull);
-      expect(h.bloc.state.shownAudioDevice, earpiece);
+        expect(h.bloc.state.audioDeviceRequest, isNull);
+        expect(h.bloc.state.shownAudioDevice, earpiece);
+      });
     });
 
     test('shows nothing for a call that is not there', () async {
-      h.bloc.add(const CallControlEvent.audioDeviceSet('gone', speaker));
-      await pumpEventQueue();
+      await onFakeTimeWithCall(() async {
+        h.bloc.add(const CallControlEvent.audioDeviceSet('gone', speaker));
+        await pumpEventQueue();
 
-      expect(h.bloc.state.audioDeviceRequest, isNull);
-      expect(h.bloc.state.shownAudioDevice, earpiece);
+        expect(h.bloc.state.audioDeviceRequest, isNull);
+        expect(h.bloc.state.shownAudioDevice, earpiece);
+      });
     });
   });
 
   group('a platform that reports only a route it moved to', () {
     final earpieceOfPlatform = CallkeepAudioDevice(type: CallkeepAudioDeviceType.earpiece, name: 'Earpiece');
     final speakerOfPlatform = CallkeepAudioDevice(type: CallkeepAudioDeviceType.speaker, name: 'Speaker');
+
+    tearDown(() => h.close());
 
     setUp(() async {
       h = CallBlocHarness(mediaManager: (callkeep) => media = _MediaManager(callkeep, reportsRoute: false));

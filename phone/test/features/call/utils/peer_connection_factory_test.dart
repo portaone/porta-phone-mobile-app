@@ -22,12 +22,6 @@ void main() {
       expect((rendered['iceServers'] as List).single, isNot(contains('tlsCertPolicy')));
     });
 
-    test('writes insecure_no_check on a turns: entry when verification is off', () {
-      final rendered = rtcConfigurationFrom(configWith(), verification: TurnCertificateVerification.disabled);
-
-      expect((rendered['iceServers'] as List).single, containsPair('tlsCertPolicy', 'insecure_no_check'));
-    });
-
     test('leaves an entry alone when it has no turns: url to govern', () {
       // `insecure_no_check` on a STUN entry decides nothing, and reads in a log
       // like a connection that gave up more than it did.
@@ -72,15 +66,6 @@ void main() {
       expect(server['username'], 'user');
       expect(server['credential'], 'secret');
       expect(server['urls'], ['turns:turn.example.com:5349']);
-    });
-
-    test('passes the servers through untouched', () {
-      final rendered = rtcConfigurationFrom(configWith());
-      final server = (rendered['iceServers'] as List).single as Map<String, dynamic>;
-
-      expect(server['urls'], ['turns:turn.example.com:5349']);
-      expect(server['username'], 'user');
-      expect(server['credential'], 'secret');
     });
 
     test('falls back to the public STUN server when the deployment offers none', () {

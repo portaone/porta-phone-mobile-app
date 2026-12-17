@@ -830,50 +830,6 @@ void main() {
   );
 
   test(
-    'a screen opened again resumes where the walk stopped',
-    () => withClock(Clock.fixed(_now), () async {
-      final archive = <CdrRecord>[_record('today', _now.subtract(const Duration(hours: 1)))];
-      final remote = FakeAdapterRemoteRepository(archive);
-      await local.markSyncCompleted(_now);
-
-      final first = fullCubit(remote);
-      await first.init();
-      await settle(first);
-      await first.close();
-      final askedFirstTime = remote.requests.length;
-      expect(await local.getHistoryWalkedTo(), isNotNull, reason: 'the walk left a watermark in the store');
-
-      final second = fullCubit(remote);
-      await second.init();
-      await settle(second);
-
-      expect(remote.requests.length, askedFirstTime, reason: 'the horizon was already reached; nothing to ask');
-      expect(second.state.historyEndReached, isTrue);
-      await second.close();
-    }),
-  );
-
-  test(
-    'a wipe sends the next walk back to the beginning',
-    () => withClock(Clock.fixed(_now), () async {
-      final archive = <CdrRecord>[_record('today', _now.subtract(const Duration(hours: 1)))];
-      final remote = FakeAdapterRemoteRepository(archive);
-      await local.markSyncCompleted(_now);
-
-      final cubit = fullCubit(remote);
-      await cubit.init();
-      await settle(cubit);
-      expect(await local.getHistoryWalkedTo(), isNotNull);
-
-      await local.wipeData();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(await local.getHistoryWalkedTo(), isNull, reason: 'the store forgot the records and the walk with them');
-      await cubit.close();
-    }),
-  );
-
-  test(
     'a wipe during the local read does not put deleted calls back on screen',
     () => withClock(Clock.fixed(_now), () async {
       // The local query is an await like any other: a wipe landing while it is

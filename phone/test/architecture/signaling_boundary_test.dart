@@ -33,11 +33,4 @@ void main() {
 
     expect(holders.difference(_featuresAllowedToHoldTheModule), isEmpty);
   });
-
-  test('the shell gives the call feature the routed call stream, for its events and for its answers', () {
-    final blocs = _code(File('lib/app/router/main_shell_blocs.dart'));
-
-    expect(blocs, contains('signalingEvents: signalingInbound.call'));
-    expect(blocs, contains('ModuleCallSignaling(signalingModule, events: signalingInbound.call)'));
-  });
 }

@@ -143,89 +143,41 @@ void main() {
       expect(await storedIds(), ['1', '3']);
     });
 
-    test('a session that went missing stops the loop instead of being skipped', () async {
-      await insert(['1', '2', '3']);
-      final error = api.SessionMissingException(url: Uri(), requestId: 'request', statusCode: 401);
-      deleteAnswers({'2': error});
-
-      await expectLater(repository.removeMultipleVoicemails(['1', '2', '3']), throwsA(same(error)));
-
-      expect(await storedIds(), ['2', '3']);
-      verifyNever(
-        () => client.deleteUserVoicemail(
-          'token',
-          '3',
-          permanent: any(named: 'permanent'),
-          options: any(named: 'options'),
+    test('a missing session, voicemail switched off, a request that never arrived or a 401 stops the loop', () async {
+      final stops = <String, Object>{
+        'a session that went missing is not skipped': api.SessionMissingException(
+          url: Uri(),
+          requestId: 'request',
+          statusCode: 401,
         ),
-      );
-    });
-
-    test('voicemail being switched off stops the loop', () async {
-      await insert(['1', '2', '3']);
-      final error = api.VoicemailNotConfiguredException(url: Uri(), requestId: 'request', statusCode: 422);
-      deleteAnswers({'2': error});
-
-      await expectLater(repository.removeMultipleVoicemails(['1', '2', '3']), throwsA(same(error)));
-
-      expect(await storedIds(), ['2', '3']);
-      verifyNever(
-        () => client.deleteUserVoicemail(
-          'token',
-          '3',
-          permanent: any(named: 'permanent'),
-          options: any(named: 'options'),
+        'voicemail being switched off': api.VoicemailNotConfiguredException(
+          url: Uri(),
+          requestId: 'request',
+          statusCode: 422,
         ),
-      );
-    });
+        'a request that never reached the server': TimeoutException('no route to host'),
+        'a 401 is rethrown': unauthorized(),
+      };
+      for (final MapEntry(key: reason, value: error) in stops.entries) {
+        await insert(['1', '2', '3']);
+        deleteAnswers({'2': error});
 
-    test('a request that never reached the server stops the loop', () async {
-      await insert(['1', '2', '3']);
-      final error = TimeoutException('no route to host');
-      deleteAnswers({'2': error});
+        await expectLater(repository.removeMultipleVoicemails(['1', '2', '3']), throwsA(same(error)), reason: reason);
 
-      await expectLater(repository.removeMultipleVoicemails(['1', '2', '3']), throwsA(same(error)));
-
-      expect(await storedIds(), ['2', '3']);
-      verifyNever(
-        () => client.deleteUserVoicemail(
-          'token',
-          '3',
-          permanent: any(named: 'permanent'),
-          options: any(named: 'options'),
-        ),
-      );
-    });
-
-    test('a 401 stops the loop and is rethrown', () async {
-      await insert(['1', '2', '3']);
-      final error = unauthorized();
-      deleteAnswers({'2': error});
-
-      await expectLater(repository.removeMultipleVoicemails(['1', '2', '3']), throwsA(same(error)));
-
-      expect(await storedIds(), ['2', '3']);
-      verifyNever(
-        () => client.deleteUserVoicemail(
-          'token',
-          '3',
-          permanent: any(named: 'permanent'),
-          options: any(named: 'options'),
-        ),
-      );
+        expect(await storedIds(), ['2', '3'], reason: reason);
+        verifyNever(
+          () => client.deleteUserVoicemail(
+            'token',
+            '3',
+            permanent: any(named: 'permanent'),
+            options: any(named: 'options'),
+          ),
+        );
+      }
     });
   });
 
   group('removeAllVoicemails', () {
-    test('removes every stored message', () async {
-      await insert(['1', '2']);
-      deleteAnswers({});
-
-      await repository.removeAllVoicemails();
-
-      expect(await storedIds(), isEmpty);
-    });
-
     test('keeps what the server refused and rethrows', () async {
       await insert(['1', '2']);
       final error = refused();

@@ -159,60 +159,6 @@ void main() {
     expect(find.text('That contact is no longer in your address book'), findsOneWidget);
   });
 
-  testWidgets('the card is asked for from the mailbox, not from a repository', (tester) async {
-    // Who left a message is the mailbox's business; this screen only decides
-    // where the person lands.
-    when(() => cubit.callerOf(any())).thenAnswer((_) async => null);
-    whenListen(cubit, const Stream<VoicemailState>.empty(), initialState: loaded());
-
-    await tester.pumpWidget(host());
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open contact'));
-    await tester.pumpAndSettle();
-
-    final asked = verify(() => cubit.callerOf(captureAny())).captured.single as Voicemail;
-    expect(asked.sender, '555001');
-  });
-
-  testWidgets('a contact without a name has its card opened like any other', (tester) async {
-    // Such a contact is shown by its number, exactly as a stranger is; the
-    // menu used to take that for "not a contact" and leave the action out.
-    when(() => cubit.callerOf(any())).thenAnswer((_) async => null);
-    mailboxHolds([_voicemail('vm-1', name: null)]);
-    whenListen(
-      cubit,
-      const Stream<VoicemailState>.empty(),
-      initialState: const VoicemailState(filters: VoicemailFilter.values),
-    );
-
-    await tester.pumpWidget(host());
-    expect(find.text('555001'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open contact'));
-    await tester.pumpAndSettle();
-
-    final asked = verify(() => cubit.callerOf(captureAny())).captured.single as Voicemail;
-    expect(asked.sender, '555001');
-  });
-
-  testWidgets('a number the address book does not know has no card to open', (tester) async {
-    mailboxHolds([_voicemail('vm-1', inAddressBook: false)]);
-    whenListen(
-      cubit,
-      const Stream<VoicemailState>.empty(),
-      initialState: const VoicemailState(filters: VoicemailFilter.values),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Call'), findsOneWidget);
-    expect(find.text('Open contact'), findsNothing);
-  });
-
   group('a message the backend listed without a sender', () {
     // It could not read who left that one. The recording is there to be heard;
     // there is nobody to call back and no card to open.

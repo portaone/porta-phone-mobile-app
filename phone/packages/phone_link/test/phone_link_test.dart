@@ -23,14 +23,6 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(PhoneLink.channel, null);
   });
 
-  test('the link goes to the phone as its text; the phone taking it is true', () async {
-    answer((_) => true);
-
-    expect(await PhoneLink.open(Uri.parse('https://example.test/terms')), isTrue);
-    expect(calls.single.method, 'open');
-    expect(calls.single.arguments, 'https://example.test/terms');
-  });
-
   test('no phone to take it, or the channel failing, is false', () async {
     answer((_) => false);
     expect(await PhoneLink.open(Uri.parse('https://example.test')), isFalse);

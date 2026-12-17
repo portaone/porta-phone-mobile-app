@@ -23,41 +23,24 @@ void main() {
 
   Map<String, dynamic> bodyOf(Request request) => jsonDecode(request.body) as Map<String, dynamic>;
 
-  test('a seen-only change carries seen alone', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
+  test('the body carries only the flags that are given, on the message route', () async {
+    // Unsaving is the same call with the flag cleared, not a route of its own.
+    final cases = <(bool?, bool?), Map<String, dynamic>>{
+      (true, null): {'seen': true},
+      (null, true): {'saved': true},
+      (null, false): {'saved': false},
+      (true, false): {'seen': true, 'saved': false},
+    };
 
-    await apiClient.updateUserVoicemail(token, 'vm-1', seen: true);
+    for (final MapEntry(key: (seen, saved), value: body) in cases.entries) {
+      late Request captured;
+      final apiClient = clientCapturing((request) => captured = request);
 
-    expect(bodyOf(captured), {'seen': true});
-  });
+      await apiClient.updateUserVoicemail(token, 'vm-1', seen: seen, saved: saved);
 
-  test('a saved-only change carries saved alone', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.updateUserVoicemail(token, 'vm-1', saved: true);
-
-    expect(bodyOf(captured), {'saved': true});
-  });
-
-  test('unsaving is the same call with the flag cleared, not a route of its own', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.updateUserVoicemail(token, 'vm-1', saved: false);
-
-    expect(captured.url.path, endsWith('/user/voicemails/vm-1'));
-    expect(bodyOf(captured), {'saved': false});
-  });
-
-  test('both can travel together when both are given', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.updateUserVoicemail(token, 'vm-1', seen: true, saved: false);
-
-    expect(bodyOf(captured), {'seen': true, 'saved': false});
+      expect(captured.url.path, endsWith('/user/voicemails/vm-1'));
+      expect(bodyOf(captured), body);
+    }
   });
 
   test('a change with nothing to change is refused rather than sent', () async {

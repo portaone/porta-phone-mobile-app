@@ -61,6 +61,17 @@ void main() {
       expect(groups.liveGroupId, isNull);
     });
 
+    test('asks CallKit nothing for an empty list or for a restated membership', () async {
+      await groups.declare('room', ['a', 'b']);
+      expect(await groups.declare('room', ['b', 'a']), isNull);
+      expect(await groups.declare('room', []), isNull);
+      expect(await groups.release([]), isNull);
+      expect(releases, isEmpty);
+      expect(groupings, hasLength(2), reason: 'only the restatement is stated again, in full');
+      expect(groupings.last, hasLength(2));
+      expect(groups.membersWith('a'), ['a', 'b']);
+    });
+
     test('under a second name is refused while a group is live', () async {
       await groups.declare('room', ['a', 'b']);
       expect(await groups.declare('other', ['c', 'd']), CallkeepCallRequestError.maximumCallGroupsReached);
@@ -80,6 +91,14 @@ void main() {
       releaseGate = Completer()..complete(null);
       expect(await groups.declare('room', ['a', 'b']), isNull);
       expect(groups.membersWith('a'), ['a', 'b']);
+
+      releaseGate = Completer()..complete(CallkeepCallRequestError.internal);
+      expect(await groups.release(['a', 'b']), CallkeepCallRequestError.internal);
+      expect(groups.membersWith('a'), ['a', 'b'], reason: 'a refused ungrouping is asked again on retry');
+      releaseGate = Completer()..complete(null);
+      expect(await groups.release(['a', 'b']), isNull);
+      expect(groups.liveGroupId, isNull);
+      expect(releases, hasLength(4));
     });
 
     test('a refused grouping after a taken release keeps what CallKit still shows', () async {

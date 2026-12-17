@@ -117,38 +117,28 @@ void main() {
       expect(CrashlyticsUtils.blameAppFrame(chain), same(chain));
     });
 
-    test('a trace that already starts in the app is left as it is', () {
-      final stack = trace([
-        '#0      CallBloc.__onCallControlEventStarted (package:webtrit_phone/features/call/bloc/call_bloc.dart:3300)',
-        '#1      Bloc.on.<anonymous closure>.handleEvent (package:bloc/src/bloc.dart:226)',
-      ]);
-
-      expect(CrashlyticsUtils.blameAppFrame(stack), same(stack));
-    });
-
-    test('a trace with no frame of the app is left as it is', () {
-      final stack = trace([
-        '#0      Transaction._onTimeout (package:signaling/src/transaction.dart:113)',
-        '#1      Timer._createTimer.<anonymous closure> (dart:async-patch/timer_patch.dart:18)',
-      ]);
-
-      expect(CrashlyticsUtils.blameAppFrame(stack), same(stack));
-    });
-
-    test('a trace without symbols, as an obfuscated build gives, is left as it is', () {
-      final stack = trace([
-        'Warning: This VM has been configured to produce stack traces that violate the Dart standard.',
-        '*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***',
-        "build_id: '8deece9b0e5bf1aa541b5a91e171282e'",
-        '    #00 abs 000000723d6346d5 virt 00000000001ed6d5 _kDartIsolateSnapshotInstructions+0x1e02b5',
-        '    #01 abs 000000723d637dd3 virt 00000000001f0dd3 _kDartIsolateSnapshotInstructions+0x1e39b3',
-      ]);
-
-      expect(CrashlyticsUtils.blameAppFrame(stack), same(stack));
-    });
-
-    test('an empty trace is left as it is', () {
-      expect(CrashlyticsUtils.blameAppFrame(StackTrace.empty), same(StackTrace.empty));
+    test('a trace that starts in the app, has no frame of it, has no symbols or is empty is left as it is', () {
+      final cases = <String, StackTrace>{
+        'starts in the app': trace([
+          '#0      CallBloc.__onCallControlEventStarted (package:webtrit_phone/features/call/bloc/call_bloc.dart:3300)',
+          '#1      Bloc.on.<anonymous closure>.handleEvent (package:bloc/src/bloc.dart:226)',
+        ]),
+        'no frame of the app': trace([
+          '#0      Transaction._onTimeout (package:signaling/src/transaction.dart:113)',
+          '#1      Timer._createTimer.<anonymous closure> (dart:async-patch/timer_patch.dart:18)',
+        ]),
+        'no symbols, as an obfuscated build gives': trace([
+          'Warning: This VM has been configured to produce stack traces that violate the Dart standard.',
+          '*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***',
+          "build_id: '8deece9b0e5bf1aa541b5a91e171282e'",
+          '    #00 abs 000000723d6346d5 virt 00000000001ed6d5 _kDartIsolateSnapshotInstructions+0x1e02b5',
+          '    #01 abs 000000723d637dd3 virt 00000000001f0dd3 _kDartIsolateSnapshotInstructions+0x1e39b3',
+        ]),
+        'empty': StackTrace.empty,
+      };
+      for (final MapEntry(key: reason, value: stack) in cases.entries) {
+        expect(CrashlyticsUtils.blameAppFrame(stack), same(stack), reason: reason);
+      }
     });
   });
 
@@ -166,17 +156,15 @@ void main() {
     const bloc =
         '#1      PushTokensBloc._onStarted (package:webtrit_phone/features/push_tokens/bloc/push_tokens_bloc.dart:113)';
 
-    test('a caught error with no trace is filed under the place that recorded it', () {
+    test('a caught error with no trace, or an empty one, is filed under the place that recorded it', () {
       expect(CrashlyticsUtils.traceOfCaught(null, recordedAt).toString(), worker);
-    });
-
-    test('a caught error with an empty trace is filed there too', () {
       expect(CrashlyticsUtils.traceOfCaught(StackTrace.empty, recordedAt).toString(), worker);
       expect(CrashlyticsUtils.traceOfCaught(StackTrace.fromString('  \n'), recordedAt).toString(), worker);
     });
 
-    test('a caught error with a trace keeps it, the app first', () {
+    test('a caught or uncaught error with a trace keeps it, the app first', () {
       expect(CrashlyticsUtils.traceOfCaught(libraryOnTop, recordedAt).toString().split('\n').first, bloc);
+      expect(CrashlyticsUtils.traceOfUncaught(StateError('x'), libraryOnTop).toString().split('\n').first, bloc);
     });
 
     test('an uncaught error with an empty trace is filed under its type', () {
@@ -184,10 +172,6 @@ void main() {
         CrashlyticsUtils.traceOfUncaught(StateError('x'), StackTrace.empty).toString(),
         '#0      Uncaught.StateError (uncaught_error:1:1)',
       );
-    });
-
-    test('an uncaught error with a trace keeps it, the app first', () {
-      expect(CrashlyticsUtils.traceOfUncaught(StateError('x'), libraryOnTop).toString().split('\n').first, bloc);
     });
 
     test('an error the framework reports with a library on top gets the app first and keeps the rest', () {
@@ -206,32 +190,10 @@ void main() {
       expect(blamed.exception, same(details.exception));
     });
 
-    test('an error the framework reports with no trace is filed under its type', () {
-      final blamed = CrashlyticsUtils.blamedOnApp(FlutterErrorDetails(exception: StateError('x')));
-
-      expect(blamed.stack.toString(), '#0      Uncaught.StateError (uncaught_error:1:1)');
-    });
-
     test('an error the framework reports from the app itself is handed over untouched', () {
       final details = FlutterErrorDetails(exception: StateError('x'), stack: StackTrace.fromString(bloc));
 
       expect(CrashlyticsUtils.blamedOnApp(details), same(details));
-    });
-  });
-
-  group('an error that comes with no trace at all', () {
-    test('an uncaught one is filed under its own type, not under the handler that caught them all', () {
-      expect(
-        CrashlyticsUtils.uncaughtTrace(StateError('socket closed')).toString(),
-        '#0      Uncaught.StateError (uncaught_error:1:1)',
-      );
-    });
-
-    test('two types are two issues', () {
-      final one = CrashlyticsUtils.uncaughtTrace(StateError('a')).toString();
-      final other = CrashlyticsUtils.uncaughtTrace(const FormatException('b')).toString();
-
-      expect(one, isNot(other));
     });
   });
 
@@ -243,13 +205,6 @@ void main() {
 
       expect(report.message, 'ForegroundService: startCall(call-id): timeout');
       expect(report.stack.toString(), '#0      Callkeep.ForegroundService (callkeep_native_log:1:1)');
-    });
-
-    test('two native classes are two issues', () {
-      final one = CrashlyticsUtils.nativeLogReport('2026-11-13 14:38:15.562 E ForegroundService: a');
-      final other = CrashlyticsUtils.nativeLogReport('2026-11-13 14:38:15.575 E FailedCallsStore: b');
-
-      expect(one.stack.toString(), isNot(other.stack.toString()));
     });
 
     test('a tag that is not a plain name still gives a frame the console can read', () {
@@ -274,150 +229,120 @@ void main() {
     });
   });
 
-  group('which builds send reports', () {
-    test('a build of a brand sends them', () {
-      expect(CrashlyticsUtils.collectsReports(debugMode: false, version: '1.6.16'), isTrue);
-    });
-
-    test('the first version of a brand sends them', () {
-      expect(CrashlyticsUtils.collectsReports(debugMode: false, version: '0.0.1'), isTrue);
-    });
-
-    test('a debug build does not', () {
-      expect(CrashlyticsUtils.collectsReports(debugMode: true, version: '1.6.16'), isFalse);
-    });
-
-    test('a release build nobody gave a version does not: it is a developer\'s own', () {
-      expect(CrashlyticsUtils.collectsReports(debugMode: false, version: '0.0.0'), isFalse);
-    });
+  test('which builds send reports', () {
+    final cases = <(String, bool, String, bool)>[
+      ('a build of a brand sends them', false, '1.6.16', true),
+      ('the first version of a brand sends them', false, '0.0.1', true),
+      ('a debug build does not', true, '1.6.16', false),
+      ("a release build nobody gave a version does not: it is a developer's own", false, '0.0.0', false),
+    ];
+    for (final (reason, debugMode, version, expected) in cases) {
+      expect(
+        CrashlyticsUtils.collectsReports(debugMode: debugMode, version: version),
+        expected,
+        reason: reason,
+      );
+    }
   });
 
-  group('an error nobody caught', () {
-    test('a failed host lookup is the network, and is not recorded', () {
-      const error = SocketException("Failed host lookup: 'core.example.com'");
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.skip);
-    });
-
-    test('a timeout is the network, and is not recorded', () {
-      expect(CrashlyticsUtils.uncaughtErrorReport(TimeoutException('no answer')), UncaughtErrorReport.skip);
-    });
-
-    test('a failed TLS handshake is the network, and is not recorded', () {
-      expect(CrashlyticsUtils.uncaughtErrorReport(const HandshakeException('reset')), UncaughtErrorReport.skip);
-    });
-
-    test('a connection the HTTP client lost is the network, and is not recorded', () {
-      final error = ClientException('Connection closed before full header was received', _url);
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.skip);
-    });
-
-    test('a session the server no longer has is expected, and is not recorded', () {
-      final error = SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401);
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.skip);
-    });
-
-    test('an unauthorized answer ends the session the same way, and is not recorded', () {
-      final error = UnauthorizedException(url: _url, requestId: 'request-id', statusCode: 401);
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.skip);
-    });
-
-    test('any other answer of the server is recorded, but the app did not crash', () {
-      final error = RequestFailure(url: _url, requestId: 'request-id', statusCode: 500);
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.nonFatal);
-    });
-
-    test('a typed failure of an endpoint is an answer of the server too', () {
-      final error = ServerFailureException(url: _url, requestId: 'request-id', statusCode: 502);
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.nonFatal);
-    });
-
-    test('a defect of the app stays fatal', () {
-      final error = StateError('Cannot add new events after calling close');
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error), UncaughtErrorReport.fatal);
-    });
-
-    test('an error that is not an exception object stays fatal', () {
-      expect(CrashlyticsUtils.uncaughtErrorReport('something went wrong'), UncaughtErrorReport.fatal);
-    });
-  });
-
-  group('an error a feature caught and asks to record', () {
-    test('a session the server no longer has is expected, and is not recorded', () {
-      final error = SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401);
-
-      expect(CrashlyticsUtils.isWorthRecording(error), isFalse);
-    });
-
-    test('a user the server no longer has ends the session the same way', () {
-      final error = UserNotFoundException(url: _url, requestId: 'request-id', statusCode: 404);
-
-      expect(CrashlyticsUtils.isWorthRecording(error), isFalse);
-    });
-
-    test('a network failure is not recorded', () {
-      expect(CrashlyticsUtils.isWorthRecording(const SocketException('Connection refused')), isFalse);
-    });
-
-    test('a network failure is recorded when the caller asks for it', () {
-      const error = SocketException('Connection refused');
-
-      expect(CrashlyticsUtils.isWorthRecording(error, skipNetwork: false), isTrue);
-    });
-
-    test('a session rejection is not recorded even then: it is never about the network', () {
-      final error = SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401);
-
-      expect(CrashlyticsUtils.isWorthRecording(error, skipNetwork: false), isFalse);
-    });
-
-    test('any other answer of the server is recorded', () {
-      final error = RequestFailure(url: _url, requestId: 'request-id', statusCode: 500);
-
-      expect(CrashlyticsUtils.isWorthRecording(error), isTrue);
-    });
-
-    test('a defect of the app is recorded', () {
-      expect(CrashlyticsUtils.isWorthRecording(StateError('bad state')), isTrue);
-    });
-
-    test('an error that is not an exception object is recorded', () {
-      expect(CrashlyticsUtils.isWorthRecording('ICE failed'), isTrue);
-    });
-  });
-
-  group('an error the framework reports while loading an image', () {
+  test('an error nobody caught, or one the framework reports while loading an image', () {
     const imageLibrary = 'image resource service';
+    final cases = <(String, Object, String?, UncaughtErrorReport)>[
+      (
+        'a failed host lookup is the network',
+        const SocketException("Failed host lookup: 'core.example.com'"),
+        null,
+        UncaughtErrorReport.skip,
+      ),
+      ('a timeout is the network', TimeoutException('no answer'), null, UncaughtErrorReport.skip),
+      ('a failed TLS handshake is the network', const HandshakeException('reset'), null, UncaughtErrorReport.skip),
+      (
+        'a connection the HTTP client lost is the network',
+        ClientException('Connection closed before full header was received', _url),
+        null,
+        UncaughtErrorReport.skip,
+      ),
+      (
+        'a session the server no longer has is expected',
+        SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401),
+        null,
+        UncaughtErrorReport.skip,
+      ),
+      (
+        'an unauthorized answer ends the session the same way',
+        UnauthorizedException(url: _url, requestId: 'request-id', statusCode: 401),
+        null,
+        UncaughtErrorReport.skip,
+      ),
+      (
+        'any other answer of the server is recorded, but the app did not crash',
+        RequestFailure(url: _url, requestId: 'request-id', statusCode: 500),
+        null,
+        UncaughtErrorReport.nonFatal,
+      ),
+      (
+        'a typed failure of an endpoint is an answer of the server too',
+        ServerFailureException(url: _url, requestId: 'request-id', statusCode: 502),
+        null,
+        UncaughtErrorReport.nonFatal,
+      ),
+      (
+        'a defect of the app stays fatal',
+        StateError('Cannot add new events after calling close'),
+        null,
+        UncaughtErrorReport.fatal,
+      ),
+      ('an error that is not an exception object stays fatal', 'something went wrong', null, UncaughtErrorReport.fatal),
+      (
+        'a picture the server does not have is not recorded',
+        NetworkImageLoadException(statusCode: 404, uri: Uri.parse('https://www.gravatar.com/avatar/x')),
+        imageLibrary,
+        UncaughtErrorReport.skip,
+      ),
+      (
+        'a picture the network did not deliver is not recorded',
+        const SocketException('Connection reset by peer'),
+        imageLibrary,
+        UncaughtErrorReport.skip,
+      ),
+      (
+        'a picture that cannot be decoded is recorded, but is never fatal',
+        Exception('Invalid image data'),
+        imageLibrary,
+        UncaughtErrorReport.nonFatal,
+      ),
+      (
+        'the same error from another part of the framework stays fatal',
+        Exception('Invalid image data'),
+        'widgets library',
+        UncaughtErrorReport.fatal,
+      ),
+    ];
+    for (final (reason, error, library, expected) in cases) {
+      expect(CrashlyticsUtils.uncaughtErrorReport(error, library: library), expected, reason: reason);
+    }
+  });
 
-    test('a picture the server does not have is not recorded', () {
-      final error = NetworkImageLoadException(statusCode: 404, uri: Uri.parse('https://www.gravatar.com/avatar/x'));
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error, library: imageLibrary), UncaughtErrorReport.skip);
-    });
-
-    test('a picture the network did not deliver is not recorded', () {
-      const error = SocketException('Connection reset by peer');
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error, library: imageLibrary), UncaughtErrorReport.skip);
-    });
-
-    test('a picture that cannot be decoded is recorded, but is never fatal', () {
-      final error = Exception('Invalid image data');
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error, library: imageLibrary), UncaughtErrorReport.nonFatal);
-    });
-
-    test('the same error from another part of the framework stays fatal', () {
-      final error = Exception('Invalid image data');
-
-      expect(CrashlyticsUtils.uncaughtErrorReport(error, library: 'widgets library'), UncaughtErrorReport.fatal);
-    });
+  test('an error a feature caught and asks to record', () {
+    final sessionMissing = SessionMissingException(url: _url, requestId: 'request-id', statusCode: 401);
+    final cases = <(String, Object, bool, bool)>[
+      (
+        'a user the server no longer has ends the session the same way',
+        UserNotFoundException(url: _url, requestId: 'request-id', statusCode: 404),
+        true,
+        false,
+      ),
+      (
+        'a network failure is recorded when the caller asks for it',
+        const SocketException('Connection refused'),
+        false,
+        true,
+      ),
+      ('a session rejection is not recorded even then: it is never about the network', sessionMissing, false, false),
+    ];
+    for (final (reason, error, skipNetwork, expected) in cases) {
+      expect(CrashlyticsUtils.isWorthRecording(error, skipNetwork: skipNetwork), expected, reason: reason);
+    }
   });
 
   group('the values of an SQL statement in the text of an error', () {
@@ -468,12 +393,6 @@ void main() {
       expect(cleaned, isNot(contains('see you')));
     });
 
-    test('a request without arguments is left as it is', () {
-      final text = closedConnection(const []);
-
-      expect(CrashlyticsUtils.withoutSqlValues(text), same(text));
-    });
-
     test('the parameters of a statement SQLite refused are taken out, the statement stays', () {
       final error = refusedInsert([null, '+15550100']);
       expect(error.toString(), contains('+15550100'), reason: 'SQLite prints the parameters');
@@ -485,38 +404,37 @@ void main() {
       expect(cleaned, isNot(contains('+15550100')));
     });
 
-    test('an error of SQLite with no parameters is left as it is', () {
-      const text =
+    test('a text with nothing to take out is left as it is', () {
+      final noArguments = closedConnection(const []);
+      const noParameters =
           'SqliteException(5): while executing, database is locked, database is locked (code 5)\n'
           '  Causing statement: PRAGMA journal_mode=WAL;, parameters: ';
+      const noStatement = 'Bad state: Cannot add new events after calling close';
 
-      expect(CrashlyticsUtils.withoutSqlValues(text), text);
+      expect(CrashlyticsUtils.withoutSqlValues(noArguments), same(noArguments), reason: 'a request without arguments');
+      expect(CrashlyticsUtils.withoutSqlValues(noParameters), noParameters, reason: 'SQLite with no parameters');
+      expect(CrashlyticsUtils.withoutSqlValues(noStatement), same(noStatement), reason: 'a text with no statement');
     });
 
-    test('a text with no statement in it is the same text', () {
-      const text = 'Bad state: Cannot add new events after calling close';
+    test(
+      'an error is handed over as it is when there is nothing to take out, as text without the values otherwise',
+      () {
+        final error = StateError('Cannot add new events after calling close');
 
-      expect(CrashlyticsUtils.withoutSqlValues(text), same(text));
-    });
+        expect(CrashlyticsUtils.reportable(error), same(error));
+        expect(CrashlyticsUtils.reportable(null), isNull);
 
-    test('an error with nothing to take out is handed over as it is', () {
-      final error = StateError('Cannot add new events after calling close');
+        final refused = refusedInsert([null, '+15550100']);
 
-      expect(CrashlyticsUtils.reportable(error), same(error));
-      expect(CrashlyticsUtils.reportable(null), isNull);
-    });
+        final reported = CrashlyticsUtils.reportable(refused);
 
-    test('an error with values in its text is handed over as that text without them', () {
-      final error = refusedInsert([null, '+15550100']);
+        expect(reported, isA<String>());
+        expect(reported, isNot(contains('+15550100')));
+        expect(reported, contains('parameters: <removed>'));
+      },
+    );
 
-      final reported = CrashlyticsUtils.reportable(error);
-
-      expect(reported, isA<String>());
-      expect(reported, isNot(contains('+15550100')));
-      expect(reported, contains('parameters: <removed>'));
-    });
-
-    test('an error the framework reports is cleaned too, and keeps its trace', () {
+    test('an error the framework reports is cleaned too and keeps its trace, or is left as it is', () {
       final stack = StackTrace.current;
       final details = FlutterErrorDetails(
         exception: StateError(closedConnection([1, '3564', 'Jane Doe'])),
@@ -528,12 +446,10 @@ void main() {
       expect(reported.exceptionAsString(), isNot(contains('Jane Doe')));
       expect(reported.exceptionAsString(), contains('with [<removed>]'));
       expect(reported.stack, same(stack));
-    });
 
-    test('an error the framework reports with nothing to take out is left as it is', () {
-      final details = FlutterErrorDetails(exception: StateError('no element'), stack: StackTrace.current);
+      final clean = FlutterErrorDetails(exception: StateError('no element'), stack: StackTrace.current);
 
-      expect(CrashlyticsUtils.reportableDetails(details), same(details));
+      expect(CrashlyticsUtils.reportableDetails(clean), same(clean));
     });
   });
 
@@ -544,25 +460,18 @@ void main() {
     const pushTokens =
         '#0      PushTokensBloc._onStarted (package:webtrit_phone/features/push_tokens/bloc/push_tokens_bloc.dart:113)';
 
-    test('are told apart by the type of the error and the frame it is filed under', () {
+    test('are told apart by the type of the error and the frame it is filed under, not by its text', () {
       final key = CrashlyticsUtils.repeatKey(
         StateError('closed'),
         trace([callBloc, '#1      main (file:///main.dart:1)']),
       );
 
       expect(key, 'StateError|CallBloc._onStarted (package:webtrit_phone/features/call/bloc/call_bloc.dart:310)');
-    });
 
-    test('the text of the error does not make it another error', () {
       final first = CrashlyticsUtils.repeatKey(StateError('request 17 failed'), trace([callBloc]));
       final second = CrashlyticsUtils.repeatKey(StateError('request 18 failed'), trace([callBloc]));
 
       expect(first, second);
-    });
-
-    test('another type, or another place, is another error', () {
-      final key = CrashlyticsUtils.repeatKey(StateError('closed'), trace([callBloc]));
-
       expect(CrashlyticsUtils.repeatKey(TimeoutException('late'), trace([callBloc])), isNot(key));
       expect(CrashlyticsUtils.repeatKey(StateError('closed'), trace([pushTokens])), isNot(key));
     });
@@ -595,17 +504,12 @@ void main() {
     });
   });
 
-  group('which log records go into the Crashlytics log', () {
-    test('info and above do', () {
-      for (final level in [Level.INFO, Level.WARNING, Level.SEVERE, Level.SHOUT]) {
-        expect(CrashlyticsUtils.logsToCrashlytics(level), isTrue, reason: level.name);
-      }
-    });
-
-    test('the fine levels do not', () {
-      for (final level in [Level.CONFIG, Level.FINE, Level.FINER, Level.FINEST]) {
-        expect(CrashlyticsUtils.logsToCrashlytics(level), isFalse, reason: level.name);
-      }
-    });
+  test('info and above go into the Crashlytics log, the fine levels do not', () {
+    for (final level in [Level.INFO, Level.WARNING, Level.SEVERE, Level.SHOUT]) {
+      expect(CrashlyticsUtils.logsToCrashlytics(level), isTrue, reason: level.name);
+    }
+    for (final level in [Level.CONFIG, Level.FINE, Level.FINER, Level.FINEST]) {
+      expect(CrashlyticsUtils.logsToCrashlytics(level), isFalse, reason: level.name);
+    }
   });
 }

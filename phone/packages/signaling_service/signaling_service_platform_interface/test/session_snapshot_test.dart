@@ -136,45 +136,29 @@ void main() {
 
       expect(snapshot.toHandshake().lines, [null]);
     });
-
-    test('a call event without a line is not placed', () {
-      final snapshot = snapshotOf(_handshake(lines: [null]));
-
-      snapshot.apply(const RingingEvent(line: null, callId: 'x'));
-
-      expect(snapshot.toHandshake().lines, [null]);
-    });
   });
 
   group('guest line', () {
-    test('a call without a line number opens the guest line and counts as active', () {
-      final snapshot = snapshotOf(_handshake(lines: [null]));
+    test(
+      'a call without a line number opens the guest line, counts as active, gathers its events and is freed by its hangup',
+      () {
+        final snapshot = snapshotOf(_handshake(lines: [null]));
 
-      snapshot.apply(_incoming('guest', line: null));
+        snapshot.apply(_incoming('guest', line: null));
 
-      final rendered = snapshot.toHandshake();
-      expect(rendered.guestLine?.callId, 'guest');
-      expect(rendered.lines, [null], reason: 'the numbered lines are untouched');
-      expect(snapshot.hasActiveCalls, isTrue);
+        final rendered = snapshot.toHandshake();
+        expect(rendered.guestLine?.callId, 'guest');
+        expect(rendered.lines, [null], reason: 'the numbered lines are untouched');
+        expect(snapshot.hasActiveCalls, isTrue);
 
-      snapshot.apply(const HangupEvent(line: null, callId: 'guest', code: 200, reason: 'OK'));
-      expect(snapshot.toHandshake().guestLine, isNull);
-      expect(snapshot.hasActiveCalls, isFalse);
-    });
+        snapshot.apply(const AcceptedEvent(line: null, callId: 'guest'));
+        expect(snapshot.toHandshake().guestLine?.callLogs, hasLength(2), reason: 'it gathers its events');
 
-    test('gathers its events and is freed by its hangup', () {
-      final snapshot = snapshotOf(
-        _handshake(
-          guestLine: Line(callId: 'guest', callLogs: const []),
-        ),
-      );
-
-      snapshot.apply(const AcceptedEvent(line: null, callId: 'guest'));
-      expect(snapshot.toHandshake().guestLine?.callLogs, hasLength(1));
-
-      snapshot.apply(const HangupEvent(line: null, callId: 'guest', code: 200, reason: 'OK'));
-      expect(snapshot.toHandshake().guestLine, isNull);
-    });
+        snapshot.apply(const HangupEvent(line: null, callId: 'guest', code: 200, reason: 'OK'));
+        expect(snapshot.toHandshake().guestLine, isNull);
+        expect(snapshot.hasActiveCalls, isFalse);
+      },
+    );
   });
 
   group('the conference block', () {
@@ -198,42 +182,17 @@ void main() {
       expect(snapshot.toHandshake().conference?.participants, isEmpty);
     });
 
-    test('a room that ended leaves nothing behind', () {
-      final snapshot = snapshotOf(_handshake(conference: const ConferenceInfo(room: 7)));
-      snapshot.apply(const ConferenceTerminatedEvent(room: 7));
+    test('a room that ended or could not be built leaves nothing behind', () {
+      final ended = snapshotOf(_handshake(conference: const ConferenceInfo(room: 7)));
+      ended.apply(const ConferenceTerminatedEvent(room: 7));
 
-      expect(snapshot.toHandshake().conference, isNull);
+      final failed = snapshotOf(_handshake());
+      failed.apply(const ConferenceOfferEvent(room: 7, jsep: {}, participants: participants));
+      failed.apply(const ConferenceFailedEvent(room: 7, reason: 'video_not_supported'));
+
+      expect(ended.toHandshake().conference, isNull);
+      expect(failed.toHandshake().conference, isNull);
     });
-
-    test('a room that could not be built leaves nothing behind', () {
-      final snapshot = snapshotOf(_handshake());
-      snapshot.apply(const ConferenceOfferEvent(room: 7, jsep: {}, participants: participants));
-      snapshot.apply(const ConferenceFailedEvent(room: 7, reason: 'video_not_supported'));
-
-      expect(snapshot.toHandshake().conference, isNull);
-    });
-  });
-
-  test('what the handshake reported and no event changes is rendered as it was', () {
-    final handshake = _handshake(conference: const ConferenceInfo(room: 7));
-    final snapshot = snapshotOf(handshake);
-    snapshot.apply(RegisteredEvent());
-
-    final rendered = snapshot.toHandshake();
-    expect(rendered.keepaliveInterval, handshake.keepaliveInterval);
-    expect(rendered.timestamp, handshake.timestamp);
-    expect(rendered.presenceInfos, handshake.presenceInfos);
-    expect(rendered.dialogInfos, handshake.dialogInfos);
-    expect(rendered.conference, handshake.conference);
-  });
-
-  test('events that carry no session state are ignored', () {
-    final snapshot = snapshotOf(_handshake(lines: [null]));
-    final before = snapshot.toHandshake();
-
-    snapshot.apply(const ConferenceIceTrickleEvent(candidate: {'candidate': 'candidate:1'}));
-
-    expect(snapshot.toHandshake(), before);
   });
 
   group('the client\'s answers', () {

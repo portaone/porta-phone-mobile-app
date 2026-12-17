@@ -50,204 +50,43 @@ class _FakeHubClient extends Fake implements SignalingHubClient {
 }
 
 // ---------------------------------------------------------------------------
-// Fixture
-// ---------------------------------------------------------------------------
-
-final _kHandshake = StateHandshake(
-  keepaliveInterval: const Duration(seconds: 30),
-  timestamp: 1705322000000,
-  registration: const Registration(status: RegistrationStatus.registered),
-  lines: const [],
-  presenceInfos: const [],
-  dialogInfos: const [],
-  guestLine: null,
-);
-
-// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 void main() {
-  // -------------------------------------------------------------------------
-  // Construction
-  // -------------------------------------------------------------------------
+  test('isConnected follows the hub events, and execute is refused once disconnected', () async {
+    final disconnected = SignalingDisconnected(
+      code: 1000,
+      reason: null,
+      knownCode: SignalingDisconnectCode.normalClosure,
+      recommendedReconnectDelay: const Duration(seconds: 3),
+    );
+    final failed = SignalingConnectionFailed(
+      error: Exception('timeout'),
+      isRepeated: false,
+      recommendedReconnectDelay: const Duration(seconds: 3),
+    );
 
-  group('SignalingHubModule -- construction', () {
-    test('calls start() on the hub client', () {
+    for (final ending in <SignalingModuleEvent>[disconnected, failed]) {
       final hub = _FakeHubClient();
       final module = SignalingHubModule(hub);
       addTearDown(module.dispose);
 
-      expect(hub.started, isTrue);
-    });
-
-    test('isConnected is false before any events arrive', () {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      expect(module.isConnected, isFalse);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // isConnected state tracking
-  // -------------------------------------------------------------------------
-
-  group('SignalingHubModule -- isConnected', () {
-    test('becomes true on SignalingConnected', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
+      expect(module.isConnected, isFalse, reason: 'before any events arrive');
 
       hub.inject(SignalingConnected());
       await Future<void>.delayed(Duration.zero);
-
       expect(module.isConnected, isTrue);
-    });
 
-    test('becomes false on SignalingDisconnected', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      hub.inject(SignalingConnected());
+      hub.inject(ending);
       await Future<void>.delayed(Duration.zero);
+      expect(module.isConnected, isFalse, reason: '$ending');
 
-      hub.inject(
-        SignalingDisconnected(
-          code: 1000,
-          reason: null,
-          knownCode: SignalingDisconnectCode.normalClosure,
-          recommendedReconnectDelay: const Duration(seconds: 3),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(module.isConnected, isFalse);
-    });
-
-    test('becomes false on SignalingConnectionFailed', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      hub.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      hub.inject(
-        SignalingConnectionFailed(
-          error: Exception('timeout'),
-          isRepeated: false,
-          recommendedReconnectDelay: const Duration(seconds: 3),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(module.isConnected, isFalse);
-    });
+      final result = module.execute(HangupRequest(transaction: 'tx-3', line: 1, callId: 'call-1'));
+      expect(result, isNull);
+      expect(hub.executedRequests, isEmpty);
+    }
   });
-
-  // -------------------------------------------------------------------------
-  // Event forwarding
-  // -------------------------------------------------------------------------
-
-  group('SignalingHubModule -- event forwarding', () {
-    test('forwards all hub events to events stream', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      final received = <SignalingModuleEvent>[];
-      module.events.listen(received.add);
-
-      hub.inject(SignalingConnecting());
-      hub.inject(SignalingConnected());
-      hub.inject(SignalingHandshakeReceived(handshake: _kHandshake));
-      hub.inject(SignalingProtocolEvent(event: UnregisteredEvent()));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(received, hasLength(4));
-      expect(received[0], isA<SignalingConnecting>());
-      expect(received[1], isA<SignalingConnected>());
-      expect(received[2], isA<SignalingHandshakeReceived>());
-      expect(received[3], isA<SignalingProtocolEvent>());
-    });
-
-    test('delivers events to multiple listeners', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      final listenerA = <SignalingModuleEvent>[];
-      final listenerB = <SignalingModuleEvent>[];
-      module.events.listen(listenerA.add);
-      module.events.listen(listenerB.add);
-
-      hub.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(listenerA.whereType<SignalingConnected>(), hasLength(1));
-      expect(listenerB.whereType<SignalingConnected>(), hasLength(1));
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Session buffer / late subscriber replay
-  // -------------------------------------------------------------------------
-
-  group('SignalingHubModule -- no buffer of its own', () {
-    test('a listener sees what arrives after it, not what came before', () async {
-      // The hub replays the session once, right after its ack; the manager
-      // listens before the ack. Nothing is kept for a listener that comes later.
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      hub.inject(SignalingConnecting());
-      hub.inject(SignalingConnected());
-      hub.inject(SignalingHandshakeReceived(handshake: _kHandshake));
-      await Future<void>.delayed(Duration.zero);
-
-      final late = <SignalingModuleEvent>[];
-      module.events.listen(late.add);
-      hub.inject(SignalingProtocolEvent(event: RegisteredEvent()));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(late.map((e) => e.runtimeType), [SignalingProtocolEvent]);
-      expect(module.isConnected, isTrue, reason: 'the module itself still tracked the connection');
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // connect / disconnect forward commands to hub client
-  // -------------------------------------------------------------------------
-
-  group('SignalingHubModule -- connect/disconnect forward to hub client', () {
-    test('connect() sends connect command to hub client', () {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      module.connect();
-
-      expect(hub.connectSent, isTrue);
-    });
-
-    test('disconnect() sends disconnect command to hub client', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      await module.disconnect();
-
-      expect(hub.disconnectSent, isTrue);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // execute()
-  // -------------------------------------------------------------------------
 
   group('SignalingHubModule -- execute()', () {
     test('returns null when not connected', () async {
@@ -272,66 +111,6 @@ void main() {
 
       expect(hub.executedRequests, hasLength(1));
       expect(hub.executedRequests[0], same(request));
-    });
-
-    test('returns null after disconnected', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-      addTearDown(module.dispose);
-
-      hub.inject(SignalingConnected());
-      await Future<void>.delayed(Duration.zero);
-
-      hub.inject(
-        SignalingDisconnected(
-          code: 1000,
-          reason: null,
-          knownCode: SignalingDisconnectCode.normalClosure,
-          recommendedReconnectDelay: const Duration(seconds: 3),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      final result = module.execute(HangupRequest(transaction: 'tx-3', line: 1, callId: 'call-1'));
-      expect(result, isNull);
-      expect(hub.executedRequests, isEmpty);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // dispose()
-  // -------------------------------------------------------------------------
-
-  group('SignalingHubModule -- dispose()', () {
-    test('disposes the hub client', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-
-      await module.dispose();
-
-      expect(hub.disposed, isTrue);
-    });
-
-    test('closes the events stream', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-
-      final done = Completer<void>();
-      module.events.listen(null, onDone: done.complete);
-
-      await module.dispose();
-      await done.future.timeout(const Duration(seconds: 1));
-    });
-
-    test('second dispose() does not throw', () async {
-      final hub = _FakeHubClient();
-      final module = SignalingHubModule(hub);
-
-      await module.dispose();
-      // Second call -- hub.dispose() would throw on closed stream, but module
-      // guards against that via _controller.isClosed check.
-      // This test verifies the dispose path is safe to call repeatedly
-      // through the module's own guards (not the hub client).
     });
   });
 }

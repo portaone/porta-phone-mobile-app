@@ -66,7 +66,9 @@ void main() {
       expect(roundChordHalf(100, 140), 0);
     });
 
-    testWidgets('on a round face the side inset follows the circle down to its middle', (tester) async {
+    testWidgets('on a round face the side inset follows the circle down to its middle, a rectangular face has none', (
+      tester,
+    ) async {
       watchPresets.first.apply(tester);
       await tester.pumpWidget(wrap(const SizedBox()));
       final context = tester.element(find.byType(SizedBox));
@@ -76,9 +78,8 @@ void main() {
       expect(context.watchSideInsetAt(96 - 57.6), moreOrLessEquals(96 - 76.8));
       expect(context.watchSideInsetAt(96), 0);
       expect(context.watchSideInsetAt(150), 0);
-    });
 
-    testWidgets('a rectangular face has no side inset', (tester) async {
+      // A rectangular face has none.
       watchPresets[2].apply(tester);
       await tester.pumpWidget(wrap(const SizedBox()));
 

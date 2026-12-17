@@ -12,26 +12,17 @@ void main() {
     );
     const info = SessionIssue(id: SessionIssueId.limitedStandaloneCallMode, severity: SessionIssueSeverity.info);
 
-    test('empty issues -> no issues, null topIssue', () {
-      const state = SessionStatusState();
-      expect(state.hasIssues, isFalse);
-      expect(state.topIssue, isNull);
-    });
-
-    test('single issue -> hasIssues, topIssue is it', () {
-      const state = SessionStatusState(issues: [warning]);
-      expect(state.hasIssues, isTrue);
-      expect(state.topIssue, warning);
-    });
-
-    test('topIssue picks the most severe', () {
-      const state = SessionStatusState(issues: [info, warning, critical]);
-      expect(state.topIssue, critical);
-    });
-
-    test('topIssue prefers warning over info', () {
-      const state = SessionStatusState(issues: [info, warning]);
-      expect(state.topIssue, warning);
+    test('topIssue is the most severe issue, none without issues', () {
+      for (final (issues, top) in <(List<SessionIssue>, SessionIssue?)>[
+        ([], null),
+        ([warning], warning),
+        ([info, warning, critical], critical),
+        ([info, warning], warning),
+      ]) {
+        final state = SessionStatusState(issues: issues);
+        expect(state.hasIssues, issues.isNotEmpty, reason: '$issues');
+        expect(state.topIssue, top, reason: '$issues');
+      }
     });
   });
 }

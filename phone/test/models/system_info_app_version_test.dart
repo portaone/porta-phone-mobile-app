@@ -12,33 +12,19 @@ WebtritSystemInfo _systemInfo({Version? minSupportedAppVersion}) {
 }
 
 void main() {
-  group('WebtritSystemInfo.isAppVersionSupported', () {
-    test('returns true when the backend declares no minimum (null)', () {
-      final info = _systemInfo(minSupportedAppVersion: null);
-      expect(info.isAppVersionSupported(Version(1, 0, 0)), isTrue);
-      expect(info.isAppVersionSupported(Version(0, 1, 0)), isTrue);
-    });
-
-    test('returns true for debug/sideload builds reporting 0.0.0', () {
-      final info = _systemInfo(minSupportedAppVersion: Version(2, 0, 0));
-      expect(info.isAppVersionSupported(Version(0, 0, 0)), isTrue);
-    });
-
-    test('returns false when the app version is below the minimum', () {
-      final info = _systemInfo(minSupportedAppVersion: Version(1, 5, 0));
-      expect(info.isAppVersionSupported(Version(1, 4, 9)), isFalse);
-      expect(info.isAppVersionSupported(Version(1, 0, 0)), isFalse);
-    });
-
-    test('returns true when the app version equals the minimum', () {
-      final info = _systemInfo(minSupportedAppVersion: Version(1, 5, 0));
-      expect(info.isAppVersionSupported(Version(1, 5, 0)), isTrue);
-    });
-
-    test('returns true when the app version is above the minimum', () {
-      final info = _systemInfo(minSupportedAppVersion: Version(1, 5, 0));
-      expect(info.isAppVersionSupported(Version(1, 5, 1)), isTrue);
-      expect(info.isAppVersionSupported(Version(2, 0, 0)), isTrue);
-    });
+  test('WebtritSystemInfo.isAppVersionSupported', () {
+    final cases = <(String, Version?, Version, bool)>[
+      ('no minimum declared', null, Version(1, 0, 0), true),
+      ('no minimum declared, old app', null, Version(0, 1, 0), true),
+      ('debug/sideload builds reporting 0.0.0', Version(2, 0, 0), Version(0, 0, 0), true),
+      ('just below the minimum', Version(1, 5, 0), Version(1, 4, 9), false),
+      ('well below the minimum', Version(1, 5, 0), Version(1, 0, 0), false),
+      ('equal to the minimum', Version(1, 5, 0), Version(1, 5, 0), true),
+      ('just above the minimum', Version(1, 5, 0), Version(1, 5, 1), true),
+      ('well above the minimum', Version(1, 5, 0), Version(2, 0, 0), true),
+    ];
+    for (final (reason, minimum, app, expected) in cases) {
+      expect(_systemInfo(minSupportedAppVersion: minimum).isAppVersionSupported(app), expected, reason: reason);
+    }
   });
 }

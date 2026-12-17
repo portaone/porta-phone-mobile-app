@@ -11,14 +11,12 @@ void main() {
     );
   }
 
-  testWidgets('renders plain Text when extendedStyle is null', (tester) async {
+  testWidgets('renders plain Text when extendedStyle or its decoration is null', (tester) async {
     await tester.pumpWidget(wrapWithMaterial(const ExtendedText('Hello')));
 
     expect(find.text('Hello'), findsOneWidget);
     expect(find.byType(DecoratedBox), findsNothing);
-  });
 
-  testWidgets('renders plain Text when decoration is null', (tester) async {
     await tester.pumpWidget(
       wrapWithMaterial(
         const ExtendedText('Hello', extendedStyle: ExtendedTextStyle(textStyle: TextStyle(fontSize: 20))),
@@ -32,7 +30,9 @@ void main() {
     expect(text.style?.fontSize, 20);
   });
 
-  testWidgets('renders DecoratedBox when decoration is provided', (tester) async {
+  testWidgets('renders DecoratedBox when decoration is provided, padded by EdgeInsets.zero when it names none', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       wrapWithMaterial(
         const ExtendedText(
@@ -59,16 +59,7 @@ void main() {
 
     final padding = tester.widget<Padding>(find.byType(Padding));
     expect(padding.padding, const EdgeInsets.all(12));
-  });
 
-  testWidgets('applies textAlign correctly', (tester) async {
-    await tester.pumpWidget(wrapWithMaterial(const ExtendedText('Centered', textAlign: TextAlign.center)));
-
-    final text = tester.widget<Text>(find.text('Centered'));
-    expect(text.textAlign, TextAlign.center);
-  });
-
-  testWidgets('uses EdgeInsets.zero when decoration padding is null', (tester) async {
     await tester.pumpWidget(
       wrapWithMaterial(
         const ExtendedText(
@@ -78,8 +69,7 @@ void main() {
       ),
     );
 
-    final padding = tester.widget<Padding>(find.byType(Padding));
-    expect(padding.padding, EdgeInsets.zero);
+    expect(tester.widget<Padding>(find.byType(Padding)).padding, EdgeInsets.zero, reason: 'padding left unset');
   });
 
   testWidgets('cuts the text to maxLines with an ellipsis', (tester) async {

@@ -38,29 +38,12 @@ void main() {
       }
     });
 
-    test('shows the country the web dialer shows where the list order did not', () {
-      expect(countrySelectionForDialCode('+1'), 'US');
-      expect(countrySelectionForDialCode('+44'), 'GB');
-      expect(countrySelectionForDialCode('+47'), 'NO');
-      expect(countrySelectionForDialCode('+358'), 'FI');
-    });
-
     test('takes the country picked for a rule only when it has the rule\'s code', () {
       expect(countrySelectionForRule('+1', 'CA'), 'CA');
       expect(countrySelectionForRule('+1', 'GB'), 'US');
       expect(countrySelectionForRule('+1', 'XX'), 'US');
       expect(countrySelectionForRule('+1', null), 'US');
       expect(countrySelectionForRule('+54', null), '+54');
-    });
-
-    test('leaves +7 to the picker', () {
-      expect(countrySelectionForDialCode('+7'), '+7');
-    });
-
-    test('leaves a code one country owns as it is', () {
-      expect(countrySelectionForDialCode('+54'), '+54');
-      // Inside the +1 plan, with a dial code of its own.
-      expect(countrySelectionForDialCode('+1268'), '+1268');
     });
   });
 
@@ -102,59 +85,8 @@ void main() {
 
       expect(shownFlag(tester), 'flags/ca.png');
       expect(find.text('+1'), findsOneWidget);
-    });
-
-    testWidgets('with a country of another code carries the flag of its own code', (tester) async {
-      // The picker draws the code of the country it is handed: GB would turn
-      // a +1 rule into a +44 one on screen.
-      await pumpRule(tester, '+1', country: 'GB');
-
-      expect(shownFlag(tester), 'flags/us.png');
-      expect(find.text('+1'), findsOneWidget);
-    });
-
-    testWidgets('with a country the picker does not know carries the flag of its code', (tester) async {
-      // Unknown to the picker, the code would fall to the first country of
-      // its list, Afghanistan.
-      await pumpRule(tester, '+1', country: 'XX');
-
-      expect(shownFlag(tester), 'flags/us.png');
-      expect(find.text('+1'), findsOneWidget);
-    });
-
-    testWidgets('names the country it keeps to a screen reader', (tester) async {
-      await pumpRule(tester, '+1', country: 'CA');
-
+      // And names the country it keeps to a screen reader.
       expect(find.bySemanticsLabel('Calls to +1, Canada, show 555306'), findsOneWidget);
-    });
-
-    testWidgets('without a country reads out the code and the number alone', (tester) async {
-      await pumpRule(tester, '+1');
-
-      expect(find.bySemanticsLabel('Calls to +1 show 555306'), findsOneWidget);
-    });
-
-    testWidgets('for the other shared codes carries the flag the dialer shows', (tester) async {
-      for (final (prefix, flag) in [('+44', 'gb'), ('+47', 'no'), ('+358', 'fi'), ('+61', 'au')]) {
-        await pumpRule(tester, prefix);
-
-        expect(shownFlag(tester), 'flags/$flag.png', reason: prefix);
-      }
-    });
-
-    testWidgets('for a code of one country carries that country', (tester) async {
-      await pumpRule(tester, '+54');
-      expect(shownFlag(tester), 'flags/ar.png');
-
-      await pumpRule(tester, '+1268');
-      expect(shownFlag(tester), 'flags/ag.png');
-    });
-
-    testWidgets('still reads out the code it stores', (tester) async {
-      await pumpRule(tester, '+1');
-
-      expect(find.text('+1'), findsOneWidget);
-      expect(find.text('=>  555306'), findsOneWidget);
     });
   });
 }

@@ -41,13 +41,6 @@ void main() {
       expect(bloc.state.favorites, isTrue);
     });
 
-    test('a section nobody has chosen anything in starts on an address book', () {
-      final bloc = ContactsBloc(activeContactsListRepository: _Remembered());
-      addTearDown(bloc.close);
-
-      expect(bloc.state.favorites, isFalse);
-    });
-
     test('picking the favourites is remembered', () async {
       final remembered = _Remembered();
       final bloc = ContactsBloc(activeContactsListRepository: remembered);

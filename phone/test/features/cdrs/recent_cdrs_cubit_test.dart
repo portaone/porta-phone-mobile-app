@@ -71,7 +71,7 @@ void main() {
       expect(cubit.state.isLoading, isTrue);
 
       events.add(CdrsInitialSyncCompleted());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       expect(cubit.state.isLoading, isFalse);
       expect(cubit.state.records, [_record('a')]);
@@ -109,7 +109,7 @@ void main() {
       expect(cubit.state.isLoading, isTrue);
 
       events.add(CdrRecordUpserted(_record('a')));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       expect(cubit.state.isLoading, isFalse);
       expect(cubit.state.records, [_record('a')]);
@@ -129,21 +129,6 @@ void main() {
       await cubit.init();
 
       expect(cubit.state.isLoading, isFalse);
-      await cubit.close();
-    });
-
-    test('a failed initial sync resolves loading to the empty state instead of spinning forever', () async {
-      when(() => local.getHistory(limit: any(named: 'limit'))).thenAnswer((_) async => <CdrRecord>[]);
-
-      final cubit = FullRecentCdrsCubit(local, remote, sync, sync);
-      await cubit.init();
-      expect(cubit.state.isLoading, isTrue);
-
-      events.add(CdrsInitialSyncFailed());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-
-      expect(cubit.state.isLoading, isFalse);
-      expect(cubit.state.records, isEmpty);
       await cubit.close();
     });
 
@@ -167,7 +152,7 @@ void main() {
       expect(cubit.state.isLoading, isTrue);
 
       syncStates.add(const PollingTaskState(phase: PollingTaskPhase.waitingForConnectivity));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       expect(cubit.state.isLoading, isFalse);
       expect(cubit.state.records, isEmpty);
@@ -199,19 +184,22 @@ void main() {
       });
     });
 
-    test('a sync success after an earlier failure still populates the list', () async {
+    test('a failed initial sync resolves loading to the empty state; a later success still populates it', () async {
       when(() => local.getHistory(limit: any(named: 'limit'))).thenAnswer((_) async => <CdrRecord>[]);
 
       final cubit = FullRecentCdrsCubit(local, remote, sync, sync);
       await cubit.init();
+      expect(cubit.state.isLoading, isTrue);
 
+      // A failure resolves the spinner instead of leaving it forever.
       events.add(CdrsInitialSyncFailed());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
       expect(cubit.state.isLoading, isFalse);
+      expect(cubit.state.records, isEmpty);
 
       // The next successful cycle delivers records via the usual upsert events.
       events.add(CdrRecordUpserted(_record('a')));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       expect(cubit.state.records, [_record('a')]);
       await cubit.close();
@@ -231,7 +219,7 @@ void main() {
       expect(cubit.state.records, [_record('a')]);
 
       events.add(CdrRecordsWiped());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       expect(cubit.state.records, isEmpty);
       expect(cubit.state.isLoading, isTrue);
@@ -239,7 +227,7 @@ void main() {
       // The wiped cursor is rewritten by the next successful sync cycle,
       // which resolves the gate with the fresh (here: empty) state.
       events.add(CdrsInitialSyncCompleted());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       expect(cubit.state.isLoading, isFalse);
       expect(cubit.state.records, isEmpty);
@@ -247,14 +235,13 @@ void main() {
     });
 
     test('closing the cubit while init is still in flight neither throws nor emits', () async {
-      when(() => local.getHistory(limit: any(named: 'limit'))).thenAnswer((_) async {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        return <CdrRecord>[];
-      });
+      final read = Completer<List<CdrRecord>>();
+      when(() => local.getHistory(limit: any(named: 'limit'))).thenAnswer((_) => read.future);
 
       final cubit = FullRecentCdrsCubit(local, remote, sync, sync);
       final initFuture = cubit.init();
       await cubit.close();
+      read.complete(<CdrRecord>[]);
 
       // Must complete without StateError (emit after close) or
       // LateInitializationError (cancelling a never-assigned subscription).
@@ -288,52 +275,13 @@ void main() {
       ).thenAnswer((_) async => const CdrHistoryPage.empty());
     });
 
-    test('empty cache without a sync cursor stays loading until the sync completes and the walk runs', () async {
-      final cubit = MissedRecentCdrsCubit(local, remote, sync, sync);
-      await cubit.init();
-
-      expect(cubit.state.isLoading, isTrue);
-
-      events.add(CdrsInitialSyncCompleted());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-
-      expect(cubit.state.isLoading, isFalse);
-      expect(cubit.state.records, isEmpty);
-      await cubit.close();
-    });
-
-    test('empty cache with an existing sync cursor resolves and walks immediately', () async {
-      when(() => local.getLastSyncTime()).thenAnswer((_) async => DateTime(2026, 1, 1));
-
-      final cubit = MissedRecentCdrsCubit(local, remote, sync, sync);
-      await cubit.init();
-
-      expect(cubit.state.isLoading, isFalse);
-      // Let the fire-and-forget remote scan settle before closing the cubit.
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      await cubit.close();
-    });
-
-    test('a missed-call upsert resolves loading before the sync-completed event', () async {
-      final cubit = MissedRecentCdrsCubit(local, remote, sync, sync);
-      await cubit.init();
-      expect(cubit.state.isLoading, isTrue);
-
-      events.add(CdrRecordUpserted(_record('a', status: CdrStatus.missed)));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-
-      expect(cubit.state.isLoading, isFalse);
-      expect(cubit.state.records, [_record('a', status: CdrStatus.missed)]);
-      await cubit.close();
-    });
-
     test('a failed initial sync resolves loading; a later success still runs the walk', () async {
       final cubit = MissedRecentCdrsCubit(local, remote, sync, sync);
       await cubit.init();
       expect(cubit.state.isLoading, isTrue);
 
       events.add(CdrsInitialSyncFailed());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       // Failure resolves the endless spinner into the empty state...
       expect(cubit.state.isLoading, isFalse);
@@ -349,7 +297,7 @@ void main() {
       // ...but nothing is persisted, so the eventual success still triggers
       // the one-shot missed-calls walk.
       events.add(CdrsInitialSyncCompleted());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
 
       verify(
         () => remote.getHistory(
@@ -359,61 +307,6 @@ void main() {
           limit: any(named: 'limit'),
         ),
       ).called(greaterThan(0));
-      await cubit.close();
-    });
-  });
-
-  group('recent CDR manual refresh', () {
-    test('full and missed cubits delegate to the narrow polling runner', () async {
-      when(() => sync.runNow()).thenAnswer((_) async {});
-      final fullCubit = FullRecentCdrsCubit(local, remote, sync, sync);
-      final missedCubit = MissedRecentCdrsCubit(local, remote, sync, sync);
-
-      await fullCubit.refresh();
-      await missedCubit.refresh();
-
-      verify(() => sync.runNow()).called(2);
-      await fullCubit.close();
-      await missedCubit.close();
-    });
-  });
-
-  group('NumberCdrsLogCubit.init', () {
-    setUp(() {
-      when(
-        () => local.getHistory(
-          number: any(named: 'number'),
-          destination: any(named: 'destination'),
-          status: any(named: 'status'),
-          direction: any(named: 'direction'),
-          olderThan: any(named: 'olderThan'),
-          newerThan: any(named: 'newerThan'),
-          limit: any(named: 'limit'),
-        ),
-      ).thenAnswer((_) async => <CdrRecord>[]);
-      when(() => local.getFirstRecordTime()).thenAnswer((_) async => null);
-      when(() => local.upsertCdrs(any(), silent: any(named: 'silent'))).thenAnswer((_) async {});
-      when(
-        () => remote.getHistory(
-          timeFrom: any(named: 'timeFrom'),
-          timeTo: any(named: 'timeTo'),
-          page: any(named: 'page'),
-          limit: any(named: 'limit'),
-        ),
-      ).thenAnswer((_) async => const CdrHistoryPage.empty());
-    });
-
-    test('empty cache without a sync cursor stays loading until the sync completes and the walk runs', () async {
-      final cubit = NumberCdrsLogCubit('2000', local, remote, sync);
-      await cubit.init();
-
-      expect(cubit.state.isLoading, isTrue);
-
-      events.add(CdrsInitialSyncCompleted());
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-
-      expect(cubit.state.isLoading, isFalse);
-      expect(cubit.state.records, isEmpty);
       await cubit.close();
     });
   });

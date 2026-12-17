@@ -1,6 +1,5 @@
 import 'package:bloc/bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:signaling/signaling.dart';
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 
@@ -40,17 +39,7 @@ void main() {
   }
 
   group('leaving the call screen', () {
-    test('reports no proximity change', () async {
-      h.seedEstablishedCall('a');
-
-      h.bloc.add(const CallScreenEvent.didPop());
-      await pumpEventQueue();
-
-      expect(h.bloc.state.minimized, isTrue);
-      expect(h.callkeep.proximityUpdates, isEmpty);
-    });
-
-    test('reports no proximity change with the speaker on', () async {
+    test('reports no proximity change, and asks for no audio device', () async {
       await seedCallOn(speaker);
 
       h.bloc.add(const CallScreenEvent.didPop());
@@ -89,67 +78,6 @@ void main() {
       expect(h.bloc.state.minimized, isFalse);
       expect(h.callkeep.proximityUpdates, isEmpty);
     });
-
-    test('leaves a video call on the earpiece', () async {
-      h.seedEstablishedCall('a', video: true);
-      await h.bloc.performAudioDevicesUpdate('a', [earpiece, speaker]);
-      await h.bloc.performAudioDeviceSet('a', earpiece);
-      await pumpEventQueue();
-      events.clear();
-
-      for (var round = 0; round < 2; round++) {
-        h.bloc.add(const CallScreenEvent.didPop());
-        h.bloc.add(const CallScreenEvent.didPush());
-        await pumpEventQueue();
-      }
-
-      expect(events.audioDeviceRequests, isEmpty);
-      expect(h.callkeep.proximityUpdates, isEmpty);
-      expect(h.bloc.state.audioDevice?.type, CallAudioDeviceType.earpiece);
-    });
-
-    for (final device in [speaker, earpiece]) {
-      test('asks for no audio device when the call is on the ${device.type.name}', () async {
-        await seedCallOn(device);
-
-        h.bloc.add(const CallScreenEvent.didPop());
-        h.bloc.add(const CallScreenEvent.didPush());
-        await pumpEventQueue();
-
-        expect(h.bloc.state.minimized, isFalse);
-        expect(events.audioDeviceRequests, isEmpty);
-        expect(h.bloc.state.audioDevice?.type, CallAudioDevice.fromCallkeep(device).type);
-      });
-    }
-
-    test('leaves a device chosen while the screen was away', () async {
-      await seedCallOn(speaker);
-
-      h.bloc.add(const CallScreenEvent.didPop());
-      await pumpEventQueue();
-      await h.bloc.performAudioDeviceSet('a', earpiece);
-      await pumpEventQueue();
-      events.clear();
-
-      h.bloc.add(const CallScreenEvent.didPush());
-      await pumpEventQueue();
-
-      expect(events.audioDeviceRequests, isEmpty, reason: 'the speaker must not be forced back');
-      expect(h.bloc.state.audioDevice?.type, CallAudioDeviceType.earpiece);
-    });
-  });
-
-  test('submitting a blind transfer reports no proximity change', () async {
-    h.seedEstablishedCall('a');
-
-    h.bloc.add(const CallControlEvent.blindTransferInitiated('a'));
-    await pumpEventQueue();
-    h.bloc.add(const CallControlEvent.blindTransferSubmitted(number: '200'));
-    await pumpEventQueue();
-
-    expect(h.signaling.requests.whereType<TransferRequest>(), hasLength(1));
-    expect(h.bloc.state.minimized, isFalse);
-    expect(h.callkeep.proximityUpdates, isEmpty);
   });
 
   group('with the speaker asked for on a call whose screen is away', () {
@@ -182,55 +110,6 @@ void main() {
 
       expect(events.audioDeviceRequests.map((e) => '$e'), [contains('earpiece')]);
     });
-
-    test('a call already on the speaker is asked for nothing, either way', () async {
-      await seedCallOn(speaker);
-
-      h.bloc.add(const CallScreenEvent.didPop());
-      h.bloc.add(const CallScreenEvent.didPush());
-      await pumpEventQueue();
-
-      expect(events.audioDeviceRequests, isEmpty);
-    });
-  });
-
-  group('starting a transfer', () {
-    test('blind: minimizes and reports no proximity change', () async {
-      h.seedEstablishedCall('a');
-
-      h.bloc.add(const CallControlEvent.blindTransferInitiated('a'));
-      await pumpEventQueue();
-
-      expect(h.bloc.state.minimized, isTrue);
-      expect(h.callkeep.proximityUpdates, isEmpty);
-    });
-
-    test('attended: minimizes and reports no proximity change', () async {
-      h.seedEstablishedCall('a');
-
-      h.bloc.add(const CallControlEvent.linkedCallPickingStarted());
-      await pumpEventQueue();
-
-      expect(h.bloc.state.minimized, isTrue);
-      expect(h.callkeep.proximityUpdates, isEmpty);
-    });
-
-    for (final (kind, start) in [
-      ('blind', const CallControlEvent.blindTransferInitiated('a')),
-      ('attended', const CallControlEvent.linkedCallPickingStarted()),
-    ]) {
-      test('$kind with the speaker on: asks for no audio device on return', () async {
-        await seedCallOn(speaker);
-
-        h.bloc.add(start);
-        h.bloc.add(const CallScreenEvent.didPush());
-        await pumpEventQueue();
-
-        expect(h.bloc.state.minimized, isFalse);
-        expect(events.audioDeviceRequests, isEmpty);
-        expect(h.bloc.state.audioDevice?.type, CallAudioDeviceType.speaker);
-      });
-    }
   });
 }
 

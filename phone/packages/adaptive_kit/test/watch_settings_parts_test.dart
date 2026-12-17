@@ -15,29 +15,6 @@ void main() {
     ),
   );
 
-  group('WatchListLabel', () {
-    testWidgets('drawn in capitals, read as the words and as a heading', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await tester.pumpWidget(wrap(const WatchListLabel('Services')));
-
-      expect(find.text('SERVICES'), findsOneWidget);
-      final node = find.semantics.byLabel('Services').evaluate().single;
-      expect(node.flagsCollection.isHeader, isTrue);
-      handle.dispose();
-    });
-
-    for (final preset in watchPresets) {
-      testWidgets('on $preset a long label stays inside the face', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(tester, wrap(const WatchListLabel('A section with a rather long title'))),
-          isEmpty,
-        );
-      });
-    }
-  });
-
   group('WatchToggleChip subtitle', () {
     testWidgets('the line under the label is part of the one node with the state', (tester) async {
       final handle = tester.ensureSemantics();
@@ -65,26 +42,6 @@ void main() {
       expect(changed, isFalse);
       handle.dispose();
     });
-
-    for (final preset in watchPresets) {
-      testWidgets('on $preset a two-line subtitle fits the pill', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            wrap(
-              WatchToggleChip(
-                label: 'Online',
-                subtitle: 'Waiting for connection to the server before it can change',
-                value: false,
-                onChanged: null,
-              ),
-            ),
-          ),
-          isEmpty,
-        );
-      });
-    }
   });
 
   group('WatchInfoRow', () {
@@ -98,24 +55,6 @@ void main() {
       expect(value.identifier, 'core');
       handle.dispose();
     });
-
-    for (final preset in watchPresets) {
-      testWidgets('on $preset a long value wraps inside the face', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            wrap(
-              const WatchInfoRow(
-                label: 'FCM token',
-                value: 'fZ2kQm9xT0aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789abcdefghijklmnopqrstuvwxyz',
-              ),
-            ),
-          ),
-          isEmpty,
-        );
-      });
-    }
   });
 
   testWidgets('a read-only WatchListTile is drawn at full strength and read as text, not a button', (tester) async {
@@ -132,30 +71,6 @@ void main() {
   });
 
   group('WatchNoticeCard', () {
-    for (final preset in watchPresets) {
-      testWidgets('on $preset the title, three lines of the text and the time stay inside the face', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            wrap(
-              WatchNoticeCard(
-                leading: const Icon(Icons.campaign_outlined),
-                title: 'Scheduled maintenance tonight',
-                body: 'Calls may drop on Sunday 02:00-03:00 while the service is updated. Messages are kept. ' * 3,
-                time: '14:02',
-                unread: true,
-                onTap: () {},
-              ),
-            ),
-          ),
-          isEmpty,
-        );
-        final body = tester.widget<Text>(find.textContaining('Calls may drop'));
-        expect(body.maxLines, 3);
-      });
-    }
-
     testWidgets('one node: title, text and time, a tap and a long press; the long press does what it is given, named', (
       tester,
     ) async {

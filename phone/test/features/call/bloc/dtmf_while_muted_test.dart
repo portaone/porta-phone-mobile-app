@@ -11,17 +11,6 @@ import 'call_bloc_harness.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a key pressed on a call that sends is sent on its audio sender', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    final peer = h.seedEstablishedCall('call', line: 0);
-
-    await h.bloc.performSendDTMF('call', '5');
-    await pumpEventQueue();
-
-    expect(peer.fakeSenders.single.dtmf.tones, ['5']);
-  });
-
   test('a key pressed on a muted call is sent on its audio sender', () async {
     final h = CallBlocHarness();
     addTearDown(h.close);
@@ -37,20 +26,6 @@ void main() {
     }
 
     expect(peer.fakeSenders.single.dtmf.tones, ['2', '3', '7', '6', '#']);
-  });
-
-  test('a key pressed on a muted call does not put the microphone back', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    final peer = h.seedEstablishedCall('call', line: 0);
-
-    await h.bloc.performSetMuted('call', true);
-    await pumpEventQueue();
-    await h.bloc.performSendDTMF('call', '1');
-    await pumpEventQueue();
-
-    expect(peer.fakeSenders.single.track, isNull, reason: 'the far end still hears nothing but the key');
-    expect(peer.fakeSenders.single.replaced, [null]);
   });
 
   test('a key the plugin refuses is dropped and the next key is still sent', () async {

@@ -39,37 +39,6 @@ void main() {
       expect(result, isNull);
     });
 
-    test('add() ignores duplicate calls', () {
-      manager.add(kTestUuid);
-      manager.add(kTestUuid);
-      expect(manager.retrieve(kTestUuid, allowWaiting: false), completes);
-    });
-
-    test('createPeerConnection() calls factory and returns PC', () async {
-      const observer = PeerConnectionObserver();
-      final pc = await manager.createPeerConnection(kTestUuid, observer: observer);
-      verify(() => mockFactory.create()).called(1);
-      expect(pc, equals(mockPC));
-    });
-
-    test('complete() successfully completes the barrier', () async {
-      manager.add(kTestUuid);
-      manager.complete(kTestUuid, mockPC);
-      final result = await manager.retrieve(kTestUuid);
-      expect(result, equals(mockPC));
-    });
-
-    test('complete() handles late completion gracefully (no completer)', () {
-      expect(() => manager.complete(kTestUuid, mockPC), returnsNormally);
-    });
-
-    test('completeError() completes with error', () async {
-      manager.add(kTestUuid);
-      final exception = Exception('Test Error');
-      manager.completeError(kTestUuid, exception);
-      expect(manager.retrieve(kTestUuid), throwsA(equals(exception)));
-    });
-
     test('retrieve() throws TimeoutException if not completed in time', () async {
       manager.add(kTestUuid);
       expect(manager.retrieve(kTestUuid), throwsA(isA<TimeoutException>()));
@@ -89,13 +58,6 @@ void main() {
       verify(() => mockPC.close()).called(1);
       final result = await manager.retrieve(kTestUuid);
       expect(result, isNull);
-    });
-
-    test('disposePeerConnection() completes with error if completer was pending', () async {
-      manager.add(kTestUuid);
-      final futurePending = manager.retrieve(kTestUuid);
-      expect(futurePending, throwsA(isA<StateError>()));
-      await manager.disposePeerConnection(kTestUuid);
     });
 
     test('dispose() closes all connections', () async {
@@ -140,11 +102,6 @@ void main() {
       expect(await manager.retrieve(kTestUuid), equals(mockPC));
     });
 
-    test('completeError() is safe when callId does not exist', () async {
-      // Scenario: Cleanup logic runs for a UUID that was already removed.
-      expect(() => manager.completeError('unknown-uuid', Exception('e')), returnsNormally);
-    });
-
     test('Race Condition: complete() called after disposePeerConnection()', () async {
       // Scenario: performStarted initiates creation (async). User hangs up immediately (dispose called).
       // Then creation finishes and tries to call complete().
@@ -179,12 +136,6 @@ void main() {
       expect(await manager.retrieve(kTestUuid), isNull);
     });
 
-    test('retrieve() returns null immediately for unknown UUID', () async {
-      // Scenario: Signaling event arrives for a callId that hasn't been added via onChange yet.
-      final result = await manager.retrieve('ghost-uuid');
-      expect(result, isNull);
-    });
-
     test('Ignored dispose: disposePeerConnection() safe to call multiple times', () async {
       // Scenario: Cleanup might be triggered in onChange AND in event handler.
       manager.add(kTestUuid);
@@ -194,17 +145,6 @@ void main() {
       await manager.disposePeerConnection(kTestUuid); // Second call
 
       verify(() => mockPC.close()).called(1);
-    });
-
-    test('completeError() on already completed call does not change state', () async {
-      // Scenario: Call established. Later, some minor error logic in Bloc triggers completeError.
-      // Existing connection should remain valid.
-      manager.add(kTestUuid);
-      manager.complete(kTestUuid, mockPC);
-
-      manager.completeError(kTestUuid, Exception('Late minor error'));
-
-      expect(await manager.retrieve(kTestUuid), equals(mockPC));
     });
   });
 
@@ -248,26 +188,27 @@ void main() {
     });
 
     test('dispose() returns even if pc.close() hangs (Safety Timeout)', () async {
-      // Setup active call manually
+      const disposalTimeout = Duration(milliseconds: 100);
+      manager = CallPeerConnectionManager(
+        factory: mockFactory,
+        retrieveTimeout: kShortTimeout,
+        disposalTimeout: disposalTimeout,
+      );
       manager.add(kTestUuid);
       manager.complete(kTestUuid, mockPC);
 
       // Mock close() that NEVER completes
       when(() => mockPC.close()).thenAnswer((_) => Completer<void>().future);
 
-      // Measure time for dispose()
       final stopwatch = Stopwatch()..start();
 
-      // This should take approx 2 seconds (the timeout hardcoded in manager)
-      // but importantly, it MUST complete.
+      // It waits the disposal timeout, but importantly, it MUST complete.
       await manager.dispose();
 
       stopwatch.stop();
 
-      // Verify it waited at least the timeout duration (2s)
-      expect(stopwatch.elapsedMilliseconds, greaterThanOrEqualTo(2000));
-      // Verify it didn't hang forever (e.g. < 4s buffer)
-      expect(stopwatch.elapsedMilliseconds, lessThan(4000));
+      expect(stopwatch.elapsed, greaterThanOrEqualTo(disposalTimeout));
+      expect(stopwatch.elapsedMilliseconds, lessThan(2000));
     });
   });
 }

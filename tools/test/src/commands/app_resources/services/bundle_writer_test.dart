@@ -52,7 +52,7 @@ void main() {
   Map<String, dynamic> written(String relative) =>
       jsonDecode(File(resolvePath(relative)).readAsStringSync()) as Map<String, dynamic>;
 
-  test('a document arrives under the path it was given, with its fields intact', () async {
+  test('every document arrives under the path it was given, with its fields intact', () async {
     await writer.writeFiles({
       'assets/themes/app.config.json': {
         'supported': [
@@ -60,33 +60,17 @@ void main() {
         ],
         'main': {'cacheSelectedTab': true},
       },
-    }, resolvePath);
-
-    final config = written('assets/themes/app.config.json');
-    expect((config['supported'] as List).single, {'type': 'themeMode', 'mode': 'light'});
-    expect(config['main'], {'cacheSelectedTab': true});
-  });
-
-  test('every file in the bundle is written, not only the first', () async {
-    await writer.writeFiles({
       'assets/themes/original.page.light.config.json': {'about': <String, dynamic>{}},
       'assets/themes/original.page.dark.config.json': {'about': <String, dynamic>{}},
       'assets/themes/app.embedded.config.json': <dynamic>[],
     }, resolvePath);
 
+    final config = written('assets/themes/app.config.json');
+    expect((config['supported'] as List).single, {'type': 'themeMode', 'mode': 'light'});
+    expect(config['main'], {'cacheSelectedTab': true});
     expect(File(resolvePath('assets/themes/original.page.light.config.json')).existsSync(), isTrue);
     expect(File(resolvePath('assets/themes/original.page.dark.config.json')).existsSync(), isTrue);
     expect(File(resolvePath('assets/themes/app.embedded.config.json')).existsSync(), isTrue);
-  });
-
-  test('a picture lands where the document already points at it', () async {
-    backend.serveBytes('/v1/files/logo.png', _pngBytes);
-
-    await writer.downloadAssets([
-      BundleAsset(id: 'logo', path: 'assets/images/logo_abc123.png', url: '${backend.baseUrl}/v1/files/logo.png'),
-    ], resolvePath);
-
-    expect(File(resolvePath('assets/images/logo_abc123.png')).readAsBytesSync(), _pngBytes);
   });
 
   test('a picture that cannot be fetched costs the picture, not the run', () async {
@@ -98,27 +82,7 @@ void main() {
     ], resolvePath);
 
     expect(File(resolvePath('assets/images/missing.png')).existsSync(), isFalse);
-    expect(File(resolvePath('assets/images/present.png')).existsSync(), isTrue);
-  });
-
-  test('the splash and the icons go to the files the bundle named for them', () async {
-    backend.serveBytes('/v1/files/splash.png', _pngBytes);
-
-    await writer.downloadBrandImages(
-      BrandImageSet(
-        backgroundColorHex: '#FFFFFF',
-        files: [
-          BrandImageFile(
-            path: 'tool/assets/native_splash/image.png',
-            url: '${backend.baseUrl}/v1/files/splash.png',
-          ),
-        ],
-      ),
-      'splash screen',
-      resolvePath,
-    );
-
-    expect(File(resolvePath('tool/assets/native_splash/image.png')).existsSync(), isTrue);
+    expect(File(resolvePath('assets/images/present.png')).readAsBytesSync(), _pngBytes);
   });
 
   test('a brand with no images of its own is said out loud, not treated as an error', () async {

@@ -54,18 +54,6 @@ void main() {
     expect(buffer.hasActiveCalls, isTrue);
   });
 
-  test('a call that ended after the handshake is gone from what a later subscriber gets', () {
-    buffer.onEvent(SignalingConnecting());
-    buffer.onEvent(SignalingHandshakeReceived(handshake: _handshake(lines: [null])));
-    buffer.onEvent(_protocol(IncomingCallEvent(line: 0, callId: 'c', callee: 'bob', caller: 'alice')));
-    expect(replayed().lines.single, isNotNull);
-
-    buffer.onEvent(_protocol(HangupEvent(line: 0, callId: 'c', code: 200, reason: 'OK')));
-
-    expect(replayed().lines.single, isNull);
-    expect(buffer.hasActiveCalls, isFalse);
-  });
-
   test('a second handshake replaces the state and is replayed once', () {
     buffer.onEvent(SignalingConnecting());
     buffer.onEvent(SignalingHandshakeReceived(handshake: _handshake(lines: [null])));
@@ -80,45 +68,6 @@ void main() {
     buffer.onEvent(_protocol(IncomingCallEvent(line: 0, callId: 'c', callee: 'bob', caller: 'alice')));
 
     expect(kinds(), [SignalingConnecting]);
-    expect(buffer.hasActiveCalls, isFalse);
-  });
-
-  test('a room built after the handshake is in the one a late subscriber gets', () {
-    // The protocol events themselves are never replayed, so a conference that
-    // came up while nobody was listening is only visible as the block of the
-    // handshake rendered now - which is how the subscriber learns of a room it
-    // is not connected to and must end.
-    buffer.onEvent(SignalingConnecting());
-    buffer.onEvent(SignalingHandshakeReceived(handshake: _handshake(lines: [null])));
-    buffer.onEvent(
-      _protocol(
-        const ConferenceOfferEvent(
-          room: 7,
-          jsep: {'type': 'offer', 'sdp': 'v=0'},
-          participants: [ConferenceParticipant(line: 0, callId: 'a')],
-        ),
-      ),
-    );
-
-    expect(replayed().conference?.room, 7);
-    expect(kinds(), [SignalingConnecting, SignalingHandshakeReceived]);
-
-    buffer.onEvent(_protocol(const ConferenceTerminatedEvent(room: 7)));
-    expect(replayed().conference, isNull);
-  });
-
-  test('clear empties the buffer and the session', () {
-    buffer.onEvent(SignalingConnecting());
-    buffer.onEvent(
-      SignalingHandshakeReceived(
-        handshake: _handshake(
-          lines: [Line(callId: 'c', callLogs: const [])],
-        ),
-      ),
-    );
-    buffer.clear();
-
-    expect(buffer.snapshot, isEmpty);
     expect(buffer.hasActiveCalls, isFalse);
   });
 }

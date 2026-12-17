@@ -27,23 +27,6 @@ void main() {
 
   // The persistent signaling socket delivers a call as the server offers it: a blind transfer
   // repeated after a decline offers the same id again, later than the end of the declined attempt.
-  test('an incoming call from the background socket is reported as offered when it arrived', () async {
-    final previous = WebtritCallkeepPlatform.instance;
-    final platform = _ReportingPlatform();
-    WebtritCallkeepPlatform.instance = platform;
-    addTearDown(() => WebtritCallkeepPlatform.instance = previous);
-    final before = DateTime.now();
-
-    await onSignalingBackgroundCallEvent(
-      const IncomingCallEvent(line: 0, callId: 'call', caller: '100', callee: '200'),
-    );
-
-    final (callId, offeredAt) = platform.reports.single;
-    expect(callId, 'call');
-    expect(offeredAt, isNotNull);
-    expect(offeredAt!.isBefore(before), isFalse);
-  });
-
   test('an incoming call from the background socket is offered at the clock of its arrival', () async {
     final previous = WebtritCallkeepPlatform.instance;
     final platform = _ReportingPlatform();

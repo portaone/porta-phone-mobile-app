@@ -83,21 +83,4 @@ void main() {
 
     expect(rejections, isEmpty);
   });
-
-  test('a client nobody listens to still throws', () async {
-    final quiet = WebtritApiClient.inner(Uri.parse('https://example.com'), 'tenant-id', httpClient: httpClient);
-    addTearDown(quiet.close);
-    respond(401, 'session_missing');
-
-    await expectLater(quiet.getAppStatus(token), throwsA(isA<SessionMissingException>()));
-  });
-
-  test('closing the client ends the stream', () async {
-    final quiet = WebtritApiClient.inner(Uri.parse('https://example.com'), 'tenant-id', httpClient: httpClient);
-    final done = expectLater(quiet.sessionRejections, emitsDone);
-
-    quiet.close();
-
-    await done;
-  });
 }

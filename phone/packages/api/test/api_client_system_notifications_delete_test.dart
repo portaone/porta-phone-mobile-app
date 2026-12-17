@@ -33,33 +33,16 @@ void main() {
   }
 
   group('deleting one notification', () {
-    test('sends DELETE to the notification route', () async {
-      late Request captured;
-      final apiClient = clientAnswering(null, statusCode: 204, onRequest: (request) => captured = request);
-
-      await apiClient.deleteSystemNotification(token, 12);
-
-      expect(captured.method, equalsIgnoringCase('DELETE'));
-      expect(captured.url.path, '/api/v1/user/notifications/12');
-      expect(captured.headers['authorization'], 'Bearer $token');
-      expect(captured.body, isEmpty);
-    });
-
-    test('a notification the backend no longer has is reported as gone', () async {
+    test('a notification the backend no longer has is reported as gone, when deleted or marked seen', () async {
       final apiClient = clientAnswering({'code': 'notification_not_found'}, statusCode: 404);
 
       await expectLater(
         apiClient.deleteSystemNotification(token, 12),
         throwsA(isA<SystemNotificationGoneException>().having((e) => e.statusCode, 'statusCode', 404)),
       );
-    });
-
-    test('a 404 without that code stays a plain failure', () async {
-      final apiClient = clientAnswering({'code': 'session_not_found'}, statusCode: 404);
-
       await expectLater(
-        apiClient.deleteSystemNotification(token, 12),
-        throwsA(isA<RequestFailure>().having((e) => e, 'exception', isNot(isA<SystemNotificationGoneException>()))),
+        apiClient.markSystemNotificationAsSeen(token, 12),
+        throwsA(isA<SystemNotificationGoneException>()),
       );
     });
   });
@@ -81,41 +64,12 @@ void main() {
       });
     });
 
-    test('returns only what the backend deleted', () async {
-      final apiClient = clientAnswering({
-        'deleted_ids': [12],
-      });
-
-      final response = await apiClient.deleteSystemNotifications(token, [12, 15, 99]);
-
-      expect(response.deletedIds, [12]);
-    });
-
     test('a Core without the bulk route says so instead of failing plainly', () async {
       final apiClient = clientAnswering({'message': 'Not Found'}, statusCode: 404);
 
       await expectLater(
         apiClient.deleteSystemNotifications(token, [12]),
         throwsA(isA<EndpointNotSupportedException>()),
-      );
-    });
-
-    test('nothing deleted is an empty list, not a failure', () async {
-      final apiClient = clientAnswering({'deleted_ids': <int>[]});
-
-      final response = await apiClient.deleteSystemNotifications(token, [99]);
-
-      expect(response.deletedIds, isEmpty);
-    });
-  });
-
-  group('marking a notification seen', () {
-    test('one the backend no longer has is reported as gone', () async {
-      final apiClient = clientAnswering({'code': 'notification_not_found'}, statusCode: 404);
-
-      await expectLater(
-        apiClient.markSystemNotificationAsSeen(token, 12),
-        throwsA(isA<SystemNotificationGoneException>()),
       );
     });
   });

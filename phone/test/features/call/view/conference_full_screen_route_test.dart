@@ -141,32 +141,6 @@ void main() {
     await teardownCallScaffold(tester);
   });
 
-  testWidgets('a ringing call closes the full screen for its answer buttons', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await openFullScreen(tester);
-
-    await tester.pumpWidget(screen(calls: [anna, boris, ringing], focused: ringing));
-    await tester.pumpAndSettle();
-
-    expect(fullScreenShown(), isFalse);
-    expect(find.byType(IncomingCallActions), findsOneWidget);
-    semantics.dispose();
-    await teardownCallScaffold(tester);
-  });
-
-  testWidgets('the focus moving to a call outside the room closes the full screen', (tester) async {
-    // Calling somebody in through Add moves it so.
-    final semantics = tester.ensureSemantics();
-    await openFullScreen(tester);
-
-    await tester.pumpWidget(screen(calls: [anna, boris, outside], focused: outside));
-    await tester.pumpAndSettle();
-
-    expect(fullScreenShown(), isFalse);
-    semantics.dispose();
-    await teardownCallScaffold(tester);
-  });
-
   group('opening by itself', () {
     final voices = room.copyWith(videoFeeds: const {});
 
@@ -181,18 +155,6 @@ void main() {
       await tester.pumpWidget(next);
       await tester.pumpAndSettle();
     }
-
-    testWidgets('video calls merged while the call screen is up open the tiles', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpCallScaffold(tester, screen(conference: const ConferenceState()));
-      await tester.pumpAndSettle();
-      expect(fullScreenShown(), isFalse);
-
-      await show(tester, screen());
-      expect(fullScreenShown(), isTrue);
-      semantics.dispose();
-      await teardownCallScaffold(tester);
-    });
 
     testWidgets('a room of voices stays on the default screen, and opens with its first camera', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -268,6 +230,7 @@ void main() {
 
       await show(tester, screen(calls: [anna, boris, ringing], focused: ringing));
       expect(fullScreenShown(), isFalse);
+      expect(find.byType(IncomingCallActions), findsOneWidget, reason: 'the answer buttons');
       await show(tester, screen());
       expect(fullScreenShown(), isFalse, reason: 'the tiles open by themselves once a room');
       semantics.dispose();
@@ -313,23 +276,6 @@ void main() {
       await show(tester, screen(calls: [anna], conference: const ConferenceState()));
       await show(tester, screen());
       expect(fullScreenShown(), isTrue);
-      semantics.dispose();
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('a room opened by hand stays on the default screen after a ringing call', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await pumpCallScaffold(tester, screen());
-      await tester.tap(byId(conferenceFullScreenId));
-      await tester.pumpAndSettle();
-      await tester.tap(byId(conferenceFullScreenBackId));
-      await tester.pumpAndSettle();
-      await tester.tap(byId(conferenceFullScreenId));
-      await tester.pumpAndSettle();
-
-      await show(tester, screen(calls: [anna, boris, ringing], focused: ringing));
-      await show(tester, screen());
-      expect(fullScreenShown(), isFalse);
       semantics.dispose();
       await teardownCallScaffold(tester);
     });

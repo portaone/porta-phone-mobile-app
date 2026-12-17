@@ -166,54 +166,39 @@ void main() {
 
     testWidgets('the header action keeps its own id and name whichever action it is', (tester) async {
       // Merge and Add are the same control in the same place; what tells them
-      // apart is the id and the name, not the shape.
+      // apart is the id and the name, not the shape. The visible word is
+      // "Merge"; what a screen reader hears says which calls and into what.
       final semantics = tester.ensureSemantics();
       var added = false;
-      await tester.pumpWidget(
-        buildSubject(
-          onCallTap: (_) {},
-          action: CallListAction(
-            label: 'Add',
-            semanticsLabel: 'Add the calls to the conference',
-            identifier: callAddToConferenceButtonId,
-            icon: Icons.group_add_outlined,
-            onPressed: () => added = true,
-          ),
-        ),
-      );
-
-      final add = find.bySemanticsIdentifier(callAddToConferenceButtonId);
-      expectTapTargetSemantics(
-        tester,
-        add,
-        label: 'Add the calls to the conference',
-        identifier: callAddToConferenceButtonId,
-        isButton: true,
-      );
-      await tapViaSemantics(tester, add);
-      expect(added, isTrue);
-
-      await tester.pumpWidget(const SizedBox());
-      semantics.dispose();
-    });
-
-    testWidgets('Merge is one named button, and says what it does rather than what it says', (tester) async {
-      final semantics = tester.ensureSemantics();
       var merged = false;
-      await tester.pumpWidget(buildSubject(onCallTap: (_) {}, mergeSupported: true, onMerge: () => merged = true));
-
-      final merge = find.bySemanticsIdentifier(callMergeButtonId);
-      // The visible word is "Merge"; what a screen reader hears says which
-      // calls and into what.
-      expectTapTargetSemantics(
-        tester,
-        merge,
-        label: 'Merge the calls into a conference',
-        identifier: callMergeButtonId,
-        isButton: true,
-      );
-
-      await tapViaSemantics(tester, merge);
+      final cases = [
+        (
+          buildSubject(
+            onCallTap: (_) {},
+            action: CallListAction(
+              label: 'Add',
+              semanticsLabel: 'Add the calls to the conference',
+              identifier: callAddToConferenceButtonId,
+              icon: Icons.group_add_outlined,
+              onPressed: () => added = true,
+            ),
+          ),
+          callAddToConferenceButtonId,
+          'Add the calls to the conference',
+        ),
+        (
+          buildSubject(onCallTap: (_) {}, mergeSupported: true, onMerge: () => merged = true),
+          callMergeButtonId,
+          'Merge the calls into a conference',
+        ),
+      ];
+      for (final (subject, id, label) in cases) {
+        await tester.pumpWidget(subject);
+        final button = find.bySemanticsIdentifier(id);
+        expectTapTargetSemantics(tester, button, label: label, identifier: id, isButton: true);
+        await tapViaSemantics(tester, button);
+      }
+      expect(added, isTrue);
       expect(merged, isTrue);
 
       await tester.pumpWidget(const SizedBox());

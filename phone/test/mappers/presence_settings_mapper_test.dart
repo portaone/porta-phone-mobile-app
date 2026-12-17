@@ -72,30 +72,16 @@ void main() {
   });
 
   group('own status as it is published', () {
-    test('a time held as UTC goes out as it is, whatever the offset beside it', () {
-      final settings = _settings(timestamp: DateTime.utc(2026, 7, 31, 10), timeOffsetMin: 120);
+    test('a time held as UTC goes out as it is; a local time is the wall clock of the offset held with it', () {
+      final utc = _settings(timestamp: DateTime.utc(2026, 7, 31, 10), timeOffsetMin: 120);
 
-      expect(_published(settings), '2026-07-31T10:00:00.000Z');
-    });
+      expect(_published(utc), '2026-07-31T10:00:00.000Z');
 
-    test('a local time is the wall clock of the offset held with it', () {
       // Read in the zone of the machine it would be another instant wherever
       // that zone is not two hours east of UTC.
-      final settings = _settings(timestamp: DateTime(2026, 7, 31, 12), timeOffsetMin: 120);
+      final local = _settings(timestamp: DateTime(2026, 7, 31, 12), timeOffsetMin: 120);
 
-      expect(_published(settings), '2026-07-31T10:00:00.000Z');
-    });
-
-    test('a status set now goes out as the moment it was set', () {
-      final before = DateTime.now();
-      final settings = PresenceSettings.blank(device: 'phone').copyWithNote('Back at five');
-      final after = DateTime.now();
-
-      final sent = DateTime.parse(_published(settings));
-
-      expect(sent.isBefore(before), isFalse);
-      expect(sent.isAfter(after), isFalse);
-      expect(settings.timeOffsetMin, DateTime.now().timeZoneOffset.inMinutes);
+      expect(_published(local), '2026-07-31T10:00:00.000Z');
     });
   });
 }

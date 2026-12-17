@@ -22,9 +22,8 @@ void main() {
   tearDown(() => h.close());
 
   const survivable = [
-    SignalingErrorException(1, 0, 'line_in_conference'),
+    // A refusal of the server: every code but 410 takes the same branch.
     SignalingErrorException(1, 403, 'forbidden'),
-    SignalingErrorException(1, 500, 'internal'),
     SignalingTransactionTimeoutException(1, 'tx'),
     // Lost with the signaling: the socket closed under the request, or the
     // client gave up on its keepalive (4502) and terminated every transaction.

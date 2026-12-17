@@ -86,46 +86,32 @@ void main() {
     );
   }
 
-  group('initial locale reconciliation against the supported locales', () {
-    test('keeps the persisted locale when it is still supported', () {
-      final bloc = buildBloc(persisted: const Locale('en'), supportedLocales: const [Locale('en'), Locale('uk')]);
-      addTearDown(bloc.close);
-      expect(bloc.state.locale, const Locale('en'));
-    });
+  test('the initial locale is reconciled against the supported locales', () {
+    const en = Locale('en');
+    const uk = Locale('uk');
+    const it = Locale('it');
+    const followSystem = LocaleExtension.defaultNull;
 
-    test('falls back to default when the persisted locale is no longer supported', () {
-      final bloc = buildBloc(persisted: const Locale('en'), supportedLocales: const [Locale('uk'), Locale('it')]);
+    for (final (persisted, supportedLocales, locale, effectiveLocale, why)
+        in <(Locale, List<Locale>, Locale, Matcher?, String)>[
+          (en, [en, uk], en, null, 'keeps the persisted locale when it is still supported'),
+          (
+            en,
+            [uk, it],
+            followSystem,
+            isNull,
+            'falls back to default when the persisted locale is no longer supported',
+          ),
+          (followSystem, [uk, it], followSystem, null, 'keeps follow-system untouched with multiple languages'),
+          (en, [uk], uk, equals(uk), 'pins to the only supported language when the persisted locale differs'),
+          (followSystem, [uk], uk, null, 'pins to the only supported language even when following the system'),
+          (en, [], en, null, 'treats an empty supported list as unrestricted and keeps the persisted locale'),
+        ]) {
+      final bloc = buildBloc(persisted: persisted, supportedLocales: supportedLocales);
       addTearDown(bloc.close);
-      expect(bloc.state.locale, LocaleExtension.defaultNull);
-      expect(bloc.state.effectiveLocale, isNull);
-    });
 
-    test('keeps the default (follow-system) locale untouched with multiple languages', () {
-      final bloc = buildBloc(
-        persisted: LocaleExtension.defaultNull,
-        supportedLocales: const [Locale('uk'), Locale('it')],
-      );
-      addTearDown(bloc.close);
-      expect(bloc.state.locale, LocaleExtension.defaultNull);
-    });
-
-    test('pins to the only supported language when the persisted locale differs', () {
-      final bloc = buildBloc(persisted: const Locale('en'), supportedLocales: const [Locale('uk')]);
-      addTearDown(bloc.close);
-      expect(bloc.state.locale, const Locale('uk'));
-      expect(bloc.state.effectiveLocale, const Locale('uk'));
-    });
-
-    test('pins to the only supported language even when following the system', () {
-      final bloc = buildBloc(persisted: LocaleExtension.defaultNull, supportedLocales: const [Locale('uk')]);
-      addTearDown(bloc.close);
-      expect(bloc.state.locale, const Locale('uk'));
-    });
-
-    test('treats an empty supported list as unrestricted and keeps the persisted locale', () {
-      final bloc = buildBloc(persisted: const Locale('en'), supportedLocales: const []);
-      addTearDown(bloc.close);
-      expect(bloc.state.locale, const Locale('en'));
-    });
+      expect(bloc.state.locale, locale, reason: why);
+      if (effectiveLocale != null) expect(bloc.state.effectiveLocale, effectiveLocale, reason: why);
+    }
   });
 }

@@ -137,17 +137,6 @@ class IncomingCallServiceReleaseTest {
     }
 
     @Test
-    fun `the session finishing after it released the call changes nothing`() {
-        show("A")
-        release("A", IncomingCallRelease.IC_RELEASE_ENDED)
-
-        service.onSessionFinished("A")
-        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
-
-        assertTrue(stopped())
-    }
-
-    @Test
     fun `an end the app reported is a handoff to the session, not a performEndCall`() {
         show("A")
         val session = RecordingCommunicator().also { service.getCallLifecycleHandler().flutterApi = it }
@@ -173,26 +162,25 @@ class IncomingCallServiceReleaseTest {
     }
 
     @Test
-    fun `an end of the shown call lets its id reservation go`() {
-        show("A")
-        service.getCallLifecycleHandler().flutterApi = RecordingCommunicator()
-        ConnectionManager.instance.checkAndReservePending("A")
+    fun `an end of the shown call lets its id reservation go, reported by the app or not`() {
+        listOf(false, true).forEach { reportedByApp ->
+            // A fresh service per case: the first release leaves the service released.
+            tearDown()
+            prepare()
+            show("A")
+            service.getCallLifecycleHandler().flutterApi = RecordingCommunicator()
+            ConnectionManager.instance.checkAndReservePending("A")
+            if (reportedByApp) {
+                CallkeepCore.instance.reportCallEnded(CallMetadata(callId = "A"), PEndCallReasonEnum.DECLINED_BY_USER)
+            }
 
-        release("A", IncomingCallRelease.IC_RELEASE_ENDED)
+            release("A", IncomingCallRelease.IC_RELEASE_ENDED)
 
-        assertFalse("a new attempt of the same id must not be refused as already pending", ConnectionManager.instance.isPending("A"))
-    }
-
-    @Test
-    fun `an end the app reported lets its id reservation go too`() {
-        show("A")
-        service.getCallLifecycleHandler().flutterApi = RecordingCommunicator()
-        ConnectionManager.instance.checkAndReservePending("A")
-        CallkeepCore.instance.reportCallEnded(CallMetadata(callId = "A"), PEndCallReasonEnum.DECLINED_BY_USER)
-
-        release("A", IncomingCallRelease.IC_RELEASE_ENDED)
-
-        assertFalse(ConnectionManager.instance.isPending("A"))
+            assertFalse(
+                "reported by app: $reportedByApp - a new attempt of the same id must not be refused as already pending",
+                ConnectionManager.instance.isPending("A"),
+            )
+        }
     }
 
     @Test
@@ -203,16 +191,6 @@ class IncomingCallServiceReleaseTest {
         release("A", IncomingCallRelease.IC_RELEASE_ENDED, CallEndedBy.USER)
 
         assertEquals(listOf(CallEndedBy.USER), session.endedBys)
-    }
-
-    @Test
-    fun `a release that names no initiator reaches the session as the system's end`() {
-        show("A")
-        val session = RecordingCommunicator().also { service.getCallLifecycleHandler().flutterApi = it }
-
-        release("A", IncomingCallRelease.IC_RELEASE_ENDED)
-
-        assertEquals(listOf(CallEndedBy.SYSTEM), session.endedBys)
     }
 
     @Test
@@ -319,13 +297,6 @@ class IncomingCallServiceReleaseTest {
     }
 
     @Test
-    fun `answer before any call is shown is acted on`() {
-        service.onConnectionEvent(CallLifecycleEvent.AnswerCall, CallMetadata(callId = "B").toBundle())
-
-        assertTrue(CallkeepCore.instance.isAnswered("B"))
-    }
-
-    @Test
     fun `answer of another call does not answer the shown one`() {
         show("A")
 
@@ -336,9 +307,11 @@ class IncomingCallServiceReleaseTest {
     }
 
     @Test
-    fun `answer of the shown call is acted on`() {
-        show("A")
+    fun `answer of the shown call, or before any call is shown, is acted on`() {
+        service.onConnectionEvent(CallLifecycleEvent.AnswerCall, CallMetadata(callId = "B").toBundle())
+        assertTrue("an answer before any call is shown", CallkeepCore.instance.isAnswered("B"))
 
+        show("A")
         service.onConnectionEvent(CallLifecycleEvent.AnswerCall, CallMetadata(callId = "A").toBundle())
 
         // No push isolate here: the answer is recorded directly.

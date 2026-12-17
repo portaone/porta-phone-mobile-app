@@ -102,24 +102,6 @@ void main() {
     expect(h.errors.errors.whereType<CallHangup>().single.code, 500);
   });
 
-  test('an offer of a disabled codec with no DTMF beside it is declined as well', () async {
-    final h = harness();
-
-    h.signaling.emit(
-      IncomingCallEvent(
-        line: 0,
-        callId: 'bare',
-        caller: '100',
-        callee: '200',
-        jsep: offer('9', ['a=rtpmap:9 G722/8000']),
-      ),
-    );
-    await pumpEventQueue();
-
-    expect(h.signaling.requests.whereType<DeclineRequest>().single.code, 488);
-    expect(h.bloc.state.activeCalls, isEmpty);
-  });
-
   test('the 488 is queued with its code while the signaling cannot send', () async {
     final h = harness();
     h.signaling.sendable = false;

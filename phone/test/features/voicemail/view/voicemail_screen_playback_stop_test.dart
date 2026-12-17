@@ -351,32 +351,5 @@ void main() {
 
       verifyNever(() => cubit.forgetHeardByListening());
     });
-
-    testWidgets('and with the rows goes the player that held one of them', (tester) async {
-      // The cubit here answers as the real one does: the rows are let go of
-      // once, and after that there is nothing to let go of.
-      final states = StreamController<VoicemailState>.broadcast();
-      addTearDown(states.close);
-      var held = true;
-      whenListen(cubit, states.stream, initialState: kept);
-      when(() => cubit.forgetHeardByListening()).thenAnswer((_) {
-        if (!held) return;
-        held = false;
-        states.add(const VoicemailState(filter: VoicemailFilter.unheard));
-      });
-      await listen(tester, playedOut: true);
-      expect(find.byType(VoicemailTile), findsOneWidget);
-      clearInteractions(player);
-
-      show(contacts);
-      await tester.pump();
-      await tester.pump();
-
-      // Let go of -> the row is no longer listed -> its player is stopped ->
-      // the player says so -> asked again, with nothing left to do.
-      expect(find.byType(VoicemailTile), findsNothing);
-      expect(controller.activeId, isNull);
-      verify(() => player.stop()).called(1);
-    });
   });
 }

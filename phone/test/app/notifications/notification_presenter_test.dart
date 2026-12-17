@@ -57,47 +57,27 @@ void main() {
     const inApp = NotificationDelivery.inApp;
     const shade = NotificationDelivery.shade;
 
-    test('one for the app only is a snack bar where it belongs', () {
-      expect(deliver(const _InAppOnly(), onScreen: true), {inApp});
+    test('the way follows the notification, the screen, the scope and the shade', () {
+      for (final (n, onScreen, inScope, hasShade, expected, why) in [
+        (const _InAppOnly(), true, true, true, {inApp}, 'app only: a snack bar where it belongs'),
+        (const _InAppOnly(), false, true, true, {inApp}, 'app only: put up out of sight as before, to wait'),
+        (const _InAppOnly(), true, false, true, <NotificationDelivery>{}, 'app only: not shown off its scope'),
+        // Answered from a notification on an unlocked phone, the app comes up a moment after
+        // the failure: with the shade alone the user would see the app and no word of it.
+        (_mayReachShade, false, true, true, {inApp, shade}, 'may reach shade: out of sight goes there and waits'),
+        (_mayReachShade, false, false, true, {shade}, 'may reach shade: out of scope still reaches the shade'),
+        (_mayReachShade, true, true, true, {inApp}, 'may reach shade: on screen a snack bar only'),
+        (_mayReachShade, false, true, false, {inApp}, 'may reach shade: no shade on the platform'),
+        (const _ShadeOnly(), false, true, false, <NotificationDelivery>{}, 'shade only: no shade on the platform'),
+        (const _ShadeOnly(), true, true, true, {shade}, 'shade only: goes there even with the app on screen'),
+      ]) {
+        expect(
+          deliver(n, onScreen: onScreen, inScope: inScope, shade: hasShade),
+          expected,
+          reason: why,
+        );
+      }
     });
-
-    test('one for the app only is put up out of sight as before, to wait for the user', () {
-      expect(deliver(const _InAppOnly(), onScreen: false), {inApp});
-    });
-
-    test('one for the app only is not shown off its scope', () {
-      expect(deliver(const _InAppOnly(), onScreen: true, inScope: false), isEmpty);
-    });
-
-    test('one that may reach the shade goes there out of sight, and waits in the app as well', () {
-      // Answered from a notification on an unlocked phone, the app comes up a moment after
-      // the failure: with the shade alone the user would see the app and no word of it.
-      expect(deliver(_mayReachShade, onScreen: false), {inApp, shade});
-    });
-
-    test('out of its scope it still reaches the shade', () {
-      expect(deliver(_mayReachShade, onScreen: false, inScope: false), {shade});
-    });
-
-    test('on screen it is a snack bar only', () {
-      expect(deliver(_mayReachShade, onScreen: true), {inApp});
-    });
-
-    test('without a shade on the platform it stays in the app', () {
-      expect(deliver(_mayReachShade, onScreen: false, shade: false), {inApp});
-      expect(deliver(const _ShadeOnly(), onScreen: false, shade: false), isEmpty);
-    });
-
-    test('one for the shade only goes there even with the app on screen', () {
-      expect(deliver(const _ShadeOnly(), onScreen: true), {shade});
-    });
-  });
-
-  test('the call media notifications may reach the shade, the rest stay in the app', () {
-    for (final n in [const CallUserMediaErrorNotification(), const CallVideoDowngradedNotification()]) {
-      expect(n.deliveries(), {NotificationDelivery.inApp, NotificationDelivery.shade}, reason: '${n.runtimeType}');
-    }
-    expect(const CallMediaTrackSetupErrorNotification().deliveries(), {NotificationDelivery.inApp});
   });
 
   group('presenting', () {
@@ -120,15 +100,12 @@ void main() {
 
     setUp(() => shown = []);
 
-    test('puts the text in the shade, and the bar in the app, while the app is out of sight', () async {
+    test('puts the text in the shade as well while the app is out of sight, the bar alone on screen', () async {
       await present(presenter(onScreen: () async => false), _mayReachShade, 'no microphone');
-
       expect(shown, ['app: no microphone', 'shade: no microphone']);
-    });
 
-    test('shows the snack bar while the app is on screen', () async {
+      shown.clear();
       await present(presenter(onScreen: () async => true), _mayReachShade, 'no microphone');
-
       expect(shown, ['app: no microphone']);
     });
 

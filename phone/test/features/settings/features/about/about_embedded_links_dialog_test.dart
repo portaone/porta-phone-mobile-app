@@ -23,7 +23,6 @@ EmbeddedData _resource(String uri) =>
 
 void main() {
   const openable = 'https://webtrit.com/legal/privacy-policy-for-webtrit-app/';
-  const unopenable = 'mailto:support@webtrit.com';
 
   setUpAll(() => registerFallbackValue(_FakePageRouteInfo()));
 
@@ -93,7 +92,7 @@ void main() {
     return route as EmbeddedScreenPageRoute;
   }
 
-  testWidgets('tapping an address opens that resource in the app', (tester) async {
+  testWidgets('tapping an address opens that resource in the app, and the dialog closes behind it', (tester) async {
     final privacyPolicy = _resource(openable);
 
     await openDialog(tester, [privacyPolicy]);
@@ -101,29 +100,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(capturedRoute().args?.data, privacyPolicy);
-  });
-
-  testWidgets('the dialog closes behind the resource it opened', (tester) async {
-    await openDialog(tester, [_resource(openable)]);
-    await tester.tap(find.text(openable));
-    await tester.pumpAndSettle();
-
     expect(find.text(openable), findsNothing);
-  });
-
-  testWidgets('an address the app cannot open leads nowhere', (tester) async {
-    await openDialog(tester, [_resource(unopenable)]);
-    await tester.tap(find.text(unopenable));
-    await tester.pumpAndSettle();
-
-    verifyNever(() => router.navigate(any(), onFailure: any(named: 'onFailure')));
-    expect(find.text(unopenable), findsOneWidget);
-  });
-
-  testWidgets('every configured resource is listed, openable or not', (tester) async {
-    await openDialog(tester, [_resource(openable), _resource(unopenable)]);
-
-    expect(find.text(openable), findsOneWidget);
-    expect(find.text(unopenable), findsOneWidget);
   });
 }

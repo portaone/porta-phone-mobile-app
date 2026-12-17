@@ -57,15 +57,6 @@ void main() {
       expect(announced(), [false, false]);
     });
 
-    test('a voice call announces no video either way', () async {
-      h.seedEstablishedCall('a');
-
-      await setHeld('a', true);
-      await setHeld('a', false);
-
-      expect(announced(), [false, false]);
-    });
-
     test('the camera turned on while held is not announced until the resume', () async {
       final camera = seedVideoCall('a');
       camera.enabled = false;

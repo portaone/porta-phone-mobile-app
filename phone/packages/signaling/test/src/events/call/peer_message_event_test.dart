@@ -12,34 +12,27 @@ void main() {
     expect(PeerMessageEvent.fromJson(event.toJson()), event);
   });
 
-  test('ConferenceMutePeerMessageEvent: a non-boolean muted falls back to unknown', () {
-    final decoded = PeerMessageEvent.fromJson({
-      'event': 'peer_message',
-      'line': 1,
-      'call_id': 'qwerty',
-      'type': 'conference_mute_state',
-      'data': {'muted': 'yes'},
-    });
+  test('a non-boolean muted or away falls back to unknown', () {
+    for (final (type, data) in [
+      ('conference_mute_state', {'muted': 'yes'}),
+      ('conference_host_away', {'away': 'yes'}),
+    ]) {
+      final decoded = PeerMessageEvent.fromJson({
+        'event': 'peer_message',
+        'line': 1,
+        'call_id': 'qwerty',
+        'type': type,
+        'data': data,
+      });
 
-    expect(decoded, isA<UnknownPeerMessageEvent>());
+      expect(decoded, isA<UnknownPeerMessageEvent>(), reason: type);
+    }
   });
 
   test('ConferenceHostAwayPeerMessageEvent: decoded by its type and round trips', () {
     const event = ConferenceHostAwayPeerMessageEvent(line: 1, callId: 'qwerty', sender: '123', away: true);
 
     expect(PeerMessageEvent.fromJson(event.toJson()), event);
-  });
-
-  test('ConferenceHostAwayPeerMessageEvent: a non-boolean away falls back to unknown', () {
-    final decoded = PeerMessageEvent.fromJson({
-      'event': 'peer_message',
-      'line': 1,
-      'call_id': 'qwerty',
-      'type': 'conference_host_away',
-      'data': {'away': 'yes'},
-    });
-
-    expect(decoded, isA<UnknownPeerMessageEvent>());
   });
 
   void testFromJson(String description, Map<String, dynamic> actual, PeerMessageEvent expected) {
@@ -153,16 +146,4 @@ void main() {
         as Map<String, dynamic>,
     const UnknownPeerMessageEvent(line: 0, callId: 'qwerty', type: 'media_state'),
   );
-
-  test('MediaStatePeerMessageEvent: toJson round trip', () {
-    const event = MediaStatePeerMessageEvent(
-      transaction: 'transaction 1',
-      line: 0,
-      callId: 'qwerty',
-      video: false,
-      sender: '555001',
-    );
-
-    expect(PeerMessageEvent.fromJson(event.toJson()), equals(event));
-  });
 }

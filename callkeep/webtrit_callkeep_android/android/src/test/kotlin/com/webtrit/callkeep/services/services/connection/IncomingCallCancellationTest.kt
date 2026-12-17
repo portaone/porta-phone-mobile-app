@@ -77,7 +77,7 @@ class IncomingCallCancellationTest {
     private fun createIncoming(): Connection = service.onCreateIncomingConnection(account, ConnectionRequest(account, Uri.EMPTY, metadata.toBundle()))
 
     @Test
-    fun `cancellation before Telecom creation rejects the late callback without a pending slot`() {
+    fun `cancellation before Telecom creation rejects the late callback without a pending slot and reports failure`() {
         assertFalse(ConnectionManager.instance.isPending(metadata.callId))
         send(ServiceAction.CancelIncomingCall)
 
@@ -86,16 +86,8 @@ class IncomingCallCancellationTest {
         assertEquals(Connection.STATE_DISCONNECTED, connection.state)
         assertNull(ConnectionManager.instance.getConnection(metadata.callId))
         assertFalse(ConnectionManager.instance.isPending(metadata.callId))
-    }
-
-    @Test
-    fun `rejecting a cancelled Telecom callback reports failure to the main process`() {
-        send(ServiceAction.CancelIncomingCall)
-
-        createIncoming()
-
         val failure = shadowOf(app).broadcastIntents.single { it.action == CallLifecycleEvent.IncomingFailure.name }
-        assertEquals(metadata.callId, FailureMetadata.fromBundle(failure.extras!!).callMetadata?.callId)
+        assertEquals("the main process learns of the rejection", metadata.callId, FailureMetadata.fromBundle(failure.extras!!).callMetadata?.callId)
     }
 
     @Test

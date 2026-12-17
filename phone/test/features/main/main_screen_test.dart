@@ -76,31 +76,19 @@ void main() {
       expect(find.byType(DestinationPickingBanner), findsNothing);
     });
 
-    testWidgets('sits above the tab bar rather than behind it', (tester) async {
-      // The whole reason it moved here: drawn by a section, it landed beneath
-      // the bar this screen floats over the page, and nobody ever saw it.
+    testWidgets('sits above the tab bar, spans the screen and is frosted like it', (tester) async {
       await pumpShell(tester, tabs: tabs, currentIndex: 0, purpose: _FakePurpose());
 
       final banner = tester.getRect(find.byType(DestinationPickingBanner));
       final bar = tester.getRect(find.byType(MainBottomNavigationBar));
 
+      // The whole reason it moved here: drawn by a section, it landed beneath
+      // the bar this screen floats over the page, and nobody ever saw it.
       expect(banner.bottom, lessThanOrEqualTo(bar.top));
-    });
-
-    testWidgets('spans the screen, like the bar under it', (tester) async {
       // A Column gives a child only the width it asks for, and the banner is a
       // box around a line of text - left alone it shrinks to the words and
       // centres, reading as a label rather than as the state of the screen.
-      await pumpShell(tester, tabs: tabs, currentIndex: 0, purpose: _FakePurpose());
-
-      final banner = tester.getRect(find.byType(DestinationPickingBanner));
-      final bar = tester.getRect(find.byType(MainBottomNavigationBar));
-
       expect(banner.width, bar.width);
-    });
-
-    testWidgets('is frosted like the bar, not a solid strip pasted over it', (tester) async {
-      await pumpShell(tester, tabs: tabs, currentIndex: 0, purpose: _FakePurpose());
 
       // Under the same backdrop filter as the bar, so both sample one backdrop
       // and there is no seam between them.

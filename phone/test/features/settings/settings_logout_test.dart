@@ -129,7 +129,7 @@ void main() {
     );
   }
 
-  testWidgets('the app bar offers logout by name', (tester) async {
+  testWidgets('the app bar offers logout by name, and pressing it through semantics asks first', (tester) async {
     final handle = tester.ensureSemantics();
 
     await tester.pumpWidget(wrapScreen());
@@ -142,14 +142,6 @@ void main() {
       label: 'Logout',
       identifier: settingsLogoutButtonId,
     );
-
-    handle.dispose();
-  });
-
-  testWidgets('pressing logout through semantics asks before ending the session', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(wrapScreen());
 
     await tapViaSemantics(tester, find.bySemanticsIdentifier(settingsLogoutButtonId));
     await tester.pumpAndSettle();
@@ -233,12 +225,6 @@ void main() {
     );
 
     expect(icon.color, isNull);
-  });
-
-  testWidgets('the list no longer carries a logout row', (tester) async {
-    await tester.pumpWidget(wrapScreen());
-
-    expect(find.descendant(of: find.byType(ListView), matching: find.byIcon(Icons.logout)), findsNothing);
   });
 
   testWidgets('the sessions row stays in the list and says how many there are', (tester) async {

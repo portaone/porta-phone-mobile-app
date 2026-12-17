@@ -34,92 +34,26 @@ void main() {
     );
   }
 
-  testWidgets('call button is announced as "Audio call" and is targetable by id', (tester) async {
+  testWidgets('each action is announced by its name and targetable by its id', (tester) async {
     final handle = tester.ensureSemantics();
 
-    await tester.pumpWidget(buildTestable(onAudioCallPressed: () {}, onBackspacePressed: () {}));
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(actionPadVoiceCallId),
-      label: 'Audio call',
-      identifier: actionPadVoiceCallId,
-      isButton: true,
-    );
+    final cases = <(String, String, Widget)>[
+      (actionPadVoiceCallId, 'Audio call', buildTestable(onAudioCallPressed: () {}, onBackspacePressed: () {})),
+      (actionPadVideoCallId, 'Video call', buildTestable(onAudioCallPressed: () {}, onVideoCallPressed: () {})),
+      (actionPadBackspaceId, 'Backspace', buildTestable(onAudioCallPressed: () {}, onBackspacePressed: () {})),
+      (actionPadTransferId, 'Transfer current call', buildTestable(onInitiatedTransferPressed: () {})),
+    ];
+    for (final (id, label, widget) in cases) {
+      await tester.pumpWidget(widget);
+      expectTapTargetSemantics(tester, find.bySemanticsIdentifier(id), label: label, identifier: id, isButton: true);
+    }
 
     handle.dispose();
   });
 
-  testWidgets('video call button is announced as "Video call"', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(buildTestable(onAudioCallPressed: () {}, onVideoCallPressed: () {}));
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(actionPadVideoCallId),
-      label: 'Video call',
-      identifier: actionPadVideoCallId,
-      isButton: true,
-    );
-
-    handle.dispose();
-  });
-
-  testWidgets('backspace is announced as "Backspace"', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(buildTestable(onAudioCallPressed: () {}, onBackspacePressed: () {}));
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(actionPadBackspaceId),
-      label: 'Backspace',
-      identifier: actionPadBackspaceId,
-      isButton: true,
-    );
-
-    handle.dispose();
-  });
-
-  testWidgets('transfer button is announced and targetable during a transfer flow', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(buildTestable(onInitiatedTransferPressed: () {}));
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(actionPadTransferId),
-      label: 'Transfer current call',
-      identifier: actionPadTransferId,
-      isButton: true,
-    );
-
-    handle.dispose();
-  });
-
-  testWidgets('overflow menu trigger is named, gains an id, and still opens the menu', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(
-      buildTestable(onAudioCallPressed: () {}, onVideoCallPressed: () {}, onTransferPressed: () {}),
-    );
-
-    final overflow = find.bySemanticsIdentifier(actionPadOverflowId);
-    expectTapTargetSemantics(tester, overflow, label: 'More', identifier: actionPadOverflowId, isButton: true);
-
-    // Activate through the semantics node - the path assistive technology
-    // takes; a pointer tap can pass while this path hits a no-op.
-    await tapViaSemantics(tester, overflow);
-    await tester.pumpAndSettle();
-
-    expect(find.widgetWithText(PopupMenuItem<dynamic>, 'Video call'), findsOneWidget);
-    expect(find.widgetWithText(PopupMenuItem<dynamic>, 'Transfer current call'), findsOneWidget);
-
-    handle.dispose();
-  });
-
-  testWidgets('the video call of the overflow menu is found by its id and places the call', (tester) async {
+  testWidgets('the overflow menu is named, opens through semantics, and its video call places the call', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
 
     var called = false;
@@ -128,25 +62,19 @@ void main() {
     );
 
     expect(find.bySemanticsIdentifier(actionPadVideoCallId), findsNothing, reason: 'the menu stands in for it');
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(actionPadOverflowId));
+    final overflow = find.bySemanticsIdentifier(actionPadOverflowId);
+    expectTapTargetSemantics(tester, overflow, label: 'More', identifier: actionPadOverflowId, isButton: true);
+
+    // Activate through the semantics node - the path assistive technology
+    // takes; a pointer tap can pass while this path hits a no-op.
+    await tapViaSemantics(tester, overflow);
     await tester.pumpAndSettle();
+    expect(find.widgetWithText(PopupMenuItem<dynamic>, 'Transfer current call'), findsOneWidget);
 
     final video = find.bySemanticsIdentifier(actionPadOverflowVideoCallId);
     expect(tester.getSemantics(video), isSemantics(identifier: actionPadOverflowVideoCallId, label: 'Video call'));
     await tapViaSemantics(tester, video);
     await tester.pumpAndSettle();
-    expect(called, isTrue);
-
-    handle.dispose();
-  });
-
-  testWidgets('call button fires its callback when activated through semantics', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    var called = false;
-    await tester.pumpWidget(buildTestable(onAudioCallPressed: () => called = true, onBackspacePressed: () {}));
-
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(actionPadVoiceCallId));
     expect(called, isTrue);
 
     handle.dispose();

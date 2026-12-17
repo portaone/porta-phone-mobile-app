@@ -64,19 +64,6 @@ void main() {
     expect(h.terminationQueue.requests, isEmpty, reason: 'the server answered; there is nothing to retry');
   });
 
-  test('a decline that did not reach the server stays queued', () async {
-    final h = CallBlocHarness();
-    addTearDown(h.close);
-    h.signaling.emitHandshake(_ringing('call'));
-    await pumpEventQueue();
-
-    h.signaling.failure = NotConnectedException('down');
-    await h.bloc.performEndCall('call', CallkeepEndedBy.user);
-    await pumpEventQueue();
-
-    expect(h.terminationQueue.requests.keys, ['call']);
-  });
-
   test('a decline by the user replayed by the next handshake is answered as the user\'s', () async {
     // The user's decline does not reach the server; the next handshake replays it from the queue
     // without knowing who declined. The queue keeps the user's mark, so the server's answer is
@@ -88,6 +75,7 @@ void main() {
     h.signaling.failure = NotConnectedException('down');
     await h.bloc.performEndCall('call', CallkeepEndedBy.user);
     await pumpEventQueue();
+    expect(h.terminationQueue.requests.keys, ['call'], reason: 'a decline that did not reach the server stays queued');
 
     h.signaling.failure = null;
     h.signaling.emitHandshake(_ringing('call'));

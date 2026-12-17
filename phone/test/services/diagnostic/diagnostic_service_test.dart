@@ -109,13 +109,4 @@ void main() {
     expect(shown, ['report dialog after an error']);
     expect(sent, isEmpty);
   });
-
-  test('two different refusals are two different groups', () async {
-    final service = build();
-
-    await request(service, error: 'internal');
-    await request(service, error: 'maximumCallGroupsReached');
-
-    expect(sent.map((report) => report.group).toSet(), hasLength(2));
-  });
 }

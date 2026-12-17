@@ -51,50 +51,43 @@ void main() {
       }
       handle.dispose();
     });
-
-    testWidgets('on $preset the edge calls the first number', (tester) async {
-      preset.apply(tester);
-      final handle = tester.ensureSemantics();
-      final harness = ContactScreenHarness();
-      await harness.pump(tester, contact: contact);
-
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(contactWatchCallId));
-      verify(
-        () => harness.callBloc.add(
-          const CallControlEvent.started(number: '1001', displayName: 'Anna Marchenko', video: false),
-        ),
-      ).called(1);
-
-      handle.dispose();
-    });
-
-    testWidgets('on $preset a row of another number calls that number', (tester) async {
-      preset.apply(tester);
-      final handle = tester.ensureSemantics();
-      final harness = ContactScreenHarness();
-      await harness.pump(tester, contact: contact);
-
-      final second = find.text('+380441234567');
-      await tester.scrollUntilVisible(second, 40, scrollable: find.byType(Scrollable).last);
-      await tester.ensureVisible(second);
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .getSemantics(find.bySemanticsIdentifier(numberedId(contactPhoneVoiceCallId, 1)))
-            .getSemanticsData()
-            .label,
-        'Call +380441234567',
-      );
-      await tester.tap(second);
-      await tester.pump();
-      verify(
-        () => harness.callBloc.add(
-          const CallControlEvent.started(number: '+380441234567', displayName: 'Anna Marchenko', video: false),
-        ),
-      ).called(1);
-      handle.dispose();
-    });
   }
+
+  testWidgets('the edge calls the first number and a row of another number calls that number', (tester) async {
+    watchPresets.first.apply(tester);
+    final handle = tester.ensureSemantics();
+    final harness = ContactScreenHarness();
+    await harness.pump(tester, contact: contact);
+
+    final second = find.text('+380441234567');
+    await tester.scrollUntilVisible(second, 40, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(second);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(numberedId(contactPhoneVoiceCallId, 1))).getSemanticsData().label,
+      'Call +380441234567',
+    );
+    await tester.tap(second);
+    await tester.pump();
+    verify(
+      () => harness.callBloc.add(
+        const CallControlEvent.started(number: '+380441234567', displayName: 'Anna Marchenko', video: false),
+      ),
+    ).called(1);
+
+    // A call just placed holds off the next one for a moment of real time, so
+    // the edge is pressed on a card of its own.
+    await tester.pumpWidget(const SizedBox());
+    final edgeHarness = ContactScreenHarness();
+    await edgeHarness.pump(tester, contact: contact);
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(contactWatchCallId));
+    verify(
+      () => edgeHarness.callBloc.add(
+        const CallControlEvent.started(number: '1001', displayName: 'Anna Marchenko', video: false),
+      ),
+    ).called(1);
+    handle.dispose();
+  });
 
   testWidgets('History opens the main number\'s calls and the favourite is filed for it', (tester) async {
     watchPresets.first.apply(tester);

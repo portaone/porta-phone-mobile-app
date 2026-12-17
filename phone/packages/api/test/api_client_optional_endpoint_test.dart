@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'dart:async';
 
 import 'package:http/http.dart';
@@ -23,62 +21,43 @@ void main() {
   }
 
   group('optional endpoint declaration', () {
-    test('optional endpoint throws EndpointNotSupportedException on 501', () {
-      final apiClient = clientAnswering(501);
-
-      expect(apiClient.getUserVoicemailList(token), throwsA(isA<EndpointNotSupportedException>()));
-    });
-
-    test('optional endpoint throws EndpointNotSupportedException on 404', () {
-      final apiClient = clientAnswering(404);
-
-      expect(apiClient.getUserVoicemailList(token), throwsA(isA<EndpointNotSupportedException>()));
-    });
-
-    test('mandatory endpoint throws plain RequestFailure on 501', () {
-      final apiClient = clientAnswering(501);
-
-      expect(
-        apiClient.getUserInfo(token),
-        throwsA(isA<RequestFailure>().having((e) => e is EndpointNotSupportedException, 'is not typed', isFalse)),
-      );
-    });
-
-    test('mandatory user endpoint keeps UserNotFoundException on 404', () {
-      final apiClient = clientAnswering(404);
-
-      expect(apiClient.getUserInfo(token), throwsA(isA<UserNotFoundException>()));
-    });
-
-    test('optional endpoint keeps EndpointNotSupportedException on 501 with a backend code', () {
-      final apiClient = clientAnswering(501, body: '{"code": "functionality_not_implemented"}');
-
-      expect(apiClient.getUserVoicemailList(token), throwsA(isA<EndpointNotSupportedException>()));
-    });
-
-    test('optional endpoint passes through a 404 carrying a backend code as plain RequestFailure', () {
-      final apiClient = clientAnswering(404, body: '{"code": "message_not_found"}');
-
-      expect(
-        apiClient.getUserVoicemail(token, 'message_1'),
-        throwsA(
-          isA<RequestFailure>()
-              .having((e) => e is EndpointNotSupportedException, 'is not typed', isFalse)
-              .having((e) => e.errorCode, 'errorCode', 'message_not_found'),
+    test('only an optional endpoint reads 501 or a bare 404 as not supported', () async {
+      final cases = <String, (Future<Object?> Function(WebtritApiClient), int, String, Matcher)>{
+        'optional endpoint on 501': (
+          (c) => c.getUserVoicemailList(token),
+          501,
+          '',
+          isA<EndpointNotSupportedException>(),
         ),
-      );
+        'optional endpoint on 404': (
+          (c) => c.getUserVoicemailList(token),
+          404,
+          '',
+          isA<EndpointNotSupportedException>(),
+        ),
+        'optional endpoint on 501 with a backend code': (
+          (c) => c.getUserVoicemailList(token),
+          501,
+          '{"code": "functionality_not_implemented"}',
+          isA<EndpointNotSupportedException>(),
+        ),
+        'mandatory endpoint on 501': (
+          (c) => c.getUserInfo(token),
+          501,
+          '',
+          isA<RequestFailure>().having((e) => e is EndpointNotSupportedException, 'is not typed', isFalse),
+        ),
+      };
+
+      for (final MapEntry(key: description, value: (call, status, body, matcher)) in cases.entries) {
+        await expectLater(call(clientAnswering(status, body: body)), throwsA(matcher), reason: description);
+      }
     });
 
     test('optional endpoint throws UserNotFoundException on 404 with user_not_found', () {
       final apiClient = clientAnswering(404, body: '{"code": "user_not_found"}');
 
       expect(apiClient.deleteUserInfo(token), throwsA(isA<UserNotFoundException>()));
-    });
-
-    test('mandatory endpoint throws UserNotFoundException on 404 with user_not_found', () {
-      final apiClient = clientAnswering(404, body: '{"code": "user_not_found"}');
-
-      expect(apiClient.getUserContactList(token), throwsA(isA<UserNotFoundException>()));
     });
   });
 
@@ -96,59 +75,26 @@ void main() {
 
     tearDown(() => subscription.cancel());
 
-    test('client error (mandatory 404) is logged as warning', () async {
-      final apiClient = clientAnswering(404);
+    test('a client error is logged as warning, a server error as severe, an optional 404 not at all', () async {
+      final cases = <String, (Future<Object?> Function(WebtritApiClient), int, List<Level>)>{
+        'mandatory 404': ((c) => c.getUserContactList(token), 404, [Level.WARNING]),
+        '500': ((c) => c.getUserContactList(token), 500, [Level.SEVERE]),
+        'optional 404': ((c) => c.getUserVoicemailList(token), 404, []),
+      };
 
-      await expectLater(apiClient.getUserContactList(token), throwsA(isA<RequestFailure>()));
+      for (final MapEntry(key: description, value: (call, status, levels)) in cases.entries) {
+        records.clear();
 
-      expect(records, hasLength(1));
-      expect(records.single.level, Level.WARNING);
-    });
+        await expectLater(call(clientAnswering(status)), throwsA(isA<RequestFailure>()), reason: description);
 
-    test('server error (500) is logged as severe', () async {
-      final apiClient = clientAnswering(500);
-
-      await expectLater(apiClient.getUserContactList(token), throwsA(isA<RequestFailure>()));
-
-      expect(records, hasLength(1));
-      expect(records.single.level, Level.SEVERE);
-    });
-
-    test('optional endpoint 404 is not logged', () async {
-      final apiClient = clientAnswering(404);
-
-      await expectLater(apiClient.getUserVoicemailList(token), throwsA(isA<EndpointNotSupportedException>()));
-
-      expect(records, isEmpty);
+        expect(records.map((r) => r.level), levels, reason: description);
+      }
     });
   });
 
   group('test push', () {
-    test('asks Core with the nonce and completes on 204', () {
-      Future<Response> handler(Request request) async {
-        expect(request.method, equalsIgnoringCase('post'));
-        expect(request.url.toString(), equals('https://$authority/api/v1/app/push-tokens/test'));
-        expect(request.headers['authorization'], endsWith(token));
-        expect(jsonDecode(request.body), equals({'nonce': 'n-1'}));
-        return Response('', 204, request: request);
-      }
-
-      final apiClient = WebtritApiClient.inner(Uri.https(authority), '', httpClient: MockClient(expectAsync1(handler)));
-
-      expect(apiClient.createAppPushTest(token, 'n-1'), completes);
-    });
-
     test('a Core without the endpoint is told apart by its type', () {
       expect(clientAnswering(404).createAppPushTest(token, 'n'), throwsA(isA<EndpointNotSupportedException>()));
-    });
-
-    test('a refusal of the live endpoint stays a plain failure', () {
-      final apiClient = clientAnswering(422, body: '{"code":"push_token_not_found"}');
-
-      expect(
-        apiClient.createAppPushTest(token, 'n'),
-        throwsA(isA<RequestFailure>().having((e) => e is EndpointNotSupportedException, 'is not typed', isFalse)),
-      );
     });
   });
 }

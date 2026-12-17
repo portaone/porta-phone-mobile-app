@@ -28,12 +28,10 @@ void main() {
     expect((centre.dx - control.dx).sign, direction == TextDirection.ltr ? 1 : -1);
   }
 
-  testWidgets('the centre of the dot sits on the rim of the round control', (tester) async {
-    await expectCentreOnRim(tester, direction: TextDirection.ltr);
-  });
-
-  testWidgets('the dot follows the reading direction to the other side of the rim', (tester) async {
-    await expectCentreOnRim(tester, direction: TextDirection.rtl);
+  testWidgets('the centre of the dot sits on the rim, on the side the reading direction puts it', (tester) async {
+    for (final direction in TextDirection.values) {
+      await expectCentreOnRim(tester, direction: direction);
+    }
   });
 
   testWidgets('the control stays mounted when the mark comes and goes', (tester) async {

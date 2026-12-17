@@ -51,17 +51,12 @@ void main() {
     );
   }
 
-  test('reports the database size as bytes', () async {
-    final usage = await section.usage();
-
-    expect(usage.unit, CacheUsageUnit.bytes);
-    expect(usage.amount, greaterThan(0));
-  });
-
   test('clear wipes every table and shrinks the database', () async {
     await appDatabase.cdrsDao.upsertCdrs([for (var i = 0; i < 500; i++) createCdr('$i')]);
     await appDatabase.voicemailDao.insertVoicemail(createVoicemail('vm-1'));
-    final populatedSize = (await section.usage()).amount;
+    final populated = await section.usage();
+    expect(populated.unit, CacheUsageUnit.bytes);
+    final populatedSize = populated.amount;
 
     await section.clear();
 

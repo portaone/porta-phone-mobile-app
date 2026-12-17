@@ -73,6 +73,10 @@ void main() {
       expect(repository.snapshot.known, isTrue);
       expect(repository.snapshot.queues.map((queue) => queue.id), ['0111', '0222']);
       expect(repository.snapshot.isAgent, isTrue);
+      // The bottom-menu section is decided before a session can ask anything, so
+      // the answer has to survive to the next start - and be right about a
+      // person who stops being an agent as well as one who becomes one.
+      expect(agentAnswers, [true]);
     });
 
     test('an empty answer is an answer: known, and not an agent', () async {
@@ -83,14 +87,21 @@ void main() {
       expect(repository.snapshot.known, isTrue);
       expect(repository.snapshot.isAgent, isFalse);
       expect(repository.isActive, isTrue);
+      expect(agentAnswers, [false]);
     });
 
-    test('a failed read is thrown on, so polling can back off instead of retrying blind', () async {
-      stubReadFailing(_failure(500));
+    test(
+      'a failed read is thrown on so polling can back off, is published, and tells the next start nothing',
+      () async {
+        stubReadFailing(_failure(500));
 
-      await expectLater(repository.refresh(), throwsA(isA<api.RequestFailure>()));
-      expect(repository.snapshot.known, isFalse);
-    });
+        await expectLater(repository.refresh(), throwsA(isA<api.RequestFailure>()));
+        expect(repository.snapshot.known, isFalse);
+        // Published, so a screen waiting on the poll can say so.
+        expect(repository.snapshot.readFailed, isTrue);
+        expect(agentAnswers, isEmpty);
+      },
+    );
 
     test('a deployment without the feature stops the task instead of asking again', () async {
       stubReadFailing(
@@ -107,6 +118,7 @@ void main() {
       expect(repository.isActive, isFalse);
       expect(repository.snapshot.known, isTrue);
       expect(repository.snapshot.isAgent, isFalse);
+      expect(agentAnswers, [false]);
     });
 
     test('a bare 404 after the route has answered once is a failure, not the feature going away', () async {
@@ -170,73 +182,9 @@ void main() {
         ),
       ).called(1);
     });
-
-    test('a dead session is still thrown on', () async {
-      final unauthorized = api.UnauthorizedException(
-        url: Uri.https('demo.webtrit.com'),
-        requestId: 'r',
-        statusCode: 401,
-      );
-      stubReadFailing(unauthorized);
-
-      await expectLater(repository.refresh(), throwsA(same(unauthorized)));
-    });
-  });
-
-  group('what the next session start is told', () {
-    // The bottom-menu section is decided before a session can ask anything, so
-    // the answer has to survive to the next start - and be right about a
-    // person who stops being an agent as well as one who becomes one.
-    test('a non-empty list says this user is an agent', () async {
-      stubRead([_apiQueue('0111')]);
-
-      await repository.refresh();
-
-      expect(agentAnswers, [true]);
-    });
-
-    test('an empty list says they are not', () async {
-      stubRead(const []);
-
-      await repository.refresh();
-
-      expect(agentAnswers, [false]);
-    });
-
-    test('a deployment that does not offer the feature says they are not', () async {
-      stubReadFailing(
-        api.EndpointNotSupportedException(
-          url: Uri.https('demo.webtrit.com'),
-          requestId: 'r',
-          statusCode: 501,
-          recognizedNotSupportedCodes: const ['404', '501'],
-        ),
-      );
-
-      await repository.refresh();
-
-      expect(agentAnswers, [false]);
-    });
-
-    test('a failed read says nothing at all', () async {
-      stubReadFailing(_failure(500));
-
-      await expectLater(repository.refresh(), throwsA(isA<api.RequestFailure>()));
-
-      expect(agentAnswers, isEmpty);
-    });
   });
 
   group('a failed read', () {
-    test('is published, so a screen waiting on the poll can say so', () async {
-      stubReadFailing(_failure(500));
-
-      await expectLater(repository.refresh(), throwsA(isA<api.RequestFailure>()));
-
-      expect(repository.snapshot.readFailed, isTrue);
-      expect(repository.snapshot.known, isFalse);
-    });
-
     test('keeps what was read before it, and the next answer clears it', () async {
       stubRead([_apiQueue('0111')]);
       await repository.refresh();

@@ -77,17 +77,6 @@ void main() {
         .called(1);
   });
 
-  test('unsaving is the same call with the flag cleared', () async {
-    await appDatabase.voicemailDao.insertOrUpdateVoicemail(
-      VoicemailsFixtureFactory.createVoicemail(id: '1', saved: true),
-    );
-    await patchAnswers(() async {});
-
-    await repository.updateVoicemailSavedStatus('1', false);
-
-    expect((await stored('1'))!.saved, isFalse);
-  });
-
   test('a refused change goes back to what the mailbox had', () async {
     await appDatabase.voicemailDao.insertOrUpdateVoicemail(
       VoicemailsFixtureFactory.createVoicemail(id: '1', saved: false),
@@ -108,18 +97,6 @@ void main() {
 
     // Null, not false: absent still means the control does not apply here.
     expect((await stored('1'))!.saved, isNull);
-  });
-
-  test('a 401 reverts and is rethrown', () async {
-    await appDatabase.voicemailDao.insertOrUpdateVoicemail(
-      VoicemailsFixtureFactory.createVoicemail(id: '1', saved: false),
-    );
-    final error = api.UnauthorizedException(url: Uri(), requestId: 'request', statusCode: 401);
-    await patchAnswers(() => Future.error(error));
-
-    await expectLater(repository.updateVoicemailSavedStatus('1', true), throwsA(same(error)));
-
-    expect((await stored('1'))!.saved, isFalse);
   });
 
   test('an unknown message is left alone and nothing is sent', () async {

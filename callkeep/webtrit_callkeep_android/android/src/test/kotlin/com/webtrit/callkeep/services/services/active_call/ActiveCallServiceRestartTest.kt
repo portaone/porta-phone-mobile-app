@@ -62,23 +62,17 @@ class ActiveCallServiceRestartTest {
     }
 
     @Test
-    fun `null-intent restart stops self and removes the notification`() {
-        val service = buildService()
+    fun `null-intent restart or an empty metadata list stops self and removes the notification`() {
+        // A restart after a process kill carries no intent; an explicitly empty list parses to
+        // the same empty set of calls.
+        listOf(null, metadataIntent()).forEach { intent ->
+            val service = buildService()
 
-        val result = service.onStartCommand(null, 0, 1)
+            val result = service.onStartCommand(intent, 0, 1)
 
-        assertEquals(Service.START_NOT_STICKY, result)
-        assertStoppedAndNotificationRemoved(service)
-    }
-
-    @Test
-    fun `start with an explicitly empty metadata list stops self`() {
-        val service = buildService()
-
-        val result = service.onStartCommand(metadataIntent(), 0, 1)
-
-        assertEquals(Service.START_NOT_STICKY, result)
-        assertStoppedAndNotificationRemoved(service)
+            assertEquals(Service.START_NOT_STICKY, result)
+            assertStoppedAndNotificationRemoved(service)
+        }
     }
 
     @Test

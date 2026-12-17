@@ -185,21 +185,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('on $preset a tap opens the contact\'s page and calls nobody', (tester) async {
-      preset.apply(tester);
-      shown(ContactSourceType.external);
-      external(ContactsExternalTabState(status: ContactsExternalTabStatus.success, contacts: people));
-      local(const ContactsLocalTabState(status: ContactsLocalTabStatus.success));
-      await pumpCollectingOverflows(tester, tabbed());
-
-      await tester.tap(find.text('Person 1'));
-      await tester.pump();
-
-      final route = verify(() => router.navigate(captureAny())).captured.single as ContactScreenPageRoute;
-      expect(route.args?.contactId, 1);
-      verifyNever(() => harness.callBloc.add(any()));
-    });
-
     testWidgets('on $preset the book on its way is a loading page that keeps the chip where the list has it', (
       tester,
     ) async {
@@ -241,9 +226,10 @@ void main() {
       final chip = tester.getRect(find.byKey(contactsWatchSourceKey));
       expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
       expect(chip.bottom, lessThanOrEqualTo(tester.getRect(find.text('No contacts')).top));
-      // The next tap on the same spot lands on the chip: it shows the next book.
+      // The next tap on the same spot lands on the chip: it shows the next book
+      // through the tabs the phone keeps.
       await tester.tapAt(onList.center);
-      verify(() => contactsBloc.add(any())).called(1);
+      verify(() => contactsBloc.add(const ContactsSourceTypeChanged(ContactSourceType.external))).called(1);
     });
 
     testWidgets('on $preset no access to the phone book says so, opens the settings and keeps the chip', (
@@ -253,7 +239,8 @@ void main() {
       final handle = tester.ensureSemantics();
       shown(ContactSourceType.local);
       external(ContactsExternalTabState(status: ContactsExternalTabStatus.success, contacts: people));
-      local(const ContactsLocalTabState(status: ContactsLocalTabStatus.permissionFailure));
+      // Contacts read before the access was taken away do not hide it.
+      local(ContactsLocalTabState(status: ContactsLocalTabStatus.permissionFailure, contacts: people));
 
       expect(await pumpCollectingOverflows(tester, tabbed()), isEmpty);
 
@@ -265,19 +252,19 @@ void main() {
     });
   }
 
-  testWidgets('the chip shows the next book through the tabs the phone keeps', (tester) async {
+  testWidgets('a tap opens the contact\'s page and calls nobody', (tester) async {
     watchPresets.first.apply(tester);
-    final handle = tester.ensureSemantics();
     shown(ContactSourceType.external);
     external(ContactsExternalTabState(status: ContactsExternalTabStatus.success, contacts: people));
     local(const ContactsLocalTabState(status: ContactsLocalTabStatus.success));
     await pumpCollectingOverflows(tester, tabbed());
 
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(contactsWatchSourceId));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Person 1'));
+    await tester.pump();
 
-    verify(() => contactsBloc.add(const ContactsSourceTypeChanged(ContactSourceType.local))).called(1);
-    handle.dispose();
+    final route = verify(() => router.navigate(captureAny())).captured.single as ContactScreenPageRoute;
+    expect(route.args?.contactId, 1);
+    verifyNever(() => harness.callBloc.add(any()));
   });
 
   testWidgets('a phone book of only the shared contacts ends with the note that says so', (tester) async {
@@ -432,52 +419,33 @@ void main() {
     expect(find.byType(ContactsWatchTile), findsWidgets);
   });
 
-  testWidgets('a search that finds nothing keeps its field, so the query can be cleared', (tester) async {
-    watchPresets.first.apply(tester);
-    shown(ContactSourceType.external, search: 'zz');
-    external(const ContactsExternalTabState(status: ContactsExternalTabStatus.success, searching: true));
-    local(const ContactsLocalTabState(status: ContactsLocalTabStatus.success));
+  testWidgets('a search that finds nothing keeps its field, so the query can be cleared, also while syncing', (
+    tester,
+  ) async {
+    // While the cloud book syncs the field stays too, not a spinner.
+    for (final status in [ContactsExternalTabStatus.success, ContactsExternalTabStatus.inProgress]) {
+      watchPresets.first.apply(tester);
+      shown(ContactSourceType.external, search: 'zz');
+      external(ContactsExternalTabState(status: status, searching: true));
+      local(const ContactsLocalTabState(status: ContactsLocalTabStatus.success));
 
-    expect(await pumpCollectingOverflows(tester, tabbed()), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      expect(await pumpCollectingOverflows(tester, tabbed()), isEmpty, reason: '$status');
 
-    expect(find.text('No contacts found'), findsOneWidget);
-    expect(find.byKey(contactsSearchInputKey), findsOneWidget);
-    // The query on the search button, with its cross to clear it.
-    expect(
-      find.descendant(
-        of: find.byType(WatchSearchRow),
-        matching: find.byWidgetPredicate((widget) => widget is Text && widget.data == 'zz'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(contactsSearchInputClearKey), findsOneWidget);
-  });
-
-  testWidgets('a search that finds nothing while the cloud book syncs keeps its field, not a spinner', (tester) async {
-    watchPresets.first.apply(tester);
-    shown(ContactSourceType.external, search: 'zz');
-    external(const ContactsExternalTabState(status: ContactsExternalTabStatus.inProgress, searching: true));
-    local(const ContactsLocalTabState(status: ContactsLocalTabStatus.success));
-
-    expect(await pumpCollectingOverflows(tester, tabbed()), isEmpty);
-
-    expect(find.text('No contacts found'), findsOneWidget);
-    expect(find.byKey(contactsSearchInputKey), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-  });
-
-  testWidgets('no access to the phone book says so even with contacts read before', (tester) async {
-    watchPresets.first.apply(tester);
-    final handle = tester.ensureSemantics();
-    shown(ContactSourceType.local);
-    external(ContactsExternalTabState(status: ContactsExternalTabStatus.success, contacts: people));
-    local(ContactsLocalTabState(status: ContactsLocalTabStatus.permissionFailure, contacts: people));
-
-    await pumpCollectingOverflows(tester, tabbed());
-
-    expect(find.text('There are no permissions to get your phone contacts'), findsOneWidget);
-    expect(find.bySemanticsIdentifier(contactsLocalGrantAccessId), findsOneWidget);
-    handle.dispose();
+      expect(find.text('No contacts found'), findsOneWidget, reason: '$status');
+      expect(find.byKey(contactsSearchInputKey), findsOneWidget, reason: '$status');
+      expect(find.byType(CircularProgressIndicator), findsNothing, reason: '$status');
+      // The query on the search button, with its cross to clear it.
+      expect(
+        find.descendant(
+          of: find.byType(WatchSearchRow),
+          matching: find.byWidgetPredicate((widget) => widget is Text && widget.data == 'zz'),
+        ),
+        findsOneWidget,
+        reason: '$status',
+      );
+      expect(find.byKey(contactsSearchInputClearKey), findsOneWidget, reason: '$status');
+    }
   });
 
   testWidgets('another book shows the query typed in the first one', (tester) async {

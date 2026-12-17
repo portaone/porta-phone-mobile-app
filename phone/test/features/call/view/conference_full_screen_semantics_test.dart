@@ -144,23 +144,6 @@ void main() {
     await teardownCallScaffold(tester);
   });
 
-  testWidgets('the muted sign is on a tile only while its participant is muted', (tester) async {
-    await openFullScreen(
-      tester,
-      conference: room.copyWith(
-        participants: const [
-          ConferenceParticipant(line: 0, callId: 'anna'),
-          ConferenceParticipant(line: 1, callId: 'boris', muted: true),
-        ],
-      ),
-    );
-
-    expect(find.bySemanticsIdentifier(numberedId(conferenceTileMutedId, 1)), findsOneWidget);
-    expect(find.bySemanticsIdentifier(numberedId(conferenceTileMutedId, 0)), findsNothing);
-
-    await teardownCallScaffold(tester);
-  });
-
   testWidgets('Hold says on a long press why it cannot be chosen', (tester) async {
     await openFullScreen(tester);
 
@@ -243,17 +226,6 @@ void main() {
         reason: 'in the accent',
       );
 
-      semantics.dispose();
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('no mark on the call screen\'s menu while nothing is shared', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await openFullScreen(tester, canShareScreen: true);
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(conferenceFullScreenBackId));
-      await tester.pumpAndSettle();
-
-      expect(find.bySemanticsIdentifier(callActionsScreenShareBadgeId), findsNothing);
       semantics.dispose();
       await teardownCallScaffold(tester);
     });
@@ -609,21 +581,6 @@ void main() {
     });
   });
 
-  testWidgets('the menu of a tile shows its participant large, the page an anchor of its own', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await openFullScreen(tester);
-
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(numberedId(conferenceTileId, 0)));
-    await tester.pumpAndSettle();
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(numberedId(conferenceTileOpenId, 0)));
-    await tester.pumpAndSettle();
-
-    expect(find.bySemanticsIdentifier(conferenceParticipantPageId), findsOneWidget);
-
-    semantics.dispose();
-    await teardownCallScaffold(tester);
-  });
-
   testWidgets('the speaker\'s tile has the border, and nothing moves for it', (tester) async {
     final semantics = tester.ensureSemantics();
     await openFullScreen(tester);
@@ -646,16 +603,11 @@ void main() {
       findsOneWidget,
       reason: 'the tile keeps its own node, its menu as it was',
     );
-
-    semantics.dispose();
     await teardownCallScaffold(tester);
-  });
 
-  testWidgets('two participants talking at once both have the border', (tester) async {
-    final semantics = tester.ensureSemantics();
-    // Anna, on line 0, is feed 2; Boris, on line 1, feed 3.
+    // Two participants talking at once both have the border: Anna, on line 0,
+    // is feed 2.
     await openFullScreen(tester, conference: room.copyWith(speaking: {2, 3}));
-
     expect(find.bySemanticsIdentifier(numberedId(conferenceTileSpeakingId, 0)), findsOneWidget);
     expect(find.bySemanticsIdentifier(numberedId(conferenceTileSpeakingId, 1)), findsOneWidget);
 

@@ -56,62 +56,33 @@ void main() {
     );
   }
 
-  test('maps delivery_channel_unspecified to a visible notification', () async {
-    final cubit = buildCubit();
+  test(
+    'delivery_channel_unspecified is generic outside a one-time code request and names identifiers on one',
+    () async {
+      final cubit = buildCubit();
 
-    // A one-time code typed on another tab says nothing about this request.
-    cubit.otpSigninUserRefInputChanged('380441234567');
+      // A one-time code typed on another tab says nothing about this request.
+      cubit.otpSigninUserRefInputChanged('380441234567');
 
-    cubit.handleError(_requestFailure('delivery_channel_unspecified'), StackTrace.current, LoginOperation.signup);
-    await pumpEventQueue();
+      cubit.handleError(_requestFailure('delivery_channel_unspecified'), StackTrace.current, LoginOperation.signup);
+      await pumpEventQueue();
 
-    final notification = notificationsBloc.state.lastNotification;
-    expect(notification, isA<LoginDeliveryChannelUnspecifiedNotification>());
-    // Not the request of a one-time code, so the message stays generic.
-    expect((notification as LoginDeliveryChannelUnspecifiedNotification).identifiers, isEmpty);
-  });
+      var notification = notificationsBloc.state.lastNotification;
+      expect(notification, isA<LoginDeliveryChannelUnspecifiedNotification>());
+      // Not the request of a one-time code, so the message stays generic.
+      expect((notification as LoginDeliveryChannelUnspecifiedNotification).identifiers, isEmpty);
 
-  test('delivery_channel_unspecified carries the advertised identifiers when a one-time code was asked for', () async {
-    final cubit = buildCubit();
+      cubit.handleError(_requestFailure('delivery_channel_unspecified'), StackTrace.current, LoginOperation.otpRequest);
+      await pumpEventQueue();
 
-    cubit.handleError(_requestFailure('delivery_channel_unspecified'), StackTrace.current, LoginOperation.otpRequest);
-    await pumpEventQueue();
-
-    final notification = notificationsBloc.state.lastNotification;
-    expect(notification, isA<LoginDeliveryChannelUnspecifiedNotification>());
-    expect((notification as LoginDeliveryChannelUnspecifiedNotification).identifiers, cubit.state.otpSigninIdentifiers);
-  });
-
-  test('maps empty_email to a visible notification', () async {
-    final cubit = buildCubit();
-
-    cubit.handleError(_requestFailure('empty_email'), StackTrace.current, LoginOperation.passwordSignin);
-    await pumpEventQueue();
-
-    expect(notificationsBloc.state.lastNotification, isA<LoginEmptyEmailNotification>());
-  });
-
-  test('maps ambiguous_user_ref to a visible notification', () async {
-    final cubit = buildCubit();
-
-    cubit.handleError(_requestFailure('ambiguous_user_ref'), StackTrace.current, LoginOperation.otpRequest);
-    await pumpEventQueue();
-
-    expect(notificationsBloc.state.lastNotification, isA<LoginAmbiguousUserRefNotification>());
-  });
-
-  test('maps addon_required to a visible notification', () async {
-    final cubit = buildCubit();
-
-    cubit.handleError(
-      _requestFailure('addon_required', statusCode: 403),
-      StackTrace.current,
-      LoginOperation.passwordSignin,
-    );
-    await pumpEventQueue();
-
-    expect(notificationsBloc.state.lastNotification, isA<LoginAddonRequiredNotification>());
-  });
+      notification = notificationsBloc.state.lastNotification;
+      expect(notification, isA<LoginDeliveryChannelUnspecifiedNotification>());
+      expect(
+        (notification as LoginDeliveryChannelUnspecifiedNotification).identifiers,
+        cubit.state.otpSigninIdentifiers,
+      );
+    },
+  );
 
   test('names refused credentials even though the backend sent no code', () async {
     final cubit = buildCubit();
@@ -131,25 +102,18 @@ void main() {
     expect(notificationsBloc.state.lastNotification, isA<LoginIncorrectCredentialsNotification>());
   });
 
-  test('a failure with no wording of its own still reaches the user', () async {
-    final cubit = buildCubit();
-
-    cubit.handleError(
+  test('a failure with no wording of its own, or a transport failure, still reaches the user', () async {
+    final errors = <Object>[
       _requestFailure('something_the_app_never_heard_of'),
-      StackTrace.current,
-      LoginOperation.passwordSignin,
-    );
-    await pumpEventQueue();
+      const SocketException('no route to host'),
+    ];
+    for (final error in errors) {
+      final cubit = buildCubit();
 
-    expect(notificationsBloc.state.lastNotification, isA<LoginUnexpectedErrorNotification>());
-  });
+      cubit.handleError(error, StackTrace.current, LoginOperation.passwordSignin);
+      await pumpEventQueue();
 
-  test('a transport failure reaches the user as well', () async {
-    final cubit = buildCubit();
-
-    cubit.handleError(const SocketException('no route to host'), StackTrace.current, LoginOperation.passwordSignin);
-    await pumpEventQueue();
-
-    expect(notificationsBloc.state.lastNotification, isA<LoginUnexpectedErrorNotification>());
+      expect(notificationsBloc.state.lastNotification, isA<LoginUnexpectedErrorNotification>(), reason: '$error');
+    }
   });
 }

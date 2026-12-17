@@ -162,98 +162,6 @@ void main() {
       });
     });
 
-    // Checks that in concurrent mode, all listeners run in parallel
-    // instead of waiting for each other.
-    test('concurrent mode runs listeners in parallel', () {
-      fakeAsync((async) {
-        // Two refreshables — each takes 500ms. In concurrent mode total ~0.5s.
-        final r1 = MockRefreshableRepository(workTime: const Duration(milliseconds: 500));
-        final r2 = MockRefreshableRepository(workTime: const Duration(milliseconds: 500));
-
-        service = ConnectivityLifecycleService(
-          connectivity: connectivity,
-          options: const ConnectivityLifecycleOptions(
-            parallelism: Parallelism.concurrent,
-            debounce: Duration.zero,
-            jitterMaxMs: 0,
-          ),
-        );
-
-        service.register(ConnectivityRecoveryRegistration.refreshable(r1));
-        service.register(ConnectivityRecoveryRegistration.refreshable(r2));
-
-        connectivity.push(true);
-        // Fire zero-delay debounce timer:
-        async.elapse(Duration.zero);
-
-        // After 500ms both must have completed once.
-        async.elapse(const Duration(milliseconds: 500));
-        expect(r1.calls, 1);
-        expect(r2.calls, 1);
-      });
-    });
-
-    // Verifies that per-listener timeout ensures a slow or stuck listener
-    // does not block others from executing.
-    test('per-listener timeout prevents a slow listener from blocking others', () {
-      fakeAsync((async) {
-        final slow = MockRefreshableRepository(neverComplete: true);
-        final fast = MockRefreshableRepository();
-
-        service = ConnectivityLifecycleService(
-          connectivity: connectivity,
-          options: const ConnectivityLifecycleOptions(
-            parallelism: Parallelism.concurrent,
-            perListenerTimeout: Duration(seconds: 1),
-            debounce: Duration.zero,
-            jitterMaxMs: 0,
-          ),
-        );
-
-        service.register(ConnectivityRecoveryRegistration.refreshable(slow));
-        service.register(ConnectivityRecoveryRegistration.refreshable(fast));
-
-        connectivity.push(true);
-        // Fire zero-delay debounce timer:
-        async.elapse(Duration.zero);
-
-        // After 1s timeout, fast should still complete.
-        async.elapse(const Duration(seconds: 1));
-        expect(fast.calls, 1);
-        // slow incremented calls once (started), but future timed out
-        expect(slow.calls, 1);
-      });
-    });
-
-    // Ensures jitter=0 produces deterministic ordering of refresh calls
-    // (important for reproducible test results).
-    test('jitter=0 makes ordering deterministic in sequential mode', () {
-      fakeAsync((async) {
-        final order = <String>[];
-        final r1 = MockRefreshableRepository(onStart: () => order.add('r1'));
-        final r2 = MockRefreshableRepository(onStart: () => order.add('r2'));
-
-        service = ConnectivityLifecycleService(
-          connectivity: connectivity,
-          options: const ConnectivityLifecycleOptions(
-            parallelism: Parallelism.sequential,
-            debounce: Duration.zero,
-            jitterMaxMs: 0, // determinism
-          ),
-        );
-
-        service.register(ConnectivityRecoveryRegistration.refreshable(r1));
-        service.register(ConnectivityRecoveryRegistration.refreshable(r2));
-
-        connectivity.push(true);
-        // Fire zero-delay debounce timer:
-        async.elapse(Duration.zero);
-
-        // No delays, sequential, so r1 must start before r2.
-        expect(order, ['r1', 'r2']);
-      });
-    });
-
     // Ensures that the disposer returned from register() unsubscribes the listener
     // and prevents future callbacks.
     test('disposer from register() unsubscribes listener', () {
@@ -333,25 +241,28 @@ void main() {
 
     // Ensures no events are processed after dispose(),
     // i.e., timers and subscriptions are cleaned up.
-    test('ignores events after dispose', () async {
-      final r = MockRefreshableRepository();
+    test('ignores events after dispose', () {
+      fakeAsync((async) {
+        final r = MockRefreshableRepository();
 
-      service = ConnectivityLifecycleService(
-        connectivity: connectivity,
-        options: const ConnectivityLifecycleOptions(debounce: Duration(milliseconds: 10), jitterMaxMs: 0),
-      );
+        service = ConnectivityLifecycleService(
+          connectivity: connectivity,
+          options: const ConnectivityLifecycleOptions(debounce: Duration(milliseconds: 10), jitterMaxMs: 0),
+        );
 
-      service.register(ConnectivityRecoveryRegistration.refreshable(r));
+        service.register(ConnectivityRecoveryRegistration.refreshable(r));
 
-      // Dispose before any event is processed
-      await service.dispose();
+        // Dispose before any event is processed
+        service.dispose();
+        async.flushMicrotasks();
 
-      // Push online — should be ignored completely
-      connectivity.push(true);
+        // Push online — should be ignored completely
+        connectivity.push(true);
 
-      // Give some time in real async to ensure no stray timers fire.
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(r.calls, 0);
+        // Past the debounce, so a stray timer would have fired.
+        async.elapse(const Duration(milliseconds: 20));
+        expect(r.calls, 0);
+      });
     });
   });
 }

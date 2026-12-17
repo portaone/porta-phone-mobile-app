@@ -48,67 +48,28 @@ void main() {
     when(() => syncState.state).thenReturn(PollingTaskState(phase: phase));
   }
 
-  blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
-    'idle with an empty cache maps to inProgress until the leading cycle starts',
-    setUp: () => withSyncPhase(PollingTaskPhase.idle),
-    build: build,
-    act: (bloc) => bloc.add(const ContactsExternalTabStarted(search: '')),
-    expect: () => [
-      isA<ContactsExternalTabState>()
-          .having((s) => s.status, 'status', ContactsExternalTabStatus.inProgress)
-          .having((s) => s.contacts, 'contacts', isEmpty),
-    ],
-  );
+  test('the phase of the sync maps to the status of an empty tab', () async {
+    // Idle waits for the leading cycle; succeeded is the empty state, not loading.
+    const cases = {
+      PollingTaskPhase.idle: ContactsExternalTabStatus.inProgress,
+      PollingTaskPhase.running: ContactsExternalTabStatus.inProgress,
+      PollingTaskPhase.succeeded: ContactsExternalTabStatus.success,
+      PollingTaskPhase.waitingForConnectivity: ContactsExternalTabStatus.failure,
+      PollingTaskPhase.failed: ContactsExternalTabStatus.failure,
+      PollingTaskPhase.stopped: ContactsExternalTabStatus.failure,
+    };
+    for (final MapEntry(key: phase, value: status) in cases.entries) {
+      withSyncPhase(phase);
+      final bloc = build();
+      final first = bloc.stream.first;
+      bloc.add(const ContactsExternalTabStarted(search: ''));
+      final state = await first;
+      await bloc.close();
 
-  blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
-    'running with an empty cache maps to inProgress',
-    setUp: () => withSyncPhase(PollingTaskPhase.running),
-    build: build,
-    act: (bloc) => bloc.add(const ContactsExternalTabStarted(search: '')),
-    expect: () => [
-      isA<ContactsExternalTabState>().having((s) => s.status, 'status', ContactsExternalTabStatus.inProgress),
-    ],
-  );
-
-  blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
-    'succeeded with an empty cache maps to success (empty state, not loading)',
-    setUp: () => withSyncPhase(PollingTaskPhase.succeeded),
-    build: build,
-    act: (bloc) => bloc.add(const ContactsExternalTabStarted(search: '')),
-    expect: () => [
-      isA<ContactsExternalTabState>().having((s) => s.status, 'status', ContactsExternalTabStatus.success),
-    ],
-  );
-
-  blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
-    'waiting for connectivity maps to failure',
-    setUp: () => withSyncPhase(PollingTaskPhase.waitingForConnectivity),
-    build: build,
-    act: (bloc) => bloc.add(const ContactsExternalTabStarted(search: '')),
-    expect: () => [
-      isA<ContactsExternalTabState>().having((s) => s.status, 'status', ContactsExternalTabStatus.failure),
-    ],
-  );
-
-  blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
-    'failed polling maps to failure',
-    setUp: () => withSyncPhase(PollingTaskPhase.failed),
-    build: build,
-    act: (bloc) => bloc.add(const ContactsExternalTabStarted(search: '')),
-    expect: () => [
-      isA<ContactsExternalTabState>().having((s) => s.status, 'status', ContactsExternalTabStatus.failure),
-    ],
-  );
-
-  blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
-    'stopped polling maps to failure',
-    setUp: () => withSyncPhase(PollingTaskPhase.stopped),
-    build: build,
-    act: (bloc) => bloc.add(const ContactsExternalTabStarted(search: '')),
-    expect: () => [
-      isA<ContactsExternalTabState>().having((s) => s.status, 'status', ContactsExternalTabStatus.failure),
-    ],
-  );
+      expect(state.status, status, reason: '$phase');
+      expect(state.contacts, isEmpty, reason: '$phase');
+    }
+  });
 
   blocTest<ContactsExternalTabBloc, ContactsExternalTabState>(
     'polling state transitions arrive through the stream',

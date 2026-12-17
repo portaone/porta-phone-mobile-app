@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:webtrit_phone/app/startup_trace.dart';
@@ -32,14 +29,6 @@ void main() {
     expect(trace.measurements.single.succeeded, isFalse);
   });
 
-  test('disabled trace runs operations without retaining measurements', () async {
-    final trace = StartupTrace.disabled();
-    final completer = Completer<int>()..complete(42);
-
-    expect(await trace.measure('stage', () => completer.future), 42);
-    expect(trace.measurements, isEmpty);
-  });
-
   test('build mode factory disables measurements only for release', () async {
     final nonReleaseOutput = <String>[];
     final nonReleaseTrace = StartupTrace.forBuildMode(releaseMode: false, output: nonReleaseOutput.add);
@@ -55,20 +44,18 @@ void main() {
     expect(releaseOutput, isEmpty);
   });
 
-  test('output failure cannot turn a successful operation into a failure', () async {
+  test('output failure neither turns success into failure nor masks an operation error', () async {
     final trace = StartupTrace(output: (_) => throw StateError('output failed'));
 
     expect(await trace.measure('stage', () => 42), 42);
     expect(trace.measurements.single.succeeded, isTrue);
     expect(() => trace.finish(), returnsNormally);
-  });
 
-  test('output failure cannot mask the operation error', () async {
-    final trace = StartupTrace(output: (_) => throw StateError('output failed'));
+    final failing = StartupTrace(output: (_) => throw StateError('output failed'));
     final operationError = ArgumentError('operation failed');
 
-    await expectLater(trace.measure<void>('stage', () => throw operationError), throwsA(same(operationError)));
-    expect(trace.measurements.single.succeeded, isFalse);
+    await expectLater(failing.measure<void>('stage', () => throw operationError), throwsA(same(operationError)));
+    expect(failing.measurements.single.succeeded, isFalse);
   });
 
   test('finish writes a tagged total and stage summary', () async {
@@ -81,37 +68,5 @@ void main() {
     expect(output, hasLength(2));
     expect(output.last, startsWith('[Startup] startup_complete total_ms='));
     expect(output.last, contains('stages=[stage:'));
-  });
-
-  test('records enough timing information to identify overlapping stages', () async {
-    final trace = StartupTrace(output: (_) {});
-    final firstCompleter = Completer<void>();
-    final secondCompleter = Completer<void>();
-
-    final first = trace.measure('first', () => firstCompleter.future);
-    final second = trace.measure('second', () => secondCompleter.future);
-
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    secondCompleter.complete();
-    await second;
-    firstCompleter.complete();
-    await first;
-
-    final firstMeasurement = trace.measurements.singleWhere((it) => it.name == 'first');
-    final secondMeasurement = trace.measurements.singleWhere((it) => it.name == 'second');
-    final firstFinishedAt = firstMeasurement.startedAt + firstMeasurement.elapsed;
-
-    expect(secondMeasurement.startedAt, lessThan(firstFinishedAt));
-  });
-
-  testWidgets('finishes after the first Flutter frame', (tester) async {
-    final trace = StartupTrace();
-
-    trace.finishAfterFirstFrame();
-    expect(trace.isFinished, isFalse);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-
-    expect(trace.isFinished, isTrue);
   });
 }

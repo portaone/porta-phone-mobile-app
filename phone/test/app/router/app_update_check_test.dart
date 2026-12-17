@@ -118,32 +118,27 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  testWidgets('prompts once the handshake is established and no call is there', variant: _android, (tester) async {
-    await pumpCheck(tester);
+  testWidgets('prompts once the session has settled, registered or not, reachable or not', variant: _android, (
+    tester,
+  ) async {
+    for (final (state, why) in [
+      (_registered, 'the handshake is established and no call is there'),
+      (_unregistered, 'an account that is not registered is still offered the update'),
+      (_unreachable, 'a build that cannot reach the server is still offered the update'),
+    ]) {
+      calls.clear();
+      // A fresh mount per case: a check that reached its end is the last of the session.
+      await tester.pumpWidget(const SizedBox());
+      await pumpCheck(tester);
 
-    await emit(tester, _registered);
+      await emit(tester, state);
 
-    expect(calls, ['check', 'prompt']);
-  });
-
-  testWidgets('an account that is not registered is still offered the update', variant: _android, (tester) async {
-    await pumpCheck(tester);
-
-    await emit(tester, _unregistered);
-
-    expect(calls, ['check', 'prompt']);
+      expect(calls, ['check', 'prompt'], reason: why);
+    }
   });
 
   testWidgets('a session already established when the widget mounts is checked', variant: _android, (tester) async {
     await pumpCheck(tester, initial: _registered);
-
-    expect(calls, ['check', 'prompt']);
-  });
-
-  testWidgets('a build that cannot reach the server is still offered the update', variant: _android, (tester) async {
-    await pumpCheck(tester);
-
-    await emit(tester, _unreachable);
 
     expect(calls, ['check', 'prompt']);
   });

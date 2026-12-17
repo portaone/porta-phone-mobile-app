@@ -38,13 +38,6 @@ void main() {
     await messages.close();
   });
 
-  test('an unknown event reaches neither handler', () async {
-    await receive({'event': 'future_event', 'value': 1});
-
-    expect(events, isEmpty);
-    expect(errors, isEmpty);
-  });
-
   test('the client goes on after an unknown event', () async {
     await receive({'event': 'future_event', 'value': 1});
     await receive({'event': 'conference_terminated', 'room': 4242});

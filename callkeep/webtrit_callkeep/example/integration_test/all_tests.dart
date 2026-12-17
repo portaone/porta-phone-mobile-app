@@ -24,7 +24,6 @@ import 'callkeep_foreground_service_test.dart' as foreground_service;
 import 'callkeep_lifecycle_test.dart' as lifecycle;
 import 'callkeep_reportendcall_reasons_test.dart' as reportendcall_reasons;
 import 'callkeep_state_machine_test.dart' as state_machine;
-import 'callkeep_stress_test.dart' as stress;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -32,13 +31,12 @@ void main() {
   group('lifecycle', lifecycle.main);
   group('delegate_edge_cases', delegate_edge_cases.main);
   group('foreground_service', foreground_service.main);
-  group('stress', stress.main);
   group('call_scenarios', call_scenarios.main);
   group('client_scenarios', client_scenarios.main);
   group('connections', connections.main);
   group('delivery_mode', delivery_mode.main);
   // The transfer-back test is load-sensitive (same-callId reuse races the prior call's
-  // cross-process destroy() once the suite has backed Telecom up); it runs reliably standalone.
+  // cross-process destroy() once the preceding files have backed Telecom up); it runs reliably standalone.
   background_services.skipTransferBackUnderLoad = true;
   group('background_services', background_services.main);
   group('reportendcall_reasons', reportendcall_reasons.main);

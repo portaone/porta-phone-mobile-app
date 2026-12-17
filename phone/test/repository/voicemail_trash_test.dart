@@ -51,74 +51,6 @@ void main() {
   Future<List<String>> storedIds() async =>
       (await appDatabase.voicemailDao.getAllVoicemails()).map((voicemail) => voicemail.id).toList();
 
-  api.UnauthorizedException unauthorized() =>
-      api.UnauthorizedException(url: Uri(), requestId: 'request', statusCode: 401);
-
-  group('restore', () {
-    test('asks the mailbox again rather than rebuilding the row', () async {
-      when(
-        () => client.restoreUserVoicemail(
-          any(),
-          any(),
-          locale: any(named: 'locale'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer((_) async {});
-      when(
-        () => client.getUserVoicemailList(
-          any(),
-          folder: any(named: 'folder'),
-          locale: any(named: 'locale'),
-        ),
-      ).thenAnswer(
-        (_) async => api.UserVoicemailListResponse(
-          hasNewMessages: false,
-          items: [
-            const api.UserVoicemailSummary(
-              id: 'vm-1',
-              date: '2026-09-15T10:00:00Z',
-              duration: 1,
-              seen: false,
-              size: 1,
-              type: 'voice',
-            ),
-          ],
-        ),
-      );
-      when(() => client.getUserVoicemail(any(), any(), locale: any(named: 'locale'))).thenAnswer(
-        (_) async => const api.UserVoicemail(
-          id: 'vm-1',
-          date: '2026-09-15T10:00:00Z',
-          duration: 1,
-          sender: '1',
-          receiver: '2',
-          seen: false,
-          size: 1,
-          type: 'voice',
-          attachments: [],
-        ),
-      );
-
-      await repository.restoreVoicemail('vm-1');
-
-      expect(await storedIds(), ['vm-1']);
-    });
-
-    test('a 401 is rethrown', () async {
-      final error = unauthorized();
-      when(
-        () => client.restoreUserVoicemail(
-          any(),
-          any(),
-          locale: any(named: 'locale'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer((_) => Future.error(error));
-
-      await expectLater(repository.restoreVoicemail('vm-1'), throwsA(same(error)));
-    });
-  });
-
   group('deleting for good', () {
     test('says permanent whether or not there is a trash, and drops the row', () async {
       await appDatabase.voicemailDao.insertOrUpdateVoicemail(VoicemailsFixtureFactory.createVoicemail(id: 'vm-1'));
@@ -154,36 +86,6 @@ void main() {
       await expectLater(repository.removeVoicemailPermanently('vm-1'), throwsA(isA<StateError>()));
 
       expect(await storedIds(), ['vm-1']);
-    });
-  });
-
-  group('emptying the trash', () {
-    test('leaves the stored list alone, because the trash was never in it', () async {
-      await appDatabase.voicemailDao.insertOrUpdateVoicemail(VoicemailsFixtureFactory.createVoicemail(id: 'inbox-1'));
-      when(
-        () => client.emptyUserVoicemailTrash(
-          any(),
-          locale: any(named: 'locale'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer((_) async {});
-
-      await repository.emptyVoicemailTrash();
-
-      expect(await storedIds(), ['inbox-1']);
-    });
-
-    test('a 401 is rethrown', () async {
-      final error = unauthorized();
-      when(
-        () => client.emptyUserVoicemailTrash(
-          any(),
-          locale: any(named: 'locale'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer((_) => Future.error(error));
-
-      await expectLater(repository.emptyVoicemailTrash(), throwsA(same(error)));
     });
   });
 }

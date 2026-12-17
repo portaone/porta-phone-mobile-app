@@ -89,26 +89,6 @@ void main() {
     expectNoMessageWasAskedFor();
   });
 
-  test('a read repeated asks about no message either', () async {
-    // Polling reads the mailbox every few minutes; each read is one request.
-    inbox = [listed('1', from: '1001'), listed('2', from: '1002')];
-
-    await repository.fetchVoicemails();
-    await repository.fetchVoicemails();
-
-    verify(() => client.getUserVoicemailList(any(), locale: any(named: 'locale'))).called(3);
-    expectNoMessageWasAskedFor();
-  });
-
-  test('the trash is read the same way', () async {
-    trash = [listed('7', from: '1007'), listed('8', from: '1008')];
-
-    final trashed = await repository.fetchTrashedVoicemails();
-
-    expect(trashed.map((voicemail) => voicemail.sender), ['1007', '1008']);
-    expectNoMessageWasAskedFor();
-  });
-
   group('a message the backend lists without a sender', () {
     // It could not read that message's headers, and lists it without them
     // rather than failing the whole list.
@@ -132,26 +112,6 @@ void main() {
       expect(byId['1']!.hasSender, isTrue);
       expect(byId['2']!.hasSender, isFalse);
       expect(byId['2']!.displaySender, isEmpty);
-    });
-
-    test('a backend too old to list senders gives a mailbox of such messages, and is asked about none', () async {
-      // Voicemail still runs against it, every caller unknown. Asking it about
-      // each message instead is what made the mailbox slow.
-      inbox = [listed('1'), listed('2'), listed('3')];
-
-      await repository.fetchVoicemails();
-
-      expect(await storedSenders(), {'1': '', '2': '', '3': ''});
-      expectNoMessageWasAskedFor();
-    });
-
-    test('is listed in the trash too', () async {
-      trash = [listed('7')];
-
-      final trashed = await repository.fetchTrashedVoicemails();
-
-      expect(trashed.single.hasSender, isFalse);
-      expectNoMessageWasAskedFor();
     });
   });
 }

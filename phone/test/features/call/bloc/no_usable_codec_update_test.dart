@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signaling/signaling.dart';
@@ -21,7 +24,12 @@ void main() {
         'a=rtpmap:0 PCMU/8000\r\na=rtpmap:101 telephone-event/8000\r\n',
   };
 
-  CallBlocHarness harness({bool coreDeclinesUpdates = true, Duration replyWait = const Duration(milliseconds: 50)}) {
+  /// [fakeTime]: built inside fakeAsync, where the test closes it itself.
+  CallBlocHarness harness({
+    bool coreDeclinesUpdates = true,
+    Duration replyWait = const Duration(milliseconds: 50),
+    bool fakeTime = false,
+  }) {
     final h = CallBlocHarness(
       declineUpdateReplyWait: replyWait,
       capabilities: CallCapabilitiesConfig(isUpdateDeclineEnabled: coreDeclinesUpdates),
@@ -36,33 +44,38 @@ void main() {
         ),
       ),
     );
-    addTearDown(h.close);
+    if (!fakeTime) addTearDown(h.close);
     return h;
   }
 
   void updateWith(CallBlocHarness h, Map<String, String> jsep) =>
       h.signaling.emit(UpdatingCallEvent(line: 0, callId: 'a', callee: '100', caller: '200', jsep: jsep));
 
-  test('an update offering only disabled codecs is declined with 488 and the call stays as it was', () async {
-    final h = harness();
-    final peer = h.seedEstablishedCall('a', line: 0);
-    final before = peer.remoteDescriptions.length;
+  test('an update offering only disabled codecs is declined with 488 and the call stays as it was', () {
+    fakeAsync((async) {
+      final h = harness(fakeTime: true);
+      final peer = h.seedEstablishedCall('a', line: 0);
+      final before = peer.remoteDescriptions.length;
 
-    updateWith(h, pcmuOnly);
-    await h.settle(() => h.signaling.requests.whereType<DeclineUpdateRequest>().isNotEmpty);
-    // The refusal is taken when the media server sends no error for it within
-    // the harness's declineUpdateReplyWait (50 ms of real time).
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    await h.settle(() => h.bloc.state.retrieveActiveCall('a')?.updating == false);
+      updateWith(h, pcmuOnly);
+      async.flushMicrotasks();
+      expect(h.signaling.requests.whereType<DeclineUpdateRequest>(), hasLength(1));
+      // The refusal is taken when the media server sends no error for it within
+      // the harness's declineUpdateReplyWait (50 ms of fake time).
+      async.elapse(const Duration(milliseconds: 100));
 
-    final refusal = h.signaling.requests.whereType<DeclineUpdateRequest>().single;
-    expect(refusal.callId, 'a');
-    expect(refusal.code, 488);
-    expect(h.signaling.requests.whereType<UpdateRequest>(), isEmpty);
-    expect(peer.remoteDescriptions.length, before);
-    expect(h.bloc.state.retrieveActiveCall('a')?.updating, isFalse);
-    // Nothing of the refused update was taken: the platform was not told of it.
-    expect(h.callkeep.updateReports, isEmpty);
+      final refusal = h.signaling.requests.whereType<DeclineUpdateRequest>().single;
+      expect(refusal.callId, 'a');
+      expect(refusal.code, 488);
+      expect(h.signaling.requests.whereType<UpdateRequest>(), isEmpty);
+      expect(peer.remoteDescriptions.length, before);
+      expect(h.bloc.state.retrieveActiveCall('a')?.updating, isFalse);
+      // Nothing of the refused update was taken: the platform was not told of it.
+      expect(h.callkeep.updateReports, isEmpty);
+
+      unawaited(h.close());
+      async.flushMicrotasks();
+    });
   });
 
   test('the server\'s word that the update is declined ends the wait at once', () async {
@@ -175,22 +188,27 @@ void main() {
     expect(h.bloc.state.retrieveActiveCall('a')?.updating, isFalse);
   });
 
-  test('a refusal lost with the signaling leaves the update unanswered, not answered with no voice', () async {
-    final h = harness();
-    final peer = h.seedEstablishedCall('a', line: 0);
-    final before = peer.remoteDescriptions.length;
-    h.signaling.failureFor = (request) => request is DeclineUpdateRequest
-        ? const SignalingTransactionTerminateByDisconnectException(1, 'tx', 1006, null)
-        : null;
+  test('a refusal lost with the signaling leaves the update unanswered, not answered with no voice', () {
+    fakeAsync((async) {
+      final h = harness(fakeTime: true);
+      final peer = h.seedEstablishedCall('a', line: 0);
+      final before = peer.remoteDescriptions.length;
+      h.signaling.failureFor = (request) => request is DeclineUpdateRequest
+          ? const SignalingTransactionTerminateByDisconnectException(1, 'tx', 1006, null)
+          : null;
 
-    updateWith(h, pcmuOnly);
-    await h.settle(() => h.signaling.requests.whereType<DeclineUpdateRequest>().isNotEmpty);
-    // Longer than declineUpdateReplyWait: nothing may follow the lost refusal.
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    await pumpEventQueue();
+      updateWith(h, pcmuOnly);
+      async.flushMicrotasks();
+      expect(h.signaling.requests.whereType<DeclineUpdateRequest>(), hasLength(1));
+      // Longer than declineUpdateReplyWait: nothing may follow the lost refusal.
+      async.elapse(const Duration(milliseconds: 100));
 
-    expect(h.signaling.requests.whereType<DeclineUpdateRequest>(), hasLength(1));
-    expect(h.signaling.requests.whereType<UpdateRequest>(), isEmpty);
-    expect(peer.remoteDescriptions.length, before);
+      expect(h.signaling.requests.whereType<DeclineUpdateRequest>(), hasLength(1));
+      expect(h.signaling.requests.whereType<UpdateRequest>(), isEmpty);
+      expect(peer.remoteDescriptions.length, before);
+
+      unawaited(h.close());
+      async.flushMicrotasks();
+    });
   });
 }

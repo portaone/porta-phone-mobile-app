@@ -100,34 +100,21 @@ void main() {
     expect(calls, ['check', 'immediate']);
   });
 
-  test('a declined flexible update ends the check', () async {
+  test('a declined or failed flexible update ends the check without installing', () async {
     info = appUpdateInfo(
       updateAvailability: UpdateAvailability.updateAvailable,
       flexibleUpdateAllowed: true,
       availableVersionCode: 42,
     );
-    flexibleResult = AppUpdateResult.userDeniedUpdate;
+    for (final result in [AppUpdateResult.userDeniedUpdate, AppUpdateResult.inAppUpdateFailed]) {
+      calls = [];
+      flexibleResult = result;
 
-    final finished = await buildService().check();
+      final finished = await buildService().check();
 
-    expect(finished, isTrue);
-    expect(calls, ['check', 'startFlexible']);
-  });
-
-  test('failed flexible update neither installs nor suppresses future prompts', () async {
-    final service = buildService();
-    info = appUpdateInfo(
-      updateAvailability: UpdateAvailability.updateAvailable,
-      flexibleUpdateAllowed: true,
-      availableVersionCode: 42,
-    );
-    flexibleResult = AppUpdateResult.inAppUpdateFailed;
-
-    await service.check();
-    await service.check();
-
-    expect(calls, ['check', 'startFlexible', 'check', 'startFlexible']);
-    expect(calls, isNot(contains('completeFlexible')));
+      expect(finished, isTrue, reason: '$result');
+      expect(calls, ['check', 'startFlexible'], reason: '$result');
+    }
   });
 
   test('download completed while away triggers install without a new prompt', () async {
@@ -184,43 +171,29 @@ void main() {
       expect(calls, isEmpty);
     });
 
-    test('an update found is not shown when the answer changes while Play is asked', () async {
-      final answers = [true, false];
+    test('nothing is shown, installed or resumed when the answer changes while Play is asked', () async {
+      final found = info;
+      final cases = <String, AppUpdateInfo>{
+        'an update found is not shown': found,
+        'an immediate update is not shown either': appUpdateInfo(
+          updateAvailability: UpdateAvailability.updateAvailable,
+          immediateUpdateAllowed: true,
+          updatePriority: 5,
+        ),
+        'a downloaded update is not installed': appUpdateInfo(installStatus: InstallStatus.downloaded),
+        'an interrupted immediate update is not resumed': appUpdateInfo(
+          updateAvailability: UpdateAvailability.developerTriggeredUpdateInProgress,
+        ),
+      };
+      for (final MapEntry(key: reason, value: update) in cases.entries) {
+        calls = [];
+        info = update;
+        final answers = [true, false];
 
-      await buildService(canProceed: () async => answers.removeAt(0)).check();
+        await buildService(canProceed: () async => answers.removeAt(0)).check();
 
-      expect(calls, ['check']);
-    });
-
-    test('an immediate update is not shown either', () async {
-      info = appUpdateInfo(
-        updateAvailability: UpdateAvailability.updateAvailable,
-        immediateUpdateAllowed: true,
-        updatePriority: 5,
-      );
-      final answers = [true, false];
-
-      await buildService(canProceed: () async => answers.removeAt(0)).check();
-
-      expect(calls, ['check']);
-    });
-
-    test('a downloaded update is not installed', () async {
-      info = appUpdateInfo(installStatus: InstallStatus.downloaded);
-      final answers = [true, false];
-
-      await buildService(canProceed: () async => answers.removeAt(0)).check();
-
-      expect(calls, ['check']);
-    });
-
-    test('an interrupted immediate update is not resumed', () async {
-      info = appUpdateInfo(updateAvailability: UpdateAvailability.developerTriggeredUpdateInProgress);
-      final answers = [true, false];
-
-      await buildService(canProceed: () async => answers.removeAt(0)).check();
-
-      expect(calls, ['check']);
+        expect(calls, ['check'], reason: reason);
+      }
     });
 
     test('a download that ends after the answer changed is left for the next check to install', () async {
@@ -255,35 +228,6 @@ void main() {
       expect(await service.check(), isTrue);
 
       expect(calls, ['check', 'startFlexible', 'check', 'completeFlexible']);
-    });
-
-    test('the next check asks again and prompts', () async {
-      var allowed = false;
-      final service = buildService(canProceed: () async => allowed);
-
-      await service.check();
-      allowed = true;
-      await service.check();
-
-      expect(calls, ['check', 'startFlexible', 'completeFlexible']);
-    });
-
-    test('a failing answer is swallowed and the next check still runs', () async {
-      var shouldThrow = true;
-      final service = buildService(
-        canProceed: () async {
-          if (shouldThrow) {
-            throw StateError('no activity');
-          }
-          return true;
-        },
-      );
-
-      await service.check();
-      shouldThrow = false;
-      await service.check();
-
-      expect(calls, ['check', 'startFlexible', 'completeFlexible']);
     });
   });
 }

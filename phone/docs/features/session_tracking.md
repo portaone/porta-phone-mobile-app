@@ -261,8 +261,7 @@ The identifier that tells one device from another is described in
 - `packages/api/test/api_test.dart` - the two endpoints,
   including an unknown session status and the 404 `session_not_found` body, plus
   the `User-Agent` header being sent (and omitted when the app provides none).
-- `test/data/app_metadata_provider_test.dart` - the User-Agent format and that
-  it is the same string presence uses as the device name.
+- `test/data/app_metadata_provider_test.dart` - the User-Agent format.
 - `test/features/settings/features/sessions/cubit/sessions_cubit_test.dart` -
   fetch, single revoke, revoke-all-others incl. partial failure.
 - `test/models/session_device_test.dart` - the User-Agent read back into a
@@ -271,9 +270,6 @@ The identifier that tells one device from another is described in
   the User-Agent, the fallback to the app type, when the device was seen, the
   app version shown only when foreign, the tablet icon, current-session
   badge, revoke action.
-- `test/data/settings_mapper_test.dart` - the core-version gate behind
-  `sessionsEnabled`.
-- `test/app/core_version_test.dart` - `supportsSessionTracking` boundaries.
 - `test/features/login/login_cubit_device_limit_test.dart`,
   `test/features/login/login_device_limit_semantics_test.dart`,
   `test/repository/auth_repository_device_limit_test.dart`,

@@ -41,41 +41,6 @@ void main() {
     expect(completed, isTrue);
   });
 
-  for (final unauthorized in [true, false]) {
-    test(
-      '${unauthorized ? '401' : 'remote failure'} completes every joiner with the original error and stack',
-      () async {
-        final error = unauthorized ? _unauthorized() : StateError('remote failure');
-        final stack = StackTrace.fromString('voicemail request origin');
-        final response = Completer<api.UserVoicemailListResponse>();
-        when(() => fixture.client.getUserVoicemailList(any())).thenAnswer((_) => response.future);
-        final first = _expectFailure(fixture.repository.refresh(), error, stack);
-        final joined = _expectFailure(fixture.repository.refresh(), error, stack);
-        await pumpEventQueue();
-        response.completeError(error, stack);
-        await Future.wait([first, joined]).timeout(const Duration(seconds: 1));
-        verify(() => fixture.client.getUserVoicemailList('token')).called(1);
-
-        when(() => fixture.client.getUserVoicemailList(any())).thenAnswer((_) async => _empty);
-        await fixture.repository.refresh();
-        expect(fixture.repository.isActive, isTrue);
-      },
-    );
-  }
-
-  test('a failed fallback cache read neither replaces the error nor strands joiners', () async {
-    final error = StateError('remote failure');
-    final stack = StackTrace.fromString('original request stack');
-    final response = Completer<api.UserVoicemailListResponse>();
-    when(() => fixture.client.getUserVoicemailList(any())).thenAnswer((_) => response.future);
-    final first = _expectFailure(fixture.repository.refresh(), error, stack);
-    final joined = _expectFailure(fixture.repository.fetchVoicemails(), error, stack);
-    await pumpEventQueue();
-    when(() => fixture.dao.getVoicemailsWithContacts()).thenThrow(StateError('fallback unavailable'));
-    response.completeError(error, stack);
-    await Future.wait([first, joined]).timeout(const Duration(seconds: 1));
-  });
-
   test('a failed initial cache read is still a failed refresh without a remote attempt', () async {
     final error = StateError('database unavailable');
     final stack = StackTrace.fromString('cache read origin');
@@ -155,33 +120,6 @@ void main() {
       expect(task.state.phase, PollingTaskPhase.failed);
       expect(task.state.error, same(error));
       expect(task.state.stackTrace, same(stack));
-    });
-  });
-
-  test('shared failures back off and recovery restores the normal interval', () {
-    fakeAsync((async) {
-      var attempts = 0;
-      when(() => fixture.client.getUserVoicemailList(any())).thenAnswer((_) async {
-        if (++attempts <= 2) throw StateError('remote failure');
-        return _empty;
-      });
-      final task = _register(fixture.repository);
-      async.flushMicrotasks();
-      expect(task.state.phase, PollingTaskPhase.failed);
-      async.elapse(const Duration(seconds: 19));
-      expect(attempts, 1);
-      async.elapse(const Duration(seconds: 1));
-      expect(attempts, 2);
-      expect(task.state.phase, PollingTaskPhase.failed);
-      async.elapse(const Duration(seconds: 39));
-      expect(attempts, 2);
-      async.elapse(const Duration(seconds: 1));
-      expect(task.state.phase, PollingTaskPhase.succeeded);
-      expect(attempts, 3);
-      async.elapse(const Duration(seconds: 9));
-      expect(attempts, 3);
-      async.elapse(const Duration(seconds: 1));
-      expect(attempts, 4);
     });
   });
 

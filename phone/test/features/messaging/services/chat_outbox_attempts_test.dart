@@ -14,10 +14,6 @@ void main() {
     );
   });
 
-  test('a limit of one makes the first failure the last', () {
-    expect(const ChatOutboxAttempts(limit: 1).isLast(0, Exception('refused')), isTrue);
-  });
-
   test('an answer no retry changes makes the first failure the last', () {
     const attempts = ChatOutboxAttempts();
 

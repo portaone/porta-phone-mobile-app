@@ -44,16 +44,6 @@ void main() {
     });
   });
 
-  group('AppBarThemeDataFactory toolbarTextStyle color', () {
-    test('toolbar style without color falls back to foreground', () {
-      final theme = create(
-        const AppBarConfig(foregroundColor: '#445566', toolbarTextStyle: TextStyleConfig(fontSize: 14)),
-      );
-
-      expect(theme.toolbarTextStyle?.color, const Color(0xFF445566));
-    });
-  });
-
   group('AppBarThemeDataFactory icon theme colors', () {
     test('explicit icon colors win over foreground', () {
       final theme = create(

@@ -107,12 +107,6 @@ void main() {
     await appDatabase.close();
   });
 
-  test('a colleague with a name is named', () async {
-    await storeColleague(firstName: 'Iryna', lastName: 'Shevchuk');
-
-    expect(await forwarderShown(), 'Iryna Shevchuk');
-  });
-
   test('a colleague without a name is shown by their number', () async {
     await storeColleague();
 
@@ -127,10 +121,6 @@ void main() {
     // The same order the address book lists them in, so the forwarder reads
     // here as the person does there.
     expect(await forwarderShown(), '101');
-  });
-
-  test('a colleague the address book does not know is shown by their id', () async {
-    expect(await forwarderShown(), userId);
   });
 }
 

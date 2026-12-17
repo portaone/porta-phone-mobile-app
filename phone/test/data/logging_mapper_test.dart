@@ -10,70 +10,37 @@ import 'package:webtrit_phone/models/models.dart';
 import '../mocks/mocks.dart';
 
 void main() {
-  group('LoggingMapper.map', () {
-    late MockAppConfig mockAppConfig;
+  test('LoggingMapper.map: an override wins over SupportedLoggingConfig, an unknown or absent level is INFO', () {
+    for (final (supported, overrides, expected, why) in <(List<SupportedFeature>, FeatureOverrides, Level, String)>[
+      (
+        [const SupportedFeature.loggingConfig(logLevel: 'WARNING')],
+        FeatureOverrides(logLevel: Level.FINE),
+        Level.FINE,
+        'override takes priority over SupportedLoggingConfig',
+      ),
+      (
+        [const SupportedFeature.loggingConfig(logLevel: 'WARNING')],
+        const FeatureOverrides(),
+        Level.WARNING,
+        'SupportedLoggingConfig is used when no override',
+      ),
+      ([], const FeatureOverrides(), Level.INFO, 'no override and no SupportedLoggingConfig'),
+      (
+        [const SupportedFeature.loggingConfig(logLevel: 'UNKNOWN_LEVEL')],
+        const FeatureOverrides(),
+        Level.INFO,
+        'SupportedLoggingConfig has an unknown logLevel string',
+      ),
+    ]) {
+      final appConfig = MockAppConfig();
+      when(() => appConfig.supported).thenReturn(supported);
 
-    setUp(() {
-      mockAppConfig = MockAppConfig();
-    });
-
-    group('logLevel resolution', () {
-      test('override takes priority over SupportedLoggingConfig', () {
-        when(() => mockAppConfig.supported).thenReturn([const SupportedFeature.loggingConfig(logLevel: 'WARNING')]);
-        final overrides = FeatureOverrides(logLevel: Level.FINE);
-
-        final config = LoggingMapper.map(mockAppConfig, overrides);
-
-        expect(config.logLevel, Level.FINE);
-      });
-
-      test('SupportedLoggingConfig is used when no override', () {
-        when(() => mockAppConfig.supported).thenReturn([const SupportedFeature.loggingConfig(logLevel: 'WARNING')]);
-        const overrides = FeatureOverrides();
-
-        final config = LoggingMapper.map(mockAppConfig, overrides);
-
-        expect(config.logLevel, Level.WARNING);
-      });
-
-      test('defaults to Level.INFO when no override and no SupportedLoggingConfig', () {
-        when(() => mockAppConfig.supported).thenReturn([]);
-        const overrides = FeatureOverrides();
-
-        final config = LoggingMapper.map(mockAppConfig, overrides);
-
-        expect(config.logLevel, Level.INFO);
-      });
-
-      test('defaults to Level.INFO when SupportedLoggingConfig has unknown logLevel string', () {
-        when(() => mockAppConfig.supported)
-            .thenReturn([const SupportedFeature.loggingConfig(logLevel: 'UNKNOWN_LEVEL')]);
-        const overrides = FeatureOverrides();
-
-        final config = LoggingMapper.map(mockAppConfig, overrides);
-
-        expect(config.logLevel, Level.INFO);
-      });
-    });
+      expect(LoggingMapper.map(appConfig, overrides).logLevel, expected, reason: why);
+    }
   });
 
-  group('LoggingMapper.mapFromOverridesOnly', () {
-    group('logLevel resolution', () {
-      test('uses override logLevel when set', () {
-        final overrides = FeatureOverrides(logLevel: Level.FINE);
-
-        final config = LoggingMapper.mapFromOverridesOnly(overrides);
-
-        expect(config.logLevel, Level.FINE);
-      });
-
-      test('defaults to Level.INFO when logLevel not set', () {
-        const overrides = FeatureOverrides();
-
-        final config = LoggingMapper.mapFromOverridesOnly(overrides);
-
-        expect(config.logLevel, Level.INFO);
-      });
-    });
+  test('LoggingMapper.mapFromOverridesOnly uses the override level, INFO without one', () {
+    expect(LoggingMapper.mapFromOverridesOnly(FeatureOverrides(logLevel: Level.FINE)).logLevel, Level.FINE);
+    expect(LoggingMapper.mapFromOverridesOnly(const FeatureOverrides()).logLevel, Level.INFO);
   });
 }

@@ -11,155 +11,80 @@ class _Mapper with SystemInfoApiMapper, SystemInfoJsonMapper {}
 void main() {
   final mapper = _Mapper();
 
-  api.SystemInfo apiInfo({String? minSupportedAppVersion, String? bundleVersion}) {
+  api.SystemInfo apiInfo({String? minSupportedAppVersion}) {
     return api.SystemInfo(
       core: api.CoreInfo(version: Version(1, 0, 0)),
       postgres: api.PostgresInfo(version: '15.0'),
       minSupportedAppVersion: minSupportedAppVersion,
-      bundleVersion: bundleVersion,
     );
   }
 
-  WebtritSystemInfo domainInfo({Version? minSupportedAppVersion, String? bundleVersion}) {
+  WebtritSystemInfo domainInfo({Version? minSupportedAppVersion}) {
     return WebtritSystemInfo(
       core: CoreInfo(version: Version(1, 0, 0)),
       postgres: PostgresInfo(version: '15.0'),
       minSupportedAppVersion: minSupportedAppVersion,
-      bundleVersion: bundleVersion,
     );
   }
 
-  group('SystemInfoApiMapper.systemInfoFromApi minSupportedAppVersion', () {
-    test('parses a valid semver string into a Version', () {
+  group('minSupportedAppVersion', () {
+    test('api: parses a valid semver string into a Version', () {
       expect(
         mapper.systemInfoFromApi(apiInfo(minSupportedAppVersion: '1.5.0')).minSupportedAppVersion,
         Version(1, 5, 0),
       );
     });
 
-    test('maps null to null', () {
-      expect(mapper.systemInfoFromApi(apiInfo(minSupportedAppVersion: null)).minSupportedAppVersion, isNull);
-    });
-
-    test('maps a malformed string to null instead of throwing', () {
-      expect(mapper.systemInfoFromApi(apiInfo(minSupportedAppVersion: '1.x')).minSupportedAppVersion, isNull);
-    });
-  });
-
-  group('SystemInfoJsonMapper minSupportedAppVersion round-trip', () {
-    test('round-trips a non-null version through to/from map', () {
+    test('json: round-trips a version and null through to/from map', () {
       final map = mapper.systemInfoToMap(domainInfo(minSupportedAppVersion: Version(1, 5, 0)));
       expect(map['min_supported_app_version'], '1.5.0');
       expect(mapper.systemInfoFromMap(map).minSupportedAppVersion, Version(1, 5, 0));
-    });
 
-    test('round-trips null', () {
-      final map = mapper.systemInfoToMap(domainInfo(minSupportedAppVersion: null));
-      expect(map['min_supported_app_version'], isNull);
-      expect(mapper.systemInfoFromMap(map).minSupportedAppVersion, isNull);
-    });
-
-    test('reads a malformed cached value as null instead of throwing', () {
-      final map = mapper.systemInfoToMap(domainInfo())..['min_supported_app_version'] = 'garbage';
-      expect(mapper.systemInfoFromMap(map).minSupportedAppVersion, isNull);
+      final empty = mapper.systemInfoToMap(domainInfo(minSupportedAppVersion: null));
+      expect(empty['min_supported_app_version'], isNull);
+      expect(mapper.systemInfoFromMap(empty).minSupportedAppVersion, isNull);
     });
   });
 
-  group('SystemInfoApiMapper.systemInfoFromApi bundleVersion', () {
-    test('passes the raw string through', () {
-      expect(mapper.systemInfoFromApi(apiInfo(bundleVersion: '0.14.7')).bundleVersion, '0.14.7');
+  // Conference video and the refusal of an update. A core that predates them
+  // sends no key, and a cache written before the app read them has none.
+  group('CoreInfo flags', () {
+    final flags = <(String, bool Function(CoreInfo))>[
+      ('conference_video', (core) => core.conferenceVideo),
+      ('decline_update', (core) => core.declineUpdate),
+    ];
+
+    test('api: read from the JSON key of system-info; a core without the key has none', () {
+      for (final (key, read) in flags) {
+        final info = api.SystemInfo.fromJson({
+          'core': {'version': '1.3.0', key: true},
+          'postgres': {'version': '15.0'},
+        });
+
+        expect(read(mapper.systemInfoFromApi(info).core), isTrue, reason: key);
+        expect(read(mapper.systemInfoFromApi(apiInfo()).core), isFalse, reason: key);
+      }
     });
 
-    test('maps null to null', () {
-      expect(mapper.systemInfoFromApi(apiInfo(bundleVersion: null)).bundleVersion, isNull);
-    });
-  });
+    test('json: round-trips it; a cache without the key reads as false', () {
+      for (final (key, read) in flags) {
+        final info = WebtritSystemInfo(
+          core: CoreInfo(
+            version: Version(1, 3, 0),
+            conferenceVideo: key == 'conference_video',
+            declineUpdate: key == 'decline_update',
+          ),
+          postgres: PostgresInfo(version: '15.0'),
+        );
 
-  group('SystemInfoJsonMapper bundleVersion round-trip', () {
-    test('round-trips a non-null value through to/from map', () {
-      final map = mapper.systemInfoToMap(domainInfo(bundleVersion: '0.14.7'));
-      expect(map['bundle_version'], '0.14.7');
-      expect(mapper.systemInfoFromMap(map).bundleVersion, '0.14.7');
-    });
+        final map = mapper.systemInfoToMap(info);
+        expect(map['core'], containsPair(key, true), reason: key);
+        expect(mapper.systemInfoFromMap(map).core, info.core, reason: key);
 
-    test('round-trips null', () {
-      final map = mapper.systemInfoToMap(domainInfo(bundleVersion: null));
-      expect(map['bundle_version'], isNull);
-      expect(mapper.systemInfoFromMap(map).bundleVersion, isNull);
-    });
-
-    test('reads a cached map without the key as null', () {
-      final map = mapper.systemInfoToMap(domainInfo())..remove('bundle_version');
-      expect(mapper.systemInfoFromMap(map).bundleVersion, isNull);
-    });
-  });
-
-  // Conference video. A core that predates it sends no key, and a cache written
-  // before the app read it has none.
-  group('CoreInfo conferenceVideo', () {
-    test('api: read from the JSON key of system-info', () {
-      final info = api.SystemInfo.fromJson({
-        'core': {'version': '1.3.0', 'conference_video': true},
-        'postgres': {'version': '15.0'},
-      });
-
-      expect(mapper.systemInfoFromApi(info).core.conferenceVideo, isTrue);
-    });
-
-    test('api: a core without the key has none', () {
-      expect(mapper.systemInfoFromApi(apiInfo()).core.conferenceVideo, isFalse);
-    });
-
-    test('json: round-trips it', () {
-      final info = WebtritSystemInfo(
-        core: CoreInfo(version: Version(1, 3, 0), conferenceVideo: true),
-        postgres: PostgresInfo(version: '15.0'),
-      );
-
-      final map = mapper.systemInfoToMap(info);
-      expect(map['core'], containsPair('conference_video', true));
-      expect(mapper.systemInfoFromMap(map).core, info.core);
-    });
-
-    test('json: a cache without the key reads as false', () {
-      final map = mapper.systemInfoToMap(domainInfo());
-      (map['core'] as Map<String, dynamic>).remove('conference_video');
-
-      expect(mapper.systemInfoFromMap(map).core.conferenceVideo, isFalse);
-    });
-  });
-
-  // The refusal of an update. A core that predates the request sends no key.
-  group('CoreInfo declineUpdate', () {
-    test('api: read from the JSON key of system-info', () {
-      final info = api.SystemInfo.fromJson({
-        'core': {'version': '1.3.0', 'decline_update': true},
-        'postgres': {'version': '15.0'},
-      });
-
-      expect(mapper.systemInfoFromApi(info).core.declineUpdate, isTrue);
-    });
-
-    test('api: a core without the key has none', () {
-      expect(mapper.systemInfoFromApi(apiInfo()).core.declineUpdate, isFalse);
-    });
-
-    test('json: round-trips it', () {
-      final info = WebtritSystemInfo(
-        core: CoreInfo(version: Version(1, 3, 0), declineUpdate: true),
-        postgres: PostgresInfo(version: '15.0'),
-      );
-
-      final map = mapper.systemInfoToMap(info);
-      expect(map['core'], containsPair('decline_update', true));
-      expect(mapper.systemInfoFromMap(map).core, info.core);
-    });
-
-    test('json: a cache without the key reads as false', () {
-      final map = mapper.systemInfoToMap(domainInfo());
-      (map['core'] as Map<String, dynamic>).remove('decline_update');
-
-      expect(mapper.systemInfoFromMap(map).core.declineUpdate, isFalse);
+        final cached = mapper.systemInfoToMap(domainInfo());
+        (cached['core'] as Map<String, dynamic>).remove(key);
+        expect(read(mapper.systemInfoFromMap(cached).core), isFalse, reason: key);
+      }
     });
   });
 
@@ -172,20 +97,16 @@ void main() {
       postgres: api.PostgresInfo(version: '15.0'),
     );
 
-    test('comes from the API as the core sent it, absent included', () {
+    test('comes from the API as the core sent it, survives the cache, and an old cache means none', () {
       expect(mapper.systemInfoFromApi(fromCore(180)).core.notificationDeletedRetentionDays, 180);
       expect(mapper.systemInfoFromApi(fromCore(null)).core.notificationDeletedRetentionDays, isNull);
-    });
 
-    test('survives the cache', () {
       final map = mapper.systemInfoToMap(mapper.systemInfoFromApi(fromCore(180)));
       expect(mapper.systemInfoFromMap(map).core.notificationDeletedRetentionDays, 180);
-    });
 
-    test('a cache written before the app read it means the core reports none', () {
-      final map = mapper.systemInfoToMap(domainInfo());
-      (map['core'] as Map<String, dynamic>).remove('notification_deleted_retention_days');
-      expect(mapper.systemInfoFromMap(map).core.notificationDeletedRetentionDays, isNull);
+      final cached = mapper.systemInfoToMap(domainInfo());
+      (cached['core'] as Map<String, dynamic>).remove('notification_deleted_retention_days');
+      expect(mapper.systemInfoFromMap(cached).core.notificationDeletedRetentionDays, isNull);
     });
   });
 
@@ -200,7 +121,7 @@ void main() {
 
     final expiresAt = DateTime.utc(2026, 11, 12);
 
-    test('comes from the API with every field', () {
+    test('comes from the API with every field; an absent block maps to null', () {
       final info = mapper
           .systemInfoFromApi(
             fromCore(
@@ -228,9 +149,6 @@ void main() {
           path: '/mobile-logs',
         ),
       );
-    });
-
-    test('an absent block maps to null', () {
       expect(mapper.systemInfoFromApi(fromCore(null)).core.mobileRemoteLogging, isNull);
     });
 
@@ -262,12 +180,6 @@ void main() {
       final restored = mapper.systemInfoFromJson(mapper.systemInfoToJson(domain));
 
       expect(restored.core.mobileRemoteLogging, domain.core.mobileRemoteLogging);
-    });
-
-    test('a cache written before the app read it has none', () {
-      final map = mapper.systemInfoToMap(domainInfo());
-      (map['core'] as Map<String, dynamic>).remove('mobile_remote_logging');
-      expect(mapper.systemInfoFromMap(map).core.mobileRemoteLogging, isNull);
     });
   });
 }

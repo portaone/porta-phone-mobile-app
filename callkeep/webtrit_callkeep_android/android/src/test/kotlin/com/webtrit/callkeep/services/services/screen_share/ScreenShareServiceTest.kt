@@ -63,6 +63,7 @@ class ScreenShareServiceTest {
         assertTrue("the request is answered", promotion.isCompleted)
         assertFalse(promotion.isCancelled)
         assertEquals(0, ended)
+        assertTrue("a stop once the service is in the foreground goes at once", ScreenShareSession.mayStopNow())
     }
 
     @Test
@@ -93,14 +94,6 @@ class ScreenShareServiceTest {
         assertTrue("nobody waits on a success", promotion.isCompleted && promotion.getCompletionExceptionOrNull() != null)
         assertEquals("the app asked for the stop, it is not told of an end", 0, ended)
         assertTrue("a later stop is not held back", ScreenShareSession.mayStopNow())
-    }
-
-    @Test
-    fun `a stop once the service is in the foreground goes at once`() {
-        ScreenShareSession.expectPromotion()
-        service().onStartCommand(Intent(context, ScreenShareService::class.java), 0, 1)
-
-        assertTrue(ScreenShareSession.mayStopNow())
     }
 
     @Test

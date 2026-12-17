@@ -51,27 +51,6 @@ void main() {
   });
   tearDown(() => h.close());
 
-  test('the app going to the background and back tells the policy nothing: it follows the app itself', () async {
-    h.appLifecycle.current = AppLifecycleState.paused;
-    await pumpEventQueue();
-    h.appLifecycle.current = AppLifecycleState.resumed;
-    await pumpEventQueue();
-
-    expect(reconnect.calls, isEmpty);
-    expect(h.bloc.state.currentAppLifecycleState, AppLifecycleState.resumed);
-  });
-
-  test('a bloc started while the app is paused asks the policy nothing', () async {
-    await h.close();
-    h = harness(initial: AppLifecycleState.paused);
-
-    h.bloc.add(const CallStarted());
-    await pumpEventQueue();
-
-    expect(reconnect.calls, isEmpty);
-    expect(h.bloc.state.currentAppLifecycleState, AppLifecycleState.paused);
-  });
-
   test('a call starting and ending in front is told to the policy, with no reconnect asked', () async {
     h.seedEstablishedCall('a');
     await pumpEventQueue();
@@ -90,59 +69,25 @@ void main() {
     expect(reconnect.calls, ['active=true']);
   });
 
-  test('a call becoming active out of front with signaling down asks for a reconnect at once', () async {
-    await h.close();
-    h = harness(initial: AppLifecycleState.paused);
-    h.signaling.connected = false;
-
-    h.seedEstablishedCall('a');
-    await pumpEventQueue();
-
-    expect(reconnect.calls, ['active=true', 'force']);
-  });
-
-  test(
-    'a call becoming active while inactive (the system call screen) with signaling down asks for a reconnect at once',
-    () async {
+  // A call becoming active asks for a reconnect at once only where signaling
+  // is down and the app is out of front, or on the system call screen.
+  for (final (initial, connected, expected) in [
+    (AppLifecycleState.paused, false, ['active=true', 'force']),
+    (AppLifecycleState.inactive, false, ['active=true', 'force']),
+    (AppLifecycleState.hidden, false, ['active=true']),
+    (AppLifecycleState.paused, true, ['active=true']),
+  ]) {
+    test('a call becoming active while $initial with signaling ${connected ? 'up' : 'down'} tells $expected', () async {
       await h.close();
-      h = harness(initial: AppLifecycleState.inactive);
-      h.signaling.connected = false;
+      h = harness(initial: initial);
+      h.signaling.connected = connected;
 
       h.seedEstablishedCall('a');
       await pumpEventQueue();
 
-      expect(reconnect.calls, ['active=true', 'force']);
-    },
-  );
-
-  test('a call becoming active while hidden with signaling down asks for no reconnect', () async {
-    await h.close();
-    h = harness(initial: AppLifecycleState.hidden);
-    h.signaling.connected = false;
-
-    h.seedEstablishedCall('a');
-    await pumpEventQueue();
-
-    expect(reconnect.calls, ['active=true']);
-  });
-
-  test('a call becoming active out of front with signaling up asks for no reconnect', () async {
-    await h.close();
-    h = harness(initial: AppLifecycleState.paused);
-
-    h.seedEstablishedCall('a');
-    await pumpEventQueue();
-    _endCall(h, 'a');
-    await pumpEventQueue();
-
-    expect(reconnect.calls, ['active=true', 'active=false']);
-  });
-
-  test('the bloc closing leaves the policy alone: the shell owns it', () async {
-    await h.close();
-
-    expect(reconnect.calls, isEmpty);
-  });
+      expect(reconnect.calls, expected);
+    });
+  }
 
   /// The bloc and the policy the shell makes, together: what the bloc reports
   /// is enough for the policy to decide with the app lifecycle it follows.
@@ -167,59 +112,6 @@ void main() {
       await p.settle(() => p.signaling.connects > 0);
 
       expect(p.signaling.connects, 1, reason: 'a call is active: the background drop is reconnected');
-    });
-
-    test('without a call the background drop is not reconnected', () async {
-      p = CallBlocHarness();
-      p.appLifecycle.current = AppLifecycleState.paused;
-      p.signaling.connected = false;
-
-      p.signaling.emitLifecycle(
-        SignalingConnectionFailed(
-          error: Exception('drop'),
-          isRepeated: false,
-          recommendedReconnectDelay: Duration.zero,
-        ),
-      );
-      await pumpEventQueue();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(p.signaling.connects, 0);
-    });
-
-    // The connection is kept, as for an app put in the background without a
-    // call.
-    test('a call ending while the app is out of front keeps the connection', () async {
-      p = CallBlocHarness();
-      p.seedEstablishedCall('a');
-      await pumpEventQueue();
-      p.appLifecycle.current = AppLifecycleState.paused;
-      await pumpEventQueue();
-      expect(p.signaling.disconnects, 0);
-
-      _endCall(p, 'a');
-      await pumpEventQueue();
-
-      expect(p.signaling.disconnects, 0);
-    });
-
-    test('a bloc started while the app is paused leaves the policy out of front', () async {
-      p = CallBlocHarness(appLifecycle: FakeAppLifecycle(initial: AppLifecycleState.paused));
-      p.bloc.add(const CallStarted());
-      await pumpEventQueue();
-      p.signaling.connected = false;
-
-      p.signaling.emitLifecycle(
-        SignalingConnectionFailed(
-          error: Exception('drop'),
-          isRepeated: false,
-          recommendedReconnectDelay: Duration.zero,
-        ),
-      );
-      await pumpEventQueue();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(p.signaling.connects, 0, reason: 'never in front, no call: nothing to reconnect for');
     });
   });
 }

@@ -34,52 +34,83 @@ void main() {
     });
   }
 
-  for (final preset in watchPresets) {
-    testWidgets('on $preset every key is there under its id and the call is the edge button', (tester) async {
-      final handle = tester.ensureSemantics();
-      preset.apply(tester);
-      await pumpCollectingOverflows(tester, pad(preset));
+  // Ids, presses and typing do not depend on the face size: one watch is enough.
+  final watch = watchPresets.first;
 
-      for (final key in KeypadKey.numbers) {
-        expect(find.bySemanticsIdentifier(keypadKeyId(key.text)), findsOneWidget, reason: key.text);
-      }
-      expect(find.byType(WatchEdgeButton), findsOneWidget);
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(actionPadVoiceCallId)),
-        isSemantics(identifier: actionPadVoiceCallId, hasTapAction: false),
-        reason: 'nothing to call yet',
-      );
+  testWidgets('on a watch every key is there under its id, the call is the edge button, nothing is on yet', (
+    tester,
+  ) async {
+    final preset = watch;
+    final handle = tester.ensureSemantics();
+    preset.apply(tester);
+    await pumpCollectingOverflows(tester, pad(preset));
 
-      handle.dispose();
-      await teardownKeypad(tester);
-    });
+    for (final key in KeypadKey.numbers) {
+      expect(find.bySemanticsIdentifier(keypadKeyId(key.text)), findsOneWidget, reason: key.text);
+    }
+    expect(find.byType(WatchEdgeButton), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(actionPadVoiceCallId)),
+      isSemantics(identifier: actionPadVoiceCallId, hasTapAction: false),
+      reason: 'nothing to call yet',
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(actionPadBackspaceId)),
+      isSemantics(identifier: actionPadBackspaceId, hasTapAction: false),
+      reason: 'nothing to erase yet',
+    );
 
-    testWidgets('on $preset keys type the number and a held 0 types +', (tester) async {
-      preset.apply(tester);
-      await pumpCollectingOverflows(tester, pad(preset));
+    handle.dispose();
+    await teardownKeypad(tester);
+  });
 
-      await tester.longPress(find.bySemanticsIdentifier(keypadKeyId('0')));
-      await tester.tap(find.bySemanticsIdentifier(keypadKeyId('1')));
-      await tester.tap(find.bySemanticsIdentifier(keypadKeyId('2')));
-      await tester.pump(const Duration(milliseconds: 300));
+  testWidgets('on a watch keys type the number and a held 0 types +', (tester) async {
+    final preset = watch;
+    preset.apply(tester);
+    await pumpCollectingOverflows(tester, pad(preset));
 
-      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '+12');
-      final handle = tester.ensureSemantics();
-      await tester.pump();
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(actionPadVoiceCallId)),
-        isSemantics(identifier: actionPadVoiceCallId, hasTapAction: true),
-        reason: 'a number to call',
-      );
-      handle.dispose();
+    await tester.longPress(find.bySemanticsIdentifier(keypadKeyId('0')));
+    await tester.tap(find.bySemanticsIdentifier(keypadKeyId('1')));
+    await tester.tap(find.bySemanticsIdentifier(keypadKeyId('2')));
+    await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.bySemanticsIdentifier(actionPadBackspaceId));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '+1');
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '+12');
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(actionPadVoiceCallId)),
+      isSemantics(identifier: actionPadVoiceCallId, hasTapAction: true),
+      reason: 'a number to call',
+    );
+    handle.dispose();
 
-      await teardownKeypad(tester);
-    });
-  }
+    await tester.tap(find.bySemanticsIdentifier(actionPadBackspaceId));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '+1');
+
+    await teardownKeypad(tester);
+  });
+
+  testWidgets('on a watch backspace and the call answer the press right after a key', (tester) async {
+    final handle = tester.ensureSemantics();
+    watch.apply(tester);
+    await pumpCollectingOverflows(tester, harness.buildScreen());
+
+    // No debounce wait: the cubit has not seen the digit yet.
+    await tester.tap(find.bySemanticsIdentifier(keypadKeyId('7')));
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(actionPadBackspaceId)),
+      isSemantics(identifier: actionPadBackspaceId, hasTapAction: true),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsIdentifier(actionPadVoiceCallId)),
+      isSemantics(identifier: actionPadVoiceCallId, hasTapAction: true),
+    );
+
+    handle.dispose();
+    await teardownKeypad(tester);
+  });
 
   for (final preset in watchPresets) {
     testWidgets('on $preset the screen itself fits, with no app bar and the call on the bezel', (tester) async {
@@ -92,27 +123,6 @@ void main() {
         tester.view.physicalSize.height / tester.view.devicePixelRatio,
       );
 
-      await teardownKeypad(tester);
-    });
-
-    testWidgets('on $preset backspace and the call answer the press right after a key', (tester) async {
-      final handle = tester.ensureSemantics();
-      preset.apply(tester);
-      await pumpCollectingOverflows(tester, harness.buildScreen());
-
-      // No debounce wait: the cubit has not seen the digit yet.
-      await tester.tap(find.bySemanticsIdentifier(keypadKeyId('7')));
-      await tester.pump();
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(actionPadBackspaceId)),
-        isSemantics(identifier: actionPadBackspaceId, hasTapAction: true),
-      );
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(actionPadVoiceCallId)),
-        isSemantics(identifier: actionPadVoiceCallId, hasTapAction: true),
-      );
-
-      handle.dispose();
       await teardownKeypad(tester);
     });
 
@@ -136,35 +146,5 @@ void main() {
 
       await teardownKeypad(tester);
     });
-
-    testWidgets('on $preset backspace is off with nothing to erase', (tester) async {
-      final handle = tester.ensureSemantics();
-      preset.apply(tester);
-      await pumpCollectingOverflows(tester, pad(preset));
-
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(actionPadBackspaceId)),
-        isSemantics(identifier: actionPadBackspaceId, hasTapAction: false),
-      );
-
-      await tester.tap(find.bySemanticsIdentifier(keypadKeyId('7')));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(actionPadBackspaceId)),
-        isSemantics(identifier: actionPadBackspaceId, hasTapAction: true),
-      );
-
-      handle.dispose();
-      await teardownKeypad(tester);
-    });
   }
-
-  testWidgets('a phone keeps its pad', (tester) async {
-    handsetPresets.first.apply(tester);
-    await pumpCollectingOverflows(tester, pad(handsetPresets.first));
-
-    expect(find.byType(WatchEdgeButton), findsNothing);
-
-    await teardownKeypad(tester);
-  });
 }

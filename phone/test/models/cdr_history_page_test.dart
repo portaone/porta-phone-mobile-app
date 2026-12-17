@@ -20,28 +20,27 @@ CdrHistoryPage _page(int records, {int? itemsTotal}) =>
     CdrHistoryPage(records: [for (var i = 0; i < records; i++) _record('$i')], itemsTotal: itemsTotal);
 
 void main() {
-  group('CdrHistoryPage.hasMoreAfter', () {
-    test('a reported total answers it outright', () {
-      expect(_page(50, itemsTotal: 137).hasMoreAfter(50), isTrue);
-      expect(_page(37, itemsTotal: 137).hasMoreAfter(137), isFalse);
-    });
-
-    test('a total smaller than what was taken ends the range rather than going negative', () {
+  test('CdrHistoryPage.hasMoreAfter', () {
+    final cases = <(String, CdrHistoryPage, int, bool)>[
+      ('a reported total answers it outright: more left', _page(50, itemsTotal: 137), 50, true),
+      ('a reported total answers it outright: all taken', _page(37, itemsTotal: 137), 137, false),
       // The archive can lose a record between two pages of the same walk.
-      expect(_page(10, itemsTotal: 5).hasMoreAfter(10), isFalse);
-    });
-
-    test('without a total, any records say "ask again" and only an empty page ends it', () {
+      ('a total smaller than what was taken ends the range', _page(10, itemsTotal: 5), 10, false),
       // A backend may serve fewer per page than it was asked for, so a page
       // shorter than the request is not evidence that it was the last.
-      expect(_page(50).hasMoreAfter(50), isTrue);
-      expect(_page(20).hasMoreAfter(20), isTrue);
-      expect(_page(0).hasMoreAfter(0), isFalse);
-    });
-
-    test('an empty page from a range that reports records still ends where the total says', () {
-      expect(const CdrHistoryPage.empty().hasMoreAfter(0), isFalse);
-      expect(const CdrHistoryPage(records: [], itemsTotal: 12).hasMoreAfter(0), isTrue);
-    });
+      ('without a total, a full page says ask again', _page(50), 50, true),
+      ('without a total, a short page says ask again', _page(20), 20, true),
+      ('without a total, only an empty page ends it', _page(0), 0, false),
+      ('an empty page ends it', const CdrHistoryPage.empty(), 0, false),
+      (
+        'an empty page of a range that reports records goes on',
+        const CdrHistoryPage(records: [], itemsTotal: 12),
+        0,
+        true,
+      ),
+    ];
+    for (final (reason, page, taken, expected) in cases) {
+      expect(page.hasMoreAfter(taken), expected, reason: reason);
+    }
   });
 }

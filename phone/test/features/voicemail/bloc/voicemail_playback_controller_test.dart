@@ -50,14 +50,6 @@ void main() {
       VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
 
   group('VoicemailPlaybackController', () {
-    group('initial state', () {
-      test('activeId is null, isLoading is false, error is null', () {
-        expect(controller.activeId, isNull);
-        expect(controller.isLoading, isFalse);
-        expect(controller.error, isNull);
-      });
-    });
-
     group('isMidMessage', () {
       setUp(() {
         when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
@@ -65,24 +57,14 @@ void main() {
         when(() => player.pause()).thenAnswer((_) async {});
       });
 
-      test('nothing held is nothing in the middle', () {
-        expect(controller.isMidMessage, isFalse);
-      });
-
       test('true from the press, before anything has loaded or played', () {
         unawaited(controller.play(id: 'track1', uri: uri, isLocal: true));
 
-        // Neither loading nor playing yet: the one moment that would otherwise
-        // read as "nothing going on".
+        // Set before any await. Neither loading nor playing yet: the one
+        // moment that would otherwise read as "nothing going on".
+        expect(controller.activeId, 'track1');
         expect(controller.isLoading, isFalse);
         expect(controller.isPlaying, isFalse);
-        expect(controller.isMidMessage, isTrue);
-      });
-
-      test('stays true through a pause', () async {
-        await controller.play(id: 'track1', uri: uri, isLocal: true);
-        await controller.pause();
-
         expect(controller.isMidMessage, isTrue);
       });
 
@@ -103,34 +85,9 @@ void main() {
 
         expect(controller.isMidMessage, isTrue);
       });
-
-      test('false after stop()', () async {
-        await controller.play(id: 'track1', uri: uri, isLocal: true);
-        await controller.stop();
-
-        expect(controller.isMidMessage, isFalse);
-      });
     });
 
     group('play() -- new track', () {
-      test('sets activeId immediately before any await', () {
-        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
-        when(() => player.play()).thenAnswer((_) async {});
-
-        unawaited(controller.play(id: 'track1', uri: uri, isLocal: true));
-
-        expect(controller.activeId, 'track1');
-      });
-
-      test('does not set isLoading immediately (optimistic UI)', () {
-        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
-        when(() => player.play()).thenAnswer((_) async {});
-
-        unawaited(controller.play(id: 'track1', uri: uri, isLocal: true));
-
-        expect(controller.isLoading, isFalse);
-      });
-
       test('sets isLoading after debounce threshold when source is slow', () {
         fakeAsync((async) {
           final completer = Completer<Duration?>();
@@ -162,16 +119,6 @@ void main() {
         });
       });
 
-      test('calls setAudioSource and play on the player', () async {
-        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
-        when(() => player.play()).thenAnswer((_) async {});
-
-        await controller.play(id: 'track1', uri: uri, isLocal: true);
-
-        verify(() => player.setAudioSource(any())).called(1);
-        verify(() => player.play()).called(1);
-      });
-
       test('notifies listeners when activeId changes', () {
         when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
         when(() => player.play()).thenAnswer((_) async {});
@@ -181,18 +128,6 @@ void main() {
         unawaited(controller.play(id: 'track1', uri: uri, isLocal: true));
 
         expect(notified, isTrue);
-      });
-
-      test('clears previous error when switching to a new track', () async {
-        when(() => player.setAudioSource(any())).thenThrow(Exception('load error'));
-        await controller.play(id: 'track1', uri: uri, isLocal: true);
-        expect(controller.error, isNotNull);
-
-        when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
-        when(() => player.play()).thenAnswer((_) async {});
-        unawaited(controller.play(id: 'track2', uri: uri, isLocal: true));
-
-        expect(controller.error, isNull);
       });
     });
 
@@ -299,7 +234,7 @@ void main() {
     });
 
     group('error handling', () {
-      test('sets error and clears isLoading when setAudioSource throws', () async {
+      test('sets error, clears isLoading and stops the player when setAudioSource throws', () async {
         final exception = Exception('load error');
         when(() => player.setAudioSource(any())).thenThrow(exception);
 
@@ -308,13 +243,6 @@ void main() {
         expect(controller.error, exception);
         expect(controller.isLoading, isFalse);
         expect(controller.activeId, 'track1');
-      });
-
-      test('stops player on setAudioSource error', () async {
-        when(() => player.setAudioSource(any())).thenThrow(Exception('load error'));
-
-        await controller.play(id: 'track1', uri: uri, isLocal: true);
-
         verify(() => player.stop()).called(1);
       });
     });
@@ -350,6 +278,10 @@ void main() {
           async.flushMicrotasks();
           expect(controller.activeId, isNull);
 
+          // Nor does the pending loading debounce fire.
+          async.elapse(const Duration(milliseconds: 300));
+          expect(controller.isLoading, isFalse);
+
           // The stale chain resolves -- it must not resurrect the track or start playback.
           completer.complete(null);
           async.flushMicrotasks();
@@ -358,58 +290,20 @@ void main() {
           verifyNever(() => player.play());
         });
       });
-
-      test('cancels a pending loading debounce', () {
-        fakeAsync((async) {
-          final completer = Completer<Duration?>();
-          when(() => player.setAudioSource(any())).thenAnswer((_) => completer.future);
-
-          unawaited(controller.play(id: 'track1', uri: uri, isLocal: true));
-          async.flushMicrotasks();
-
-          unawaited(controller.stop());
-          async.elapse(const Duration(milliseconds: 300));
-
-          expect(controller.isLoading, isFalse);
-
-          completer.complete(null);
-        });
-      });
-    });
-
-    group('pause / resume / seek', () {
-      test('pause() delegates to player.pause()', () async {
-        when(() => player.pause()).thenAnswer((_) async {});
-        await controller.pause();
-        verify(() => player.pause()).called(1);
-      });
-
-      test('resume() delegates to player.play()', () async {
-        when(() => player.play()).thenAnswer((_) async {});
-        await controller.resume();
-        verify(() => player.play()).called(1);
-      });
-
-      test('seek() delegates to player.seek()', () {
-        controller.seek(const Duration(seconds: 10));
-        verify(() => player.seek(const Duration(seconds: 10))).called(1);
-      });
     });
 
     group('app lifecycle', () {
-      test('stops player when app is paused', () {
-        lifecycle.current = AppLifecycleState.inactive;
-        lifecycle.current = AppLifecycleState.hidden;
-        lifecycle.current = AppLifecycleState.paused;
-        verify(() => player.stop()).called(1);
-      });
-
-      test('does not stop player on other lifecycle states', () {
+      test('stops player when app is paused, and on no other state', () {
         lifecycle.current = AppLifecycleState.inactive;
         lifecycle.current = AppLifecycleState.hidden;
         lifecycle.current = AppLifecycleState.inactive;
         lifecycle.current = AppLifecycleState.resumed;
         verifyNever(() => player.stop());
+
+        lifecycle.current = AppLifecycleState.inactive;
+        lifecycle.current = AppLifecycleState.hidden;
+        lifecycle.current = AppLifecycleState.paused;
+        verify(() => player.stop()).called(1);
       });
     });
 
@@ -441,46 +335,30 @@ void main() {
           completer.complete(null);
         });
       });
-
-      test('disposes and stops player on dispose', () async {
-        final c = build();
-        c.dispose();
-        await Future<void>.delayed(Duration.zero);
-
-        verify(() => player.stop()).called(1);
-        verify(() => player.dispose()).called(1);
-      });
     });
 
     group('resolveCacheFile -- path traversal', () {
       const base = '/var/cache/voicemail';
       final remote = Uri.parse('https://example.com/vm/audio.mp3');
 
-      test('returns null when cacheBasePath is null', () {
+      test('keeps the file under the cache, and nothing that could leave it', () {
+        // A cacheKey of ".." would escape via path.join.
+        final cases = <String?, String?>{
+          'vm-42': '$base/vm-42',
+          '../../etc/passwd': '$base/.._.._etc_passwd',
+          '..': null,
+          '.': null,
+          // Without a key the uri path segments are used, sanitized.
+          null: '$base/vm_audio.mp3',
+        };
+        cases.forEach((key, path) {
+          expect(
+            controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: key)?.path,
+            path,
+            reason: 'key $key',
+          );
+        });
         expect(controller.resolveCacheFile(cacheBasePath: null, uri: remote, cacheKey: 'k'), isNull);
-      });
-
-      test('keeps a plain cacheKey under cacheBasePath', () {
-        final file = controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: 'vm-42');
-        expect(file!.path, '$base/vm-42');
-      });
-
-      test('strips path separators from cacheKey', () {
-        final file = controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: '../../etc/passwd');
-        expect(file!.path, '$base/.._.._etc_passwd');
-      });
-
-      test('rejects a cacheKey of ".." (would escape via path.join)', () {
-        expect(controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: '..'), isNull);
-      });
-
-      test('rejects a cacheKey of "."', () {
-        expect(controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: '.'), isNull);
-      });
-
-      test('falls back to sanitized uri path segments when cacheKey is null', () {
-        final file = controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: null);
-        expect(file!.path, '$base/vm_audio.mp3');
       });
     });
   });

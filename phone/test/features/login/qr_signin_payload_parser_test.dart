@@ -32,19 +32,13 @@ void main() {
         expect(uriOnly.parse('csc:user:pass@EXAMPLE'), isA<QrSigninCredentials>());
       });
 
-      test('unknown format types are ignored', () {
+      test('unknown format types are ignored, and a uri entry without schemes falls back to csc', () {
         final result = parser(
           formats: const [
             QrSigninFormatConfig(type: 'xml'),
             QrSigninFormatConfig(type: 'uri'),
           ],
         ).parse('csc:user:pass@EXAMPLE');
-
-        expect(result, isA<QrSigninCredentials>());
-      });
-
-      test('a uri format entry without schemes falls back to csc', () {
-        final result = parser(formats: const [QrSigninFormatConfig(type: 'uri')]).parse('csc:user:pass@EXAMPLE');
 
         expect(result, isA<QrSigninCredentials>());
       });
@@ -88,40 +82,33 @@ void main() {
         expect(result, isA<QrSigninCredentials>());
       });
 
-      test('returns the user reference alone when the password is empty', () {
-        final result = parser().parse('csc:user:@EXAMPLE');
+      test('returns the user reference alone when the password is empty or omitted', () {
+        for (final raw in ['csc:user:@EXAMPLE', 'csc:user@EXAMPLE']) {
+          final result = parser().parse(raw);
 
-        expect(result, isA<QrSigninUserRefOnly>());
-        expect((result as QrSigninUserRefOnly).userRef, 'user');
+          expect(result, isA<QrSigninUserRefOnly>(), reason: raw);
+          expect((result as QrSigninUserRefOnly).userRef, 'user', reason: raw);
+        }
       });
 
-      test('returns the user reference alone when the password is omitted', () {
-        final result = parser().parse('csc:user@EXAMPLE');
-
-        expect(result, isA<QrSigninUserRefOnly>());
-        expect((result as QrSigninUserRefOnly).userRef, 'user');
-      });
-
-      test('accepts a matching expected host regardless of case', () {
-        final result = parser(expectedHost: 'EXAMPLE').parse('csc:user:pass@example');
-
-        expect(result, isA<QrSigninCredentials>());
-      });
-
-      test('accepts the test-version host marker', () {
-        final result = parser(expectedHost: 'EXAMPLE').parse('csc:user:pass@EXAMPLE*');
-
-        expect(result, isA<QrSigninCredentials>());
-      });
-
-      test('rejects a foreign host when an expected host is configured', () {
-        final result = parser(expectedHost: 'EXAMPLE').parse('csc:user:pass@OTHER');
-
-        expect((result as QrSigninParseFailure).error, QrSigninParseError.hostMismatch);
-      });
-
-      test('accepts any host when no expected host is configured', () {
-        expect(parser().parse('csc:user:pass@ANY-HOST'), isA<QrSigninCredentials>());
+      test('checks the host against the expected one', () {
+        final cases = <(String?, String), Matcher>{
+          // A matching expected host, regardless of case.
+          ('EXAMPLE', 'csc:user:pass@example'): isA<QrSigninCredentials>(),
+          // The test-version host marker.
+          ('EXAMPLE', 'csc:user:pass@EXAMPLE*'): isA<QrSigninCredentials>(),
+          // A foreign host when an expected host is configured.
+          ('EXAMPLE', 'csc:user:pass@OTHER'): isA<QrSigninParseFailure>().having(
+            (failure) => failure.error,
+            'error',
+            QrSigninParseError.hostMismatch,
+          ),
+          // Any host when no expected host is configured.
+          (null, 'csc:user:pass@ANY-HOST'): isA<QrSigninCredentials>(),
+        };
+        for (final MapEntry(key: (expectedHost, raw), value: matcher) in cases.entries) {
+          expect(parser(expectedHost: expectedHost).parse(raw), matcher, reason: '$expectedHost $raw');
+        }
       });
 
       test('ignores unknown query parameters', () {
@@ -130,68 +117,48 @@ void main() {
         expect(result, isA<QrSigninCredentials>());
       });
 
-      test('accepts the explicit password method parameter', () {
+      test('rejects core override parameters in any letter case or padded with whitespace', () {
+        final queries = [
+          for (final key in ['core', 'tenant', 'core_url', 'tenant_id']) '$key=value',
+          for (final key in ['CORE', 'Core', 'TENANT', 'Core_Url', 'TENANT_ID']) 'brand=acme&$key=value',
+          for (final key in ['+core', 'core+', 'tenant%20']) '$key=value',
+        ];
+        for (final query in queries) {
+          final result = parser().parse('csc:user:pass@EXAMPLE?$query');
+
+          expect((result as QrSigninParseFailure).error, QrSigninParseError.coreOverrideNotAllowed, reason: query);
+        }
+      });
+
+      test('accepts the password method and rejects any other, in any letter case', () {
         expect(parser().parse('csc:user:pass@EXAMPLE?m=password'), isA<QrSigninCredentials>());
-      });
-
-      test('rejects an unsupported method parameter', () {
-        final result = parser().parse('csc:user:pass@EXAMPLE?m=autoprovision');
-
-        expect((result as QrSigninParseFailure).error, QrSigninParseError.unsupportedMethod);
-      });
-
-      test('rejects core override parameters', () {
-        for (final key in ['core', 'tenant', 'core_url', 'tenant_id']) {
-          final result = parser().parse('csc:user:pass@EXAMPLE?$key=value');
-
-          expect((result as QrSigninParseFailure).error, QrSigninParseError.coreOverrideNotAllowed, reason: key);
-        }
-      });
-
-      test('rejects core override parameters in any letter case', () {
-        for (final key in ['CORE', 'Core', 'TENANT', 'Core_Url', 'TENANT_ID']) {
-          final result = parser().parse('csc:user:pass@EXAMPLE?brand=acme&$key=value');
-
-          expect((result as QrSigninParseFailure).error, QrSigninParseError.coreOverrideNotAllowed, reason: key);
-        }
-      });
-
-      test('rejects core override parameters padded with whitespace', () {
-        for (final key in ['+core', 'core+', 'tenant%20']) {
-          final result = parser().parse('csc:user:pass@EXAMPLE?$key=value');
-
-          expect((result as QrSigninParseFailure).error, QrSigninParseError.coreOverrideNotAllowed, reason: key);
-        }
-      });
-
-      test('reads the method parameter in any letter case', () {
         expect(parser().parse('csc:user:pass@EXAMPLE?M=password'), isA<QrSigninCredentials>());
 
-        for (final query in ['M=autoprovision', 'm=password&M=autoprovision', 'M=autoprovision&m=password']) {
+        for (final query in [
+          'm=autoprovision',
+          'M=autoprovision',
+          'm=password&M=autoprovision',
+          'M=autoprovision&m=password',
+        ]) {
           final result = parser().parse('csc:user:pass@EXAMPLE?$query');
 
           expect((result as QrSigninParseFailure).error, QrSigninParseError.unsupportedMethod, reason: query);
         }
       });
 
-      test('rejects malformed bodies', () {
-        for (final raw in ['csc:userpassEXAMPLE', 'csc:user:pass@', 'csc:@EXAMPLE', 'csc::pass@EXAMPLE']) {
+      test('rejects malformed bodies and broken percent-encoding', () {
+        for (final raw in [
+          'csc:userpassEXAMPLE',
+          'csc:user:pass@',
+          'csc:@EXAMPLE',
+          'csc::pass@EXAMPLE',
+          'csc:user%G1:pass@EXAMPLE',
+          'csc:user:pass@EXAMPLE?x=%zz',
+        ]) {
           final result = parser().parse(raw);
 
           expect((result as QrSigninParseFailure).error, QrSigninParseError.malformed, reason: raw);
         }
-      });
-
-      test('rejects broken percent-encoding', () {
-        final result = parser().parse('csc:user%G1:pass@EXAMPLE');
-
-        expect((result as QrSigninParseFailure).error, QrSigninParseError.malformed);
-      });
-
-      test('rejects broken percent-encoding in the query tail', () {
-        final result = parser().parse('csc:user:pass@EXAMPLE?x=%zz');
-
-        expect((result as QrSigninParseFailure).error, QrSigninParseError.malformed);
       });
     });
 
@@ -246,16 +213,18 @@ void main() {
         expect((pinned.parse(absent) as QrSigninParseFailure).error, QrSigninParseError.hostMismatch);
       });
 
-      test('rejects core override fields', () {
-        for (final key in ['core', 'tenant', 'core_url', 'tenant_id']) {
-          final result = parser().parse(payload({'user': 'u', 'password': 'p', key: 'value'}));
-
-          expect((result as QrSigninParseFailure).error, QrSigninParseError.coreOverrideNotAllowed, reason: key);
-        }
-      });
-
       test('rejects core override fields in any letter case or padded with whitespace', () {
-        for (final key in ['CORE', 'Tenant', 'Core_Url', 'TENANT_ID', ' core']) {
+        for (final key in [
+          'core',
+          'tenant',
+          'core_url',
+          'tenant_id',
+          'CORE',
+          'Tenant',
+          'Core_Url',
+          'TENANT_ID',
+          ' core',
+        ]) {
           final result = parser().parse(payload({'user': 'u', 'password': 'p', key: 'value'}));
 
           expect((result as QrSigninParseFailure).error, QrSigninParseError.coreOverrideNotAllowed, reason: key);

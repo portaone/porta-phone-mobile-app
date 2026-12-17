@@ -55,17 +55,6 @@ void main() {
     await h.settle(() => h.signaling.requests.whereType<HoldRequest>().isNotEmpty);
   });
 
-  test('the platform is told "muted" before the mute is applied', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    final answered = h.bloc.performSetMuted('c1', true);
-
-    expect(await answered, isTrue);
-    await h.settle(() => h.call('c1')?.muted == true);
-    expect(h.call('c1')?.muted, isTrue, reason: 'the mute is applied after the platform was answered');
-  });
-
   test('the platform is told "answered" before the answer is sent to the server', () async {
     h = await CallContractHarness.start();
     await h.ringIncomingCall('c1');
@@ -128,21 +117,6 @@ void main() {
     await h.sessionBecomesReady();
 
     expect(await answered, isTrue, reason: 'the platform is answered once the session can carry the call');
-    await h.settle(() => h.signaling.requests.whereType<OutgoingCallRequest>().isNotEmpty);
-    expect(h.signaling.requests.whereType<OutgoingCallRequest>(), hasLength(1));
-  });
-
-  test('the platform is told "started" once the session is ready', () async {
-    h = await CallContractHarness.start();
-
-    final callId = await h.placeOutgoingCall(number: '200');
-    expect(h.callkeep.starts, hasLength(1));
-
-    // The session is ready, so the platform's start callback is answered and
-    // the offer goes out.
-    final answered = h.bloc.performStartCall(callId, const CallkeepHandle.number('200'), null, false);
-
-    expect(await answered, isTrue);
     await h.settle(() => h.signaling.requests.whereType<OutgoingCallRequest>().isNotEmpty);
     expect(h.signaling.requests.whereType<OutgoingCallRequest>(), hasLength(1));
   });

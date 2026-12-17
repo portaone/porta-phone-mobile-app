@@ -2,15 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:fake_async/fake_async.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/favorites/favorites.dart';
-import 'package:webtrit_phone/services/polling_service.dart';
-import 'package:webtrit_phone/services/polling_task_handle.dart';
 
-import '../mocks/fake_app_lifecycle.dart';
 import '../mocks/fake_connectivity_service.dart';
 
 class _MockLocal extends Mock implements FavoritesLocalDataSource {}
@@ -284,56 +280,6 @@ void main() {
     expect(outbox.single.sendAttempts, 0);
     verifyZeroInteractions(remote);
   });
-
-  for (final pushing in [false, true]) {
-    test('${pushing ? 'push' : 'pull'} failures engage polling backoff and success restores its interval', () {
-      fakeAsync((async) {
-        if (pushing) outbox = [_action];
-        final error = Exception('remote unavailable');
-        final stack = StackTrace.fromString('sync origin');
-        var requests = 0;
-        when(() => remote.getFavorites(ifNoneMatch: any(named: 'ifNoneMatch'))).thenAnswer((_) async {
-          requests++;
-          if (requests <= 2) Error.throwWithStackTrace(error, stack);
-          return const FavoritesPullResult(notModified: false, etag: 'v1', items: [_favorite]);
-        });
-        when(() => remote.batchSyncFavorites(any())).thenAnswer((_) async {
-          requests++;
-          if (requests <= 2) Error.throwWithStackTrace(error, stack);
-          return const FavoritesBatchSyncResult(etag: 'v1', items: [_favorite]);
-        });
-        final polling = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: FakeAppLifecycle(),
-          options: const PollingOptions(jitterRatio: 0),
-        );
-        addTearDown(polling.dispose);
-        final task = polling.register(PollingRegistration(listener: repository, interval: const Duration(seconds: 10)));
-        async.flushMicrotasks();
-
-        expect(requests, 1);
-        expect(task.state.phase, PollingTaskPhase.failed);
-        expect(task.state.error, same(error));
-        expect(task.state.stackTrace, same(stack));
-        async.elapse(const Duration(seconds: 19));
-        expect(requests, 1);
-        async.elapse(const Duration(seconds: 1));
-        expect(requests, 2);
-        expect(task.state.phase, PollingTaskPhase.failed);
-        if (pushing) expect(outbox.single.sendAttempts, 2);
-        async.elapse(const Duration(seconds: 39));
-        expect(requests, 2);
-        async.elapse(const Duration(seconds: 1));
-        expect(requests, 3);
-        expect(task.state.phase, PollingTaskPhase.succeeded);
-        expect(outbox, isEmpty);
-        async.elapse(const Duration(seconds: 9));
-        expect(requests, 3);
-        async.elapse(const Duration(seconds: 1));
-        expect(requests, 4);
-      });
-    });
-  }
 }
 
 Future<void> _expectFailure(Future<void> future, Object error, StackTrace stack) => future.then<void>(

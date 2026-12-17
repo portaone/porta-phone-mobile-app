@@ -74,16 +74,13 @@ void main() {
       expect(negotiation.foundUnanswered(_update(), 1), isNull);
     });
 
-    test('one answered is not handed over again', () {
-      negotiation.ended(negotiation.foundUnanswered(_update(), 1)!, CallUpdateAnswer.acknowledged);
+    test('one answered or refused by this side is not handed over again', () {
+      for (final answer in [CallUpdateAnswer.acknowledged, CallUpdateAnswer.declined]) {
+        negotiation = RemoteUpdateNegotiation();
+        negotiation.ended(negotiation.foundUnanswered(_update(), 1)!, answer);
 
-      expect(negotiation.foundUnanswered(_update(), 1), isNull);
-    });
-
-    test('one refused by this side is not handed over again', () {
-      negotiation.ended(negotiation.foundUnanswered(_update(), 1)!, CallUpdateAnswer.declined);
-
-      expect(negotiation.foundUnanswered(_update(), 1), isNull);
+        expect(negotiation.foundUnanswered(_update(), 1), isNull, reason: '$answer');
+      }
     });
 
     test('one whose attempt ended without an answer is free again', () {
@@ -123,24 +120,20 @@ void main() {
   });
 
   group('an update a handshake shows unanswered while its answer still waits', () {
-    test('is handed back when that answer is not taken', () {
-      final attempt = negotiation.heardLive(_update())!;
-      final fromLog = _update();
-      expect(negotiation.foundUnanswered(fromLog, 1), isNull);
+    test('is handed back when that answer is not taken, and after a refused answer too', () {
+      for (final answer in [CallUpdateAnswer.notSent, CallUpdateAnswer.refused]) {
+        negotiation = RemoteUpdateNegotiation();
+        final attempt = negotiation.heardLive(_update())!;
+        final fromLog = _update();
+        expect(negotiation.foundUnanswered(fromLog, 1), isNull);
 
-      final steps = negotiation.ended(attempt, CallUpdateAnswer.notSent);
+        final steps = negotiation.ended(attempt, answer);
 
-      final again = steps.single as AnswerUpdate;
-      expect(again.update, same(fromLog));
-      expect(again.attempt.ordinal, 1);
-      expect(negotiation.foundUnanswered(_update(), 1), isNull, reason: 'handed back means being answered again');
-    });
-
-    test('is handed back after a refused answer too', () {
-      final attempt = negotiation.heardLive(_update())!;
-      negotiation.foundUnanswered(_update(), 1);
-
-      expect(negotiation.ended(attempt, CallUpdateAnswer.refused).single, isA<AnswerUpdate>());
+        final again = steps.single as AnswerUpdate;
+        expect(again.update, same(fromLog), reason: '$answer');
+        expect(again.attempt.ordinal, 1);
+        expect(negotiation.foundUnanswered(_update(), 1), isNull, reason: 'handed back means being answered again');
+      }
     });
 
     test('is not handed back once that answer was taken', () {

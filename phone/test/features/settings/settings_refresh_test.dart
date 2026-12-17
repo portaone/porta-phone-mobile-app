@@ -112,20 +112,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('pulling the account list down asks the server for the status again', (tester) async {
+  testWidgets('pulling the account list down asks for the status again and refetches the user record', (tester) async {
     await tester.pumpWidget(wrapScreen());
 
     await pullDown(tester);
 
     verify(() => registerStatusCubit.fetchStatus()).called(1);
-  });
-
-  testWidgets('the account screen has no refresh control left in its app bar', (tester) async {
-    await tester.pumpWidget(wrapScreen());
-
-    // The gesture replaced the button: a refresh action here would mean two
-    // ways to do the same thing.
-    expect(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.refresh)), findsNothing);
+    // The record carries the balance; before this the pull could not update it.
+    verify(() => userInfoCubit.refresh()).called(1);
   });
 
   testWidgets('the list can be pulled with a mouse as well', (tester) async {
@@ -138,44 +132,20 @@ void main() {
     verify(() => registerStatusCubit.fetchStatus()).called(1);
   });
 
-  testWidgets('a failed refresh explains itself', (tester) async {
-    when(() => registerStatusCubit.fetchStatus()).thenAnswer((_) async => false);
+  testWidgets('a failed status or user record fetch explains itself, with one snack bar when both fail', (
+    tester,
+  ) async {
+    for (final (statusOk, recordOk) in [(false, true), (true, false), (false, false)]) {
+      when(() => registerStatusCubit.fetchStatus()).thenAnswer((_) async => statusOk);
+      when(() => userInfoCubit.refresh()).thenAnswer((_) async => recordOk);
 
-    await tester.pumpWidget(wrapScreen());
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrapScreen());
 
-    await pullDown(tester);
+      await pullDown(tester);
 
-    expect(find.byType(SnackBar), findsOneWidget);
-  });
-
-  testWidgets('pulling the list down also refetches the user record', (tester) async {
-    // The record carries the balance; before this the pull could not update it.
-    await tester.pumpWidget(wrapScreen());
-
-    await pullDown(tester);
-
-    verify(() => userInfoCubit.refresh()).called(1);
-  });
-
-  testWidgets('a failed user record fetch explains itself too', (tester) async {
-    when(() => userInfoCubit.refresh()).thenAnswer((_) async => false);
-
-    await tester.pumpWidget(wrapScreen());
-
-    await pullDown(tester);
-
-    expect(find.byType(SnackBar), findsOneWidget);
-  });
-
-  testWidgets('both fetches failing still show one snack bar, not two', (tester) async {
-    when(() => registerStatusCubit.fetchStatus()).thenAnswer((_) async => false);
-    when(() => userInfoCubit.refresh()).thenAnswer((_) async => false);
-
-    await tester.pumpWidget(wrapScreen());
-
-    await pullDown(tester);
-
-    expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget, reason: 'status ok: $statusOk, record ok: $recordOk');
+    }
   });
 
   testWidgets('the indicator stays up until the user record cycle completes', (tester) async {
@@ -195,20 +165,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RefreshProgressIndicator), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
-  });
-
-  testWidgets('a user record cycle that fails after a while still explains itself', (tester) async {
-    final cycle = Completer<bool>();
-    when(() => userInfoCubit.refresh()).thenAnswer((_) => cycle.future);
-    await tester.pumpWidget(wrapScreen());
-
-    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(SnackBar), findsNothing);
-
-    cycle.complete(false);
-    await tester.pumpAndSettle();
-    expect(find.byType(SnackBar), findsOneWidget);
   });
 }

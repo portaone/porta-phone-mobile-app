@@ -87,21 +87,15 @@ class ReportCallEndedTest {
 
     @Test
     fun `an end the app never presented keeps a replay from presenting the call`() {
-        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.MISSED_WHILE_CONNECTING)
+        // A decline by the user is kept like an end the app never presented, for now.
+        for ((callId, reason) in listOf("c1" to PEndCallReasonEnum.MISSED_WHILE_CONNECTING, "c2" to PEndCallReasonEnum.DECLINED_BY_USER)) {
+            core.reportCallEnded(CallMetadata(callId = callId), reason)
 
-        assertTrue(core.wasEndedWithoutFlutterState("c1"))
-        event(CallLifecycleEvent.ReplayIncomingCall, "c1")
-        assertFalse("the replay must not reach the bridge", CallLifecycleEvent.ReplayIncomingCall in delivered)
-        verify(router).cancelIncomingCall("c1")
-    }
-
-    @Test
-    fun `a decline by the user is kept like an end the app never presented, for now`() {
-        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.DECLINED_BY_USER)
-
-        assertTrue(core.wasEndedWithoutFlutterState("c1"))
-        event(CallLifecycleEvent.ReplayIncomingCall, "c1")
-        assertFalse("the replay must not reach the bridge", CallLifecycleEvent.ReplayIncomingCall in delivered)
+            assertTrue("$reason", core.wasEndedWithoutFlutterState(callId))
+            event(CallLifecycleEvent.ReplayIncomingCall, callId)
+            assertFalse("the replay of $reason must not reach the bridge", CallLifecycleEvent.ReplayIncomingCall in delivered)
+            verify(router).cancelIncomingCall(callId)
+        }
     }
 
     @Test

@@ -68,23 +68,18 @@ class ActiveCallNotificationTitleTest {
 
     @Test
     fun `several calls are active calls even when one of them is dialing`() {
-        assertEquals(
-            R.string.push_notification_active_calls_channel_title,
-            ActiveCallNotificationBuilder.titleResource(
-                listOf(call("a", CallConnectionState.ACTIVE), call("b", CallConnectionState.DIALING)),
-            ),
-        )
-    }
-
-    @Test
-    fun `a call dialed while another is on hold makes active calls`() {
-        // The notification manager puts the newest call first, so the dialing one leads the list.
-        assertEquals(
-            R.string.push_notification_active_calls_channel_title,
-            ActiveCallNotificationBuilder.titleResource(
-                listOf(call("b", CallConnectionState.DIALING), call("a", CallConnectionState.HOLDING)),
-            ),
-        )
+        // The notification manager puts the newest call first, so a call dialed while another is
+        // on hold leads the list.
+        listOf(
+            listOf(call("a", CallConnectionState.ACTIVE), call("b", CallConnectionState.DIALING)),
+            listOf(call("b", CallConnectionState.DIALING), call("a", CallConnectionState.HOLDING)),
+        ).forEach { calls ->
+            assertEquals(
+                "calls ${calls.map { it.connectionState }}",
+                R.string.push_notification_active_calls_channel_title,
+                ActiveCallNotificationBuilder.titleResource(calls),
+            )
+        }
     }
 
     @Test

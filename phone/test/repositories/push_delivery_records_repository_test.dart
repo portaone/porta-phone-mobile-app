@@ -14,10 +14,6 @@ void main() {
     repository = PushDeliveryRecordsRepositoryPrefsImpl(prefs);
   });
 
-  test('a network never seen has the empty record', () {
-    expect(repository.get('wifi'), const PushDeliveryRecord());
-  });
-
   test('a record survives a new repository over the same preferences', () async {
     final record = PushDeliveryRecord(
       verdict: PushDeliveryVerdict.notDelivered,

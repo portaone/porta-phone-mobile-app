@@ -41,11 +41,14 @@ void main() {
         await callkeep.tearDown().timeout(const Duration(seconds: 15));
       } catch (_) {}
     }
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(kTearDownSettle);
   });
 
   // -------------------------------------------------------------------------
   // answerCall idempotency (Android only)
+  //
+  // answerCall on a call ended via endCall, and endCall after reportEndCall, are
+  // covered by the call_scenarios file.
   // -------------------------------------------------------------------------
 
   group('answerCall idempotency (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
@@ -64,10 +67,11 @@ void main() {
       await callkeep.answerCall(id);
       await waitFor(answerLatch.future, label: 'performAnswerCall first');
 
-      // Allow Telecom to register answered state
-      await Future.delayed(const Duration(milliseconds: 200));
+      // Wait until the main process holds the call as answered
+      final conn = await waitForConnectionState(id, CallkeepConnectionState.stateActive);
+      expect(conn, isNotNull, reason: 'the answered call must become active');
 
-      // Second answerCall on the same call — must not crash regardless of error value
+      // Second answerCall on the same call - must not crash regardless of error value
       await expectLater(callkeep.answerCall(id), completes);
 
       // performAnswerCall must have fired exactly once
@@ -77,65 +81,6 @@ void main() {
         reason: 'performAnswerCall must fire exactly once',
       );
     });
-
-    testWidgets('answerCall on a call already ended via endCall returns error', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Bob');
-
-      final endLatch = Completer<void>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete();
-      };
-      await callkeep.endCall(id);
-      await waitFor(endLatch.future, label: 'performEndCall');
-
-      final err = await callkeep.answerCall(id);
-      expect(err, isNotNull);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // endCall returns unknownCallUuid after reportEndCall (Android only)
-  // -------------------------------------------------------------------------
-
-  group('endCall returns unknownCallUuid after reportEndCall (Android only)',
-      skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('endCall after reportEndCall(remoteEnded) returns unknownCallUuid or null', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      // Control tearDown manually so fixture tearDown doesn't add a second
-      // performEndCall for this call ID and pollute the count assertion.
-      globalTearDownNeeded = false;
-
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Carol');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
-      await callkeep.reportEndCall(id, 'Carol', CallkeepEndCallReason.remoteEnded);
-      await Future.delayed(const Duration(milliseconds: 400));
-
-      // Must not throw; error may be unknownCallUuid or null
-      final err = await callkeep.endCall(id);
-      expect(
-        err == null || err == CallkeepCallRequestError.unknownCallUuid,
-        isTrue,
-        reason: 'endCall after reportEndCall must return unknownCallUuid or null, not throw',
-      );
-
-      await callkeep.tearDown();
-    });
   });
 
   // -------------------------------------------------------------------------
@@ -144,181 +89,111 @@ void main() {
 
   group('WebtritCallkeepSound ringback (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android,
       () {
-    testWidgets('playRingbackSound completes without error', (WidgetTester _) async {
+    testWidgets('stopRingbackSound when not playing, playRingbackSound and stopRingbackSound complete', (
+      WidgetTester _,
+    ) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
       }
-      await expectLater(WebtritCallkeepSound().playRingbackSound(), completes);
-    });
-
-    testWidgets('stopRingbackSound completes without error', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      await WebtritCallkeepSound().playRingbackSound();
       await expectLater(WebtritCallkeepSound().stopRingbackSound(), completes);
-    });
-
-    testWidgets('stopRingbackSound when not playing is safe', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
+      await expectLater(WebtritCallkeepSound().playRingbackSound(), completes);
       await expectLater(WebtritCallkeepSound().stopRingbackSound(), completes);
     });
   });
 
   // -------------------------------------------------------------------------
-  // performAnswerCall returning false is handled gracefully (Android only)
+  // performAnswerCall returning false (Android only)
+  //
+  // A perform* delegate method returns false to refuse. Android discards that
+  // answer for performAnswerCall: the call is answered all the same, and a
+  // refusal never ends the call.
   // -------------------------------------------------------------------------
 
-  group('performAnswerCall returning false is handled gracefully (Android only)',
+  group('performAnswerCall returning false (Android only)',
       skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('performAnswerCall returning false does not crash callkeep', (WidgetTester _) async {
+    testWidgets('performAnswerCall returning false leaves the call answered, not ended', (WidgetTester _) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
       }
       final id = nextTestId();
 
-      // Delegate returns false from performAnswerCall
-      delegate.performAnswerCallOverride = (_) => Future.value(false);
+      final asked = Completer<void>();
+      delegate.performAnswerCallOverride = (cid) {
+        if (cid == id && !asked.isCompleted) asked.complete();
+        return Future.value(false);
+      };
 
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Dan');
-      final err = await callkeep.answerCall(id);
-
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      // Must complete without exception
-      expect(() => err, returnsNormally);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // setDelegate(null) in close() pattern (Android only)
-  // -------------------------------------------------------------------------
-
-  group('setDelegate(null) in close() pattern (Android only)',
-      skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('tearDown after setDelegate(null) does not crash or fire stale callbacks', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      globalTearDownNeeded = false;
-
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Eve');
-
-      // Simulate BLoC.close(): remove delegate before tearDown
-      callkeep.setDelegate(null);
-
-      var crashDetected = false;
-      try {
-        await callkeep.tearDown();
-      } catch (_) {
-        crashDetected = true;
-      }
-
-      expect(crashDetected, isFalse, reason: 'tearDown with null delegate must not throw');
-      // The (now-null) delegate must not have received callbacks
-      expect(delegate.endCallIds.where((c) => c == id).length, 0, reason: 'null delegate must not receive callbacks');
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // performEndCall async contract (Android only)
-  // -------------------------------------------------------------------------
-
-  group('performEndCall async contract (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android,
-      () {
-    testWidgets('performEndCall async work is awaited before native connection cleanup', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Frank');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
       await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
+      await waitFor(asked.future, label: 'performAnswerCall');
+
+      final conn = await waitForConnectionState(id, CallkeepConnectionState.stateActive);
+      expect(conn, isNotNull, reason: 'the call must stay answered after the delegate refused');
+      expect(delegate.endCallIds.where((c) => c == id), isEmpty, reason: 'a refusal must not end the call');
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // performEndCall override contract (Android only)
+  // -------------------------------------------------------------------------
+
+  group('performEndCall override contract (Android only)',
+      skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
+    testWidgets('performEndCall async override runs; returning false still lets endCall complete', (
+      WidgetTester _,
+    ) async {
+      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+        markTestSkipped('Android only');
+        return;
+      }
+
+      Future<String> answeredCall(String displayName) async {
+        final id = nextTestId();
+        await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: displayName);
+
+        final answerLatch = Completer<void>();
+        delegate.onPerformAnswerCall = (cid) {
+          if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
+        };
+        await callkeep.answerCall(id);
+        await waitFor(answerLatch.future, label: 'performAnswerCall');
+        return id;
+      }
+
+      // Async work in the override (e.g. sending SIP DECLINE) must run.
+      final id = await answeredCall('Frank');
 
       final signalingDone = Completer<void>();
       delegate.performEndCallOverride = (cid, _) async {
-        // Simulate async signaling work (e.g. sending SIP DECLINE)
+        // Simulated signaling work: the fixed delay is the work itself, not a wait.
         await Future.delayed(const Duration(milliseconds: 400));
-        if (!signalingDone.isCompleted) signalingDone.complete();
+        if (cid == id && !signalingDone.isCompleted) signalingDone.complete();
         return true;
       };
 
       await callkeep.endCall(id);
 
-      // Allow time for performEndCall async work to complete after endCall returns.
-      // Android callkeep may not await performEndCall before completing endCall
-      // (fire-and-forget via IPC). Wait up to 1s to give the async work time to finish.
+      // Android may not await performEndCall before completing endCall (fire-and-forget via
+      // IPC): wait up to 1 s for the override to finish.
       if (!signalingDone.isCompleted) {
         await signalingDone.future.timeout(
           const Duration(seconds: 1),
-          onTimeout: () {}, // acceptable if platform uses fire-and-forget
+          onTimeout: () {}, // checked below
         );
       }
-      // Verify that performEndCall was actually invoked (async work ran).
       expect(
         signalingDone.isCompleted,
         isTrue,
         reason: 'performEndCall override must have been called for endCall to proceed',
       );
-    });
 
-    testWidgets('performEndCall returning false is handled gracefully', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Grace');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
-
+      // A refusal from performEndCall must not keep endCall from completing.
+      final refusedId = await answeredCall('Grace');
       delegate.performEndCallOverride = (_, __) => Future.value(false);
 
-      await expectLater(callkeep.endCall(id), completes);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // performEndCall during signaling connect race (Android only)
-  // -------------------------------------------------------------------------
-
-  group('performEndCall during signaling connect race (Android only)',
-      skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('endCall fires performEndCall even when called immediately after reportNewIncomingCall',
-        (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Hank');
-
-      // Immediately end without waiting for any answer — push race scenario
-      final err = await callkeep.endCall(id);
-
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      // Must not throw; error is acceptable (e.g. call may not yet be in Telecom)
-      expect(() => err, returnsNormally);
+      await expectLater(callkeep.endCall(refusedId), completes);
     });
   });
 }

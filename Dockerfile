@@ -48,19 +48,9 @@ RUN flutter pub get \
     && for p in packages/signaling_service/*/; do (cd "$p" && flutter pub get) || exit 1; done
 ENV PHONE_PACKAGE_TESTS=true
 # flutter test compiles every test file on its own, with the whole app behind it; for the
-# ~370 files of phone/test that compilation is most of the run (~16 min). test/all_test.dart,
-# generated here from whatever test files there are, imports them all as groups, so they
-# compile once (~3 min). They share one process, so a test that changes global state
-# (platform channel mocks, Logger.root.level, the app lifecycle state) has to restore it
-# in its own tearDown.
-CMD cd test && { \
-      echo "import 'package:flutter_test/flutter_test.dart';"; \
-      find . -name '*_test.dart' ! -name all_test.dart | sort | awk '{printf "import \x27%s\x27 as t%d;\n", $0, NR}'; \
-      echo 'void main() {'; \
-      find . -name '*_test.dart' ! -name all_test.dart | sort | awk '{printf "  group(\x27%s\x27, t%d.main);\n", $0, NR}'; \
-      echo '}'; \
-    } > all_test.dart && cd ..; \
-    rc=0; echo "=== ."; flutter test --no-pub --reporter=failures-only test/all_test.dart || rc=1; \
+# files of phone/test that compilation is most of the run (~16 min).
+# tool/scripts/test-as-one-suite.sh runs them as one suite that compiles once (~3 min).
+CMD rc=0; echo "=== ."; bash tool/scripts/test-as-one-suite.sh --no-pub --reporter=failures-only || rc=1; \
     [ "$PHONE_PACKAGE_TESTS" = true ] || exit $rc; \
     for d in $(find packages -name pubspec.yaml -not -path '*/example/*' -printf '%h\n' | sort); do \
       [ -d "$d/test" ] || continue; echo "=== $d"; \
@@ -99,20 +89,16 @@ RUN apt-get update \
     && yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null \
     && "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
 # The Android framework jars Robolectric runs the tests on, one per SDK level a test
-# names in @Config. Robolectric fetches a missing one from Maven Central while the tests
-# run, and the container starts with none, so every run fetched about 730 MB; Maven
-# Central answers 429 to an address that fetches that much, for a day, and the test class
-# then failed. It takes the jar from ~/.m2 when the jar and its .sha512 are there. They
-# come from Google's mirror of Maven Central, which serves while repo1 refuses. The
-# versions are those of the Robolectric in build.gradle; a test on another SDK level
-# still runs, fetching its jar as before.
+# names in @Config: N (24) and UPSIDE_DOWN_CAKE (34, also the default of
+# src/test/resources/robolectric.properties). Robolectric fetches a missing one from
+# Maven Central while the tests run, and the container starts with none, so every run
+# fetched hundreds of MB; Maven Central answers 429 to an address that fetches that
+# much, for a day, and the test class then failed. It takes the jar from ~/.m2 when
+# the jar and its .sha512 are there. They come from Google's mirror of Maven Central,
+# which serves while repo1 refuses. The versions are those of the Robolectric in
+# build.gradle; a test on another SDK level still runs, fetching its jar as before.
 ARG ROBOLECTRIC_ANDROID_ALL="\
     7.0.0_r1-robolectric-r1-i7 \
-    7.1.0_r7-robolectric-r1-i7 \
-    8.0.0_r4-robolectric-r1-i7 \
-    8.1.0-robolectric-4611349-i7 \
-    9-robolectric-4913185-2-i7 \
-    12-robolectric-7732740-i7 \
     14-robolectric-10818077-i7"
 RUN repo=https://maven-central.storage-download.googleapis.com/maven2/org/robolectric/android-all-instrumented \
     && for v in $ROBOLECTRIC_ANDROID_ALL; do \

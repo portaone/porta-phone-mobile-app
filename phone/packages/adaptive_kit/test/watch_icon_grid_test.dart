@@ -6,11 +6,11 @@ import 'package:adaptive_kit/adaptive_kit.dart';
 import 'helpers/screen_presets.dart';
 
 void main() {
-  Widget grid(int count, {String? title = 'PortaPhone'}) => MaterialApp(
+  Widget grid(int count) => MaterialApp(
     debugShowCheckedModeBanner: false,
     home: Scaffold(
       body: WatchIconGrid(
-        title: title,
+        title: 'PortaPhone',
         items: [
           for (var i = 0; i < count; i++)
             WatchIconGridItem(
@@ -31,10 +31,14 @@ void main() {
   for (final preset in watchPresets) {
     final round = preset.size.width == preset.size.height;
 
-    for (final count in [2, 3, 6]) {
-      testWidgets('on $preset $count cells fit the face without scrolling', (tester) async {
-        preset.apply(tester);
-        expect(await pumpCollectingOverflows(tester, grid(count)), isEmpty);
+    testWidgets('on $preset 2, 3 and 6 cells fit the face without scrolling, two larger than three to a row', (
+      tester,
+    ) async {
+      preset.apply(tester);
+      final firstCellWidth = <int, double>{};
+
+      for (final count in [2, 3, 6]) {
+        expect(await pumpCollectingOverflows(tester, grid(count)), isEmpty, reason: '$count cells');
 
         final face = Offset.zero & preset.size;
         final centre = face.center;
@@ -43,33 +47,18 @@ void main() {
           final button = tester.getRect(drawn(i));
           // The button and its caption below it, as one cell.
           final cell = Rect.fromLTRB(button.left, button.top, button.right, button.bottom + 14);
-          expect(face.contains(cell.topLeft) && face.contains(cell.bottomRight), isTrue, reason: 'cell $i');
-          expect(button.height, greaterThanOrEqualTo(36), reason: 'cell $i is a fingertip target');
+          expect(face.contains(cell.topLeft) && face.contains(cell.bottomRight), isTrue, reason: '$count: cell $i');
+          expect(button.height, greaterThanOrEqualTo(36), reason: '$count: cell $i is a fingertip target');
           if (round) {
             for (final corner in [cell.topLeft, cell.topRight, cell.bottomLeft, cell.bottomRight]) {
-              expect((corner - centre).distance, lessThan(radius), reason: 'cell $i corner $corner');
+              expect((corner - centre).distance, lessThan(radius), reason: '$count: cell $i corner $corner');
             }
           }
         }
-      });
-    }
+        firstCellWidth[count] = tester.getSize(drawn(0)).width;
+      }
 
-    testWidgets('on $preset two cells are larger than three to a row', (tester) async {
-      preset.apply(tester);
-      await pumpCollectingOverflows(tester, grid(2));
-      final two = tester.getSize(drawn(0)).width;
-      await pumpCollectingOverflows(tester, grid(6));
-      final six = tester.getSize(drawn(0)).width;
-      expect(two, greaterThan(six));
+      expect(firstCellWidth[2], greaterThan(firstCellWidth[6]!));
     });
   }
-
-  testWidgets('a cell is one button, named by its caption', (tester) async {
-    final handle = tester.ensureSemantics();
-    watchPresets.first.apply(tester);
-    await pumpCollectingOverflows(tester, grid(2, title: null));
-
-    expect(find.bySemanticsLabel('Voicemail'), findsNWidgets(2));
-    handle.dispose();
-  });
 }

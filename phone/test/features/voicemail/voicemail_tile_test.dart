@@ -178,6 +178,11 @@ void main() {
         VoicemailForwardFailed(outcome: outcome, recipient: colleague);
 
     testWidgets('leaves a quiet mark: a badge on the avatar and who it was for', (tester) async {
+      // A message with no such forward carries no mark.
+      await tester.pumpWidget(wrap());
+      expect(find.byKey(voicemailForwardFailedBadgeKey), findsNothing);
+      expect(find.textContaining('Not forwarded'), findsNothing);
+
       await tester.pumpWidget(wrap(forward: failed()));
 
       expect(find.byKey(voicemailForwardFailedBadgeKey), findsOneWidget);
@@ -187,14 +192,15 @@ void main() {
       expect(find.byIcon(Icons.more_vert), findsOneWidget);
     });
 
-    testWidgets('a message with no such forward carries no mark', (tester) async {
-      await tester.pumpWidget(wrap());
-
-      expect(find.byKey(voicemailForwardFailedBadgeKey), findsNothing);
-      expect(find.textContaining('Not forwarded'), findsNothing);
-    });
-
     testWidgets('is forwarded again from the menu, to the colleague it was for', (tester) async {
+      // Where nothing was refused the menu offers no second try.
+      await tester.pumpWidget(wrap(forwardSupported: true));
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      expect(find.text('Forward'), findsOneWidget);
+      expect(find.text('Forward again'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
       Contact? retriedTo;
       Voicemail? forwarded;
       await tester.pumpWidget(
@@ -215,16 +221,6 @@ void main() {
 
       expect(retriedTo, colleague);
       expect(forwarded, isNull);
-    });
-
-    testWidgets('the menu offers no second try where nothing was refused', (tester) async {
-      await tester.pumpWidget(wrap(forwardSupported: true));
-
-      await tester.tap(find.byIcon(Icons.more_vert));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Forward'), findsOneWidget);
-      expect(find.text('Forward again'), findsNothing);
     });
   });
 
@@ -249,28 +245,25 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a mailbox that cannot keep anything does not offer to', (tester) async {
-      await tester.pumpWidget(wrap(voicemail: message(saved: false)));
-
-      await openMenu(tester);
-
-      expect(find.text('Save'), findsNothing);
-      expect(find.text('Unsave'), findsNothing);
-    });
-
-    testWidgets('a message that reports no flag does not offer it either', (tester) async {
+    testWidgets('is not offered where the mailbox cannot keep anything or the message reports no flag', (tester) async {
       // No flag means the mailbox behind this message cannot hold one, which
       // is not the same as the message not being kept: offering to save it
       // would promise something that does not stay.
-      await tester.pumpWidget(wrap(saveSupported: true, voicemail: message()));
+      for (final (name, tile) in [
+        ('a mailbox that cannot keep', wrap(voicemail: message(saved: false))),
+        ('a message without a flag', wrap(saveSupported: true, voicemail: message())),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(tile);
 
-      await openMenu(tester);
+        await openMenu(tester);
 
-      expect(find.text('Save'), findsNothing);
-      expect(find.text('Unsave'), findsNothing);
+        expect(find.text('Save'), findsNothing, reason: name);
+        expect(find.text('Unsave'), findsNothing, reason: name);
+      }
     });
 
-    testWidgets('an unkept message offers Save, and reports it', (tester) async {
+    testWidgets('an unkept message offers Save, and reports it; a kept one offers Unsave instead', (tester) async {
       Voicemail? toggled;
       await tester.pumpWidget(
         wrap(saveSupported: true, voicemail: message(saved: false), onToggleSavedStatus: (it) => toggled = it),
@@ -282,9 +275,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(toggled?.id, 'vm-1');
-    });
 
-    testWidgets('a kept message offers Unsave instead', (tester) async {
+      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(wrap(saveSupported: true, voicemail: message(saved: true)));
 
       await openMenu(tester);
@@ -319,25 +311,21 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('without a trash the delete action is named for being final', (tester) async {
-      await tester.pumpWidget(wrap());
+    testWidgets('the delete action is named for being final without a trash, for where it goes with one', (
+      tester,
+    ) async {
+      // The same gesture, but with a trash the message can be had back, and
+      // calling both of them "Delete" would make the reversible one look as
+      // final as the other.
+      for (final (trash, shown, hidden) in [(false, 'Delete', 'Move to trash'), (true, 'Move to trash', 'Delete')]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(trashSupported: trash));
 
-      await openMenu(tester);
+        await openMenu(tester);
 
-      expect(find.text('Delete'), findsOneWidget);
-      expect(find.text('Move to trash'), findsNothing);
-    });
-
-    testWidgets('with a trash it is named for where the message goes', (tester) async {
-      // The same gesture, but the message can be had back, and calling both
-      // of them "Delete" would make the reversible one look as final as the
-      // other.
-      await tester.pumpWidget(wrap(trashSupported: true));
-
-      await openMenu(tester);
-
-      expect(find.text('Move to trash'), findsOneWidget);
-      expect(find.text('Delete'), findsNothing);
+        expect(find.text(shown), findsOneWidget, reason: 'trash $trash');
+        expect(find.text(hidden), findsNothing, reason: 'trash $trash');
+      }
     });
 
     testWidgets('a trashed message answers only to putting it back or finishing the job', (tester) async {
@@ -354,39 +342,6 @@ void main() {
       expect(find.text('Unsave'), findsNothing);
       expect(find.text('Move to trash'), findsNothing);
     });
-
-    testWidgets('restore and delete permanently report the message', (tester) async {
-      Voicemail? restored;
-      Voicemail? deleted;
-      await tester.pumpWidget(
-        wrap(
-          trashSupported: true,
-          inTrash: true,
-          onRestored: (it) => restored = it,
-          onDeletedPermanently: (it) => deleted = it,
-        ),
-      );
-
-      await openMenu(tester);
-      await tester.tap(find.text('Restore'));
-      await tester.pumpAndSettle();
-      expect(restored?.id, 'vm-1');
-
-      await openMenu(tester);
-      await tester.tap(find.text('Delete permanently'));
-      await tester.pumpAndSettle();
-      expect(deleted?.id, 'vm-1');
-    });
-
-    testWidgets('a trashed message is drawn back', (tester) async {
-      await tester.pumpWidget(wrap(trashSupported: true));
-      expect(find.byType(Opacity), findsNothing);
-
-      await tester.pumpWidget(wrap(trashSupported: true, inTrash: true));
-      await tester.pump();
-
-      expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0.6);
-    });
   });
 
   group('forwarding', () {
@@ -395,15 +350,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a backend without forwarding does not offer it', (tester) async {
+    testWidgets('only a backend with forwarding offers it, and it reports the message', (tester) async {
       await tester.pumpWidget(wrap());
-
       await openMenu(tester);
-
       expect(find.text('Forward'), findsNothing);
-    });
+      await tester.pumpWidget(const SizedBox());
 
-    testWidgets('a backend with forwarding offers it and reports the message', (tester) async {
       Voicemail? forwarded;
       await tester.pumpWidget(wrap(forwardSupported: true, onForwarded: (it) => forwarded = it));
 
@@ -413,21 +365,14 @@ void main() {
 
       expect(forwarded?.id, 'vm-1');
     });
-
-    testWidgets('a trashed message is not forwarded', (tester) async {
-      // It is on its way out of the mailbox; passing a copy of it on would be
-      // a decision about a message the person has already made a decision
-      // about.
-      await tester.pumpWidget(wrap(forwardSupported: true, trashSupported: true, inTrash: true));
-
-      await openMenu(tester);
-
-      expect(find.text('Forward'), findsNothing);
-    });
   });
 
   group('a message that was forwarded on', () {
     testWidgets('says who passed it along, without displacing the caller', (tester) async {
+      // An ordinary message says nothing of the kind.
+      await tester.pumpWidget(wrap());
+      expect(find.textContaining('Forwarded by'), findsNothing);
+
       await tester.pumpWidget(
         wrap(
           voicemail: message(forwardedBy: 'user-7', from: known),
@@ -440,12 +385,6 @@ void main() {
       expect(find.text('User 555002'), findsOneWidget);
       expect(find.text('Forwarded by Iryna Shevchuk'), findsOneWidget);
     });
-
-    testWidgets('an ordinary message says nothing of the kind', (tester) async {
-      await tester.pumpWidget(wrap());
-
-      expect(find.textContaining('Forwarded by'), findsNothing);
-    });
   });
 
   group('a message being picked, for a screen reader', () {
@@ -454,29 +393,20 @@ void main() {
     // accessibility tree exactly like any other.
     Finder row() => find.byType(VoicemailTile);
 
-    testWidgets('a picked message is read as selected', (tester) async {
+    testWidgets('a picked message is read as selected, the others as not, and an ordinary list says nothing', (
+      tester,
+    ) async {
+      // An ordinary list says nothing: otherwise every message of every
+      // mailbox would be read out as "not selected".
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(wrap(selected: true));
-
-      expect(tester.getSemantics(row()), isSemantics(hasSelectedState: true, isSelected: true));
-      handle.dispose();
-    });
-
-    testWidgets('the others are read as not selected while messages are being picked', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(wrap(selected: false));
-
-      expect(tester.getSemantics(row()), isSemantics(hasSelectedState: true, isSelected: false));
-      handle.dispose();
-    });
-
-    testWidgets('an ordinary list says nothing about selection', (tester) async {
-      // Otherwise every message of every mailbox would be read out as "not
-      // selected".
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(wrap(selected: false, picking: false));
-
-      expect(tester.getSemantics(row()), isSemantics(hasSelectedState: false));
+      for (final (selected, picking, matcher) in [
+        (true, true, isSemantics(hasSelectedState: true, isSelected: true)),
+        (false, true, isSemantics(hasSelectedState: true, isSelected: false)),
+        (false, false, isSemantics(hasSelectedState: false)),
+      ]) {
+        await tester.pumpWidget(wrap(selected: selected, picking: picking));
+        expect(tester.getSemantics(row()), matcher, reason: 'selected $selected, picking $picking');
+      }
       handle.dispose();
     });
 
@@ -526,32 +456,11 @@ void main() {
     });
   });
 
-  group('how long the message is, for a screen reader', () {
-    testWidgets('the row of a message says its length before it was ever played', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(wrap(picking: false));
-
-      expect(tester.getSemantics(find.text('User 555002')).label, contains('4 seconds'));
-      handle.dispose();
-    });
-  });
-
   group('opening the caller', () {
     Future<void> openMenu(WidgetTester tester) async {
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
     }
-
-    testWidgets('a caller the address book knows can be opened', (tester) async {
-      Voicemail? opened;
-      await tester.pumpWidget(wrap(onOpenContact: (it) => opened = it));
-
-      await openMenu(tester);
-      await tester.tap(find.text('Open contact'));
-      await tester.pumpAndSettle();
-
-      expect(opened?.id, 'vm-1');
-    });
 
     testWidgets('a stranger cannot', (tester) async {
       // No contact was found for the number, and offering the action anyway

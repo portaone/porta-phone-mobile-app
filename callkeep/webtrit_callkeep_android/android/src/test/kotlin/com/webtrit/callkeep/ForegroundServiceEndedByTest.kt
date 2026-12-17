@@ -80,23 +80,19 @@ class ForegroundServiceEndedByTest {
             .map { it.arguments[0] to it.arguments[1] }
 
     @Test
-    fun `an endCall on the user's behalf asks the backend for the user's end`() {
-        ringing("c")
+    fun `an endCall asks the backend for the end of the initiator it names`() {
+        for ((endedBy, expected) in listOf(PEndedByEnum.USER to CallEndedBy.USER, PEndedByEnum.APP to CallEndedBy.APP)) {
+            val callId = "c-$endedBy"
+            ringing(callId)
 
-        scope.launch { service.endCall("c", PEndedByEnum.USER) }
-        idle()
+            scope.launch { service.endCall(callId, endedBy) }
+            idle()
 
-        assertEquals(CallEndedBy.USER, requestedEndedBy("c"))
-    }
-
-    @Test
-    fun `an endCall of the app's own asks the backend for the app's end`() {
-        ringing("c")
-
-        scope.launch { service.endCall("c", PEndedByEnum.APP) }
-        idle()
-
-        assertEquals(CallEndedBy.APP, requestedEndedBy("c"))
+            assertEquals(expected, requestedEndedBy(callId))
+            // The backend confirms the end, so the next call rings on its own.
+            core.notifyConnectionEvent(CallLifecycleEvent.HungUp, CallMetadata(callId = callId).toBundle())
+            idle()
+        }
     }
 
     @Test

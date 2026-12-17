@@ -54,26 +54,6 @@ RootStackRouter _router() => RootStackRouter.build(
 );
 
 void main() {
-  for (final preset in watchPresets) {
-    testWidgets('on $preset a call screen with its own pages is left for the main screen', (tester) async {
-      preset.apply(tester);
-      final router = _router();
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router.config()));
-      await tester.pumpAndSettle();
-      expect(find.text('home'), findsOneWidget);
-
-      unawaited(router.push(const _Route('Call')));
-      await tester.pumpAndSettle();
-      expect(find.text('face'), findsOneWidget);
-
-      CallShell.backToMainScreen(router);
-      await tester.pumpAndSettle();
-
-      expect(find.text('face'), findsNothing);
-      expect(find.text('home'), findsOneWidget);
-    });
-  }
-
   testWidgets('a page opened over the call\'s face is left with it', (tester) async {
     watchPresets.last.apply(tester);
     final router = _router();

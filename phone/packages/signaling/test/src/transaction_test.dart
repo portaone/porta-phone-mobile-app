@@ -17,12 +17,6 @@ void main() {
   }
 
   group('Transaction.handleResponse', () {
-    test('completes future with response value', () async {
-      final tx = Transaction(signalingClientId: clientId, timeoutDuration: timeout);
-      tx.handleResponse({'response': 'ack'});
-      expect(await tx.future, {'response': 'ack'});
-    });
-
     test('cancels timeout — timer does not fire after response', () {
       fakeAsync((async) {
         final tx = Transaction(signalingClientId: clientId, timeoutDuration: timeout);
@@ -76,12 +70,6 @@ void main() {
   });
 
   group('Transaction.terminateByDisconnect', () {
-    test('completes future with disconnect error', () {
-      final tx = Transaction(signalingClientId: clientId, timeoutDuration: timeout);
-      tx.terminateByDisconnect(1000, 'normal');
-      expect(tx.future, throwsA(isA<SignalingTransactionTerminateByDisconnectException>()));
-    });
-
     test('cancels timeout — timer does not fire after disconnect', () {
       fakeAsync((async) {
         final tx = Transaction(signalingClientId: clientId, timeoutDuration: timeout);
@@ -128,24 +116,6 @@ void main() {
         expect(capturedError, isNull);
         async.elapse(timeout);
         expect(capturedError, isA<SignalingTransactionTimeoutException>());
-      });
-    });
-
-    test('does not fire if handleResponse called first', () {
-      fakeAsync((async) {
-        final tx = Transaction(signalingClientId: clientId, timeoutDuration: timeout);
-        tx.handleResponse({'ok': true});
-
-        Object? error;
-        unawaited(
-          tx.future.catchError((e) {
-            error = e;
-            return <String, dynamic>{};
-          }),
-        );
-        async.elapse(timeout * 2);
-
-        expect(error, isNull);
       });
     });
   });

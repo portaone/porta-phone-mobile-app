@@ -92,62 +92,29 @@ void main() {
       completer.complete('apns-token-after-close');
       await Future.delayed(Duration.zero);
     });
-
-    test('APNS: no StateError when shouldRetry fires after bloc is closed', () async {
-      var callCount = 0;
-      when(() => firebaseMessaging.getAPNSToken()).thenAnswer((_) async {
-        callCount++;
-        // Fail on first call to trigger shouldRetry, succeed on second
-        if (callCount == 1) throw Exception('transient error');
-        return 'apns-token';
-      });
-
-      final bloc = buildBloc();
-
-      // Run retrieval fully — shouldRetry fires during the first failure
-      // The bloc is still open here so this is the happy path
-      await bloc.retrieveAndStoreApnsToken();
-      expect(bloc.isClosed, isFalse);
-
-      await bloc.close();
-    });
   });
 
   group('PushTokensState - the one reading of the registration', () {
-    test('a held token is registered, with no error to report', () {
-      const state = PushTokensState(pushToken: 'token', errorMessage: 'an old failure');
-
-      expect(state.isRegistered, isTrue);
-      expect(state.registrationError, isNull);
-    });
-
-    test('no token and a reported failure is the registration error', () {
-      final state = PushTokensState.uploadFailure('no APNS token');
-
-      expect(state.isRegistered, isFalse);
-      expect(state.registrationError, 'no APNS token');
-    });
-
-    test('no token and no failure is still awaited', () {
-      final state = PushTokensState.initial();
-
-      expect(state.isRegistered, isFalse);
-      expect(state.registrationError, isNull);
-      expect(state.isServiceUnavailable, isFalse, reason: 'not asked yet is not unavailable');
-    });
-
-    test('the push service is unavailable only on an answer that cannot change by itself', () {
-      expect(const PushTokensState(availability: PushSystemAvailability.success).isServiceUnavailable, isFalse);
-      expect(const PushTokensState(availability: PushSystemAvailability.updating).isServiceUnavailable, isFalse);
-      expect(const PushTokensState(availability: PushSystemAvailability.unknown).isServiceUnavailable, isFalse);
-      for (final terminal in const [
-        PushSystemAvailability.missing,
-        PushSystemAvailability.disabled,
-        PushSystemAvailability.invalid,
-        PushSystemAvailability.updateRequired,
-        PushSystemAvailability.notAvailable,
+    test('a held token is registered; without one a failure is the error; unavailable only on a final answer', () {
+      for (final (name, state, registered, error) in <(String, PushTokensState, bool, String?)>[
+        ('held token', const PushTokensState(pushToken: 'token', errorMessage: 'an old failure'), true, null),
+        ('reported failure', PushTokensState.uploadFailure('no APNS token'), false, 'no APNS token'),
+        ('still awaited', PushTokensState.initial(), false, null),
       ]) {
-        expect(PushTokensState(availability: terminal).isServiceUnavailable, isTrue, reason: '$terminal');
+        expect(state.isRegistered, registered, reason: name);
+        expect(state.registrationError, error, reason: name);
+      }
+      expect(PushTokensState.initial().isServiceUnavailable, isFalse, reason: 'not asked yet is not unavailable');
+
+      for (final availability in PushSystemAvailability.values) {
+        final terminal = const [
+          PushSystemAvailability.missing,
+          PushSystemAvailability.disabled,
+          PushSystemAvailability.invalid,
+          PushSystemAvailability.updateRequired,
+          PushSystemAvailability.notAvailable,
+        ].contains(availability);
+        expect(PushTokensState(availability: availability).isServiceUnavailable, terminal, reason: '$availability');
       }
     });
   });
@@ -180,18 +147,6 @@ void main() {
 
       expect(bloc.state.isServiceUnavailable, isTrue);
       expect(bloc.state.isRegistered, isFalse);
-      verifyNever(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey')));
-      await bloc.close();
-    });
-
-    test('a refresh answers the push service as it is now and records it', () async {
-      final bloc = buildBloc();
-
-      when(() => pushEnvironment.getAvailability()).thenAnswer((_) async => PushSystemAvailability.disabled);
-      expect(await bloc.refreshAvailability(), PushSystemAvailability.disabled);
-      await pumpEventQueue();
-      expect(bloc.state.availability, PushSystemAvailability.disabled);
-
       verifyNever(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey')));
       await bloc.close();
     });

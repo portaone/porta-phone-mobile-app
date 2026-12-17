@@ -13,134 +13,57 @@ void main() {
     );
   }
 
-  testWidgets('displays initialValue as-is when includePrefixInData is false', (tester) async {
+  testWidgets('initialValue keeps or strips the prefix as includePrefixInData says', (tester) async {
     const prefix = '+380 ';
     const initial = '${prefix}991112233';
 
-    await tester.pumpWidget(
-      wrapWithMaterial(
-        const ExtendedTextFormField(
-          initialValue: initial,
-          decoration: InputDecoration(prefixText: prefix),
-          includePrefixInData: false,
+    for (final (includePrefixInData, expected) in [(false, initial), (true, '991112233')]) {
+      await tester.pumpWidget(
+        wrapWithMaterial(
+          ExtendedTextFormField(
+            key: ValueKey(includePrefixInData),
+            initialValue: initial,
+            decoration: const InputDecoration(prefixText: prefix),
+            includePrefixInData: includePrefixInData,
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
 
-    final editable = tester.widget<EditableText>(find.byType(EditableText));
-    expect(editable.controller.text, initial);
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      expect(editable.controller.text, expected, reason: 'includePrefixInData: $includePrefixInData');
+    }
   });
 
-  testWidgets('strips prefix from initialValue when includePrefixInData is true', (tester) async {
+  testWidgets('emits the value with or without the prefix, a phone number normalized', (tester) async {
     const prefix = '+380 ';
-    const initial = '${prefix}991112233';
+    final cases = <(bool, TextInputType, String, String)>[
+      (false, TextInputType.text, 'hello', 'hello'),
+      (true, TextInputType.text, '12345', '${prefix}12345'),
+      (true, TextInputType.phone, '0𝟗9 111 22 33', '$prefix${PhoneParser.normalize('0𝟗9 111 22 33')}'),
+      (false, TextInputType.phone, '0𝟗𝟗 111 22 33', PhoneParser.normalize('0𝟗𝟗 111 22 33')),
+    ];
 
-    await tester.pumpWidget(
-      wrapWithMaterial(
-        const ExtendedTextFormField(
-          initialValue: initial,
-          decoration: InputDecoration(prefixText: prefix),
-          includePrefixInData: true,
+    for (final (includePrefixInData, keyboardType, input, expected) in cases) {
+      String? emitted;
+
+      await tester.pumpWidget(
+        wrapWithMaterial(
+          ExtendedTextFormField(
+            key: ValueKey((includePrefixInData, keyboardType)),
+            decoration: const InputDecoration(prefixText: prefix),
+            includePrefixInData: includePrefixInData,
+            keyboardType: keyboardType,
+            onChanged: (value) => emitted = value,
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), input);
+      await tester.pump();
 
-    final editable = tester.widget<EditableText>(find.byType(EditableText));
-    expect(editable.controller.text, '991112233');
-  });
-
-  testWidgets('emits raw value without prefix when includePrefixInData is false (non-phone)', (tester) async {
-    const prefix = '+380 ';
-    String? emitted;
-
-    await tester.pumpWidget(
-      wrapWithMaterial(
-        ExtendedTextFormField(
-          decoration: const InputDecoration(prefixText: prefix),
-          includePrefixInData: false,
-          keyboardType: TextInputType.text,
-          onChanged: (value) => emitted = value,
-        ),
-      ),
-    );
-
-    await tester.enterText(find.byType(TextFormField), 'hello');
-    await tester.pump();
-
-    expect(emitted, 'hello');
-  });
-
-  testWidgets('emits value with prefix when includePrefixInData is true (non-phone)', (tester) async {
-    const prefix = '+380 ';
-    String? emitted;
-
-    await tester.pumpWidget(
-      wrapWithMaterial(
-        ExtendedTextFormField(
-          decoration: const InputDecoration(prefixText: prefix),
-          includePrefixInData: true,
-          keyboardType: TextInputType.text,
-          onChanged: (value) => emitted = value,
-        ),
-      ),
-    );
-
-    await tester.enterText(find.byType(TextFormField), '12345');
-    await tester.pump();
-
-    expect(emitted, '${prefix}12345');
-  });
-
-  testWidgets('normalizes phone value and includes prefix when includePrefixInData is true', (tester) async {
-    const prefix = '+380 ';
-    String? emitted;
-
-    await tester.pumpWidget(
-      wrapWithMaterial(
-        ExtendedTextFormField(
-          decoration: const InputDecoration(prefixText: prefix),
-          includePrefixInData: true,
-          keyboardType: TextInputType.phone,
-          onChanged: (value) => emitted = value,
-        ),
-      ),
-    );
-
-    const rawUserInput = '0𝟗9 111 22 33';
-
-    await tester.enterText(find.byType(TextFormField), rawUserInput);
-    await tester.pump();
-
-    final normalized = PhoneParser.normalize(rawUserInput);
-
-    expect(emitted, '$prefix$normalized');
-  });
-
-  testWidgets('normalizes phone value without prefix when includePrefixInData is false', (tester) async {
-    const prefix = '+380 ';
-    String? emitted;
-
-    await tester.pumpWidget(
-      wrapWithMaterial(
-        ExtendedTextFormField(
-          decoration: const InputDecoration(prefixText: prefix),
-          includePrefixInData: false,
-          keyboardType: TextInputType.phone,
-          onChanged: (value) => emitted = value,
-        ),
-      ),
-    );
-
-    const rawUserInput = '0𝟗𝟗 111 22 33';
-
-    await tester.enterText(find.byType(TextFormField), rawUserInput);
-    await tester.pump();
-
-    final normalized = PhoneParser.normalize(rawUserInput);
-    expect(emitted, normalized);
+      expect(emitted, expected, reason: 'includePrefixInData: $includePrefixInData, $keyboardType');
+    }
   });
 }

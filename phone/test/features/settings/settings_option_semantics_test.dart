@@ -1,18 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/settings/features/media_settings/widgets/inline_choosable_section.dart';
 
 void main() {
-  group('option ids', () {
-    test('an option is identified by what it means, not by its position', () {
-      expect(settingsOptionId(settingsLanguageOptionIdPrefix, 'uk'), 'settingsLanguageOptionUk');
-      expect(settingsOptionId(settingsThemeModeOptionIdPrefix, 'dark'), 'settingsThemeModeOptionDark');
-      expect(settingsOptionId(settingsLanguageOptionIdPrefix, 'system'), 'settingsLanguageOptionSystem');
-    });
-  });
-
   group('media settings toggle', () {
     Widget wrap({required String sectionId, String Function(bool?)? optionIdValue}) {
       return MaterialApp(

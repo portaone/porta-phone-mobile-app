@@ -17,25 +17,25 @@ void main() {
       ),
     );
     expect(device!.osLabel, 'Android 14');
-  });
 
-  test('an app name with a space in it, as a brand may launch the app, still parses', () {
-    final device = SessionDevice.parse('Acme Phone/1.18.0+0 (Pixel 9; Android: 15)');
+    final cases = <(String, String, String, String)>[
+      // A brand may launch the app under a name with a space in it.
+      ('an app name with a space', 'Acme Phone/1.18.0+0 (Pixel 9; Android: 15)', 'Acme Phone', 'Pixel 9'),
+      ('a hardware code an older build sent', 'Portaphone2/1.18.0+4 (CPH2089; Android: 12)', 'Portaphone2', 'CPH2089'),
+      ('a bare model an older build sent', 'Portaphone2/1.18.0+3 (iPhone; iOS: 16.7.16)', 'Portaphone2', 'iPhone'),
+      (
+        'a name the app percent-encoded for the header',
+        "PortaPhone/1.18.0+0 (%D0%93%D0%B0%D0%BD%D0%BD%D0%B0's M32; Android: 13)",
+        'PortaPhone',
+        "\u0413\u0430\u043d\u043d\u0430's M32",
+      ),
+    ];
+    for (final (reason, userAgent, appName, deviceName) in cases) {
+      final parsed = SessionDevice.parse(userAgent);
 
-    expect(device?.appName, 'Acme Phone');
-    expect(device?.deviceName, 'Pixel 9');
-  });
-
-  test('keeps a hardware code an older build sent as the name', () {
-    expect(SessionDevice.parse('Portaphone2/1.18.0+4 (CPH2089; Android: 12)')?.deviceName, 'CPH2089');
-    expect(SessionDevice.parse('Portaphone2/1.18.0+3 (iPhone; iOS: 16.7.16)')?.deviceName, 'iPhone');
-  });
-
-  test('decodes a name the app percent-encoded for the header', () {
-    expect(
-      SessionDevice.parse("PortaPhone/1.18.0+0 (%D0%93%D0%B0%D0%BD%D0%BD%D0%B0's M32; Android: 13)")?.deviceName,
-      "\u0413\u0430\u043d\u043d\u0430's M32",
-    );
+      expect(parsed?.appName, appName, reason: reason);
+      expect(parsed?.deviceName, deviceName, reason: reason);
+    }
   });
 
   test('leaves a percent that is not an encoding, or not UTF-8, alone', () {

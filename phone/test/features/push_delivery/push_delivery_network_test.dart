@@ -7,15 +7,16 @@ import '../../mocks/fake_connectivity_service.dart';
 
 /// How the push delivery check names a network, and where it learns of it.
 void main() {
-  test('a network is named by the kinds of connection in use, in a stable order', () {
-    expect(pushDeliveryNetworkName(const [ConnectivityResult.wifi]), 'wifi');
-    expect(pushDeliveryNetworkName(const [ConnectivityResult.vpn, ConnectivityResult.mobile]), 'mobile+vpn');
-    expect(pushDeliveryNetworkName(const [ConnectivityResult.mobile, ConnectivityResult.vpn]), 'mobile+vpn');
-  });
-
-  test('no network is named none, an empty answer included', () {
-    expect(pushDeliveryNetworkName(const [ConnectivityResult.none]), pushDeliveryNoNetwork);
-    expect(pushDeliveryNetworkName(const []), pushDeliveryNoNetwork);
+  test('a network is named by the kinds of connection in use, in a stable order; no network is none', () {
+    for (final (results, name) in <(List<ConnectivityResult>, String)>[
+      (const [ConnectivityResult.wifi], 'wifi'),
+      (const [ConnectivityResult.vpn, ConnectivityResult.mobile], 'mobile+vpn'),
+      (const [ConnectivityResult.mobile, ConnectivityResult.vpn], 'mobile+vpn'),
+      (const [ConnectivityResult.none], pushDeliveryNoNetwork),
+      (const [], pushDeliveryNoNetwork),
+    ]) {
+      expect(pushDeliveryNetworkName(results), name, reason: '$results');
+    }
   });
 
   test('the names come from the connectivity service: the network now, then each change', () async {

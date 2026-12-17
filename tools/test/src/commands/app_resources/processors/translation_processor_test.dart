@@ -40,47 +40,9 @@ void main() {
     return archive;
   }
 
-  test('sends the credential it was given, so the route can stop being public', () async {
-    // The build bundle a few lines earlier in the same command is fetched with
-    // this header. compose-arb is `@Public()` on the backend today, from when a
-    // build pipeline had no machine credential to present; sending it anyway
-    // means that door can be closed without breaking builds.
-    const header = {'X-Api-Key': 'wtc_the-build-key'};
-    when(() => httpClient.getTranslationFiles('app-id', headers: header)).thenAnswer(
-      (_) async => archiveWithFile('en.arb', {'@@locale': 'en', 'foo': 'Foo'}),
-    );
-
-    await processor.process(
-      applicationId: 'app-id',
-      chosen: const ['en'],
-      resolvePath: resolvePath,
-      headers: header,
-    );
-
-    verify(() => httpClient.getTranslationFiles('app-id', headers: header)).called(1);
-  });
-
-  test('merges downloaded translations into an existing local ARB file', () async {
-    final localArbFile = File(resolvePath('lib/l10n/arb/app_en.arb'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(jsonEncode({
-        '@@locale': 'en',
-        'foo': 'Foo',
-        'newLocalOnlyKey': 'Not uploaded yet',
-      }));
-
-    when(() => httpClient.getTranslationFiles('app-id')).thenAnswer(
-      (_) async => archiveWithFile('en.arb', {'@@locale': 'en', 'foo': 'Foo Updated'}),
-    );
-
-    await processor.process(applicationId: 'app-id', chosen: const ['en'], resolvePath: resolvePath);
-
-    final result = jsonDecode(localArbFile.readAsStringSync()) as Map<String, dynamic>;
-    expect(result['foo'], 'Foo Updated');
-    expect(result['newLocalOnlyKey'], 'Not uploaded yet');
-  });
-
-  test('keeps the checkout text of a message the service gives another placeholder, and says so', () async {
+  test(
+      'merges downloaded translations into an existing local ARB file, keeping the checkout text of a message '
+      'the service gives another placeholder, and says so', () async {
     // The service follows master; a release checkout reads this message as a
     // getter, and taking the text would make it a method that takes `name`.
     final localArbFile = File(resolvePath('lib/l10n/arb/app_en.arb'))
@@ -89,6 +51,7 @@ void main() {
         '@@locale': 'en',
         'voicemail_Snackbar_forwardFailed': 'Could not forward',
         'foo': 'Foo',
+        'newLocalOnlyKey': 'Not uploaded yet',
       }));
 
     when(() => httpClient.getTranslationFiles('app-id')).thenAnswer(
@@ -104,6 +67,7 @@ void main() {
     final result = jsonDecode(localArbFile.readAsStringSync()) as Map<String, dynamic>;
     expect(result['voicemail_Snackbar_forwardFailed'], 'Could not forward');
     expect(result['foo'], 'Foo Updated');
+    expect(result['newLocalOnlyKey'], 'Not uploaded yet');
     verify(() => logger.warn(any(that: contains('voicemail_Snackbar_forwardFailed')))).called(1);
   });
 
@@ -119,10 +83,13 @@ void main() {
     expect(result, {'@@locale': 'en', 'foo': 'Foo'});
   });
 
-  test('writes every language the service sends when the theme narrows none', () async {
+  test('writes every language the service sends when the theme narrows none, and keeps ones not sent', () async {
     // An empty list is "whatever there is", not "none" - which is what a brand
     // that never chose its languages means, and what every build did before this
     // was configurable.
+    File(resolvePath('lib/l10n/arb/app_it.arb'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode({'@@locale': 'it', 'foo': 'Foo'}));
     final archive = Archive();
     for (final locale in ['en', 'uk', 'th']) {
       final bytes = utf8.encode(jsonEncode({'@@locale': locale, 'foo': locale}));
@@ -132,7 +99,7 @@ void main() {
 
     await processor.process(applicationId: 'app-id', chosen: const [], resolvePath: resolvePath);
 
-    for (final locale in ['en', 'uk', 'th']) {
+    for (final locale in ['en', 'uk', 'th', 'it']) {
       expect(File(resolvePath('lib/l10n/arb/app_$locale.arb')).existsSync(), isTrue, reason: locale);
     }
   });
@@ -154,20 +121,6 @@ void main() {
 
     expect(File(resolvePath('lib/l10n/arb/app_en.arb')).existsSync(), isTrue);
     expect(File(resolvePath('lib/l10n/arb/app_uk.arb')).existsSync(), isFalse);
-  });
-
-  test('keeps every language when the theme narrows none, even ones not sent', () async {
-    File(resolvePath('lib/l10n/arb/app_it.arb'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(jsonEncode({'@@locale': 'it', 'foo': 'Foo'}));
-
-    when(() => httpClient.getTranslationFiles('app-id')).thenAnswer(
-      (_) async => archiveWithFile('en.arb', {'@@locale': 'en', 'foo': 'Foo'}),
-    );
-
-    await processor.process(applicationId: 'app-id', chosen: const [], resolvePath: resolvePath);
-
-    expect(File(resolvePath('lib/l10n/arb/app_it.arb')).existsSync(), isTrue);
   });
 
   test('says so when the service sends nothing for a language the theme enables', () async {

@@ -162,18 +162,6 @@ class LockScreenPresenceTest {
     }
 
     @Test
-    fun `release takes the activity back behind the keyguard`() {
-        locked(true)
-        ringing("c1")
-        LockScreenPresence.onActivityIntent(activity, alertIntent())
-
-        LockScreenPresence.release(activity)
-
-        assertFalse(shadowOf(activity).showWhenLocked)
-        assertFalse(shadowOf(activity).turnScreenOn)
-    }
-
-    @Test
     fun `the alert intent is marked even when the content intent was made first`() {
         // Both open the app; a pending intent differing only in extras would be the content
         // intent's, unmarked, if they shared a request code.

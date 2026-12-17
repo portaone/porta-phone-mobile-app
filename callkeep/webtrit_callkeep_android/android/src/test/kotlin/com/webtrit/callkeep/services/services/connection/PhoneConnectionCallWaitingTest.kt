@@ -18,7 +18,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Tests for the call-waiting audio branching logic (WT-1388).
+ * Tests for the call-waiting audio branching logic.
  *
  * When a second incoming call arrives while one call is already active or held,
  * [PhoneConnection.onShowIncomingCallUi] must play a soft call-waiting tone via
@@ -134,18 +134,8 @@ class PhoneConnectionCallWaitingTest {
     }
 
     // -------------------------------------------------------------------------
-    // stopCallWaitingTone — cleanup paths
+    // stopCallWaitingTone - cleanup paths (onSilence: PhoneConnectionTest)
     // -------------------------------------------------------------------------
-
-    @Test
-    fun `onSilence stops the call-waiting tone`() {
-        val mockAudio = mock(AudioManager::class.java)
-        val connection = createConnectionWithAudio(mockAudio)
-
-        connection.onSilence()
-
-        verify(mockAudio).stopCallWaitingTone()
-    }
 
     @Test
     fun `onDisconnect stops the call-waiting tone`() {

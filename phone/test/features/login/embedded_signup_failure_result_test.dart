@@ -5,15 +5,10 @@ import 'package:webtrit_phone/features/login/login.dart';
 // What a login page is told when its signup ends without a session is part of the page contract
 // (docs/reference/custom_login.md): pages released against it read these exact values.
 void main() {
-  test('a signup failure answers the signup the page posted on the login channel', () {
+  test('a signup failure answers on the login channel, and under the former channel name', () {
     final result = EmbeddedSignupFailure(EmbeddedSignupFailureReason.deviceLimit).result;
 
     expect(result.toJson(), {'channel': 'AppLoginChannel', 'event': 'signup', 'ok': false, 'reason': 'device_limit'});
-  });
-
-  test('a page written with the former names is answered with the former channel name', () {
-    final result = EmbeddedSignupFailure(EmbeddedSignupFailureReason.deviceLimit).result;
-
     expect(result.toFormerJson(), {
       'channel': 'WebtritLoginChannel',
       'event': 'signup',

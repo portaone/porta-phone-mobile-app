@@ -13,49 +13,25 @@ void main() {
   BundleApplication brand({String? name, String? android, String? ios}) =>
       BundleApplication(name: name, androidLaunchName: android, iosLaunchName: ios);
 
-  test('takes the caption a brand gives each store', () {
-    final application = brand(name: 'Filed under this', android: 'Acme Phone', ios: 'Acme');
+  test('picks the caption under the icon per store', () {
+    final cases = {
+      'takes the caption a brand gives each store': (
+        brand(name: 'Filed under this', android: 'Acme Phone', ios: 'Acme'),
+        ('Acme Phone', 'Acme'),
+      ),
+      'falls back to the name a brand has always been built with': (brand(name: 'Acme'), ('Acme', 'Acme')),
+      // An operator who clears the field means "use the name", not "ship an app
+      // with no label".
+      'treats a caption of blanks as none at all': (brand(name: 'Acme', android: '   '), ('Acme', 'Acme')),
+      'trims what it is given rather than shipping the spaces': (
+        brand(name: 'Acme', android: '  Acme Phone  '),
+        ('Acme Phone', 'Acme'),
+      ),
+    };
 
-    expect(application.launchNameFor(BuildPlatform.android), 'Acme Phone');
-    expect(application.launchNameFor(BuildPlatform.ios), 'Acme');
-  });
-
-  test('falls back to the name a brand has always been built with', () {
-    final application = brand(name: 'Acme');
-
-    expect(application.launchNameFor(BuildPlatform.android), 'Acme');
-    expect(application.launchNameFor(BuildPlatform.ios), 'Acme');
-  });
-
-  test('treats a caption of blanks as none at all', () {
-    // An operator who clears the field means "use the name", not "ship an app
-    // with no label".
-    final application = brand(name: 'Acme', android: '   ');
-
-    expect(application.launchNameFor(BuildPlatform.android), 'Acme');
-  });
-
-  test('trims what it is given rather than shipping the spaces', () {
-    final application = brand(name: 'Acme', android: '  Acme Phone  ');
-
-    expect(application.launchNameFor(BuildPlatform.android), 'Acme Phone');
-  });
-
-  test('reads both captions off the wire', () {
-    final application = BundleApplication.fromJson({
-      'name': 'Filed under this',
-      'androidLaunchName': 'Acme Phone',
-      'iosLaunchName': 'Acme',
-    });
-
-    expect(application.launchNameFor(BuildPlatform.android), 'Acme Phone');
-    expect(application.launchNameFor(BuildPlatform.ios), 'Acme');
-  });
-
-  test('reads a payload that has never heard of a caption', () {
-    // The backend that serves older builds returns neither field.
-    final application = BundleApplication.fromJson({'name': 'Acme'});
-
-    expect(application.launchNameFor(BuildPlatform.android), 'Acme');
+    for (final MapEntry(key: description, value: (application, (android, ios))) in cases.entries) {
+      expect(application.launchNameFor(BuildPlatform.android), android, reason: description);
+      expect(application.launchNameFor(BuildPlatform.ios), ios, reason: description);
+    }
   });
 }

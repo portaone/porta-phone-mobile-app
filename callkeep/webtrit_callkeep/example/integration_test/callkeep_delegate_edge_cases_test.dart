@@ -33,7 +33,7 @@ void main() {
         await callkeep.tearDown().timeout(const Duration(seconds: 15));
       } catch (_) {}
     }
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(kTearDownSettle);
   });
 
   // -------------------------------------------------------------------------
@@ -52,8 +52,8 @@ void main() {
       final id = nextTestId();
 
       // Use the outgoing-call path to establish an active call without touching FGS.
-      // After 80+ tests the FGS incoming-call broadcast pipeline is completely
-      // backlogged and reportNewIncomingCall / didPresentIncomingCall stop firing.
+      // Late in a long aggregate run the FGS incoming-call broadcast pipeline was seen
+      // backlogged, with reportNewIncomingCall / didPresentIncomingCall no longer firing.
       // An outgoing call reaches ACTIVE state via synchronous CS IPC calls only,
       // which remain reliable regardless of how many tests have accumulated.
       final startLatch = Completer<void>();
@@ -74,31 +74,6 @@ void main() {
 
       await callkeep.tearDown();
     });
-
-    testWidgets('setDelegate(null) then restore routes callbacks to restored delegate', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Bob');
-
-      // Temporarily remove delegate
-      callkeep.setDelegate(null);
-
-      // Restore delegate
-      callkeep.setDelegate(delegate);
-
-      // endCall should route to restored delegate
-      final endLatch = Completer<String>();
-      delegate.onPerformEndCall = (cid) {
-        if (cid == id && !endLatch.isCompleted) endLatch.complete(cid);
-      };
-      await callkeep.endCall(id);
-
-      final ended = await waitFor(endLatch.future, label: 'performEndCall after delegate restore');
-      expect(ended, id);
-    });
   });
 
   // -------------------------------------------------------------------------
@@ -106,7 +81,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('delegate swap mid-call (Android only)', skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('swapping to new delegate routes only new delegate receives events', (WidgetTester _) async {
+    testWidgets('a restored delegate gets callbacks; after a swap only the new delegate does', (WidgetTester _) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
@@ -114,12 +89,16 @@ void main() {
       final id = nextTestId();
       await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Carol');
 
+      // Temporarily remove the delegate, then restore it.
+      callkeep.setDelegate(null);
+      callkeep.setDelegate(delegate);
+
       final answerLatch = Completer<void>();
       delegate.onPerformAnswerCall = (cid) {
         if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
       };
       await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall delegate1');
+      await waitFor(answerLatch.future, label: 'performAnswerCall on the restored delegate');
 
       // Swap to delegate2
       final delegate2 = RecordingDelegate();
@@ -136,61 +115,17 @@ void main() {
       await callkeep.endCall(id);
       final ended = await waitFor(endLatch.future, label: 'performEndCall on delegate2');
       expect(ended, id);
-      expect(delegate.endCallIds.where((c) => c == id).length, 0,
-          reason: 'old delegate must not have received performEndCall');
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // didPresentIncomingCall callback (Android only)
-  // -------------------------------------------------------------------------
-
-  group('didPresentIncomingCall callback (Android only)',
-      skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('fires with null error on successful push-path registration', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-
-      final latch = Completer<CallkeepIncomingCallError?>();
-      delegate.onDidPushIncomingCall = (cid, err) {
-        if (cid == id && !latch.isCompleted) latch.complete(err);
-      };
-
-      await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id, kTestHandle1, displayName: 'Dave');
-
-      final err = await waitFor(latch.future, label: 'didPresentIncomingCall');
-      expect(err, isNull);
-    });
-
-    testWidgets('fires with callIdAlreadyExists on duplicate registration', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-
-      // First registration via main path
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Eve');
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      // Duplicate registration via push path — platform returns error directly
-      final err = await AndroidCallkeepServices.backgroundPushNotificationBootstrapService
-          .reportNewIncomingCall(id, kTestHandle1, displayName: 'Eve');
-
-      // The platform returns callIdAlreadyExists (or similar) for duplicate IDs
-      expect(err, isNotNull);
       expect(
-        err == CallkeepIncomingCallError.callIdAlreadyExists ||
-            err == CallkeepIncomingCallError.callIdAlreadyExistsAndAnswered ||
-            err == CallkeepIncomingCallError.callIdAlreadyTerminated,
-        isTrue,
+        delegate.endCallIds.where((c) => c == id).length,
+        0,
+        reason: 'old delegate must not have received performEndCall',
       );
     });
   });
+
+  // The replay of a ringing call as didPresentIncomingCall to a newly attached delegate is
+  // covered by the JVM tests (ForegroundServiceIncomingRegistrationTest), a push-path
+  // duplicate of a main-process call by the background_services file.
 
   // -------------------------------------------------------------------------
   // Audio session delegate callbacks (Android only)
@@ -198,7 +133,9 @@ void main() {
 
   group('audio session delegate callbacks (Android only)',
       skip: kIsWeb || defaultTargetPlatform != TargetPlatform.android, () {
-    testWidgets('didActivateAudioSession fires after answerCall', (WidgetTester _) async {
+    testWidgets('didActivateAudioSession fires after answer, didDeactivateAudioSession after the end', (
+      WidgetTester _,
+    ) async {
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
         markTestSkipped('Android only');
         return;
@@ -211,39 +148,25 @@ void main() {
         if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
       };
 
-      final audioLatch = Completer<void>();
+      final activateLatch = Completer<void>();
       delegate.onDidActivateAudioSession = () {
-        if (!audioLatch.isCompleted) audioLatch.complete();
+        if (!activateLatch.isCompleted) activateLatch.complete();
       };
 
       await callkeep.answerCall(id);
       await waitFor(answerLatch.future, label: 'performAnswerCall');
+
+      // Some test environments (emulators without audio) do not fire the audio session
+      // callbacks; such a case is marked skipped rather than failed.
+      final missing = <String>[];
 
       // didActivateAudioSession fires asynchronously after answer
       try {
-        await audioLatch.future.timeout(const Duration(seconds: 5));
+        await activateLatch.future.timeout(const Duration(seconds: 5));
         expect(delegate.activateAudioSessionCount, greaterThan(0));
       } on TimeoutException {
-        // Some test environments (emulators without audio) may not fire this;
-        // mark as skipped rather than fail
-        markTestSkipped('didActivateAudioSession did not fire on this device');
+        missing.add('didActivateAudioSession');
       }
-    });
-
-    testWidgets('didDeactivateAudioSession fires after call ends', (WidgetTester _) async {
-      if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-        markTestSkipped('Android only');
-        return;
-      }
-      final id = nextTestId();
-      await callkeep.reportNewIncomingCall(id, kTestHandle1, displayName: 'Grace');
-
-      final answerLatch = Completer<void>();
-      delegate.onPerformAnswerCall = (cid) {
-        if (cid == id && !answerLatch.isCompleted) answerLatch.complete();
-      };
-      await callkeep.answerCall(id);
-      await waitFor(answerLatch.future, label: 'performAnswerCall');
 
       final deactivateLatch = Completer<void>();
       delegate.onDidDeactivateAudioSession = () {
@@ -261,8 +184,10 @@ void main() {
         await deactivateLatch.future.timeout(const Duration(seconds: 5));
         expect(delegate.deactivateAudioSessionCount, greaterThan(0));
       } on TimeoutException {
-        markTestSkipped('didDeactivateAudioSession did not fire on this device');
+        missing.add('didDeactivateAudioSession');
       }
+
+      if (missing.isNotEmpty) markTestSkipped('${missing.join(' and ')} did not fire on this device');
     });
   });
 }

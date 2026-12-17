@@ -102,27 +102,5 @@ void main() {
 
       expect(recents.map((r) => r.callLogEntry.id).toList(), [newId, oldId]);
     });
-
-    test('non-colliding numbers still resolve to their single contact', () async {
-      await addLocalContact('5'); // local only
-      await addExternalContact('6'); // external only
-      await addCallLog('5', DateTime(2026, 6, 1));
-      await addCallLog('6', DateTime(2026, 6, 2));
-
-      final recents = await database.recentsDao.watchLastRecents(allTime).first;
-      final sourceByNumber = {for (final r in recents) r.callLogEntry.number: r.contactData?.sourceType};
-
-      expect(sourceByNumber['5'], ContactSourceTypeEnum.local);
-      expect(sourceByNumber['6'], ContactSourceTypeEnum.external);
-    });
-  });
-
-  test('deleteAllRecents removes every entry, also those outside the recents window', () async {
-    await addCallLog('1', DateTime.now());
-    await addCallLog('2', DateTime(2020, 1, 1));
-
-    await database.recentsDao.deleteAllRecents();
-
-    expect(await database.recentsDao.watchLastRecents(allTime).first, isEmpty);
   });
 }

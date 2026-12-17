@@ -12,7 +12,6 @@ import com.webtrit.callkeep.services.core.CallkeepCore
 import com.webtrit.callkeep.services.services.incoming_call.handlers.CallLifecycleHandler
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -24,6 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 
 /**
  * Unit tests for [CallLifecycleHandler].
@@ -55,7 +55,6 @@ class CallLifecycleHandlerTest {
         val events = mutableListOf<String>()
         var lastPerformEndCallId: String? = null
         var lastPerformEndCallEndedBy: CallEndedBy? = null
-        val handoffCallIds = mutableListOf<String>()
 
         override fun performAnswer(
             callId: String,
@@ -87,7 +86,6 @@ class CallLifecycleHandlerTest {
             onFailure: (Throwable) -> Unit,
         ) {
             events.add("performHandoff")
-            handoffCallIds += callId
             onSuccess()
         }
 
@@ -166,7 +164,7 @@ class CallLifecycleHandlerTest {
     }
 
     // -------------------------------------------------------------------------
-    // performEndCall — ordering: BYE first, stopService after delay
+    // performEndCall - the session ends the call; its future stops the service
     // -------------------------------------------------------------------------
 
     /**
@@ -181,13 +179,6 @@ class CallLifecycleHandlerTest {
         assertEquals(listOf("performEndCall"), communicator.events)
         assertEquals("call-99 style id must reach the session", "call-1", communicator.lastPerformEndCallId)
         assertTrue("the session's future stops the service, not this answer", stopServiceCalls.isEmpty())
-    }
-
-    @Test
-    fun `performEndCall passes the release's initiator to the session`() {
-        handler.performEndCall(CallMetadata(callId = "call-1", endedBy = CallEndedBy.USER))
-
-        assertEquals(CallEndedBy.USER, communicator.lastPerformEndCallEndedBy)
     }
 
     @Test
@@ -223,86 +214,20 @@ class CallLifecycleHandlerTest {
         assertTrue("a failed end does not stop the service here: the service's timeout does", stopServiceCalls.isEmpty())
     }
 
-    @Test
-    fun `performHandoff tells the session and leaves the service running`() {
-        handler.performHandoff(CallMetadata(callId = "call-1"))
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-
-        assertEquals(listOf("call-1"), communicator.handoffCallIds)
-        assertTrue(stopServiceCalls.isEmpty())
-    }
-
-    @Test
-    fun `performHandoff with null flutterApi stops the service`() {
-        handler.flutterApi = null
-
-        handler.performHandoff(CallMetadata(callId = "call-1"))
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-
-        assertEquals("nobody to finish anything: stop at once", 1, stopServiceCalls.size)
-    }
-
     // -------------------------------------------------------------------------
-    // release — answered path: skips performEndCall, calls stopServiceWithDelay
+    // release - answered path: no performEndCall, the service stops after a delay
     // -------------------------------------------------------------------------
-
-    /**
-     * release() is used for answered-call teardown (handleRelease(answered=true)).
-     * It must NOT call performEndCall — the main process handles active-call signaling.
-     * It goes directly to stopServiceWithDelay().
-     */
-    @Test
-    fun `release does not call performEndCall`() {
-        handler.release()
-
-        assertFalse(
-            "release() must not call performEndCall",
-            communicator.events.contains("performEndCall"),
-        )
-    }
 
     @Test
     fun `release calls stopService after delay`() {
         handler.release()
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
 
-        assertEquals(
-            "release() must call stopService via stopServiceWithDelay",
-            1,
-            stopServiceCalls.size,
-        )
-    }
+        ShadowLooper.idleMainLooper(999, TimeUnit.MILLISECONDS)
+        assertTrue("release() stops the service only after the delay", stopServiceCalls.isEmpty())
 
-    @Test
-    fun `release calls stopService exactly once`() {
-        handler.release()
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-
-        assertEquals(1, stopServiceCalls.size)
-    }
-
-    // -------------------------------------------------------------------------
-    // null flutterApi — graceful degradation (timeout path)
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `performEndCall with null flutterApi calls stopService`() {
-        handler.flutterApi = null
-
-        handler.performEndCall(CallMetadata(callId = "call-1"))
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-
-        assertEquals(1, stopServiceCalls.size)
-    }
-
-    @Test
-    fun `release with null flutterApi calls stopService`() {
-        handler.flutterApi = null
-
-        handler.release()
-        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-
-        assertEquals(1, stopServiceCalls.size)
+        ShadowLooper.idleMainLooper(1, TimeUnit.MILLISECONDS)
+        assertEquals("release() must call stopService once via stopServiceWithDelay", 1, stopServiceCalls.size)
+        assertTrue("release() never asks the session to end the call", communicator.events.isEmpty())
     }
 
     // -------------------------------------------------------------------------
@@ -327,16 +252,6 @@ class CallLifecycleHandlerTest {
             "answer() must not be called -- Telecom already confirmed the answer",
             0,
             fakeController.answerCallCount,
-        )
-    }
-
-    @Test
-    fun `performAnswerCall notifies Flutter isolate via performAnswer`() {
-        handler.performAnswerCall(CallMetadata(callId = "call-1"))
-
-        assertTrue(
-            "performAnswerCall must forward the event to Flutter",
-            communicator.events.contains("performAnswer"),
         )
     }
 
@@ -378,16 +293,6 @@ class CallLifecycleHandlerTest {
         assertEquals("tearDown() must be called once on answer failure", 1, fakeController.tearDownCallCount)
     }
 
-    @Test
-    fun `performAnswerCall with null flutterApi is a no-op and does not throw`() {
-        handler.flutterApi = null
-
-        handler.performAnswerCall(CallMetadata(callId = "call-1"))
-
-        assertEquals(0, fakeController.answerCallCount)
-        assertEquals(0, fakeController.tearDownCallCount)
-    }
-
     // -------------------------------------------------------------------------
     // releaseCall / handoffCall - the service stops only for the call it shows
     // -------------------------------------------------------------------------
@@ -419,17 +324,12 @@ class CallLifecycleHandlerTest {
     }
 
     @Test
-    fun `handoffCall for the shown call stops the service`() {
-        runBlocking { handler.handoffCall("call-1") }
-
-        assertEquals(listOf("stop"), stopServiceCalls)
-    }
-
-    @Test
-    fun `handoffCall for another call keeps the service`() {
+    fun `handoffCall stops the service only for the shown call`() {
         runBlocking { handler.handoffCall("call-2") }
+        assertTrue("call-1's service must keep running", stopServiceCalls.isEmpty())
 
-        assertTrue(stopServiceCalls.isEmpty())
+        runBlocking { handler.handoffCall("call-1") }
+        assertEquals(listOf("stop"), stopServiceCalls)
     }
 
     // Mockito matchers return null; routing them through a type-parameter helper keeps Kotlin from

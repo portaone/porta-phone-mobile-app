@@ -9,19 +9,17 @@ import com.webtrit.callkeep.models.CallEndedBy
 import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.services.broadcaster.CallLifecycleEvent
 import com.webtrit.callkeep.services.services.connection.models.PerformDispatchHandle
-import com.webtrit.callkeep.services.services.incoming_call.IncomingCallRelease
-import com.webtrit.callkeep.services.services.incoming_call.IncomingCallService
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
  * The end event a [PhoneConnection] dispatches names who ended the call, so performEndCall in
  * the app and in the push session does not have to guess a decline from the call's absence.
+ * That the release to the push session carries it too is checked in [IncomingReleaseSendersTest].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
@@ -99,19 +97,16 @@ class PhoneConnectionEndedByTest {
     }
 
     @Test
-    fun `a remote disconnect nobody requested is the system's`() {
+    fun `a remote or any other disconnect nobody requested is the system's`() {
         // REMOTE comes only with declineCall, which names who asked; without a request nothing
         // says who it was.
-        ringing().terminateWithCause(DisconnectCause(DisconnectCause.REMOTE))
+        for (cause in listOf(DisconnectCause.REMOTE, DisconnectCause.ERROR)) {
+            ends.clear()
 
-        assertEquals(CallEndedBy.SYSTEM, endedBy())
-    }
+            ringing("call-$cause").terminateWithCause(DisconnectCause(cause))
 
-    @Test
-    fun `any other cause without a request is the system's`() {
-        ringing().terminateWithCause(DisconnectCause(DisconnectCause.ERROR))
-
-        assertEquals(CallEndedBy.SYSTEM, endedBy())
+            assertEquals("cause $cause", CallEndedBy.SYSTEM, endedBy())
+        }
     }
 
     @Test
@@ -122,16 +117,5 @@ class PhoneConnectionEndedByTest {
         connection.hungUp(CallEndedBy.APP)
 
         assertEquals(listOf(CallEndedBy.USER, CallEndedBy.USER), ends.map { it?.endedBy })
-    }
-
-    @Test
-    fun `the release to the push session carries the initiator`() {
-        ringing("released").onReject()
-
-        val release =
-            shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>())
-                .broadcastIntents
-                .last { it.action == IncomingCallRelease.IC_RELEASE_ENDED.name }
-        assertEquals(CallEndedBy.USER, IncomingCallService.releaseEndedBy(release.extras))
     }
 }

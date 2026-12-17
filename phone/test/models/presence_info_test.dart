@@ -29,23 +29,13 @@ void main() {
   final earlier = DateTime(2026, 11, 24, 10);
   final later = DateTime(2026, 11, 24, 11);
 
-  group('the source that answers first: direct, then SIP', () {
-    test('only the direct records are left when both sources have some', () {
-      final app = _presence(id: 'app', source: PresenceInfoSource.direct);
-      final pbx = _presence(id: 'pbx', source: PresenceInfoSource.sip);
+  test('the source that answers first: direct, then SIP, nothing in nothing out', () {
+    final app = _presence(id: 'app', source: PresenceInfoSource.direct);
+    final pbx = _presence(id: 'pbx', source: PresenceInfoSource.sip);
 
-      expect([pbx, app].leadingSource, [app]);
-    });
-
-    test('the SIP records are used when there is no direct one', () {
-      final pbx = _presence(id: 'pbx', source: PresenceInfoSource.sip);
-
-      expect([pbx].leadingSource, [pbx]);
-    });
-
-    test('nothing in, nothing out', () {
-      expect(const <PresenceInfo>[].leadingSource, isEmpty);
-    });
+    expect([pbx, app].leadingSource, [app]);
+    expect([pbx].leadingSource, [pbx]);
+    expect(const <PresenceInfo>[].leadingSource, isEmpty);
   });
 
   group('whether a contact can be reached', () {
@@ -64,12 +54,9 @@ void main() {
       expect([pbx, app].reachable(registered: true), isFalse);
     });
 
-    test('is the registration when nothing was published', () {
+    test('is the registration when nothing was published, and no when nothing is known at all', () {
       expect(const <PresenceInfo>[].reachable(registered: true), isTrue);
       expect(const <PresenceInfo>[].reachable(registered: false), isFalse);
-    });
-
-    test('is no when nothing is known at all', () {
       expect(const <PresenceInfo>[].reachable(registered: null), isFalse);
     });
   });
@@ -138,14 +125,6 @@ void main() {
       final web = app('web', later, available: false, activities: const [PresenceActivity.doNotDisturb]);
 
       expect([phone, web].primaryActivity, PresenceActivity.doNotDisturb);
-    });
-
-    test('unavailable set last hides an earlier available', () {
-      final phone = app('phone', earlier);
-      final web = app('web', later, available: false);
-
-      expect([phone, web].primary, web);
-      expect([phone, web].reachable(registered: true), isFalse);
     });
 
     test('available set last clears an activity left on another device', () {

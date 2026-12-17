@@ -24,39 +24,21 @@ void main() {
     return WebtritApiClient.inner(Uri.https(authority), '', httpClient: MockClient(handler));
   }
 
-  test('a patch carries the locale', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
+  test('every verb carries the locale, and no locale means no header at all', () async {
+    final cases = <String, (Future<Object?> Function(WebtritApiClient), String?)>{
+      'a patch': ((c) => c.updateUserVoicemail(token, 'vm-1', seen: true, locale: locale), locale),
+      'a delete': ((c) => c.deleteUserVoicemail(token, 'vm-1', locale: locale), locale),
+      'a get': ((c) => c.getUserVoicemailList(token, locale: locale), locale),
+      'no locale': ((c) => c.deleteUserVoicemail(token, 'vm-1'), null),
+    };
 
-    await apiClient.updateUserVoicemail(token, 'vm-1', seen: true, locale: locale);
+    for (final MapEntry(key: description, value: (call, expected)) in cases.entries) {
+      late Request captured;
 
-    expect(captured.headers['accept-language'], locale);
-  });
+      await call(clientCapturing((request) => captured = request));
 
-  test('a delete carries the locale', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.deleteUserVoicemail(token, 'vm-1', locale: locale);
-
-    expect(captured.headers['accept-language'], locale);
-  });
-
-  test('a get carries the locale', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.getUserVoicemailList(token, locale: locale);
-
-    expect(captured.headers['accept-language'], locale);
-  });
-
-  test('no locale means no header at all', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.deleteUserVoicemail(token, 'vm-1');
-
-    expect(captured.headers.containsKey('accept-language'), isFalse);
+      expect(captured.headers['accept-language'], expected, reason: description);
+      expect(captured.headers.containsKey('accept-language'), expected != null, reason: description);
+    }
   });
 }

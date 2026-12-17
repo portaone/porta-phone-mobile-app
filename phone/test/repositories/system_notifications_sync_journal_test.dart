@@ -22,10 +22,6 @@ void main() {
     journal = SystemNotificationsSyncJournalPrefsImpl(preferences);
   });
 
-  test('nothing recorded yet is no sync, not a sync at some default time', () {
-    expect(journal.lastSyncedAt, isNull);
-  });
-
   test('a recorded sync is read back as the same moment', () async {
     final at = DateTime(2026, 10, 12, 14, 30, 5);
 

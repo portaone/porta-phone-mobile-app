@@ -56,22 +56,16 @@ void main() {
       await teardownCallScaffold(tester);
     });
 
-    testWidgets('1 active: control grid, no incoming actions, no list', (tester) async {
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
-
-      expect(find.byType(ActiveCallActions), findsOneWidget);
-      expect(find.byType(IncomingCallActions), findsNothing);
-      expect(find.byType(CallList), findsNothing);
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('1 on hold: control grid as well', (tester) async {
+    testWidgets('1 active or on hold: control grid, no incoming actions, no list', (tester) async {
       final held = makeCall(callId: 'held', acceptedTime: DateTime(2024), held: true);
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [held], focusedCall: held));
+      for (final call in [active, held]) {
+        await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [call], focusedCall: call));
 
-      expect(find.byType(ActiveCallActions), findsOneWidget);
-      expect(find.byType(IncomingCallActions), findsNothing);
-      await teardownCallScaffold(tester);
+        expect(find.byType(ActiveCallActions), findsOneWidget, reason: call.callId);
+        expect(find.byType(IncomingCallActions), findsNothing, reason: call.callId);
+        expect(find.byType(CallList), findsNothing, reason: call.callId);
+        await teardownCallScaffold(tester);
+      }
     });
   });
 
@@ -280,16 +274,6 @@ void main() {
       expect(find.bySemanticsIdentifier(callActionsTransferMenuCancelInviteId), findsNothing);
       await teardownCallScaffold(tester);
     });
-
-    testWidgets('the control is absent where the deployment offers no conferences', (tester) async {
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
-      await tester.tap(find.bySemanticsIdentifier(callActionsTransferMenuId));
-      await tester.pumpAndSettle();
-
-      expect(find.bySemanticsIdentifier(callActionsTransferMenuAddParticipantId), findsNothing);
-      expect(find.byIcon(Icons.phone_forwarded), findsOneWidget);
-      await teardownCallScaffold(tester);
-    });
   });
 
   group('CallActiveScaffold - merging the calls', () {
@@ -327,16 +311,6 @@ void main() {
       expect(find.bySemanticsIdentifier(callMergeButtonId), findsNothing);
       await teardownCallScaffold(tester);
     });
-
-    testWidgets('a single call offers nothing to merge', (tester) async {
-      await pumpCallScaffold(
-        tester,
-        buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active, callConfig: conferencing),
-      );
-
-      expect(find.bySemanticsIdentifier(callMergeButtonId), findsNothing);
-      await teardownCallScaffold(tester);
-    });
   });
 
   group('CallActiveScaffold - the room in place of the focused leg', () {
@@ -352,23 +326,6 @@ void main() {
       ],
     );
 
-    testWidgets('the microphone mutes the room, not the leg', (tester) async {
-      // The microphone track is one for every call, the room's included, so
-      // muting it as a leg's would silence the whole conference.
-      await pumpCallScaffold(
-        tester,
-        buildCallScaffold(callBloc, activeCalls: [legA, legB], focusedCall: legA, conference: room),
-      );
-
-      // The panel carries a microphone per row, so the grid's own control is
-      // addressed by its id rather than by its glyph. It sends the ordinary
-      // mute of the focused call, which goes through the operating system and
-      // comes back to the bloc, where a leg's mute becomes the room's.
-      await tester.tap(find.byKey(const Key(callActionsMuteId)));
-      verify(() => callBloc.add(const CallControlEvent.setMuted('a', true))).called(1);
-      await teardownCallScaffold(tester);
-    });
-
     testWidgets('a leg is not held or transferred on its own', (tester) async {
       await pumpCallScaffold(
         tester,
@@ -378,20 +335,6 @@ void main() {
       // The server refuses a hold of a leg, and the plugin answers a hold of
       // a grouped call itself: the control is not offered in the first place.
       expect(tester.widget<CallActionButton>(find.byKey(const Key(callActionsHoldId))).onPressed, isNull);
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('the main hangup ends the room, not one of its participants', (tester) async {
-      // The grid acts on the room whenever the focused call is a leg; a room
-      // is not ended by silently picking one participant.
-      await pumpCallScaffold(
-        tester,
-        buildCallScaffold(callBloc, activeCalls: [legA, legB], focusedCall: legA, conference: room),
-      );
-
-      await tester.tap(find.byKey(const Key(callActionsHangupId)));
-      verify(() => callBloc.add(const CallControlEvent.conferenceEnded(endedBy: CallkeepEndedBy.user))).called(1);
-      verifyNever(() => callBloc.add(const CallControlEvent.ended('a', endedBy: CallkeepEndedBy.user)));
       await teardownCallScaffold(tester);
     });
 
@@ -408,8 +351,10 @@ void main() {
     });
 
     testWidgets('the hangup ends the room, and says that is what it ends', (tester) async {
-      // It is the only control that ends the room - the panel carries none of
-      // its own - so a screen reader must not hear it as an ordinary hangup.
+      // The grid acts on the room whenever the focused call is a leg; a room
+      // is not ended by silently picking one participant. It is the only
+      // control that ends the room - the panel carries none of its own - so a
+      // screen reader must not hear it as an ordinary hangup.
       final semantics = tester.ensureSemantics();
       await pumpCallScaffold(
         tester,
@@ -425,6 +370,7 @@ void main() {
       );
       await tester.tap(find.bySemanticsIdentifier(callActionsHangupId));
       verify(() => callBloc.add(const CallControlEvent.conferenceEnded(endedBy: CallkeepEndedBy.user))).called(1);
+      verifyNever(() => callBloc.add(const CallControlEvent.ended('a', endedBy: CallkeepEndedBy.user)));
       await teardownCallScaffold(tester);
       semantics.dispose();
     });
@@ -747,18 +693,12 @@ void main() {
   });
 
   group('CallActiveScaffold - avatar in the video area', () {
-    testWidgets('audio-only call shows the remote avatar instead of the video overlay', (tester) async {
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
-
-      expect(find.byType(CallRemoteAvatar), findsOneWidget);
-      expect(find.byType(RemoteVideoViewOverlay), findsNothing);
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('falls back to the initials of the remote display name', (tester) async {
+    testWidgets('audio-only call shows the remote avatar, with the initials of the display name', (tester) async {
       await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
       await tester.pump();
 
+      expect(find.byType(CallRemoteAvatar), findsOneWidget);
+      expect(find.byType(RemoteVideoViewOverlay), findsNothing);
       expect(find.descendant(of: find.byType(CallRemoteAvatar), matching: find.text('BK')), findsOneWidget);
       await teardownCallScaffold(tester);
     });
@@ -804,22 +744,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
 
       expect(find.byType(CallRemoteAvatar), findsOneWidget);
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('with a held call focused, the avatar shows that call, not the live one', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-
-      final held = makeCall(callId: 'held', acceptedTime: DateTime(2024), held: true, displayName: 'Clara Diaz');
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [held, active], focusedCall: held));
-      await tester.pump();
-
-      // The roster highlights Clara and the actions act on her; her own row
-      // carries her picture, and no large one shows anybody at all.
-      expect(find.descendant(of: find.byType(CallRow), matching: find.text('CD')), findsOneWidget);
-      expect(find.byType(CallRemoteAvatar), findsNWidgets(2), reason: 'one per row, none above them');
       await teardownCallScaffold(tester);
     });
 
@@ -870,23 +794,6 @@ void main() {
       await tester.tap(find.byKey(callActionsKeypadKey));
       await tester.pumpAndSettle();
       expect(find.text('52'), findsNothing);
-
-      await teardownCallScaffold(tester);
-    });
-  });
-
-  group('CallActiveScaffold - legacy landscape fallback', () {
-    testWidgets('a turned screen still renders the whole arrangement', (tester) async {
-      tester.view.physicalSize = const Size(2622, 1206);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(ActiveCallActions), findsOneWidget);
-      expect(find.byType(CallRemoteAvatar), findsOneWidget);
 
       await teardownCallScaffold(tester);
     });

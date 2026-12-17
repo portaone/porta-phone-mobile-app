@@ -14,26 +14,16 @@ EncodingConfig _encodingFor(List<String>? names) {
 }
 
 void main() {
-  group('conference codecs from the build', () {
-    test('are opus, PCMA and PCMU when the build names none', () {
-      expect(_encodingFor(null).conferenceAudioCodecs, {RTPCodec.opus, RTPCodec.pcma, RTPCodec.pcmu});
-    });
-
-    test('are the ones the build names, case aside', () {
-      expect(_encodingFor(['PCMU', 'g722']).conferenceAudioCodecs, {RTPCodec.pcmu, RTPCodec.g722});
-    });
-
-    test('leave out a name this build does not know and one that carries no voice', () {
-      expect(_encodingFor(['amr', 'telephone-event', 'CN', 'red', 'pcma']).conferenceAudioCodecs, {RTPCodec.pcma});
-    });
-
-    test('are the default when nothing named is a voice codec', () {
-      expect(
-        _encodingFor(['amr', 'telephone-event']).conferenceAudioCodecs,
-        EncodingConfig.defaultConferenceAudioCodecs,
-      );
-      expect(_encodingFor(const []).conferenceAudioCodecs, EncodingConfig.defaultConferenceAudioCodecs);
-    });
+  test('conference codecs are the voice codecs the build names, case aside, the default otherwise', () {
+    for (final (names, expected, why) in <(List<String>?, Set<RTPCodec>, String)>[
+      (null, {RTPCodec.opus, RTPCodec.pcma, RTPCodec.pcmu}, 'the build names none'),
+      (['PCMU', 'g722'], {RTPCodec.pcmu, RTPCodec.g722}, 'the ones the build names, case aside'),
+      (['amr', 'telephone-event', 'CN', 'red', 'pcma'], {RTPCodec.pcma}, 'unknown and non-voice names left out'),
+      (['amr', 'telephone-event'], EncodingConfig.defaultConferenceAudioCodecs, 'nothing named is a voice codec'),
+      (const [], EncodingConfig.defaultConferenceAudioCodecs, 'an empty list'),
+    ]) {
+      expect(_encodingFor(names).conferenceAudioCodecs, expected, reason: why);
+    }
   });
 
   group('the list a person orders them from', () {

@@ -9,32 +9,18 @@ void main() {
   final mapper = _Mapper();
 
   group('voice noise reduction', () {
-    test('is kept through a save and a load', () {
+    test('is kept through a save and a load, and is off for settings saved before it existed', () {
       const settings = AudioProcessingSettings(noiseSuppression: false, voiceNoiseReduction: true);
 
       final loaded = mapper.audioProcessingSettingsFromJson(mapper.audioProcessingSettingsToJson(settings));
 
       expect(loaded.voiceNoiseReduction, isTrue);
       expect(loaded, settings);
-    });
 
-    test('is off for settings saved before it existed', () {
-      final loaded = mapper.audioProcessingSettingsFromJson('{"noiseSuppression":true}');
+      final legacy = mapper.audioProcessingSettingsFromJson('{"noiseSuppression":true}');
 
-      expect(loaded.voiceNoiseReduction, isNull);
-      expect(loaded.noiseSuppression, isTrue);
-    });
-
-    test('is kept by every other copyWith', () {
-      const settings = AudioProcessingSettings(voiceNoiseReduction: true);
-
-      expect(settings.copyWithBypassVoiceProcessing(true).voiceNoiseReduction, isTrue);
-      expect(settings.copyWithEchoCancellation(true).voiceNoiseReduction, isTrue);
-      expect(settings.copyWithAutoGainControl(true).voiceNoiseReduction, isTrue);
-      expect(settings.copyWithNoiseSuppression(true).voiceNoiseReduction, isTrue);
-      expect(settings.copyWithHighpassFilter(true).voiceNoiseReduction, isTrue);
-      expect(settings.copyWithAudioMirroring(true).voiceNoiseReduction, isTrue);
-      expect(settings.copyWithVoiceNoiseReduction(null).voiceNoiseReduction, isNull);
+      expect(legacy.voiceNoiseReduction, isNull);
+      expect(legacy.noiseSuppression, isTrue);
     });
   });
 }

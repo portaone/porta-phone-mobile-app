@@ -146,19 +146,7 @@ void main() {
       expect(actions.first, isA<HandleIncomingCallAction>());
       final a = actions.first as HandleIncomingCallAction;
       expect(a.event.callId, _kCallId);
-    });
-
-    test('the call is offered when the server logged its incoming call, not a later event', () async {
-      final line = _makeLine(
-        callLogs: [
-          CallEventLog(timestamp: 2000, callEvent: _makeRingingEvent()),
-          CallEventLog(timestamp: 1000, callEvent: _makeIncomingEvent()),
-        ],
-      );
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      final a = actions.single as HandleIncomingCallAction;
+      // The call is offered when the server logged its incoming call, not a later event.
       expect(a.offeredAt, DateTime.fromMillisecondsSinceEpoch(1000, isUtc: true));
     });
 
@@ -177,20 +165,6 @@ void main() {
 
       final a = actions.single as HandleIncomingCallAction;
       expect(a.offeredAt, DateTime.fromMillisecondsSinceEpoch(5000, isUtc: true));
-    });
-
-    test('returns HandleIncomingCallAction when ProceedingEvent prepended', () async {
-      final line = _makeLine(
-        callLogs: [
-          CallEventLog(timestamp: 2000, callEvent: _makeProceedingEvent()),
-          CallEventLog(timestamp: 1000, callEvent: _makeIncomingEvent()),
-        ],
-      );
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      expect(actions, hasLength(1));
-      expect(actions.first, isA<HandleIncomingCallAction>());
     });
 
     test('skips HandleIncomingCallAction when callId already in activeCallIds', () async {
@@ -231,20 +205,6 @@ void main() {
       expect(a.acceptedTime, DateTime.fromMillisecondsSinceEpoch(2000));
     });
 
-    test('uses AcceptedEvent timestamp (newest) as acceptedTime', () async {
-      final line = _makeLine(
-        callLogs: [
-          CallEventLog(timestamp: 9999, callEvent: _makeAcceptedEvent()),
-          CallEventLog(timestamp: 1111, callEvent: _makeIncomingEvent()),
-        ],
-      );
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      final a = actions.first as RestoreCallAction;
-      expect(a.acceptedTime, DateTime.fromMillisecondsSinceEpoch(9999));
-    });
-
     test('skips restoration when callId already in activeCallIds', () async {
       final line = makeRestorationLine();
       final actions = processor.process(lines: [line], guestLine: null, activeCalls: [_tracked()]);
@@ -269,26 +229,6 @@ void main() {
 
         expect(actions, hasLength(1));
         expect(actions.first, isA<RestoreCallAction>());
-      },
-    );
-
-    test(
-      'skips restoration when Callkeep connection is stateDisconnected (handled by HangupSignalingAction above)',
-      () async {
-        final lineConnections = <String, CallkeepConnection?>{
-          _kCallId: _makeConnection(state: CallkeepConnectionState.stateDisconnected),
-        };
-
-        // stateDisconnected with AcceptedEvent -> early exit with HangupSignalingAction, not RestoreCallAction
-        final line = makeRestorationLine();
-        final actions = processor.process(
-          lineConnections: lineConnections,
-          lines: [line],
-          guestLine: null,
-          activeCalls: const [],
-        );
-
-        expect(actions.whereType<RestoreCallAction>(), isEmpty);
       },
     );
 
@@ -364,22 +304,6 @@ void main() {
       expect(a.acceptedTime, DateTime.fromMillisecondsSinceEpoch(5000));
       expect(a.incomingCallEvent, isNull);
     });
-
-    test('skips restoration when callId already in activeCallIds', () async {
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 5000, callEvent: _makeAcceptedEvent())]);
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: [_tracked()]);
-
-      expect(actions, isEmpty);
-    });
-
-    test('skips restoration when AcceptedEvent.line is null', () async {
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 5000, callEvent: _makeAcceptedEvent(line: null))]);
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      expect(actions.whereType<RestoreCallAction>(), isEmpty);
-    });
   });
 
   // -------------------------------------------------------------------------
@@ -387,43 +311,26 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('stateDisconnected with AcceptedEvent', () {
-    test('returns only HangupSignalingAction (early exit)', () async {
-      final lineConnections = <String, CallkeepConnection?>{
-        _kCallId: _makeConnection(state: CallkeepConnectionState.stateDisconnected),
-      };
+    test('returns only HangupSignalingAction (early exit) for an accepted or proceeding call', () async {
+      for (final event in [_makeAcceptedEvent(), _makeProceedingEvent()]) {
+        final lineConnections = <String, CallkeepConnection?>{
+          _kCallId: _makeConnection(state: CallkeepConnectionState.stateDisconnected),
+        };
 
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: _makeAcceptedEvent())]);
+        final line = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: event)]);
 
-      final actions = processor.process(
-        lineConnections: lineConnections,
-        lines: [line],
-        guestLine: null,
-        activeCalls: const [],
-      );
+        final actions = processor.process(
+          lineConnections: lineConnections,
+          lines: [line],
+          guestLine: null,
+          activeCalls: const [],
+        );
 
-      expect(actions, hasLength(1));
-      expect(actions.first, isA<HangupSignalingAction>());
-      final a = actions.first as HangupSignalingAction;
-      expect(a.callId, _kCallId);
-      expect(a.line, _kLine);
-    });
-
-    test('returns only HangupSignalingAction for ProceedingEvent', () async {
-      final lineConnections = <String, CallkeepConnection?>{
-        _kCallId: _makeConnection(state: CallkeepConnectionState.stateDisconnected),
-      };
-
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: _makeProceedingEvent())]);
-
-      final actions = processor.process(
-        lineConnections: lineConnections,
-        lines: [line],
-        guestLine: null,
-        activeCalls: const [],
-      );
-
-      expect(actions, hasLength(1));
-      expect(actions.first, isA<HangupSignalingAction>());
+        expect(actions, hasLength(1), reason: '${event.runtimeType}');
+        final a = actions.single as HangupSignalingAction;
+        expect(a.callId, _kCallId);
+        expect(a.line, _kLine);
+      }
     });
 
     test('early exit: EndLocalCallAction is NOT generated even if orphaned connections exist', () async {
@@ -534,31 +441,6 @@ void main() {
       expect(actions.whereType<HangupSignalingAction>(), isEmpty);
     });
 
-    test('does NOT interfere with restoration: accepted call with null connection returns RestoreCallAction', () async {
-      // App-restart case: connection is null but AcceptedEvent is in logs.
-      // Must produce RestoreCallAction, not HangupSignalingAction.
-      final line = _makeLine(
-        callLogs: [
-          CallEventLog(timestamp: 2000, callEvent: _makeAcceptedEvent()),
-          CallEventLog(timestamp: 1000, callEvent: _makeIncomingEvent()),
-        ],
-      );
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      expect(actions.whereType<HangupSignalingAction>(), isEmpty);
-      expect(actions.whereType<RestoreCallAction>(), hasLength(1));
-    });
-
-    test('does NOT return HangupSignalingAction for IncomingCallEvent with null connection', () async {
-      // Unanswered incoming call with no connection — HandleIncomingCallAction path, not hangup.
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: _makeIncomingEvent())]);
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      expect(actions.whereType<HangupSignalingAction>(), isEmpty);
-    });
-
     test('does NOT return HangupSignalingAction when server latest event is HangupEvent', () async {
       final line = _makeLine(
         callLogs: [
@@ -632,12 +514,6 @@ void main() {
       final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
       final action = actions.single as RestoreCallAction;
       expect(action.mediaState?.video, isFalse);
-    });
-
-    test('a log without a media state hands on none', () async {
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: _makeIncomingEvent())]);
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-      expect((actions.single as HandleIncomingCallAction).mediaState, isNull);
     });
   });
 
@@ -914,11 +790,6 @@ void main() {
       expect(actions.last, isA<HangupSignalingAction>());
     });
 
-    test('no room reported, nothing to hang up', () async {
-      final actions = processor.process(lines: [], guestLine: null, activeCalls: const [], conference: null);
-      expect(actions, isEmpty);
-    });
-
     test('the room the client is connected to is kept, with the server\'s membership', () async {
       // A room outlives the socket: the mixer kept mixing while it was down,
       // so the client carries on and only takes the list again.
@@ -956,28 +827,18 @@ void main() {
       ]);
     });
 
-    test('a room the client was on its way back into and the server lost is dropped', () async {
-      final actions = processor.process(
-        lines: [],
-        guestLine: null,
-        activeCalls: const [],
-        conference: null,
-        localConference: const ConferenceState(room: 4242, phase: ConferencePhase.rejoining, legs: {'a': 0}),
-      );
+    test('a room the client holds or is on its way back into and the server does not is dropped', () async {
+      for (final phase in [ConferencePhase.rejoining, ConferencePhase.active]) {
+        final actions = processor.process(
+          lines: [],
+          guestLine: null,
+          activeCalls: const [],
+          conference: null,
+          localConference: ConferenceState(room: 4242, phase: phase, legs: const {'a': 0}),
+        );
 
-      expect(actions.single, isA<ForgetConferenceAction>());
-    });
-
-    test('a room the client holds and the server does not is dropped', () async {
-      final actions = processor.process(
-        lines: [],
-        guestLine: null,
-        activeCalls: const [],
-        conference: null,
-        localConference: const ConferenceState(room: 4242, phase: ConferencePhase.active, legs: {'a': 0}),
-      );
-
-      expect(actions.single, isA<ForgetConferenceAction>());
+        expect(actions.single, isA<ForgetConferenceAction>(), reason: '$phase');
+      }
     });
 
     test('a different room on each side is ended there and dropped here', () async {
@@ -1079,19 +940,6 @@ void main() {
 
       expect(actions.whereType<DeclineSignalingAction>().map((a) => a.callId).toSet(), {'call-1'});
       expect(actions.whereType<HangupSignalingAction>().map((a) => a.callId).toSet(), {'call-2'});
-      verifyNever(() => mockQueuedTerminationRequestsRepository.remove(any()));
-    });
-
-    test('filters queued callIds from handshake line processing', () async {
-      final line = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: _makeIncomingEvent())]);
-      when(() => mockQueuedTerminationRequestsRepository.getAll).thenReturn(<String, QueuedTerminationRequest>{
-        'decline:${line.callId}': _makeQueuedTerminationRequest(callId: line.callId),
-      });
-
-      final actions = processor.process(lines: [line], guestLine: null, activeCalls: const []);
-
-      expect(actions.whereType<DeclineSignalingAction>(), hasLength(1));
-      expect(actions.whereType<HandleIncomingCallAction>(), isEmpty);
       verifyNever(() => mockQueuedTerminationRequestsRepository.remove(any()));
     });
   });

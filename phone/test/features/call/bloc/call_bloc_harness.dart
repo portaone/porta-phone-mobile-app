@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:signaling/signaling.dart';
@@ -17,6 +18,37 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
 import '../../../mocks/fake_app_lifecycle.dart';
+
+/// Runs [body] on fake time, so the waits of the bloc - a reply to an offer
+/// it gives up on after seconds, a debounce - pass at once. Build the harness
+/// inside [body], so its timers are fake too, and close it there.
+///
+/// The fake clock moves in steps with a turn of the real event loop between
+/// them: what the platform stubs answer arrives there, and the close of the
+/// bloc waits for it.
+Future<void> onFakeTime(Future<void> Function() body) async {
+  final async = FakeAsync();
+  var done = false;
+  Object? error;
+  StackTrace? trace;
+  async.run((_) {
+    body().then(
+      (_) => done = true,
+      onError: (Object e, StackTrace s) {
+        error = e;
+        trace = s;
+        done = true;
+      },
+    );
+  });
+  // A minute of fake time is more than any wait of the bloc.
+  for (var step = 0; !done && step < 600; step++) {
+    async.elapse(const Duration(milliseconds: 100));
+    await Future<void>.delayed(Duration.zero);
+  }
+  if (error != null) Error.throwWithStackTrace(error!, trace!);
+  if (!done) fail('the test did not end within a minute of fake time');
+}
 
 /// A real [CallBloc] with every collaborator that reaches outside the process
 /// replaced by a fake the test controls: signaling answers when and how the

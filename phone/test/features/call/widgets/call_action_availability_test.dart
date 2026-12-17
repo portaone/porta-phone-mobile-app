@@ -69,29 +69,20 @@ void main() {
     );
   }
 
-  group('a call the far end put into a conference without video', () {
-    test('its camera, while off, is disabled and says why', () {
-      final actions = availability(calls: [active], inConferenceWithoutVideo: true);
-
-      expect(actions.cameraOffInConferenceWithoutVideo, isTrue);
-      expect(actions.onCameraChanged, isNull);
-    });
-
-    test('its camera, while on, can be turned off', () {
-      final camera = FakeMediaStreamTrack(kind: 'video', id: 'camera')..enabled = true;
-      final withCamera = active.copyWith(video: true, localStream: FakeMediaStream('local', tracks: [camera]));
-      final actions = availability(calls: [withCamera], inConferenceWithoutVideo: true);
-
-      expect(actions.cameraOffInConferenceWithoutVideo, isFalse);
-      expect(actions.onCameraChanged, isNotNull);
-    });
-
-    test('an ordinary call keeps its camera control', () {
-      final actions = availability(calls: [active]);
-
-      expect(actions.cameraOffInConferenceWithoutVideo, isFalse);
-      expect(actions.onCameraChanged, isNotNull);
-    });
+  test('in a conference without video the camera is disabled while off, and only then', () {
+    // A call the far end put into a conference without video: its camera,
+    // while off, is disabled and says why; while on, it can be turned off.
+    final camera = FakeMediaStreamTrack(kind: 'video', id: 'camera')..enabled = true;
+    final withCamera = active.copyWith(video: true, localStream: FakeMediaStream('local', tracks: [camera]));
+    final cases = <String, (CallActionAvailability, bool)>{
+      'camera off in the room': (availability(calls: [active], inConferenceWithoutVideo: true), true),
+      'camera on in the room': (availability(calls: [withCamera], inConferenceWithoutVideo: true), false),
+      'an ordinary call': (availability(calls: [active]), false),
+    };
+    for (final MapEntry(key: name, value: (actions, disabled)) in cases.entries) {
+      expect(actions.cameraOffInConferenceWithoutVideo, disabled, reason: name);
+      expect(actions.onCameraChanged, disabled ? isNull : isNotNull, reason: name);
+    }
   });
 
   test('a blind transfer needs an answered call', () {
@@ -142,13 +133,33 @@ void main() {
     expect(callCameras, isEmpty);
   });
 
-  test('without video in the rooms the camera of a leg is the call\'s own', () {
+  test('the camera stays the call\'s own without video in the rooms, through another line, or outside the room', () {
     const room = ConferenceState(phase: ConferencePhase.active, legs: {'active': 0});
+    final outside = makeCall(callId: 'outside', acceptedTime: DateTime(2024));
+    const videoConfig = CallCapabilitiesConfig(isConferenceVideoEnabled: true, isVideoCallEnabled: true);
     final callCameras = <bool>[];
-    final actions = availability(calls: [active], conference: room, onCameraChanged: callCameras.add);
-
-    expect(actions.cameraActsOnRoom, isFalse);
-    actions.onCameraChanged!(true);
+    final cases = <String, CallActionAvailability>{
+      'a leg without video in the rooms': availability(
+        calls: [active],
+        conference: room,
+        onCameraChanged: callCameras.add,
+      ),
+      'an invitation through another line': availability(
+        calls: [active],
+        invitedVideo: const InvitedConferenceVideo(line: 1),
+        config: videoConfig,
+      ),
+      'a call outside the room': availability(
+        calls: [active, outside],
+        focused: outside,
+        conference: room,
+        config: const CallCapabilitiesConfig(isConferenceVideoEnabled: true),
+      ),
+    };
+    for (final MapEntry(key: name, value: actions) in cases.entries) {
+      expect(actions.cameraActsOnRoom, isFalse, reason: name);
+    }
+    cases['a leg without video in the rooms']!.onCameraChanged!(true);
     expect(callCameras, [true]);
   });
 
@@ -181,29 +192,6 @@ void main() {
     actions.onCameraChanged!(false);
     expect(roomCameras, [false]);
     expect(callCameras, isEmpty);
-  });
-
-  test('an invitation through another line leaves this call its own camera', () {
-    final actions = availability(
-      calls: [active],
-      invitedVideo: const InvitedConferenceVideo(line: 1),
-      config: const CallCapabilitiesConfig(isConferenceVideoEnabled: true, isVideoCallEnabled: true),
-    );
-
-    expect(actions.cameraActsOnRoom, isFalse);
-  });
-
-  test('a call outside the room keeps its own camera', () {
-    const room = ConferenceState(phase: ConferencePhase.active, legs: {'active': 0});
-    final outside = makeCall(callId: 'outside', acceptedTime: DateTime(2024));
-    final actions = availability(
-      calls: [active, outside],
-      focused: outside,
-      conference: room,
-      config: const CallCapabilitiesConfig(isConferenceVideoEnabled: true),
-    );
-
-    expect(actions.cameraActsOnRoom, isFalse);
   });
 
   test('while the room hears the host, the microphone is the room\'s on any call', () {

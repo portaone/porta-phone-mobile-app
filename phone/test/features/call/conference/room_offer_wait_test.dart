@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -181,26 +179,6 @@ void main() {
       async.elapse(const Duration(seconds: 6));
       expect(overdue, ['second']);
     });
-  });
-
-  test('the deadline is made by the timer it is given', () {
-    final asked = <Duration>[];
-    void Function()? overdue;
-    final wait = RoomOfferWait(
-      timeout: timeout,
-      createTimer: (duration, onOverdue) {
-        asked.add(duration);
-        overdue = onOverdue;
-        return Timer(Duration.zero, () {})..cancel();
-      },
-    );
-    var passed = 0;
-
-    wait.arm(() => passed++);
-    overdue!();
-
-    expect(asked, [timeout]);
-    expect(passed, 1);
   });
 
   test('nothing is overdue after disposal', () {

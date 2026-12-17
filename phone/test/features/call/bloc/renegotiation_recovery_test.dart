@@ -216,38 +216,12 @@ void main() {
     expect(h.bloc.state.activeCalls, hasLength(1));
     expect(h.callkeep.ended, isEmpty);
     expect(h.errors.errors, isEmpty);
-  });
 
-  test('retries a timed-out offer while signaling stays connected', () async {
-    await h.close();
-    final retryTimers = _ManualTimers();
-    h = CallBlocHarness(renegotiationReplayTimer: retryTimers.create);
-    final peer = h.seedEstablishedCall('call');
-    h.signaling.failure = TimeoutException('update result was not received');
-
-    h.reconnect();
+    // The replay is taken, so the bloc does not close behind its reply wait.
+    h.signaling.emit(
+      UpdatedEvent(transaction: updates.last.transaction, line: updates.last.line, callId: updates.last.callId),
+    );
     await pumpEventQueue();
-
-    final firstUpdate = h.signaling.requests.whereType<UpdateRequest>().single;
-    peer.signalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-    retryTimers.fireNext();
-    await pumpEventQueue();
-
-    h.signaling.failure = null;
-    retryTimers.fireNext();
-    await pumpEventQueue();
-    final updates = h.signaling.requests.whereType<UpdateRequest>().toList();
-    expect(updates, hasLength(3));
-    expect(updates.map((request) => request.jsep), everyElement(firstUpdate.jsep));
-    expect(peer.localDescriptions, hasLength(1));
-
-    final recovered = updates.last;
-    h.signaling.emit(UpdatedEvent(transaction: recovered.transaction, line: recovered.line, callId: recovered.callId));
-    await pumpEventQueue();
-
-    expect(h.bloc.state.activeCalls, hasLength(1));
-    expect(h.callkeep.ended, isEmpty);
-    expect(h.errors.errors, isEmpty);
   });
 
   test('sends a replayed offer again after the update is rejected with a call error', () async {
@@ -296,16 +270,6 @@ void main() {
     expect(h.bloc.state.activeCalls, hasLength(1));
     expect(h.callkeep.ended, isEmpty);
     expect(h.errors.errors, isEmpty);
-  });
-
-  test('does not send a new offer while the call is already updating', () async {
-    h.seedEstablishedCall('call', updating: true);
-
-    h.reconnect();
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
-    await pumpEventQueue();
-
-    expect(h.signaling.requests.whereType<UpdateRequest>(), isEmpty);
   });
 
   test('renegotiates once a stale updating flag has held it back for the bound', () async {

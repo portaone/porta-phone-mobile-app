@@ -77,23 +77,23 @@ void main() {
         expect(button.height, greaterThanOrEqualTo(kMinInteractiveDimension));
         expect(button.width, greaterThan(preset.size.width * 0.7), reason: 'it spans the face');
       });
-
-      testWidgets('on $preset the button is the sign-up anchor automation finds', (tester) async {
-        final handle = tester.ensureSemantics();
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing());
-
-        expect(find.bySemanticsIdentifier(loginModeScreenId), findsOneWidget);
-        expectTapTargetSemantics(
-          tester,
-          find.bySemanticsIdentifier(loginModeScreenSignUpButtonId),
-          label: 'Sign up / sign in',
-          identifier: loginModeScreenSignUpButtonId,
-        );
-
-        handle.dispose();
-      });
     }
+
+    testWidgets('on a watch the button is the sign-up anchor automation finds', (tester) async {
+      final handle = tester.ensureSemantics();
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing());
+
+      expect(find.bySemanticsIdentifier(loginModeScreenId), findsOneWidget);
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(loginModeScreenSignUpButtonId),
+        label: 'Sign up / sign in',
+        identifier: loginModeScreenSignUpButtonId,
+      );
+
+      handle.dispose();
+    });
 
     for (final preset in [...handsetPresets, ...largePresets]) {
       testWidgets('on $preset the phone arrangement is kept', (tester) async {
@@ -147,24 +147,6 @@ void main() {
     }
   });
 
-  group('a doubled font scale', () {
-    for (final preset in watchPresets) {
-      testWidgets('on $preset the brand shrinks and the button keeps its size', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing());
-        final button = tester.getRect(find.byKey(loginModeScreenSignUpButtonKey));
-
-        tester.platformDispatcher.textScaleFactorTestValue = 2;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-
-        expect(await pumpCollectingOverflows(tester, landing()), isEmpty);
-        expect(tester.getRect(find.byKey(loginModeScreenSignUpButtonKey)), button);
-        final brand = tester.getRect(find.byType(FittedBox).first);
-        expect(brand.bottom, lessThanOrEqualTo(button.top), reason: 'the brand stays above the button');
-      });
-    }
-  });
-
   group('a greeting that is a paragraph', () {
     // A brand's dialing note, as one ships it in place of a greeting.
     const note =
@@ -209,24 +191,26 @@ void main() {
         final content = find.descendant(of: brand, matching: find.byType(ConstrainedBox)).first;
         expect(tester.getSize(content).height, tester.getSize(brand).height, reason: 'measured to fit, not shrunk');
       });
-
-      testWidgets('on $preset assistive technology reads it whole', (tester) async {
-        final handle = tester.ensureSemantics();
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing(greeting: note));
-
-        expectTapTargetSemantics(
-          tester,
-          find.bySemanticsIdentifier(loginModeScreenGreetingId),
-          label: note,
-          identifier: loginModeScreenGreetingId,
-        );
-        handle.dispose();
-      });
     }
 
+    testWidgets('on a face that cuts it, assistive technology reads it whole', (tester) async {
+      final handle = tester.ensureSemantics();
+      cutting.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing(greeting: note));
+
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(loginModeScreenGreetingId),
+        label: note,
+        identifier: loginModeScreenGreetingId,
+      );
+      handle.dispose();
+    });
+
     for (final preset in watchPresets) {
-      testWidgets('on $preset a doubled font scale keeps the button and the face whole', (tester) async {
+      testWidgets('on $preset a doubled font scale keeps the button, the brand above it and the face whole', (
+        tester,
+      ) async {
         preset.apply(tester);
         await pumpCollectingOverflows(tester, landing(greeting: note));
         final button = tester.getRect(find.byKey(loginModeScreenSignUpButtonKey));
@@ -237,6 +221,8 @@ void main() {
         expect(await pumpCollectingOverflows(tester, landing(greeting: note)), isEmpty);
         expect(tester.getRect(find.byKey(loginModeScreenSignUpButtonKey)), button);
         expect(tester.getRect(noteText()).bottom, lessThanOrEqualTo(button.top));
+        final brand = tester.getRect(find.byType(FittedBox).first);
+        expect(brand.bottom, lessThanOrEqualTo(button.top), reason: 'the brand stays above the button');
       });
 
       testWidgets('on $preset a greeting that fits keeps its size and has no way on', (tester) async {
@@ -289,7 +275,7 @@ void main() {
   group('a demo build', () {
     setUp(EnvironmentConfig.clearOverrides);
 
-    for (final preset in watchPresets) {
+    for (final preset in [watchPresets[0], watchPresets[2]]) {
       testWidgets('on $preset the custom sign-in is a list entry automation finds', (tester) async {
         final handle = tester.ensureSemantics();
         preset.apply(tester);

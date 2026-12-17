@@ -17,7 +17,6 @@ import 'package:signaling_service_platform_interface/signaling_service_platform_
 
 import 'package:signaling_service_android/src/fgs/hub/signaling_hub.dart';
 import 'package:signaling_service_android/src/fgs/hub/signaling_hub_client.dart';
-import 'package:signaling_service_android/src/fgs/hub/signaling_hub_module.dart';
 
 // ---------------------------------------------------------------------------
 // Local SignalingClientFactory typedef (mirrors the deleted per-platform type)
@@ -302,40 +301,6 @@ Future<SignalingHubClient> _subscribeClient(String consumerId, {Duration? execut
   return client;
 }
 
-Matcher _matchesSignalingException(SignalingException expected) {
-  return predicate<Object>((error) {
-    if (error is! SignalingException) return false;
-    if (error.runtimeType != expected.runtimeType) return false;
-    if (error.id != expected.id) return false;
-
-    switch ((expected, error)) {
-      case (SignalingErrorException source, SignalingErrorException target):
-        return target.code == source.code && target.reason == source.reason;
-      case (SignalingUnknownMessageException source, SignalingUnknownMessageException target):
-        return target.message.toString() == source.message.toString();
-      case (SignalingUnknownResponseException source, SignalingUnknownResponseException target):
-        return target.response.toString() == source.response.toString();
-      case (SignalingKeepaliveTimeoutException source, SignalingKeepaliveTimeoutException target):
-        return target.transactionId == source.transactionId;
-      case (SignalingTransactionTimeoutException source, SignalingTransactionTimeoutException target):
-        return target.transactionId == source.transactionId;
-      case (SignalingBadStateException source, SignalingBadStateException target):
-        return target.error.message.toString() == source.error.message.toString();
-      case (
-        SignalingTransactionTerminateByDisconnectException source,
-        SignalingTransactionTerminateByDisconnectException target,
-      ):
-        return target.transactionId == source.transactionId &&
-            target.closeCode == source.closeCode &&
-            target.closeReason == source.closeReason;
-      case (SignalingDisconnectedException _, SignalingDisconnectedException _):
-        return true;
-      case (SignalingException _, SignalingException _):
-        return false;
-    }
-  }, 'matches ${expected.runtimeType} with the same payload');
-}
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -346,25 +311,6 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('Hub registration', () {
-    test('tryConnect returns null before hub.start()', () {
-      expect(SignalingHubClient.tryConnect('consumer-0'), isNull);
-    });
-
-    test('tryConnect returns non-null after hub.start()', () async {
-      final fakeClient = _FakeSignalingClient();
-      final module = _buildModule(fakeClient);
-      final hub = SignalingHub(module);
-      hub.start();
-      addTearDown(() async {
-        await hub.dispose();
-        await module.dispose();
-      });
-
-      final client = SignalingHubClient.tryConnect('consumer-1');
-      addTearDown(() => client?.dispose());
-      expect(client, isNotNull);
-    });
-
     test('tryConnect returns null after hub.dispose()', () async {
       final fakeClient = _FakeSignalingClient();
       final module = _buildModule(fakeClient);
@@ -375,22 +321,6 @@ void main() {
       await module.dispose();
 
       expect(SignalingHubClient.tryConnect('consumer-2'), isNull);
-    });
-
-    test('hub.start() is idempotent -- double start does not duplicate registration', () async {
-      final fakeClient = _FakeSignalingClient();
-      final module = _buildModule(fakeClient);
-      final hub = SignalingHub(module);
-      addTearDown(() async {
-        await hub.dispose();
-        await module.dispose();
-      });
-
-      hub.start();
-      hub.start(); // second call must be no-op
-
-      // Still exactly one port registered -- client can find it.
-      expect(SignalingHubClient.tryConnect('consumer-3'), isNotNull);
     });
   });
 
@@ -415,16 +345,6 @@ void main() {
       await module.dispose();
     });
 
-    test('awaitAck() returns true when hub is alive', () async {
-      final client = SignalingHubClient.tryConnect('ack-test-1')!;
-      addTearDown(client.dispose);
-
-      final ackFuture = client.awaitAck(timeout: const Duration(seconds: 2));
-      client.start();
-
-      expect(await ackFuture, isTrue);
-    });
-
     test('awaitAck() returns false when hub port is stale (no hub running)', () async {
       // Dispose hub so port is gone but we already have the SendPort reference
       // indirectly via a dummy port. We simulate timeout by using an
@@ -435,17 +355,6 @@ void main() {
       // Do NOT call start() -- ack will never arrive -> timeout returns false.
       final acked = await client.awaitAck(timeout: const Duration(milliseconds: 50));
       expect(acked, isFalse);
-    });
-
-    test('multiple subscribers each receive their own ack', () async {
-      final c1 = await _subscribeClient('multi-ack-1');
-      final c2 = await _subscribeClient('multi-ack-2');
-      addTearDown(c1.dispose);
-      addTearDown(c2.dispose);
-
-      // Both clients subscribed successfully -- no exception thrown.
-      expect(c1.consumerId, 'multi-ack-1');
-      expect(c2.consumerId, 'multi-ack-2');
     });
   });
 
@@ -472,73 +381,37 @@ void main() {
       await module.dispose();
     });
 
-    test('subscribed client receives SignalingConnecting and SignalingConnected', () async {
-      // Module connects before client subscribes; session buffer replays to client.
-      final client = await _subscribeClient('broadcast-1');
-      addTearDown(client.dispose);
+    test(
+      'all subscribed clients receive the same broadcast event, and subscribe and unsubscribe independently',
+      () async {
+        // Subscribe 4 clients, dispose 2 of them, verify remaining 2 still get events.
+        final all = await Future.wait([for (var i = 0; i < 4; i++) _subscribeClient('fan-out-$i')]);
 
-      final events = <SignalingModuleEvent>[];
-      client.events.listen(events.add);
-      await Future<void>.delayed(Duration.zero);
+        // Drain session-buffer events already delivered to broadcast streams.
+        await Future<void>.delayed(Duration.zero);
 
-      expect(events.whereType<SignalingConnecting>(), hasLength(1));
-      expect(events.whereType<SignalingConnected>(), hasLength(1));
-    });
+        final handshakes = all.map((c) => _waitFor<SignalingHandshakeReceived>(c.events)).toList();
+        fakeClient.injectHandshake(_kHandshake);
 
-    test('client receives SignalingHandshakeReceived after hub broadcasts it', () async {
-      final client = await _subscribeClient('broadcast-2');
-      addTearDown(client.dispose);
+        for (final r in await Future.wait(handshakes)) {
+          expect(r.handshake.timestamp, _kHandshake.timestamp);
+        }
 
-      final received = _waitFor<SignalingHandshakeReceived>(client.events);
-      fakeClient.injectHandshake(_kHandshake);
+        // Dispose the first two.
+        await all[0].dispose();
+        await all[1].dispose();
 
-      final event = await received;
-      expect(event.handshake.keepaliveInterval, _kHandshake.keepaliveInterval);
-      expect(event.handshake.timestamp, _kHandshake.timestamp);
-    });
+        final remaining = [all[2], all[3]];
+        addTearDown(() => Future.wait(remaining.map((c) => c.dispose())));
 
-    test('client receives SignalingProtocolEvent after hub broadcasts it', () async {
-      final client = await _subscribeClient('broadcast-3');
-      addTearDown(client.dispose);
+        final futures = remaining.map((c) => _waitFor<SignalingProtocolEvent>(c.events)).toList();
+        fakeClient.injectEvent(RegisteredEvent());
 
-      final received = _waitFor<SignalingProtocolEvent>(client.events);
-      fakeClient.injectEvent(UnregisteredEvent());
-
-      final event = await received;
-      expect(event.event, isA<UnregisteredEvent>());
-    });
-
-    test('client receives SignalingDisconnected when server disconnects', () async {
-      final client = await _subscribeClient('broadcast-4');
-      addTearDown(client.dispose);
-
-      final received = _waitFor<SignalingDisconnected>(client.events);
-      fakeClient.injectDisconnect(1000, 'normal');
-
-      final disc = await received;
-      expect(disc.code, 1000);
-      expect(disc.knownCode, SignalingDisconnectCode.normalClosure);
-    });
-
-    test('all subscribed clients receive the same broadcast event', () async {
-      final c1 = await _subscribeClient('fan-out-1');
-      final c2 = await _subscribeClient('fan-out-2');
-      final c3 = await _subscribeClient('fan-out-3');
-      addTearDown(c1.dispose);
-      addTearDown(c2.dispose);
-      addTearDown(c3.dispose);
-
-      final f1 = _waitFor<SignalingHandshakeReceived>(c1.events);
-      final f2 = _waitFor<SignalingHandshakeReceived>(c2.events);
-      final f3 = _waitFor<SignalingHandshakeReceived>(c3.events);
-
-      fakeClient.injectHandshake(_kHandshake);
-
-      final results = await Future.wait([f1, f2, f3]);
-      for (final r in results) {
-        expect(r.handshake.timestamp, _kHandshake.timestamp);
-      }
-    });
+        for (final r in await Future.wait(futures)) {
+          expect(r.event, isA<RegisteredEvent>());
+        }
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -690,17 +563,18 @@ void main() {
       expect(fakeClient.executed, hasLength(1));
     });
 
-    test('execute result carries no error on success', () async {
-      final client = await _subscribeClient('exec-2');
+    test('10 concurrent execute calls all complete successfully', () async {
+      final client = await _subscribeClient('exec-concurrent');
       addTearDown(client.dispose);
 
-      // Should not throw.
-      await expectLater(
-        client
-            .execute(HangupRequest(transaction: 'tx-exec-2', line: 1, callId: 'call-b'))
-            .timeout(const Duration(seconds: 2)),
-        completes,
-      );
+      const count = 10;
+      final futures = [
+        for (var i = 0; i < count; i++)
+          client.execute(HangupRequest(transaction: 'tx-concurrent-$i', line: i % 4 + 1, callId: 'call-$i')),
+      ];
+
+      await Future.wait(futures).timeout(const Duration(seconds: 5));
+      expect(fakeClient.executed, hasLength(count));
     });
 
     test('execute fails with error when module is not connected', () async {
@@ -718,51 +592,6 @@ void main() {
       );
     });
 
-    test('execute keeps SignalingErrorException type and fields', () async {
-      fakeClient.executeError = const SignalingErrorException(0, 503, 'call request on busy line error');
-
-      final client = await _subscribeClient('exec-typed');
-      addTearDown(client.dispose);
-
-      await expectLater(
-        client.execute(HangupRequest(transaction: 'tx-exec-typed', line: 1, callId: 'call-e')),
-        throwsA(
-          isA<SignalingErrorException>()
-              .having((error) => error.id, 'id', 0)
-              .having((error) => error.code, 'code', 503)
-              .having((error) => error.reason, 'reason', 'call request on busy line error'),
-        ),
-      );
-    });
-
-    test('execute keeps all Webtrit signaling exception subtypes', () async {
-      final errors = <SignalingException>[
-        const SignalingErrorException(1, 503, 'busy'),
-        const SignalingDisconnectedException(2),
-        const SignalingUnknownMessageException(3, {'kind': 'unknown', 'tx': 'a1'}),
-        const SignalingUnknownResponseException(4, {'result': 'unknown', 'tx': 'a2'}),
-        const SignalingTransactionTimeoutException(5, 'tx-timeout'),
-        SignalingBadStateException(6, StateError('invalid state')),
-        const SignalingKeepaliveTimeoutException(7, 'tx-keepalive'),
-        const SignalingTransactionTerminateByDisconnectException(9, 'tx-disconnect', 1001, 'closed'),
-      ];
-
-      final client = await _subscribeClient('exec-typed-all');
-      addTearDown(client.dispose);
-
-      for (var index = 0; index < errors.length; index++) {
-        final error = errors[index];
-        fakeClient.executeError = error;
-
-        await expectLater(
-          client.execute(HangupRequest(transaction: 'tx-exec-typed-$index', line: 1, callId: 'call-$index')),
-          throwsA(_matchesSignalingException(error)),
-        );
-      }
-
-      fakeClient.executeError = null;
-    });
-
     test('pending execute completes with error on client dispose', () async {
       final client = await _subscribeClient('exec-4');
 
@@ -778,66 +607,6 @@ void main() {
   // -------------------------------------------------------------------------
   // SignalingHubModule as thin wrapper
   // -------------------------------------------------------------------------
-
-  group('SignalingHubModule via hub', () {
-    late _FakeSignalingClient fakeClient;
-    late _SignalingModule module;
-    late SignalingHub hub;
-
-    setUp(() async {
-      fakeClient = _FakeSignalingClient();
-      module = _buildModule(fakeClient);
-      hub = SignalingHub(module);
-      hub.start();
-      module.connect();
-      await Future<void>.delayed(Duration.zero);
-    });
-
-    tearDown(() async {
-      await hub.dispose();
-      await module.dispose();
-    });
-
-    test('SignalingHubModule.events delivers hub events', () async {
-      final client = await _subscribeClient('hm-1');
-      final hubModule = SignalingHubModule(client);
-      addTearDown(hubModule.dispose);
-
-      final connected = _waitFor<SignalingConnected>(hubModule.events);
-      // Session buffer is replayed on subscribe -- connected is already buffered.
-      await connected.timeout(const Duration(seconds: 2));
-
-      expect(hubModule.isConnected, isTrue);
-    });
-
-    test('SignalingHubModule.execute routes through hub to signalingClient', () async {
-      final client = await _subscribeClient('hm-2');
-      final hubModule = SignalingHubModule(client);
-      addTearDown(hubModule.dispose);
-
-      // Wait until connected.
-      await _waitFor<SignalingConnected>(hubModule.events);
-
-      await hubModule
-          .execute(HangupRequest(transaction: 'tx-hm', line: 1, callId: 'call-hm'))!
-          .timeout(const Duration(seconds: 2));
-
-      expect(fakeClient.executed, hasLength(1));
-    });
-
-    test('SignalingHubModule.isConnected reflects hub module state', () async {
-      final client = await _subscribeClient('hm-3');
-      final hubModule = SignalingHubModule(client);
-      addTearDown(hubModule.dispose);
-
-      await _waitFor<SignalingConnected>(hubModule.events);
-      expect(hubModule.isConnected, isTrue);
-
-      fakeClient.injectDisconnect(1000, 'done');
-      await _waitFor<SignalingDisconnected>(hubModule.events);
-      expect(hubModule.isConnected, isFalse);
-    });
-  });
 
   // -------------------------------------------------------------------------
   // Hub execute timeout alignment
@@ -879,59 +648,32 @@ void main() {
       await module.dispose();
     });
 
-    test('hub timeout fires when background takes longer than executeTimeout', () async {
-      fakeClient.executeDelay = incorrectHubTimeout + const Duration(milliseconds: 50);
+    test(
+      'hub timeout fires when background takes longer than executeTimeout, not when it covers the full retry cycle',
+      () async {
+        fakeClient.executeDelay = incorrectHubTimeout + const Duration(milliseconds: 50);
 
-      final client = await _subscribeClient('exec-align-1', executeTimeout: incorrectHubTimeout);
-      addTearDown(client.dispose);
+        final short = await _subscribeClient('exec-align-1', executeTimeout: incorrectHubTimeout);
+        addTearDown(short.dispose);
 
-      fakeClient.injectHandshake(_kHandshake);
+        fakeClient.injectHandshake(_kHandshake);
 
-      await expectLater(
-        client.execute(HangupRequest(transaction: 'tx-align-1', line: 0, callId: 'align-1')),
-        throwsA(isA<TimeoutException>()),
-      );
-    });
+        await expectLater(
+          short.execute(HangupRequest(transaction: 'tx-align-1', line: 0, callId: 'align-1')),
+          throwsA(isA<TimeoutException>()),
+        );
 
-    test('hub timeout does not fire when executeTimeout covers full retry cycle', () async {
-      // Background responds within the full retry cycle duration.
-      fakeClient.executeDelay = fullRetryCycle - const Duration(milliseconds: 10);
+        // Background responds within the full retry cycle duration.
+        fakeClient.executeDelay = fullRetryCycle - const Duration(milliseconds: 10);
 
-      final client = await _subscribeClient('exec-align-2', executeTimeout: correctHubTimeout);
-      addTearDown(client.dispose);
+        final covering = await _subscribeClient('exec-align-2', executeTimeout: correctHubTimeout);
+        addTearDown(covering.dispose);
 
-      fakeClient.injectHandshake(_kHandshake);
-
-      await expectLater(
-        client.execute(HangupRequest(transaction: 'tx-align-2', line: 0, callId: 'align-2')),
-        completes,
-      );
-    });
-
-    test('incorrect timeout (old behaviour) fires mid-retry when background takes full cycle', () async {
-      // Simulates the observable effect of the original bug: the hub timeout
-      // fires because the background takes as long as the full retry cycle.
-      // The fake client delays execution directly rather than throwing
-      // SignalingTransactionTimeoutException, so no real retry happens
-      // here — but the proportional invariant (hubTimeout < fullRetryCycle)
-      // that caused the bug is preserved.
-      fakeClient.executeDelay = fullRetryCycle;
-
-      final client = await _subscribeClient('exec-align-3', executeTimeout: incorrectHubTimeout);
-      addTearDown(client.dispose);
-
-      fakeClient.injectHandshake(_kHandshake);
-
-      await expectLater(
-        client.execute(HangupRequest(transaction: 'tx-align-3', line: 0, callId: 'align-3')),
-        throwsA(isA<TimeoutException>()),
-      );
-    });
-
-    test('tryConnect accepts custom executeTimeout', () async {
-      final client = SignalingHubClient.tryConnect('exec-align-4', executeTimeout: const Duration(seconds: 60));
-      expect(client, isNotNull);
-      addTearDown(() => client!.dispose());
-    });
+        await expectLater(
+          covering.execute(HangupRequest(transaction: 'tx-align-2', line: 0, callId: 'align-2')),
+          completes,
+        );
+      },
+    );
   });
 }

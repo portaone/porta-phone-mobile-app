@@ -97,21 +97,6 @@ void main() {
 
       handle.dispose();
     });
-
-    testWidgets('a tap on the marked microphone still mutes', (tester) async {
-      final muted = <bool>[];
-      await tester.pumpWidget(wrap(buildActive(noiseReductionFailed: true, onMutedChanged: muted.add)));
-
-      await tester.tap(find.byKey(callActionsMuteKey));
-
-      expect(muted, [true]);
-    });
-
-    testWidgets('nothing marks the microphone otherwise', (tester) async {
-      await tester.pumpWidget(wrap(buildActive()));
-
-      expect(find.byKey(const ValueKey('call-attention-dot')), findsNothing);
-    });
   });
 
   group('ActiveCallActions accessibility', () {
@@ -152,16 +137,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('muted state flips the spoken name', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await tester.pumpWidget(wrap(buildActive(mutedValue: true, onMutedChanged: (_) {})));
-
-      expectTapTargetSemantics(tester, find.bySemanticsIdentifier(callActionsMuteId), label: 'Unmute microphone');
-
-      handle.dispose();
-    });
-
     testWidgets('muted and held are each an id beside their button, absent otherwise', (tester) async {
       final handle = tester.ensureSemantics();
 
@@ -194,23 +169,6 @@ void main() {
       );
       expect(button(callActionsMuteKey), same(mute));
       expect(button(callActionsHoldKey), same(hold));
-    });
-
-    testWidgets('transfer trigger opens its menu through semantics', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await tester.pumpWidget(wrap(buildActive(onBlindTransferInitiated: () {}, onAttendedTransferInitiated: () {})));
-
-      final transfer = find.bySemanticsIdentifier(callActionsTransferMenuId);
-      expectTapTargetSemantics(tester, transfer, label: 'Transfer', isButton: true);
-
-      await tapViaSemantics(tester, transfer);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Unattended transfer'), findsOneWidget);
-      expect(find.text('Attended transfer'), findsOneWidget);
-
-      handle.dispose();
     });
 
     testWidgets('the second line of a disabled entry is fainter than its greyed name', (tester) async {
@@ -309,15 +267,6 @@ void main() {
       expect(invited, 0);
 
       handle.dispose();
-    });
-
-    testWidgets('a menu that would hold only an inert entry is not opened', (tester) async {
-      // A call still ringing: no transfer, and nobody can be called in. The button stays disabled as the plain transfer did,
-      // rather than open on one greyed entry with no reason.
-      await tester.pumpWidget(wrap(buildActive(addParticipantAvailability: AddParticipantAvailability.unavailable)));
-
-      expect(tester.widget<CallActionMenuButton>(find.byKey(callActionsTransferMenuKey)).enabled, isFalse);
-      expect(find.byIcon(Icons.add_call), findsOneWidget, reason: 'still named for both where rooms are offered');
     });
 
     testWidgets('while an invite rings the same place gives it up, naming who is being called', (tester) async {

@@ -9,15 +9,7 @@ void main() {
       };
 
   group('TermsEmbedCheck.problemIn', () {
-    test('finds nothing wrong with a terms page that has an address', () {
-      final files = filesWith([
-        {'id': 'terms-1', 'type': 'terms', 'uri': 'https://brand.one/terms'},
-      ]);
-
-      expect(TermsEmbedCheck.problemIn(files), isNull);
-    });
-
-    test('finds the terms page among pages of other types', () {
+    test('finds nothing wrong with a terms page that has an address, among pages of other types', () {
       final files = filesWith([
         {'id': 'help-1', 'type': 'unknown', 'uri': 'https://brand.one/help'},
         {'id': 'terms-1', 'type': 'terms', 'uri': 'https://brand.one/terms'},
@@ -26,59 +18,37 @@ void main() {
       expect(TermsEmbedCheck.problemIn(files), isNull);
     });
 
-    test('names the missing page when the brand has no embedded pages', () {
-      expect(
-        TermsEmbedCheck.problemIn(filesWith(<Object?>[])),
-        contains('Terms resource is missing'),
-      );
-    });
+    test('names the missing page', () {
+      final cases = <String, Map<String, dynamic>>{
+        'the brand has no embedded pages': filesWith(<Object?>[]),
+        'none of the pages is of type terms': filesWith([
+          {'id': 'help-1', 'type': 'unknown', 'uri': 'https://brand.one/help'},
+        ]),
+        'the bundle carries no embedded document at all': const {},
+        'the embedded document is not a list': filesWith({'type': 'terms'}),
+      };
 
-    test('names the missing page when none of the pages is of type terms', () {
-      final files = filesWith([
-        {'id': 'help-1', 'type': 'unknown', 'uri': 'https://brand.one/help'},
-      ]);
-
-      expect(
-        TermsEmbedCheck.problemIn(files),
-        contains('Terms resource is missing'),
-      );
-    });
-
-    test('names the missing page when the bundle carries no embedded document at all', () {
-      expect(
-        TermsEmbedCheck.problemIn(const {}),
-        contains('Terms resource is missing'),
-      );
-    });
-
-    test('names the missing page when the embedded document is not a list', () {
-      expect(
-        TermsEmbedCheck.problemIn(filesWith({'type': 'terms'})),
-        contains('Terms resource is missing'),
-      );
-    });
-
-    test('names the missing address of a terms page without one', () {
-      for (final uri in <Object?>[null, '', '   ']) {
-        final files = filesWith([
-          {'id': 'terms-1', 'type': 'terms', 'uri': uri},
-        ]);
-
-        expect(
-          TermsEmbedCheck.problemIn(files),
-          contains('has no address'),
-          reason: 'uri: "$uri"',
-        );
+      for (final MapEntry(key: description, value: files) in cases.entries) {
+        expect(TermsEmbedCheck.problemIn(files), contains('Terms resource is missing'), reason: description);
       }
     });
 
-    test('judges the first terms page, the one the phone opens', () {
-      final files = filesWith([
-        {'id': 'terms-1', 'type': 'terms', 'uri': ''},
-        {'id': 'terms-2', 'type': 'terms', 'uri': 'https://brand.one/terms'},
-      ]);
+    test('names the missing address of the terms page the phone opens', () {
+      final cases = <String, List<Map<String, Object?>>>{
+        for (final uri in <Object?>[null, '', '   '])
+          'uri: "$uri"': [
+            {'id': 'terms-1', 'type': 'terms', 'uri': uri},
+          ],
+        // The first terms page is judged, the one the phone opens.
+        'the first of two terms pages': [
+          {'id': 'terms-1', 'type': 'terms', 'uri': ''},
+          {'id': 'terms-2', 'type': 'terms', 'uri': 'https://brand.one/terms'},
+        ],
+      };
 
-      expect(TermsEmbedCheck.problemIn(files), contains('has no address'));
+      for (final MapEntry(key: description, value: embeddeds) in cases.entries) {
+        expect(TermsEmbedCheck.problemIn(filesWith(embeddeds)), contains('has no address'), reason: description);
+      }
     });
   });
 }

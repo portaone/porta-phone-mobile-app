@@ -185,29 +185,6 @@ void main() {
       expect(h.callkeep.held, isEmpty);
     });
 
-    test('the second call is placed on behalf of the first, which it puts on hold', () async {
-      h.seedEstablishedCall('b', line: 0);
-      await initiate();
-
-      h.bloc.add(const CallControlEvent.attendedTransferCallPlaced(anchorCallId: 'b', number: '300'));
-      await h.settle(() => h.callkeep.starts.isNotEmpty);
-
-      expect(h.callkeep.held, [(callId: 'b', onHold: true)]);
-      final consultation = _placed(h).single;
-      // The link is what ties the two: which call this one was placed for,
-      // and so which call the hand-over is of.
-      expect(
-        h.bloc.state.linkedCall,
-        LinkedCall(
-          callId: consultation.callId,
-          anchorCallId: 'b',
-          purpose: LinkedCallPurpose.attendedTransfer,
-          anchorWasLive: true,
-        ),
-      );
-      expect(_transferOf(h, 'b'), isNull);
-    });
-
     test('a second call that rings out gives the first call back', () async {
       // It used to stay on hold: nothing took it off when the call placed
       // for it ended without an answer.

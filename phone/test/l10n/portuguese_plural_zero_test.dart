@@ -24,16 +24,10 @@ void main() {
     expect(l10n.voicemail_Snackbar_restoreFailed(0), 'Não foi possível restaurar as mensagens');
   });
 
-  test('one item keeps the singular', () {
+  test('one item keeps the singular, a count is shown with its number and counters agree', () {
     expect(l10n.cacheManagement_Label_itemsCount(1), '1 registro');
     expect(l10n.voicemail_Snackbar_deleteFailed(1), 'Não foi possível excluir a mensagem');
-  });
-
-  test('a count is shown with its number', () {
     expect(l10n.cacheManagement_Label_itemsCount(5), '5 registros');
-  });
-
-  test('a counter agrees with one item and with several', () {
     expect(l10n.voicemail_Label_unheardCount(1), '1 nova');
     expect(l10n.voicemail_Label_unheardCount(3), '3 novas');
     expect(l10n.common_SemanticsValue_unreadCount(1), '1 não lida');

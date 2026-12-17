@@ -6,8 +6,6 @@ import 'package:webtrit_phone/features/settings/features/about/widgets/widgets.d
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-import '../../../../helpers/helpers.dart';
-
 EmbeddedData _resource(String uri) =>
     EmbeddedData(id: uri, uri: Uri.parse(uri), reconnectStrategy: ReconnectStrategy.softReload);
 
@@ -27,150 +25,71 @@ void main() {
     return CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: l10n.copyToClipboard_popupMenuItem));
   }
 
-  group('a resource the app can open', () {
-    const address = 'https://webtrit.com/legal/privacy-policy-for-webtrit-app/';
+  // Whether a row opens goes by whether its resource can actually be loaded,
+  // not by the scheme alone. A resource can name a scheme the app knows and
+  // still be unopenable, because a loader may reject the rest of the address.
+  // The address is the key; the row shows it as the URI renders it.
+  final opensByAddress = {
+    'https://webtrit.com/legal/privacy-policy-for-webtrit-app/': true,
+    // No loader claims this scheme, and the screen that opens a resource
+    // resolves its loader while building - so offering to open it would replace
+    // "nothing happens" with a crash.
+    'mailto:support@webtrit.com': false,
+    // The scheme is written the way every bundled resource in the themes is
+    // written; the single-colon spelling reaches the bundle with the scheme
+    // still glued to the path and finds nothing.
+    'asset://assets/themes/app.config.json': true,
+    // Content carried inside the address survives this spelling ...
+    'memory:SGVsbG8gd29ybGQ=': true,
+    // ... but not this one: what follows '//' is lowercased while the address
+    // is parsed, so the content is already ruined.
+    'memory://SGVsbG8gd29ybGQ=': false,
+  };
 
-    testWidgets('opens on tap', (tester) async {
+  const openable = 'https://webtrit.com/legal/privacy-policy-for-webtrit-app/';
+  const unopenable = 'mailto:support@webtrit.com';
+
+  testWidgets('a row opens on tap only when its resource can be loaded', (tester) async {
+    for (final MapEntry(key: address, value: opens) in opensByAddress.entries) {
       final opened = <EmbeddedData>[];
       final resource = _resource(address);
 
       await tester.pumpWidget(wrap(resource, opened.add));
-      await tester.tap(find.text(address));
+      await tester.tap(find.text(resource.uri.toString()));
       await tester.pump();
 
-      expect(opened, [resource]);
-    });
+      expect(opened, opens ? [resource] : isEmpty, reason: address);
+    }
+  });
 
-    testWidgets('opens through the semantics tap action, the way a screen reader activates it', (tester) async {
-      final handle = tester.ensureSemantics();
-      final opened = <EmbeddedData>[];
-      final resource = _resource(address);
-
-      await tester.pumpWidget(wrap(resource, opened.add));
-      await tapViaSemantics(tester, find.text(address));
-
-      expect(opened, [resource]);
-      handle.dispose();
-    });
-
-    testWidgets('reads as a link: underlined and painted in the scheme accent', (tester) async {
+  testWidgets('a row is dressed as a link only when it opens', (tester) async {
+    for (final MapEntry(key: address, value: opens) in opensByAddress.entries) {
+      final shown = _resource(address).uri.toString();
       await tester.pumpWidget(wrap(_resource(address), (_) {}));
 
-      final style = styleOf(tester, address);
-      final colorScheme = Theme.of(tester.element(find.text(address))).colorScheme;
+      final style = styleOf(tester, shown);
+      final colorScheme = Theme.of(tester.element(find.text(shown))).colorScheme;
 
-      expect(style.decoration, TextDecoration.underline);
-      expect(style.color, colorScheme.primary);
-    });
+      if (opens) {
+        expect(style.decoration, TextDecoration.underline, reason: address);
+        expect(style.color, colorScheme.primary, reason: address);
+      } else {
+        expect(style.decoration, isNot(TextDecoration.underline), reason: address);
+        expect(style.color, isNot(colorScheme.primary), reason: address);
+      }
+    }
+  });
 
-    testWidgets('keeps the copy action on the very node that carries the address', (tester) async {
-      final handle = tester.ensureSemantics();
+  testWidgets('the copy action sits on the node that carries the address, openable or not', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final address in [openable, unopenable]) {
       await tester.pumpWidget(wrap(_resource(address), (_) {}));
 
       final node = tester.getSemantics(find.text(address));
 
       expect(node.label, address);
-      expect(node.getSemanticsData().customSemanticsActionIds, contains(copyActionId(tester)));
-      handle.dispose();
-    });
-  });
-
-  group('a resource the app cannot open', () {
-    // No loader claims this scheme, and the screen that opens a resource
-    // resolves its loader while building - so offering to open it would replace
-    // "nothing happens" with a crash.
-    const address = 'mailto:support@webtrit.com';
-
-    testWidgets('does not open on tap', (tester) async {
-      final opened = <EmbeddedData>[];
-
-      await tester.pumpWidget(wrap(_resource(address), opened.add));
-      await tester.tap(find.text(address));
-      await tester.pump();
-
-      expect(opened, isEmpty);
-    });
-
-    testWidgets('is not dressed as a link', (tester) async {
-      await tester.pumpWidget(wrap(_resource(address), (_) {}));
-
-      final style = styleOf(tester, address);
-      final colorScheme = Theme.of(tester.element(find.text(address))).colorScheme;
-
-      expect(style.decoration, isNot(TextDecoration.underline));
-      expect(style.color, isNot(colorScheme.primary));
-    });
-
-    testWidgets('still shows its address and can still be copied', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(wrap(_resource(address), (_) {}));
-
-      final node = tester.getSemantics(find.text(address));
-
-      expect(find.text(address), findsOneWidget);
-      expect(node.getSemanticsData().customSemanticsActionIds, contains(copyActionId(tester)));
-      handle.dispose();
-    });
-  });
-
-  testWidgets('a resource bundled with the app opens as well', (tester) async {
-    // The scheme is written the way every bundled resource in the themes is
-    // written; the single-colon spelling reaches the bundle with the scheme
-    // still glued to the path and finds nothing.
-    const address = 'asset://assets/themes/app.config.json';
-    final opened = <EmbeddedData>[];
-    final resource = _resource(address);
-
-    await tester.pumpWidget(wrap(resource, opened.add));
-    await tester.tap(find.text(address));
-    await tester.pump();
-
-    expect(opened, [resource]);
-  });
-
-  // A resource can name a scheme the app knows and still be unopenable, because
-  // a loader may reject the rest of the address too. The row must go by whether
-  // the resource can actually be loaded, not by the scheme alone.
-  group('a resource that carries its content inside the address', () {
-    // The row must go by whether the content can actually be read, not by the
-    // scheme: both spellings below name a scheme the app knows, and only one of
-    // them survives being read as an address.
-    final readable = _resource('memory:SGVsbG8gd29ybGQ=');
-
-    // What follows '//' is lowercased while the address is parsed, so the
-    // content is already ruined by the time anything can act on it.
-    final ruined = _resource('memory://SGVsbG8gd29ybGQ=');
-
-    // The row shows the address as the URI renders it, which is not always what
-    // the configuration spelled.
-    String shown(EmbeddedData resource) => resource.uri.toString();
-
-    testWidgets('opens when its content survived the address', (tester) async {
-      final opened = <EmbeddedData>[];
-
-      await tester.pumpWidget(wrap(readable, opened.add));
-      await tester.tap(find.text(shown(readable)));
-      await tester.pump();
-
-      expect(opened, [readable]);
-    });
-
-    testWidgets('does not open when its content was ruined by the address', (tester) async {
-      final opened = <EmbeddedData>[];
-
-      await tester.pumpWidget(wrap(ruined, opened.add));
-      await tester.tap(find.text(shown(ruined)));
-      await tester.pump();
-
-      expect(opened, isEmpty);
-    });
-
-    testWidgets('is dressed as a link only in the case that opens', (tester) async {
-      await tester.pumpWidget(wrap(readable, (_) {}));
-      expect(styleOf(tester, shown(readable)).decoration, TextDecoration.underline);
-
-      await tester.pumpWidget(wrap(ruined, (_) {}));
-      expect(styleOf(tester, shown(ruined)).decoration, isNot(TextDecoration.underline));
-    });
+      expect(node.getSemanticsData().customSemanticsActionIds, contains(copyActionId(tester)), reason: address);
+    }
+    handle.dispose();
   });
 }

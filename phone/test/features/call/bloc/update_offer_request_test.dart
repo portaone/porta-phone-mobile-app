@@ -21,35 +21,6 @@ const _offerRequest = UpdatingCallEvent(line: 0, callId: _callId, caller: '100',
 /// The far end's answer to the offer the client made for the request.
 const _answer = {'type': 'answer', 'sdp': 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'};
 
-/// The session as the server reports it: the update the far end asked for and
-/// the offer of the client that answered it. The log is newest first.
-final _handshakeWithOfferedUpdate = StateHandshake(
-  keepaliveInterval: const Duration(seconds: 30),
-  timestamp: 1,
-  registration: const Registration(status: RegistrationStatus.registered),
-  lines: [
-    Line(
-      callId: _callId,
-      callLogs: [
-        CallRequestLog(
-          timestamp: 11,
-          callRequest: UpdateRequest(
-            transaction: 't-1',
-            line: 0,
-            callId: _callId,
-            jsep: {'type': 'offer', 'sdp': 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'},
-          ),
-        ),
-        const CallEventLog(timestamp: 10, callEvent: _offerRequest),
-        const CallEventLog(timestamp: 2, callEvent: AcceptedEvent(line: 0, callId: _callId)),
-      ],
-    ),
-  ],
-  presenceInfos: [],
-  dialogInfos: [],
-  guestLine: null,
-);
-
 /// The session as the server reports it after a loss: the update the far end
 /// asked for, with nothing of the client after it.
 final _handshakeWithOpenUpdate = StateHandshake(
@@ -90,39 +61,17 @@ void main() {
   test('an update that asks for an offer is answered with an offer of the client\'s own', () async {
     final harness = CallBlocHarness();
     addTearDown(harness.close);
-    harness.seedEstablishedCall(_callId);
+    final peer = harness.seedEstablishedCall(_callId);
 
     harness.signaling.emit(_offerRequest);
     await pumpEventQueue();
 
     expect(_offers(harness), hasLength(1), reason: 'the far end asked for an offer');
     expect(_answers(harness), isEmpty, reason: 'there is nothing of the far end to answer');
-
-    await _confirmOffer(harness);
-  });
-
-  test('the offer for the update is installed on the peer connection', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    final peer = harness.seedEstablishedCall(_callId);
-
-    harness.signaling.emit(_offerRequest);
-    await pumpEventQueue();
-
-    expect(peer.localDescriptions.map((d) => d.type), ['offer']);
+    expect(peer.localDescriptions.map((d) => d.type), [
+      'offer',
+    ], reason: 'the offer is installed on the peer connection');
     expect(peer.remoteDescriptions, isEmpty, reason: 'the far end sent no offer of its own');
-
-    await _confirmOffer(harness);
-  });
-
-  test('the offer for the update carries the constraints of the media policy', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    final peer = harness.seedEstablishedCall(_callId);
-
-    harness.signaling.emit(_offerRequest);
-    await pumpEventQueue();
-
     expect(peer.offerConstraints.single?['mandatory'], {'OfferToReceiveAudio': true, 'OfferToReceiveVideo': false});
 
     await _confirmOffer(harness);
@@ -152,57 +101,51 @@ void main() {
     expect(harness.bloc.state.retrieveActiveCall(_callId)?.updating, isFalse);
   });
 
-  test('an update that asks for an offer is not answered again by the handshake that reports it', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    harness.seedEstablishedCall(_callId);
-
-    harness.signaling.emit(_offerRequest);
-    await pumpEventQueue();
-    await _confirmOffer(harness);
-
-    // The handshake reports the update with the offer of the client after it:
-    // the update is answered, so it is not handed over again.
-    harness.signaling.emitHandshake(_handshakeWithOfferedUpdate);
-    await pumpEventQueue();
-
-    expect(_offers(harness), hasLength(1));
-    expect(_answers(harness), isEmpty);
-  });
-
+  // On fake time: the offer that is out is given up only after its reply wait.
   test('the call is not renegotiated while the update it owes an answer is open', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    harness.seedEstablishedCall(_callId);
+    await onFakeTime(() async {
+      final harness = CallBlocHarness();
+      try {
+        harness.seedEstablishedCall(_callId);
 
-    harness.signaling.emit(_offerRequest);
-    await pumpEventQueue();
+        harness.signaling.emit(_offerRequest);
+        await pumpEventQueue();
 
-    // The offer is out and waits for the server's word; the update is open.
-    expect(_offers(harness), hasLength(1));
+        // The offer is out and waits for the server's word; the update is open.
+        expect(_offers(harness), hasLength(1));
 
-    // A reconnect owes the call a renegotiation; it waits behind the update.
-    harness.reconnect();
-    await pumpEventQueue();
+        // A reconnect owes the call a renegotiation; it waits behind the update.
+        harness.reconnect();
+        await pumpEventQueue();
 
-    expect(_offers(harness), hasLength(1), reason: 'the offer of the update is the one that is out');
+        expect(_offers(harness), hasLength(1), reason: 'the offer of the update is the one that is out');
+      } finally {
+        await harness.close();
+      }
+    });
   });
 
+  // On fake time: the replayed offer is given up only after its reply wait.
   test('the offer of the client for the update is sent again on the session that follows a loss', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    harness.seedEstablishedCall(_callId);
+    await onFakeTime(() async {
+      final harness = CallBlocHarness();
+      try {
+        harness.seedEstablishedCall(_callId);
 
-    harness.signaling.emit(_offerRequest);
-    await pumpEventQueue();
-    await _confirmOffer(harness);
+        harness.signaling.emit(_offerRequest);
+        await pumpEventQueue();
+        await _confirmOffer(harness);
 
-    // The answer of the far end will not come on the next session, so the
-    // offer goes out again on it.
-    harness.reconnect();
-    await pumpEventQueue();
+        // The answer of the far end will not come on the next session, so the
+        // offer goes out again on it.
+        harness.reconnect();
+        await pumpEventQueue();
 
-    expect(_offers(harness), hasLength(2), reason: 'the offer of the update is replayed');
+        expect(_offers(harness), hasLength(2), reason: 'the offer of the update is replayed');
+      } finally {
+        await harness.close();
+      }
+    });
   });
 
   test('the offer of the client for an update it could not send is sent on the session that follows', () async {

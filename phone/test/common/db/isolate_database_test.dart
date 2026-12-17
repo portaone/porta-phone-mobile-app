@@ -58,26 +58,6 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('the database is the file in the directory it was opened in', () async {
-    await app.activeMessageNotificationsDao.set(_notification('n1'));
-
-    expect(File('${directory.path}/$dbName').existsSync(), isTrue);
-  });
-
-  test('the app sees what the push isolate writes', () async {
-    final seen = app
-        .select(app.activeMessageNotificationsTable)
-        .watch()
-        .map((rows) => rows.map((row) => row.notificationId).toList());
-    final queue = StreamQueue(seen);
-    expect(await queue.next, isEmpty);
-
-    await push.activeMessageNotificationsDao.set(_notification('n1'));
-
-    expect(await queue.next.timeout(const Duration(seconds: 2)), ['n1']);
-    await queue.cancel();
-  });
-
   test('the app sees what another isolate writes', () async {
     final seen = app
         .select(app.activeMessageNotificationsTable)
@@ -92,9 +72,14 @@ void main() {
     await queue.cancel();
   });
 
-  // Holds past the connection's busy_timeout of 5 s: two connections give up
-  // with "database is locked" there, one connection queues the write.
+  // Holds past the connection's busy_timeout: two connections give up with
+  // "database is locked" there, one connection queues the write. The test
+  // shortens the timeout of 5 s that the setup gives to 200 ms on every
+  // connection it has, so it need not hold for more than 5 s.
   test('the app writes while the push isolate holds a transaction', () async {
+    for (final db in [push, app]) {
+      await db.customStatement('PRAGMA busy_timeout=200;');
+    }
     final release = Completer<void>();
     final pushTransaction = push.transaction(() async {
       await push.activeMessageNotificationsDao.set(_notification('n1'));
@@ -106,12 +91,12 @@ void main() {
     Object? failure;
     unawaited(appWrite.then<void>((_) {}, onError: (Object e) => failure = e));
 
-    await Future<void>.delayed(const Duration(seconds: 6));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
     release.complete();
     await pushTransaction;
     await appWrite.catchError((_) => 0);
 
     expect(failure, isNull);
     expect(await app.activeMessageNotificationsDao.getAllByConversation(21), isEmpty);
-  }, timeout: const Timeout(Duration(seconds: 20)));
+  });
 }

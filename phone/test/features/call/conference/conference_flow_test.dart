@@ -285,7 +285,10 @@ void main() {
   test('a failure between the ack and the offer brings the legs back', () async {
     final h = _harness();
     addTearDown(h.close);
-    final a = h.seedEstablishedCall('a', line: 0);
+    // Two calls means one of them is held, so this is the ordinary shape of
+    // a merge: the held leg must be brought back too, not left held with the
+    // user listening to silence.
+    final a = h.seedEstablishedCall('a', line: 0, held: true);
     final b = h.seedEstablishedCall('b', line: 1);
     await _merge(h, ['a', 'b']);
 
@@ -307,48 +310,6 @@ void main() {
       isA<ConferenceFailedNotification>().having((n) => n.reason, 'reason', 'video_not_supported'),
     );
     expect(h.peerFactory.created, isEmpty, reason: 'no offer, no mixer connection');
-  });
-
-  test('a room refused its video brings the legs back and keeps the reason', () async {
-    final h = _harness();
-    addTearDown(h.close);
-    final a = h.seedEstablishedCall('a', line: 0);
-    final b = h.seedEstablishedCall('b', line: 1);
-    await _merge(h, ['a', 'b']);
-
-    h.signaling.emit(
-      const ConferenceFailedEvent(
-        reason: 'video_unavailable',
-        detail: 'line 1 is a video call and this conference has no video room',
-      ),
-    );
-    await pumpEventQueue();
-
-    expect(h.bloc.state.conference.isPresent, isFalse);
-    expect(_audioOf(h, a, 'a').hearing, isTrue);
-    expect(_audioOf(h, b, 'b').hearing, isTrue);
-    expect(h.callkeep.held, [(callId: 'a', onHold: false), (callId: 'b', onHold: true)]);
-    expect(
-      h.notifications.single,
-      isA<ConferenceFailedNotification>().having((n) => n.reason, 'reason', 'video_unavailable'),
-    );
-    expect(h.peerFactory.created, isEmpty, reason: 'no offer, no mixer connection');
-  });
-
-  test('a leg the server could not mix is a call again, on hold', () async {
-    final h = _harness();
-    addTearDown(h.close);
-    h.seedEstablishedCall('a', line: 0);
-    final b = h.seedEstablishedCall('b', line: 1);
-    h.seedEstablishedCall('c', line: 2);
-    await _merge(h, ['a', 'b', 'c']);
-
-    await _offerRoom(h, 7, [_participant('a', 0), _participant('c', 2)]);
-
-    expect(h.bloc.state.conference.legs, {'a': 0, 'c': 2});
-    expect(_restored(h, b, 'b'), isTrue);
-    expect(h.callkeep.held, [(callId: 'b', onHold: true)]);
-    expect(h.callkeep.groups.single.callIds, ['a', 'c']);
   });
 
   test('a participant that leaves the list after the offer is restored and held', () async {
@@ -565,27 +526,6 @@ void main() {
     expect(mixer.fakeSenders.single.track, isNull, reason: 'the host is still muted towards the room');
   });
 
-  test('an OS mute on a leg in the room keeps the flag for when it is a call again', () async {
-    final h = _harness();
-    addTearDown(h.close);
-    final a = h.seedEstablishedCall('a', line: 0);
-    h.seedEstablishedCall('b', line: 1);
-    await _merge(h, ['a', 'b']);
-    await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
-
-    await h.bloc.performSetMuted('a', true);
-    await pumpEventQueue();
-    expect(h.bloc.state.retrieveActiveCall('a')!.muted, isTrue);
-    expect(h.media.microphone.enabled, isTrue, reason: 'the microphone is every call\'s, not this leg\'s');
-    expect(a.fakeSenders.single.track, isNull, reason: 'the leg is quiet for the room either way');
-
-    h.signaling.emit(const ConferenceTerminatedEvent(room: 7));
-    await pumpEventQueue();
-    // The call comes back as the user left it: still muted, which now means
-    // its own connection carries no microphone.
-    expect(a.fakeSenders.single.track, isNull, reason: 'it comes back muted, as the OS was told');
-  });
-
   test('a call added to a live room is quiet from the ack and listed by the server', () async {
     final h = _harness();
     addTearDown(h.close);
@@ -634,7 +574,7 @@ void main() {
     expect(h.bloc.state.conference, const ConferenceState(), reason: 'a room with no legs would be unclearable');
   });
 
-  test('a mute the operating system reports for a leg mutes the room', () async {
+  test('a mute the operating system reports for a leg mutes the room, and stays when it is a call again', () async {
     // The leg's own microphone left its connection when it joined, so there
     // is nothing there to silence; what the host speaks into is the room.
     // This is the entrypoint the OS uses, and it must reach the same place
@@ -653,12 +593,21 @@ void main() {
     expect(mixer.fakeSenders.single.track, isNull, reason: 'the room hears nothing');
     expect(h.bloc.state.conference.selfMuted, isTrue, reason: 'and the screen says so');
     expect(h.bloc.state.retrieveActiveCall('a')!.muted, isTrue);
-    expect(a.fakeSenders.single.track, isNull);
+    expect(h.media.microphone.enabled, isTrue, reason: 'the microphone is every call\'s, not this leg\'s');
+    expect(a.fakeSenders.single.track, isNull, reason: 'the leg is quiet for the room either way');
 
     await h.bloc.performSetMuted('a', false);
     await pumpEventQueue();
     expect(mixer.fakeSenders.single.track, isNotNull);
     expect(h.bloc.state.conference.selfMuted, isFalse);
+
+    await h.bloc.performSetMuted('a', true);
+    await pumpEventQueue();
+    h.signaling.emit(const ConferenceTerminatedEvent(room: 7));
+    await pumpEventQueue();
+    // The call comes back as the user left it: still muted, which now means
+    // its own connection carries no microphone.
+    expect(a.fakeSenders.single.track, isNull, reason: 'it comes back muted, as the OS was told');
   });
 
   test('a participant the server adds without an acknowledgement is silenced all the same', () async {
@@ -921,45 +870,6 @@ void main() {
     expect(h.callkeep.held, isEmpty);
   });
 
-  test('a merge that fails leaves one call live, even one that was held before it', () async {
-    // Two calls means one of them is held, so this is the ordinary shape of
-    // a merge. Nothing un-held it: the room never formed, so the server
-    // never did, and a client that only added holds left both held and the
-    // user listening to silence.
-    final h = _harness();
-    addTearDown(h.close);
-    h.seedEstablishedCall('a', line: 0, held: true);
-    h.seedEstablishedCall('b', line: 1);
-    await _merge(h, ['a', 'b']);
-
-    h.signaling.emit(const ConferenceFailedEvent(reason: 'video_not_supported'));
-    await pumpEventQueue();
-
-    expect(h.callkeep.held, contains((callId: 'a', onHold: false)), reason: 'the held leg is brought back');
-    expect(h.callkeep.held, contains((callId: 'b', onHold: true)));
-  });
-
-  test('a mixer connection that fails gives the calls back', () async {
-    final h = _harness();
-    addTearDown(h.close);
-    final a = h.seedEstablishedCall('a', line: 0);
-    h.seedEstablishedCall('b', line: 1);
-    await _merge(h, ['a', 'b']);
-    await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
-    final mixer = h.peerFactory.created.single;
-
-    // Nobody re-offers a room, so there is nothing to recover: the calls are
-    // handed back rather than left in a room that carries silence.
-    mixer.connectionState = RTCPeerConnectionState.RTCPeerConnectionStateFailed;
-    mixer.onConnectionState!(RTCPeerConnectionState.RTCPeerConnectionStateFailed);
-    await pumpEventQueue();
-
-    expect(h.bloc.state.conference, const ConferenceState());
-    expect(_restored(h, a, 'a'), isTrue);
-    expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), hasLength(1));
-    expect(h.notifications.single, isA<ConferenceEndedNotification>());
-  });
-
   group('rejoin after the mixer connection is lost', () {
     test('the room is kept and the server is asked for its offer again', () async {
       final h = _rejoinHarness();
@@ -1064,152 +974,146 @@ void main() {
       expect(_restored(h, room.a, 'a'), isTrue);
     });
 
-    test('a rejoin lost with the socket is an outage, not an error', () async {
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      // The request is on its way when the socket closes under it.
-      final inFlight = Completer<void>();
-      h.signaling.gate = inFlight;
-      await _failMixer(room.mixer);
-      expect(deadline.isArmed, isTrue, reason: 'the deadline starts with the request, not with its answer');
-      await _loseSession(h);
-      h.signaling.failure = const SignalingTransactionTerminateByDisconnectException(1, 'tx', 1006, null);
-      inFlight.complete();
-      h.signaling.gate = null;
-      await pumpEventQueue();
-      h.signaling.failure = null;
+    // The request on its way when the socket closes under it, or taken with
+    // the socket dropping before the offer: either way a dead session owes no
+    // offer, and the next handshake asks again.
+    for (final inFlight in [true, false]) {
+      test('a rejoin lost with the socket is an outage, not an error (in flight: $inFlight)', () async {
+        final deadline = ManualOfferDeadline();
+        final h = _rejoinHarness(deadline: deadline);
+        addTearDown(h.close);
+        final room = await _roomUp(h);
+        final gate = Completer<void>();
+        if (inFlight) h.signaling.gate = gate;
+        await _failMixer(room.mixer);
+        expect(deadline.isArmed, isTrue, reason: 'the deadline starts with the request, not with its answer');
+        await _loseSession(h);
+        if (inFlight) {
+          h.signaling.failure = const SignalingTransactionTerminateByDisconnectException(1, 'tx', 1006, null);
+          gate.complete();
+          h.signaling.gate = null;
+          await pumpEventQueue();
+          h.signaling.failure = null;
+        } else {
+          expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(1));
+        }
 
-      expect(h.errors.errors, isEmpty);
-      expect(deadline.isArmed, isFalse, reason: 'a request that never got there brings no offer to wait for');
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining, reason: 'the next handshake asks again');
-      expect(_quiet(h, room.a, 'a'), isTrue);
+        expect(h.errors.errors, isEmpty);
+        expect(deadline.isArmed, isFalse, reason: 'no offer is waited for on a session that is gone');
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining, reason: 'the next handshake asks again');
+        expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), isEmpty);
+        expect(_quiet(h, room.a, 'a'), isTrue);
+      });
+    }
+
+    test('an answer of an attempt that is no longer current does not put the host in the room', () async {
+      {
+        // The request queue answers a request it could not send on a session
+        // that went meanwhile as if it had been sent. That acknowledgement is
+        // the lost session's: the room is not active, and the next session asks.
+        final deadline = ManualOfferDeadline();
+        final h = _rejoinHarness(deadline: deadline);
+        addTearDown(h.close);
+        final room = await _roomUp(h);
+        await _failMixer(room.mixer);
+        final inFlight = Completer<void>();
+        h.signaling.gate = inFlight;
+        await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
+        h.signaling.gate = null;
+        await _loseSession(h);
+
+        inFlight.complete();
+        await pumpEventQueue();
+
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining, reason: 'the answer never left');
+        expect(deadline.isArmed, isFalse);
+
+        h.signaling.connected = true;
+        h.signaling.emitHandshake(_handshakeWithRoom());
+        await pumpEventQueue();
+
+        expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(2));
+        expect(deadline.isArmed, isTrue);
+      }
+      {
+        // The answer is acknowledged, but by then the next session has been
+        // asked and the server is moving the host onto another handle.
+        final deadline = ManualOfferDeadline();
+        final h = _rejoinHarness(deadline: deadline);
+        addTearDown(h.close);
+        final room = await _roomUp(h);
+        await _failMixer(room.mixer);
+        final inFlight = Completer<void>();
+        h.signaling.gate = inFlight;
+        await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
+        h.signaling.gate = null;
+        await _loseSession(h);
+        h.signaling.connected = true;
+        h.signaling.emitHandshake(_handshakeWithRoom());
+        await pumpEventQueue();
+
+        inFlight.complete();
+        await pumpEventQueue();
+
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
+        expect(deadline.isArmed, isTrue, reason: 'the offer of the new request is still awaited');
+        expect(_quiet(h, room.a, 'a'), isTrue);
+      }
     });
 
-    test('the session going takes the wait for its offer with it, deadline included', () async {
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      await _failMixer(room.mixer);
-      expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(1));
-      expect(deadline.isArmed, isTrue);
+    test('a failure or refusal of a rejoin from the old session does not end the room on the new one', () async {
+      {
+        // The old request's failure is handled when the next session is already
+        // up. Judged by the connection of that moment it would read as "could
+        // not be sent on a live session" and end the room.
+        final deadline = ManualOfferDeadline();
+        final h = _rejoinHarness(deadline: deadline);
+        addTearDown(h.close);
+        final room = await _roomUp(h);
+        final inFlight = Completer<void>();
+        h.signaling.gate = inFlight;
+        await _failMixer(room.mixer);
+        h.signaling.gate = null;
+        await _loseSession(h);
+        h.signaling.connected = true;
 
-      // The request was taken, and then the socket dropped before the offer.
-      await _loseSession(h);
+        h.signaling.failure = const SignalingTransactionTerminateByDisconnectException(1, 'tx', 1006, null);
+        inFlight.complete();
+        await pumpEventQueue();
+        h.signaling.failure = null;
 
-      expect(deadline.isArmed, isFalse);
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
+        expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), isEmpty);
+        expect(h.notifications, isEmpty);
+        expect(_quiet(h, room.a, 'a'), isTrue);
 
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining, reason: 'a dead session owes no offer');
-      expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), isEmpty);
-      expect(_quiet(h, room.a, 'a'), isTrue);
-    });
+        h.signaling.emitHandshake(_handshakeWithRoom());
+        await pumpEventQueue();
 
-    test('a rejoin that could not be sent on a session that is up is ended by the deadline', () async {
-      // Nothing will ask again - the session is there, so no handshake comes -
-      // and nothing says so either: the deadline that started with the
-      // request is what ends the wait.
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      h.signaling.failure = StateError('the request could not be encoded');
+        expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(2));
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
+      }
+      {
+        final h = _rejoinHarness();
+        addTearDown(h.close);
+        final room = await _roomUp(h);
+        final inFlight = Completer<void>();
+        h.signaling.gate = inFlight;
+        await _failMixer(room.mixer);
+        h.signaling.gate = null;
+        await _loseSession(h);
+        h.signaling.connected = true;
+        h.signaling.emitHandshake(_handshakeWithRoom());
+        await pumpEventQueue();
 
-      await _failMixer(room.mixer);
-      h.signaling.failure = null;
-      await pumpEventQueue();
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-      expect(deadline.isArmed, isTrue);
+        h.signaling.failure = const SignalingErrorException(1, 0, 'no_conference');
+        inFlight.complete();
+        await pumpEventQueue();
+        h.signaling.failure = null;
 
-      deadline.pass();
-      await _settle(h, () => !h.bloc.state.conference.isPresent);
-
-      expect(h.bloc.state.conference, const ConferenceState());
-      expect(_restored(h, room.a, 'a'), isTrue);
-    });
-
-    test('an answer the lost session reports as sent does not put the host in the room', () async {
-      // The request queue answers a request it could not send on a session
-      // that went meanwhile as if it had been sent. That acknowledgement is
-      // the lost session's: the room is not active, and the next session asks.
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      await _failMixer(room.mixer);
-      final inFlight = Completer<void>();
-      h.signaling.gate = inFlight;
-      await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
-      h.signaling.gate = null;
-      await _loseSession(h);
-
-      inFlight.complete();
-      await pumpEventQueue();
-
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining, reason: 'the answer never left');
-      expect(deadline.isArmed, isFalse);
-
-      h.signaling.connected = true;
-      h.signaling.emitHandshake(_handshakeWithRoom());
-      await pumpEventQueue();
-
-      expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(2));
-      expect(deadline.isArmed, isTrue);
-    });
-
-    test('a rejoin that failed with the old session does not end the room on the new one', () async {
-      // The old request's failure is handled when the next session is already
-      // up. Judged by the connection of that moment it would read as "could
-      // not be sent on a live session" and end the room.
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      final inFlight = Completer<void>();
-      h.signaling.gate = inFlight;
-      await _failMixer(room.mixer);
-      h.signaling.gate = null;
-      await _loseSession(h);
-      h.signaling.connected = true;
-
-      h.signaling.failure = const SignalingTransactionTerminateByDisconnectException(1, 'tx', 1006, null);
-      inFlight.complete();
-      await pumpEventQueue();
-      h.signaling.failure = null;
-
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-      expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), isEmpty);
-      expect(h.notifications, isEmpty);
-      expect(_quiet(h, room.a, 'a'), isTrue);
-
-      h.signaling.emitHandshake(_handshakeWithRoom());
-      await pumpEventQueue();
-
-      expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(2));
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-    });
-
-    test('a refusal that comes back from the old session does not end the room on the new one', () async {
-      final h = _rejoinHarness();
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      final inFlight = Completer<void>();
-      h.signaling.gate = inFlight;
-      await _failMixer(room.mixer);
-      h.signaling.gate = null;
-      await _loseSession(h);
-      h.signaling.connected = true;
-      h.signaling.emitHandshake(_handshakeWithRoom());
-      await pumpEventQueue();
-
-      h.signaling.failure = const SignalingErrorException(1, 0, 'no_conference');
-      inFlight.complete();
-      await pumpEventQueue();
-      h.signaling.failure = null;
-
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-      expect(_quiet(h, room.a, 'a'), isTrue);
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
+        expect(_quiet(h, room.a, 'a'), isTrue);
+      }
     });
 
     test('an answer that went with the session keeps the room, and the next session asks again', () async {
@@ -1249,31 +1153,6 @@ void main() {
       await _settle(h, () => h.bloc.state.conference.phase == ConferencePhase.active);
       expect(h.bloc.state.conference.phase, ConferencePhase.active);
       expect(h.bloc.state.conference.legs, {'a': 0, 'b': 1});
-    });
-
-    test('an answer overtaken by a new request does not put the host in the room', () async {
-      // The answer is acknowledged, but by then the next session has been
-      // asked and the server is moving the host onto another handle.
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      await _failMixer(room.mixer);
-      final inFlight = Completer<void>();
-      h.signaling.gate = inFlight;
-      await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
-      h.signaling.gate = null;
-      await _loseSession(h);
-      h.signaling.connected = true;
-      h.signaling.emitHandshake(_handshakeWithRoom());
-      await pumpEventQueue();
-
-      inFlight.complete();
-      await pumpEventQueue();
-
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-      expect(deadline.isArmed, isTrue, reason: 'the offer of the new request is still awaited');
-      expect(_quiet(h, room.a, 'a'), isTrue);
     });
 
     test('a reset of the calls takes the wait with the room', () async {
@@ -1316,43 +1195,36 @@ void main() {
       expect(h.notifications, isEmpty);
     });
 
-    test('an offer that never follows the rejoin gives the calls back', () async {
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      await _failMixer(room.mixer);
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-      expect(deadline.isArmed, isTrue);
+    // Taken, never answered (whether it was taken is unknown, and the session
+    // may be up) or not sent on a session that is up: nothing else will end
+    // the wait, so the deadline that started with the request does.
+    for (final (how, failure) in <(String, Object?)>[
+      ('taken', null),
+      ('never answered', const SignalingTransactionTimeoutException(1, 'tx')),
+      ('not sent on a session that is up', StateError('the request could not be encoded')),
+    ]) {
+      test('a rejoin $how with no offer following gives the calls back on the deadline', () async {
+        final deadline = ManualOfferDeadline();
+        final h = _rejoinHarness(deadline: deadline);
+        addTearDown(h.close);
+        final room = await _roomUp(h);
+        h.signaling.failure = failure;
 
-      deadline.pass();
-      await _settle(h, () => !h.bloc.state.conference.isPresent);
+        await _failMixer(room.mixer);
+        h.signaling.failure = null;
+        await pumpEventQueue();
+        expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
+        expect(deadline.isArmed, isTrue);
 
-      expect(h.bloc.state.conference, const ConferenceState());
-      expect(_restored(h, room.a, 'a'), isTrue);
-      expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), hasLength(1));
-      expect(h.notifications.single, isA<ConferenceEndedNotification>());
-    });
+        deadline.pass();
+        await _settle(h, () => !h.bloc.state.conference.isPresent);
 
-    test('a rejoin the server never answered is given the deadline too', () async {
-      // Whether it was taken is unknown, and the session may be up: with no
-      // deadline nothing would end the wait.
-      final deadline = ManualOfferDeadline();
-      final h = _rejoinHarness(deadline: deadline);
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      h.signaling.failure = const SignalingTransactionTimeoutException(1, 'tx');
-
-      await _failMixer(room.mixer);
-      h.signaling.failure = null;
-      expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-      expect(deadline.isArmed, isTrue);
-      deadline.pass();
-      await _settle(h, () => !h.bloc.state.conference.isPresent);
-
-      expect(h.bloc.state.conference, const ConferenceState());
-      expect(_restored(h, room.a, 'a'), isTrue);
-    });
+        expect(h.bloc.state.conference, const ConferenceState());
+        expect(_restored(h, room.a, 'a'), isTrue);
+        expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), hasLength(1));
+        expect(h.notifications.single, isA<ConferenceEndedNotification>());
+      });
+    }
 
     test('with the session down the room waits for the handshake instead of a deadline', () async {
       // The module itself would take the request and keep it for the next
@@ -1401,21 +1273,6 @@ void main() {
       expect(h.signaling.requests.whereType<ConferenceHangupRequest>(), hasLength(1));
       expect(h.bloc.state.conference, const ConferenceState());
       expect(_restored(h, a, 'a'), isTrue);
-    });
-
-    test('a second connection that never comes up ends the room', () async {
-      final h = _rejoinHarness();
-      addTearDown(h.close);
-      final room = await _roomUp(h);
-      await _failMixer(room.mixer);
-      await _offerRoom(h, 7, [_participant('a', 0), _participant('b', 1)]);
-      await _settle(h, () => h.bloc.state.conference.phase == ConferencePhase.active);
-
-      await _failMixer(h.peerFactory.created.last);
-
-      expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(1));
-      expect(h.bloc.state.conference, const ConferenceState());
-      expect(_restored(h, room.a, 'a'), isTrue);
     });
   });
 

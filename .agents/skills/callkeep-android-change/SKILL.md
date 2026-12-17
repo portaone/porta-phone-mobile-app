@@ -53,14 +53,14 @@ the manifest, or its docs. Paths below are relative to that package unless they 
 - `(cd android && ./gradlew ktlintCheck)` or `ktlint` on the changed `.kt` files, never on `Generated.kt`.
 - `flutter analyze` and `flutter test` in this package; `dart format --line-length 120 --set-exit-if-changed $(git ls-files 'lib/*.dart' 'test/*.dart' ':!:*.pigeon.dart')`.
 - `npx markdownlint-cli2 <changed .md>` from `callkeep/`; tables stay aligned by hand.
-- A `callkeep/` change also runs the phone suite in Jenkins: `cd phone && flutter test`.
+- A change to callkeep Dart code (`lib/`, a pubspec) also runs the phone suite in Jenkins: `cd phone && bash tool/scripts/test-as-one-suite.sh`.
 
 ## Traps
 
 - `callkeep-android-test` in lefthook prints `skipped:` and exits 0 without `local.properties` - read its output, see [gerrit_push.md](../../../docs/gerrit_push.md).
 - Main-process code reading `ConnectionManager` sees an empty registry, silently - go through `CallkeepCore.instance` ([dual-process.md](../../../callkeep/webtrit_callkeep_android/docs/dual-process.md), Critical Rules).
 - Robolectric reports Telecom as supported, so a `ForegroundService` test exercises only the Telecom path - drive `StandaloneCallService` with its own intents ([standalone-call-service.md](../../../callkeep/webtrit_callkeep_android/docs/standalone-call-service.md), Tests).
-- In a Robolectric test `runBlocking { async { hostCall() } }` hangs on the paused main looper - use `async(Dispatchers.Unconfined)` and `shadowOf(mainLooper).idle()` ([example](../../../callkeep/webtrit_callkeep_android/android/src/test/kotlin/com/webtrit/callkeep/ForegroundServiceIncomingFailureTest.kt)).
+- In a Robolectric test `runBlocking { async { hostCall() } }` hangs on the paused main looper - use `async(Dispatchers.Unconfined)` and `shadowOf(mainLooper).idle()` ([example](../../../callkeep/webtrit_callkeep_android/android/src/test/kotlin/com/webtrit/callkeep/ForegroundServiceIncomingRegistrationTest.kt)).
 - Committed Pigeon output once differed from its own definition for months and nothing noticed - always do the unchanged-tree regeneration check ([pigeon.sh](../../../callkeep/tool/pigeon.sh)).
 - ktlint once reformatted all of `Generated.kt` because an exclude did not match - keep `**/Generated.kt` excluded ([lefthook.yml](../../../lefthook.yml)).
 - Every Pigeon host call waits for the main looper twice, seconds on a cold start; a `@TaskQueue` handler must not touch `IncomingRegistrations` - post that part, never raise timeouts ([pigeon-apis.md](../../../callkeep/webtrit_callkeep_android/docs/pigeon-apis.md)).

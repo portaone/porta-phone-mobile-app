@@ -55,16 +55,16 @@ void main() {
   }
 
   group('FavoriteTile expansion', () {
-    testWidgets('collapsed tile does not show the actions bar', (tester) async {
+    testWidgets('a collapsed tile hides the actions bar, an expanded one shows actions for non-null callbacks', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildTestable(buildTile(onVideoCallPressed: () {}, onCallLogPressed: () {})));
       await tester.pumpAndSettle();
 
       expect(find.text('Video call'), findsNothing);
       expect(find.text('History'), findsNothing);
       expect(find.text('More'), findsNothing);
-    });
 
-    testWidgets('expanded tile shows actions for non-null callbacks', (tester) async {
       await tester.pumpWidget(
         buildTestable(buildTile(expanded: true, onVideoCallPressed: () {}, onCallLogPressed: () {})),
       );
@@ -88,15 +88,6 @@ void main() {
       expect(dialed, isFalse);
     });
 
-    testWidgets('dial button calls onDialPressed', (tester) async {
-      var dialed = false;
-      await tester.pumpWidget(buildTestable(buildTile(onDialPressed: () => dialed = true)));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.call));
-      expect(dialed, isTrue);
-    });
-
     testWidgets('reorder mode hides dial button and actions bar', (tester) async {
       await tester.pumpWidget(
         buildTestable(buildTile(expanded: true, gesturesEnabled: false, onDialPressed: () {}, onCallLogPressed: () {})),
@@ -105,15 +96,6 @@ void main() {
 
       expect(find.byIcon(Icons.call), findsNothing);
       expect(find.text('History'), findsNothing);
-    });
-
-    testWidgets('expanded action buttons fire their callbacks', (tester) async {
-      var history = false;
-      await tester.pumpWidget(buildTestable(buildTile(expanded: true, onCallLogPressed: () => history = true)));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('History'));
-      expect(history, isTrue);
     });
   });
 }

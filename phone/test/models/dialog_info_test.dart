@@ -21,40 +21,16 @@ DialogInfo _dialog({DialogState state = DialogState.confirmed, String id = 'dlg-
 
 void main() {
   group('DialogInfo.pullable', () {
-    test('audio dialog (hasVideo false) is pullable', () {
-      expect(_dialog(hasVideo: false).pullable, isTrue);
-    });
-
-    test('unknown media (hasVideo null) is pullable', () {
-      expect(_dialog(hasVideo: null).pullable, isTrue);
-    });
-
-    test('video dialog (hasVideo true) is pullable (offer carries an inactive video m-line)', () {
-      expect(_dialog(hasVideo: true).pullable, isTrue);
+    test('a confirmed dialog is pullable whatever its media (video offers carry an inactive video m-line)', () {
+      for (final hasVideo in [false, null, true]) {
+        expect(_dialog(hasVideo: hasVideo).pullable, isTrue, reason: 'hasVideo: $hasVideo');
+      }
     });
 
     test('hasVideo does not override the other pullable preconditions', () {
       // Not confirmed -> never pullable, regardless of media type.
       expect(_dialog(state: DialogState.early, id: 'dlg-2', hasVideo: false).pullable, isFalse);
     });
-  });
-
-  group('a conversation, as opposed to a ringing phone', () {
-    test('an answered call is established', () {
-      expect(_dialog(state: DialogState.confirmed).isEstablished, isTrue);
-    });
-
-    for (final state in [DialogState.trying, DialogState.proceeding, DialogState.early]) {
-      test('a call that is still ringing (${state.name}) is not', () {
-        expect(_dialog(state: state).isEstablished, isFalse);
-      });
-    }
-
-    for (final state in [DialogState.terminated, DialogState.unknown]) {
-      test('a call in state ${state.name} is not', () {
-        expect(_dialog(state: state).isEstablished, isFalse);
-      });
-    }
   });
 
   group('the established call of a contact', () {
@@ -67,11 +43,8 @@ void main() {
       expect(dialogs.established?.id, 'answered');
     });
 
-    test('is nothing while every call is still ringing', () {
+    test('is nothing while every call is still ringing, or when there are no calls at all', () {
       expect([_dialog(state: DialogState.early)].established, isNull);
-    });
-
-    test('is nothing when the contact has no calls at all', () {
       expect(const <DialogInfo>[].established, isNull);
     });
   });

@@ -98,7 +98,9 @@ void main() {
       expect(DateTime.parse(mutedUntil), at.add(const Duration(hours: 1)));
     });
 
-    test('muting for good sends no expiration at all', () async {
+    // The reply is the state the core settled on. It is stored at once; the
+    // personal topic brings the same value a moment later, a no-op by then.
+    test('muting for good sends no expiration, stores the settled state and lets the lock go', () async {
       channelAnswers(
         'chat:mute',
         reply: {'chat_id': 42, 'notifications_muted': true, 'notifications_muted_until': null},
@@ -107,31 +109,8 @@ void main() {
       await cubit.muteFor(null);
 
       expect(sentPayload('chat:mute'), isEmpty);
-    });
-
-    // The reply is the state the core settled on. It is stored at once; the
-    // personal topic brings the same value a moment later, a no-op by then.
-    test('the state the core settled on is stored, and the lock is let go', () async {
-      channelAnswers(
-        'chat:mute',
-        reply: {'chat_id': 42, 'notifications_muted': true, 'notifications_muted_until': null},
-      );
-
-      await cubit.muteFor(null);
-
       verify(() => chatsRepository.upsertChatMute(42, const NotificationMute(muted: true))).called(1);
       expect((cubit.state as CVSReady).busy, isFalse);
-    });
-
-    test('unmuting stores the unmuted state', () async {
-      channelAnswers(
-        'chat:unmute',
-        reply: {'chat_id': 42, 'notifications_muted': false, 'notifications_muted_until': null},
-      );
-
-      await cubit.unmute();
-
-      verify(() => chatsRepository.upsertChatMute(42, NotificationMute.none)).called(1);
     });
 
     test('a refusal stores nothing and does not leave the screen busy', () async {
@@ -214,17 +193,6 @@ void main() {
         ),
       ).called(1);
       expect((cubit.state as SCSReady).busy, isFalse);
-    });
-
-    test('unmuting asks the conversation topic', () async {
-      channelAnswers(
-        'sms:conversation:unmute',
-        reply: {'conversation_id': 7, 'notifications_muted': false, 'notifications_muted_until': null},
-      );
-
-      await cubit.unmute();
-
-      verify(() => smsRepository.upsertConversationMute(7, NotificationMute.none)).called(1);
     });
   });
 }

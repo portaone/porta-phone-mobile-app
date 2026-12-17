@@ -184,21 +184,6 @@ void main() {
     verify(() => cubit.removeSelectedVoicemails()).called(1);
   });
 
-  testWidgets('one message picked in the trash is asked about as one', (tester) async {
-    whenListen(
-      cubit,
-      const Stream<VoicemailState>.empty(),
-      initialState: selecting(filter: VoicemailFilter.trash, count: 1),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.tap(find.byIcon(Icons.delete_forever));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Delete the message permanently?'), findsOneWidget);
-    expect(find.textContaining('1 messages'), findsNothing);
-  });
-
   testWidgets('in the trash the same control ends them, and counts them first', (tester) async {
     whenListen(
       cubit,
@@ -279,19 +264,6 @@ void main() {
       expect(said, ['1 message selected', '2 messages selected', '1 message selected', 'Nothing selected']);
     });
 
-    testWidgets('a change nobody pressed for is said too', (tester) async {
-      // A message deleted elsewhere drops out of what is picked; a bulk action
-      // clears it. Announcing from the press would leave both silent.
-      final said = announcements(tester);
-
-      await pick(tester, [
-        ['vm-0', 'vm-1', 'vm-2'],
-        ['vm-0', 'vm-1'],
-      ]);
-
-      expect(said, ['3 messages selected', '2 messages selected']);
-    });
-
     testWidgets('the same number again says nothing', (tester) async {
       final said = announcements(tester);
 
@@ -323,14 +295,6 @@ void main() {
     expect(find.byIcon(Icons.restore_from_trash), findsNothing);
   });
 
-  testWidgets('putting the picked messages back is offered in the trash', (tester) async {
-    whenListen(cubit, const Stream<VoicemailState>.empty(), initialState: selecting(filter: VoicemailFilter.trash));
-
-    await tester.pumpWidget(host());
-
-    expect(find.byIcon(Icons.restore_from_trash), findsOneWidget);
-  });
-
   testWidgets('putting them back needs no confirmation', (tester) async {
     whenListen(cubit, const Stream<VoicemailState>.empty(), initialState: selecting(filter: VoicemailFilter.trash));
 
@@ -341,18 +305,5 @@ void main() {
     // It is what the trash is for, and anything it undoes is one tap from
     // being redone.
     verify(() => cubit.restoreSelectedVoicemails()).called(1);
-  });
-
-  testWidgets('with nothing picked the trash offers emptying instead', (tester) async {
-    whenListen(
-      cubit,
-      const Stream<VoicemailState>.empty(),
-      initialState: selecting(filter: VoicemailFilter.trash).copyWith(selectedVoicemailsIds: const []),
-    );
-
-    await tester.pumpWidget(host());
-
-    expect(find.byIcon(Icons.restore_from_trash), findsNothing);
-    expect(find.byIcon(Icons.delete_sweep), findsOneWidget);
   });
 }

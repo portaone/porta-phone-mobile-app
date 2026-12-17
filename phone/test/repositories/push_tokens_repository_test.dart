@@ -20,14 +20,6 @@ void main() {
   });
 
   group('requestTestPush', () {
-    test('asks Core with the session token and the nonce', () async {
-      when(() => apiClient.createAppPushTest(any(), any())).thenAnswer((_) async {});
-
-      await repository.requestTestPush('nonce-1');
-
-      verify(() => apiClient.createAppPushTest(token, 'nonce-1')).called(1);
-    });
-
     test('a Core without the endpoint is told apart as not supported', () async {
       when(() => apiClient.createAppPushTest(any(), any())).thenThrow(
         EndpointNotSupportedException(

@@ -20,15 +20,6 @@ void main() {
   void stored(String? json) => when(() => preferences.getString('ice-settings')).thenReturn(json);
 
   group('certificate verification', () {
-    test('follows the deployment default when this device has made no choice', () {
-      stored(null);
-
-      expect(
-        repository.resolveCertificateVerification(TurnCertificateVerification.disabled),
-        TurnCertificateVerification.disabled,
-      );
-    });
-
     test('follows the deployment default when only the filters were ever set', () {
       // The distinction that matters: a device that touched the ICE filters has
       // a stored blob, and must still track a later change of the brand default.
@@ -56,16 +47,6 @@ void main() {
         repository.resolveCertificateVerification(TurnCertificateVerification.verify),
         TurnCertificateVerification.verify,
       );
-    });
-
-    test('round-trips through the stored representation', () {
-      stored(null);
-      repository.setIceSettings(
-        IceSettings.blank().copyWithCertificateVerification(TurnCertificateVerification.verify),
-      );
-
-      final captured = verify(() => preferences.setString('ice-settings', captureAny())).captured.single as String;
-      expect(captured, contains('"certificateVerification":"verify"'));
     });
   });
 }

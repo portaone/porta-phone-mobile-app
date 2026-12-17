@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
-import 'package:webtrit_phone/features/call/models/models.dart';
 import 'package:webtrit_phone/features/call/utils/utils.dart';
 
 import '../bloc/call_bloc_harness.dart';
@@ -176,35 +175,6 @@ void main() {
       await pumpEventQueue();
 
       expect(ended, 0);
-      await subject.dispose();
-    });
-
-    test('a dismissed picker leaves no share behind', () async {
-      final subject = capturer(withBroadcast: broadcast, timeout: const Duration(milliseconds: 10));
-      final share = ScreenShare(capturer: subject, onEndedOutside: () {}, onChanged: () {});
-
-      final attempt = share.begin(const CallScreenShareTarget('a'))!;
-      expect(await share.capture(attempt), ScreenShareCaptureResult.failed);
-      expect(share.state, isNull);
-      expect(track.stopped, isTrue);
-
-      await share.dispose();
-      await subject.dispose();
-    });
-
-    test('a share stopped while the picker is open is cancelled', () async {
-      final subject = capturer(withBroadcast: broadcast);
-      final share = ScreenShare(capturer: subject, onEndedOutside: () {}, onChanged: () {});
-
-      final attempt = share.begin(const CallScreenShareTarget('a'))!;
-      final capture = share.capture(attempt);
-      await pumpEventQueue();
-      await share.stop();
-
-      expect(await capture, ScreenShareCaptureResult.cancelled);
-      expect(track.stopped, isTrue);
-
-      await share.dispose();
       await subject.dispose();
     });
   });

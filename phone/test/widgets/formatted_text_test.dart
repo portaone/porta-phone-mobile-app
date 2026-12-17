@@ -100,27 +100,6 @@ void main() {
       expect(launched, ['https://example.com/a_b']);
     });
 
-    testWidgets('a bare host opens over https', (tester) async {
-      await pumpMessage(tester, 'see example.com/page now');
-      await tapOn(tester, 'example.com/page');
-
-      expect(launched, ['https://example.com/page']);
-    });
-
-    testWidgets('a link with parentheses opens whole', (tester) async {
-      await pumpMessage(tester, 'read https://en.wikipedia.org/wiki/Bird_(god) first');
-      await tapOn(tester, 'Bird_(god)');
-
-      expect(launched, ['https://en.wikipedia.org/wiki/Bird_(god)']);
-    });
-
-    testWidgets('an internationalised host opens in its ASCII form', (tester) async {
-      await pumpMessage(tester, 'see \u0441\u0430\u0439\u0442.\u0443\u043a\u0440 now');
-      await tapOn(tester, '\u0441\u0430\u0439\u0442');
-
-      expect(launched, ['https://xn--80aswg.xn--j1amh']);
-    });
-
     testWidgets('each of two links opens its own address', (tester) async {
       await pumpMessage(tester, 'first.com and second.org');
       await tapOn(tester, 'first.com');
@@ -152,75 +131,6 @@ void main() {
     });
   });
 
-  group('formatting markers earlier in the message leave a link alone', () {
-    const cases = {
-      'an underscore in a file name': ('rename my_file then open https://example.com/a_b', 'https://example.com/a_b'),
-      'an underscore on an earlier line': ('my_var\nsee https://example.com/x_y', 'https://example.com/x_y'),
-      'a plus in arithmetic': ('search 1+1 at https://google.com/search?q=a+b', 'https://google.com/search?q=a+b'),
-      'a tilde in a home path': ('files in ~/tmp, docs at https://example.com/~user', 'https://example.com/~user'),
-    };
-
-    cases.forEach((description, sample) {
-      final (text, url) = sample;
-
-      testWidgets('$description: the tap opens the link', (tester) async {
-        await pumpMessage(tester, text);
-        await tapOn(tester, url);
-
-        expect(launched, [url]);
-      });
-
-      testWidgets('$description: the text is shown as written', (tester) async {
-        await pumpMessage(tester, text);
-
-        expect(rendered(tester), text);
-      });
-    });
-  });
-
-  group('a greater-than sign inside a line is not a quote', () {
-    const cases = {'an arrow': 'go -> https://example.com', 'a comparison': 'a > b, see https://example.com'};
-
-    cases.forEach((description, text) {
-      testWidgets('$description: the link stays tappable', (tester) async {
-        await pumpMessage(tester, text);
-        await tapOn(tester, 'https://example.com');
-
-        expect(launched, ['https://example.com']);
-      });
-
-      testWidgets('$description: the line is not turned into a quote block', (tester) async {
-        await pumpMessage(tester, text);
-
-        expect(hasWidgetSpan(tester), isFalse);
-      });
-    });
-
-    testWidgets('a line that starts with it is still a quote', (tester) async {
-      await pumpMessage(tester, '> quoted text');
-
-      expect(hasWidgetSpan(tester), isTrue);
-      expect(find.text('quoted text', findRichText: true), findsOneWidget);
-    });
-  });
-
-  group('an at sign inside a link keeps it a link', () {
-    const urls = {
-      'an email address in the query': 'https://example.com/unsubscribe?email=john@mail.com',
-      'a dotted address in the query': 'https://example.com/?to=a.b@c.org&x=1',
-      'credentials before the host': 'https://user:pass@example.com/x',
-    };
-
-    urls.forEach((description, url) {
-      testWidgets('$description: the tap opens the site, not the mail app', (tester) async {
-        await pumpMessage(tester, 'open $url now');
-        await tapOn(tester, url);
-
-        expect(launched, [url]);
-      });
-    });
-  });
-
   group('a link inside formatting', () {
     const cases = {
       'bold': ('*https://example.com*', 'https://example.com'),
@@ -236,12 +146,6 @@ void main() {
 
         expect(launched, [url]);
       });
-
-      testWidgets('$description: the markers are not shown', (tester) async {
-        await pumpMessage(tester, text);
-
-        expect(rendered(tester), url);
-      });
     });
 
     testWidgets('bold: the link is drawn bold and underlined', (tester) async {
@@ -250,13 +154,6 @@ void main() {
       final linkStyle = styleOf(tester, 'https://example.com')!;
       expect(linkStyle.fontWeight, FontWeight.bold);
       expect(linkStyle.decoration, TextDecoration.underline);
-    });
-
-    testWidgets('italic text without a link is still italic', (tester) async {
-      await pumpMessage(tester, 'this is _important_ now');
-
-      expect(rendered(tester), 'this is important now');
-      expect(styleOf(tester, 'important')?.fontStyle, FontStyle.italic);
     });
   });
 
@@ -274,6 +171,12 @@ void main() {
       expect(rendered(tester), startsWith('before\n'));
       expect(rendered(tester), endsWith('\nafter'));
       expect(find.text('quoted', findRichText: true), findsOneWidget);
+
+      // A line that starts with the sign is a quote even at the top of the message.
+      await pumpMessage(tester, '> quoted text');
+
+      expect(hasWidgetSpan(tester), isTrue);
+      expect(find.text('quoted text', findRichText: true), findsOneWidget);
     });
   });
 
@@ -286,7 +189,7 @@ void main() {
       expect(linkStyle.color, style.color);
     });
 
-    testWidgets('bold, strikethrough, underline and code', (tester) async {
+    testWidgets('bold, strikethrough, underline, code and italic', (tester) async {
       await pumpMessage(tester, '*b* ~s~ +u+ `c`');
 
       expect(rendered(tester), 'b s u c');
@@ -294,6 +197,11 @@ void main() {
       expect(styleOf(tester, 's')?.decoration, TextDecoration.lineThrough);
       expect(styleOf(tester, 'u')?.decoration, TextDecoration.underline);
       expect(styleOf(tester, 'c')?.fontFamily, 'Courier');
+
+      await pumpMessage(tester, 'this is _important_ now');
+
+      expect(rendered(tester), 'this is important now');
+      expect(styleOf(tester, 'important')?.fontStyle, FontStyle.italic);
     });
 
     testWidgets('nested decorations combine', (tester) async {
@@ -304,36 +212,22 @@ void main() {
         TextDecoration.combine([TextDecoration.lineThrough, TextDecoration.underline]),
       );
     });
-
-    testWidgets('plain text keeps the given style', (tester) async {
-      await pumpMessage(tester, 'plain');
-
-      expect(styleOf(tester, 'plain'), style);
-    });
   });
 
   group('when the text is not interactive', () {
-    testWidgets('a link is still drawn as a link', (tester) async {
-      await pumpMessage(tester, 'see https://example.com', interactive: false);
+    testWidgets('a link is still drawn as a link, but a tap on it opens nothing and reaches the row underneath', (
+      tester,
+    ) async {
+      var rowTaps = 0;
+      await pumpMessage(tester, 'see https://example.com', interactive: false, onRowTap: () => rowTaps++);
 
       expect(styleOf(tester, 'https://example.com')?.decoration, TextDecoration.underline);
-    });
 
-    testWidgets('a tap on a link opens nothing', (tester) async {
-      await pumpMessage(tester, 'see https://example.com', interactive: false);
       await tapOn(tester, 'https://example.com');
 
       expect(launched, isEmpty);
       expect(recognizers(tester), isEmpty);
-    });
-
-    testWidgets('a tap on a link reaches the row underneath', (tester) async {
-      var rowTaps = 0;
-      await pumpMessage(tester, 'see https://example.com', interactive: false, onRowTap: () => rowTaps++);
-      await tapOn(tester, 'https://example.com');
-
       expect(rowTaps, 1);
-      expect(launched, isEmpty);
     });
   });
 

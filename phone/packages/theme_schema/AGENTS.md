@@ -134,8 +134,8 @@ made for the release that renamed it.
 **A property on an existing type.** Add the field (nullable or with a default), run
 `build_runner`. An enum or nullable type is picked up on its own. Then:
 
-1. if a shipped document should carry it, add it to `phone/assets/themes/*.json` - the tests
-   read those files through the loaders in `test/helpers/fixtures.dart`;
+1. if a shipped document should carry it, add it to `phone/assets/themes/*.json` - the phone
+   tests read those files through `phone/test/helpers/shipped_theme.dart`;
 2. map it in the bridge, `phone/lib/theme/`;
 3. read it in widgets through `Theme.of(context).extension<T>()`.
 

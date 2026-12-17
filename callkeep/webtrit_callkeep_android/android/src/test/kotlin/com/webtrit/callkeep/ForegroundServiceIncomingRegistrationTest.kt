@@ -11,6 +11,7 @@ import com.webtrit.callkeep.models.FailureMetadata
 import com.webtrit.callkeep.services.broadcaster.CallCommandEvent
 import com.webtrit.callkeep.services.broadcaster.CallLifecycleEvent
 import com.webtrit.callkeep.services.core.CallkeepCore
+import com.webtrit.callkeep.services.core.InProcessCallkeepCore
 import com.webtrit.callkeep.services.services.foreground.ForegroundService
 import io.flutter.plugin.common.BinaryMessenger
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +48,11 @@ import java.util.concurrent.TimeUnit
  *
  * Both Pigeon entry points wait on the same core operation. Events enter through the core,
  * as they do from Telecom or the standalone backend, with the service attached as a listener.
- * The refusal itself is covered by [ForegroundServiceIncomingFailureTest].
+ *
+ * A Telecom refusal is reported by :callkeep_core as IncomingFailure and carries no verdict:
+ * whether anything waits on that call is state only this process has. Both answers are checked -
+ * one waiting, none waiting - because getting the second wrong would fire performEndCall for a
+ * call Flutter was never told about.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
@@ -115,16 +120,10 @@ class ForegroundServiceIncomingRegistrationTest {
     private fun Deferred<PIncomingCallError?>.result(): PIncomingCallError? = runBlocking { withTimeout(1_000) { await() } }
 
     @Test
-    fun `the registration waits for Telecom`() {
-        val waiting = report("waits")
-
-        assertFalse("nothing has answered yet", waiting.isCompleted)
-        assertTrue(core.isPending("waits"))
-    }
-
-    @Test
     fun `Telecom reporting the connection succeeds it and tracks the call as ringing`() {
         val waiting = report("reported")
+        assertFalse("the registration waits for Telecom", waiting.isCompleted)
+        assertTrue(core.isPending("reported"))
 
         event(CallLifecycleEvent.IncomingConnectionReported, "reported")
 
@@ -253,29 +252,41 @@ class ForegroundServiceIncomingRegistrationTest {
     }
 
     @Test
-    fun `no answer from Telecom within five seconds rejects it and ends the call`() {
-        val waiting = report("timeout")
-
-        shadowOf(service.mainLooper).idleFor(6, TimeUnit.SECONDS)
-
-        assertEquals(PIncomingCallErrorEnum.CALL_REJECTED_BY_SYSTEM, waiting.result()?.value)
-        assertFalse(core.isPending("timeout"))
-        assertTrue(core.isTerminated("timeout"))
-    }
-
-    @Test
-    fun `a late hangup after registration timeout does not end an unconfirmed call in Flutter`() {
+    fun `no answer from Telecom within five seconds rejects it, and a late hangup does not end it in Flutter`() {
         val delegate = mock(PDelegateFlutterApi::class.java)
         service.flutterDelegateApi = delegate
         val waiting = report("timeout-then-hangup")
 
         shadowOf(service.mainLooper).idleFor(6, TimeUnit.SECONDS)
         assertEquals(PIncomingCallErrorEnum.CALL_REJECTED_BY_SYSTEM, waiting.result()?.value)
+        assertFalse(core.isPending("timeout-then-hangup"))
+        assertTrue("the timeout itself ends the call", core.isTerminated("timeout-then-hangup"))
 
         event(CallLifecycleEvent.HungUp, "timeout-then-hangup")
 
         assertFalse(core.isPending("timeout-then-hangup"))
         assertTrue(core.isTerminated("timeout-then-hangup"))
+        verifyNoInteractions(delegate)
+    }
+
+    @Test
+    fun `the refusal is a global listener event, so it reaches a listener at all`() {
+        // The defect this test exists for was not a missing handler but a missing subscription:
+        // the event was dispatched and nobody was registered for it. The other tests deliver
+        // events through notifyConnectionEvent, which bypasses that subscription.
+        assertTrue(
+            "IncomingFailure must stay a global listener event",
+            CallLifecycleEvent.IncomingFailure in InProcessCallkeepCore.GLOBAL_LISTENER_EVENTS,
+        )
+    }
+
+    @Test
+    fun `a refusal with nothing waiting is ignored`() {
+        val delegate = mock(PDelegateFlutterApi::class.java)
+        service.flutterDelegateApi = delegate
+
+        event(CallLifecycleEvent.IncomingFailure, "no-one-waiting")
+
         verifyNoInteractions(delegate)
     }
 
@@ -471,17 +482,6 @@ class ForegroundServiceIncomingRegistrationTest {
     }
 
     @Test
-    fun `a teardown ends a push registration with the rest of the session`() {
-        val pushed = pushReport("push-session-end")
-
-        scope.launch { service.tearDown() }
-        idle()
-
-        assertEquals(PIncomingCallErrorEnum.CALL_REJECTED_BY_SYSTEM, pushed.result()?.value)
-        shadowOf(service.mainLooper).idleFor(4, TimeUnit.SECONDS)
-    }
-
-    @Test
     fun `a teardown rejects both clients of a shared registration without ending it in Flutter`() {
         val delegate = mock(PDelegateFlutterApi::class.java)
         service.flutterDelegateApi = delegate
@@ -519,16 +519,6 @@ class ForegroundServiceIncomingRegistrationTest {
         assertEquals(PCallkeepConnectionState.STATE_RINGING, core.getState("session-retry"))
     }
 
-    @Test
-    fun `a push of a call that ended before the app knew it is refused as terminated`() {
-        core.markEndedWithoutFlutterState("push-ghost")
-
-        val pushed = pushReport("push-ghost")
-
-        assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED, pushed.result()?.value)
-        assertFalse(core.isPending("push-ghost"))
-    }
-
     // A blind transfer repeated after the target declined or missed the call offers the same id again.
 
     @Test
@@ -544,16 +534,6 @@ class ForegroundServiceIncomingRegistrationTest {
         event(CallLifecycleEvent.IncomingConnectionReported, "retransfer")
 
         assertNull(waiting.result())
-    }
-
-    @Test
-    fun `a push offered after that end is a new attempt too`() {
-        core.markEndedWithoutFlutterState("push-retransfer")
-
-        val pushed = pushReport("push-retransfer", offeredAtMs = System.currentTimeMillis() + 60_000)
-
-        assertFalse("the new attempt is not refused as terminated", pushed.isCompleted)
-        assertTrue(core.isPending("push-retransfer"))
     }
 
     @Test

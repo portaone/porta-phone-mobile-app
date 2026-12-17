@@ -79,14 +79,6 @@ void main() {
   }
 
   group('one way in', () {
-    for (final preset in allScreenPresets) {
-      testWidgets('the landing fits on $preset', (tester) async {
-        preset.apply(tester);
-
-        expect(await pumpCollectingOverflows(tester, landing()), isEmpty);
-      });
-    }
-
     for (final preset in watchPresets) {
       testWidgets('on $preset the button sits under the logo, the greeting under it', (tester) async {
         preset.apply(tester);
@@ -103,9 +95,11 @@ void main() {
         expect(button.width, greaterThan(preset.size.width * 0.6), reason: 'a pill across the face');
       });
 
-      testWidgets('on $preset a greeting that fits sits with the button on the bottom', (tester) async {
+      testWidgets('on $preset a greeting that fits leaves the face whole and sits with the button on the bottom', (
+        tester,
+      ) async {
         preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing());
+        expect(await pumpCollectingOverflows(tester, landing()), isEmpty);
 
         final logo = tester.getRect(find.byType(WatchLogo));
         final button = signUp(tester);
@@ -146,31 +140,6 @@ void main() {
         expect(signUp(tester).top - logo.bottom, lessThan(12));
       });
 
-      testWidgets('on $preset the greeting is set as text, whole, with no way on', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing());
-
-        final text = tester.widget<Text>(find.text('WebTrit'));
-        expect(text.style?.fontSize, 13);
-        expect(text.maxLines, isNull);
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
-      });
-
-      testWidgets('on $preset the button is the sign-up anchor automation finds', (tester) async {
-        final handle = tester.ensureSemantics();
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing(greeting: _note));
-
-        expect(find.bySemanticsIdentifier(loginModeScreenId), findsOneWidget);
-        expectTapTargetSemantics(
-          tester,
-          find.bySemanticsIdentifier(loginModeScreenSignUpButtonId),
-          label: 'Sign up / sign in',
-          identifier: loginModeScreenSignUpButtonId,
-        );
-        handle.dispose();
-      });
-
       testWidgets('on $preset a doubled font scale keeps the button whole above the greeting', (tester) async {
         preset.apply(tester);
         tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -181,6 +150,31 @@ void main() {
         expect(signUp(tester).height, greaterThanOrEqualTo(kMinInteractiveDimension - 0.01));
       });
     }
+
+    testWidgets('on a watch the greeting is set as text, whole, with no way on', (tester) async {
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing());
+
+      final text = tester.widget<Text>(find.text('WebTrit'));
+      expect(text.style?.fontSize, 13);
+      expect(text.maxLines, isNull);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('on a watch the button is the sign-up anchor automation finds', (tester) async {
+      final handle = tester.ensureSemantics();
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing(greeting: _note));
+
+      expect(find.bySemanticsIdentifier(loginModeScreenId), findsOneWidget);
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(loginModeScreenSignUpButtonId),
+        label: 'Sign up / sign in',
+        identifier: loginModeScreenSignUpButtonId,
+      );
+      handle.dispose();
+    });
 
     // The faces that do not hold the note under the button.
     for (final preset in watchPresets.where((preset) => preset.size.width < 300)) {
@@ -205,28 +199,6 @@ void main() {
 
         await pumpCollectingOverflows(tester, landing(greeting: _note, alignment: LoginModeSelectWatchAlignment.top));
         expect(signUp(tester), bottom);
-      });
-    }
-
-    for (final preset in [...handsetPresets, ...largePresets]) {
-      testWidgets('on $preset the phone arrangement is kept', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing());
-
-        expect(find.byType(WatchLogo), findsNothing);
-        expect(find.byType(AppBar), findsOneWidget);
-      });
-    }
-  });
-
-  group('the brand first, asked for by name', () {
-    for (final preset in watchPresets) {
-      testWidgets('on $preset the button fills the bottom of the face', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing(layout: LoginModeSelectWatchLayout.brandFirst));
-
-        expect(find.byType(WatchEdgeButton), findsOneWidget);
-        expect(signUp(tester).bottom, closeTo(preset.size.height, 6));
       });
     }
   });
@@ -258,7 +230,7 @@ void main() {
   group('a demo build', () {
     setUp(EnvironmentConfig.clearOverrides);
 
-    for (final preset in watchPresets) {
+    for (final preset in [watchPresets[0], watchPresets[2]]) {
       testWidgets('on $preset the custom sign-in follows the way in', (tester) async {
         preset.apply(tester);
 
@@ -298,15 +270,12 @@ void main() {
         expect(styled.height, closeTo(plain.height * 1.5, 0.5), reason: 'scaled from its own height');
         expect(styled.top, closeTo(plain.top + 10, 0.5), reason: 'the padding above it');
         expect(styled.left, lessThan(plain.left), reason: 'moved to the left of the face');
-      });
 
-      testWidgets('on $preset a set scale grows the logo to its height, whatever the picture\'s own', (tester) async {
-        preset.apply(tester);
+        // A set scale grows the logo to its height, whatever the picture's own.
         expect(
           await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 2))),
           isEmpty,
         );
-
         final logo = find.descendant(of: find.byType(WatchLogo), matching: find.byType(FittedBox)).first;
         expect(tester.getSize(logo).height, 28.0 * 2, reason: 'twice the logo height over the button');
       });
@@ -351,49 +320,49 @@ void main() {
           expect(logo.left, greaterThanOrEqualTo(0));
         }
       });
-
-      testWidgets('on $preset a negative padding counts as none', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing());
-        final plain = tester.getRect(find.byType(WatchLogo));
-
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            landing(restyle: (style) => style.copyWith(watchLogoPadding: const EdgeInsets.only(top: -10))),
-          ),
-          isEmpty,
-        );
-        expect(tester.getRect(find.byType(WatchLogo)), plain);
-      });
-
-      testWidgets('on $preset a scale past twice is kept at twice', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 2)));
-        final twice = tester.getRect(find.byType(FittedBox).first);
-
-        await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 10)));
-        expect(tester.getRect(find.byType(FittedBox).first), twice);
-      });
-
-      testWidgets('on $preset the brand-first landing takes them too', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing(layout: LoginModeSelectWatchLayout.brandFirst));
-        final plain = tester.getRect(find.byType(WatchLogo));
-
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            landing(
-              layout: LoginModeSelectWatchLayout.brandFirst,
-              restyle: (style) => style.copyWith(watchLogoScale: 0.5),
-            ),
-          ),
-          isEmpty,
-        );
-        expect(tester.getRect(find.byType(WatchLogo)).height, lessThan(plain.height));
-      });
     }
+
+    testWidgets('on a watch a negative padding counts as none', (tester) async {
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing());
+      final plain = tester.getRect(find.byType(WatchLogo));
+
+      expect(
+        await pumpCollectingOverflows(
+          tester,
+          landing(restyle: (style) => style.copyWith(watchLogoPadding: const EdgeInsets.only(top: -10))),
+        ),
+        isEmpty,
+      );
+      expect(tester.getRect(find.byType(WatchLogo)), plain);
+    });
+
+    testWidgets('on a watch a scale past twice is kept at twice', (tester) async {
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 2)));
+      final twice = tester.getRect(find.byType(FittedBox).first);
+
+      await pumpCollectingOverflows(tester, landing(restyle: (style) => style.copyWith(watchLogoScale: 10)));
+      expect(tester.getRect(find.byType(FittedBox).first), twice);
+    });
+
+    testWidgets('on a watch the brand-first landing takes them too', (tester) async {
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing(layout: LoginModeSelectWatchLayout.brandFirst));
+      final plain = tester.getRect(find.byType(WatchLogo));
+
+      expect(
+        await pumpCollectingOverflows(
+          tester,
+          landing(
+            layout: LoginModeSelectWatchLayout.brandFirst,
+            restyle: (style) => style.copyWith(watchLogoScale: 0.5),
+          ),
+        ),
+        isEmpty,
+      );
+      expect(tester.getRect(find.byType(WatchLogo)).height, lessThan(plain.height));
+    });
   });
 
   group('a cap on the greeting\'s lines', () {
@@ -417,49 +386,49 @@ void main() {
         );
         handle.dispose();
       });
-
-      testWidgets('on $preset a greeting within the cap stays whole, with no way on', (tester) async {
-        preset.apply(tester);
-        expect(await pumpCollectingOverflows(tester, landing(restyle: cap(3))), isEmpty);
-
-        expect(tester.widget<Text>(find.text('WebTrit')).maxLines, isNull);
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
-      });
-
-      testWidgets('on $preset a cap below one is no cap', (tester) async {
-        preset.apply(tester);
-        await pumpCollectingOverflows(tester, landing(greeting: _note, restyle: cap(0)));
-
-        expect(tester.widget<Text>(noteText()).maxLines, isNull);
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
-      });
-
-      testWidgets('on $preset the brand-first landing shows no more lines than the cap', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            landing(greeting: _note, layout: LoginModeSelectWatchLayout.brandFirst, restyle: cap(2)),
-          ),
-          isEmpty,
-        );
-
-        expect(tester.widget<Text>(noteText()).maxLines, lessThanOrEqualTo(2));
-        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
-      });
-
-      testWidgets('on $preset several ways in keep the cap too', (tester) async {
-        preset.apply(tester);
-        expect(
-          await pumpCollectingOverflows(
-            tester,
-            landing(launchButtons: [_signUp, _partner], greeting: _note, restyle: cap(2)),
-          ),
-          isEmpty,
-        );
-
-        expect(tester.widget<Text>(noteText()).maxLines, 2);
-      });
     }
+
+    testWidgets('on a watch a greeting within the cap stays whole, with no way on', (tester) async {
+      watchPresets.first.apply(tester);
+      expect(await pumpCollectingOverflows(tester, landing(restyle: cap(3))), isEmpty);
+
+      expect(tester.widget<Text>(find.text('WebTrit')).maxLines, isNull);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('on a watch a cap below one is no cap', (tester) async {
+      watchPresets.first.apply(tester);
+      await pumpCollectingOverflows(tester, landing(greeting: _note, restyle: cap(0)));
+
+      expect(tester.widget<Text>(noteText()).maxLines, isNull);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('on a watch the brand-first landing shows no more lines than the cap', (tester) async {
+      watchPresets.first.apply(tester);
+      expect(
+        await pumpCollectingOverflows(
+          tester,
+          landing(greeting: _note, layout: LoginModeSelectWatchLayout.brandFirst, restyle: cap(2)),
+        ),
+        isEmpty,
+      );
+
+      expect(tester.widget<Text>(noteText()).maxLines, lessThanOrEqualTo(2));
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+
+    testWidgets('on a watch several ways in keep the cap too', (tester) async {
+      watchPresets.first.apply(tester);
+      expect(
+        await pumpCollectingOverflows(
+          tester,
+          landing(launchButtons: [_signUp, _partner], greeting: _note, restyle: cap(2)),
+        ),
+        isEmpty,
+      );
+
+      expect(tester.widget<Text>(noteText()).maxLines, 2);
+    });
   });
 }

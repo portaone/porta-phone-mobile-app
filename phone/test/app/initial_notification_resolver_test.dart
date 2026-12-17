@@ -55,31 +55,19 @@ void main() {
     expect(errors, [same(expected)]);
   });
 
-  test('contains delivery and error observer errors', () async {
-    await expectLater(
-      resolveInitialNotification<int>(
-        load: () async => 42,
-        deliver: (_) => throw StateError('delivery failed'),
-        onSlow: (_) {},
-        onError: (error, stackTrace) => throw StateError('error observer failed'),
-      ),
-      completes,
-    );
-  });
-
-  test('contains slow observer errors', () async {
+  test('contains slow, delivery and error observer errors', () async {
     final completer = Completer<int?>();
 
     final resolution = resolveInitialNotification<int>(
       load: () => completer.future,
-      deliver: (_) {},
+      deliver: (_) => throw StateError('delivery failed'),
       onSlow: (_) => throw StateError('slow observer failed'),
-      onError: (error, stackTrace) => fail('unexpected error: $error'),
+      onError: (error, stackTrace) => throw StateError('error observer failed'),
       slowThreshold: const Duration(milliseconds: 1),
     );
 
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    completer.complete(null);
+    completer.complete(42);
 
     await expectLater(resolution, completes);
   });

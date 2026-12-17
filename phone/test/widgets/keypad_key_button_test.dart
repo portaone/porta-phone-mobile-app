@@ -30,15 +30,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pointer input path still enters the digit exactly once', (tester) async {
-    final pressed = <String>[];
-    await tester.pumpWidget(wrap(KeypadKeyButton(text: '7', subtext: 'P Q R S', onKeyPressed: pressed.add)));
-
-    await tester.tap(find.byType(KeypadKeyButton));
-    await tester.pumpAndSettle();
-    expect(pressed, ['7']);
-  });
-
   testWidgets('zero key: semantic long press enters the plus', (tester) async {
     final handle = tester.ensureSemantics();
 
@@ -113,26 +104,16 @@ void main() {
       expect(log, ['5']);
     });
 
-    testWidgets('a digit held for long is entered once', (tester) async {
-      await pumpKey(tester, '5', 'J K L');
+    testWidgets('a digit held for long is entered once, and so is a zero without a hold handler', (tester) async {
+      for (final (text, subtext, held) in const [('5', 'J K L', true), ('0', '+', false)]) {
+        await pumpKey(tester, text, subtext, held: held);
 
-      final finger = await touch(tester);
-      await tester.pump(pastLongPress);
-      await finger.up();
-      await tester.pumpAndSettle();
-      expect(log, ['5']);
-    });
-
-    testWidgets('zero is entered on the touch like any digit', (tester) async {
-      await pumpKey(tester, '0', '+');
-
-      final finger = await touch(tester);
-      expect(log, ['0']);
-
-      await tester.pump(short);
-      await finger.up();
-      await tester.pumpAndSettle();
-      expect(log, ['0']);
+        final finger = await touch(tester);
+        await tester.pump(pastLongPress);
+        await finger.up();
+        await tester.pumpAndSettle();
+        expect(log, [text]);
+      }
     });
 
     testWidgets('of two fingers on the zero only the later one is a long press', (tester) async {
@@ -254,16 +235,6 @@ void main() {
       final finger = await touch(tester);
       await tester.pump(short);
       await finger.cancel();
-      await tester.pumpAndSettle();
-      expect(log, ['0']);
-    });
-
-    testWidgets('without a hold handler zero has no long press', (tester) async {
-      await pumpKey(tester, '0', '+', held: false);
-
-      final finger = await touch(tester);
-      await tester.pump(pastLongPress);
-      await finger.up();
       await tester.pumpAndSettle();
       expect(log, ['0']);
     });

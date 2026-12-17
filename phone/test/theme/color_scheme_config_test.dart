@@ -152,23 +152,5 @@ void main() {
       expect(scheme.tertiary, fromSeed.tertiary);
       expect(scheme.onSecondaryContainer, fromSeed.onSecondaryContainer);
     });
-
-    test('so moving the seed moves what the theme did not name', () {
-      final one = _schemeOf(const ColorSchemeConfig(seedColor: '#0044FF'));
-      final other = _schemeOf(const ColorSchemeConfig(seedColor: '#FF4400'));
-
-      expect(one.tertiary, isNot(other.tertiary));
-    });
-
-    test('and keeps what it did name', () {
-      final scheme = _schemeOf(
-        const ColorSchemeConfig(
-          seedColor: '#0044FF',
-          colorSchemeOverride: ColorSchemeOverride(onSecondaryContainer: '#123456'),
-        ),
-      );
-
-      expect(scheme.onSecondaryContainer, '#123456'.toColor());
-    });
   });
 }

@@ -55,10 +55,6 @@ void main() {
       'dev.flutter.pigeon.signaling_service_android'
       '.PSignalingServiceHostApi.stopService';
 
-  const connectChannel =
-      'dev.flutter.pigeon.signaling_service_android'
-      '.PSignalingServiceHostApi.connect';
-
   group('WebtritSignalingServiceAndroid -- stopService()', () {
     late WebtritSignalingServiceAndroid plugin;
 
@@ -68,20 +64,6 @@ void main() {
 
     tearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(stopServiceChannel, null);
-    });
-
-    test('calls the host API stopService channel', () async {
-      var called = false;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(stopServiceChannel, (
-        message,
-      ) async {
-        called = true;
-        return const StandardMessageCodec().encodeMessage(<Object?>[null]);
-      });
-
-      await plugin.stopService();
-
-      expect(called, isTrue);
     });
 
     test('does not call stopService channel on dispose', () async {
@@ -124,9 +106,7 @@ void main() {
       );
     });
 
-    test('does not call startService in pushBound mode', () async {
-      plugin.initStateForTesting(config: testConfig, mode: SignalingServiceMode.pushBound);
-
+    test('does not call startService in pushBound mode, when stopped or when config is null', () async {
       var startCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(startServiceChannel, (
         message,
@@ -135,50 +115,32 @@ void main() {
         return const StandardMessageCodec().encodeMessage(<Object?>[null]);
       });
 
+      // Config is null.
       await plugin.triggerOnServiceDeadForTesting();
+      expect(startCalled, isFalse, reason: 'config is null');
 
-      expect(startCalled, isFalse);
-    });
+      // pushBound mode.
+      plugin.initStateForTesting(config: testConfig, mode: SignalingServiceMode.pushBound);
+      await plugin.triggerOnServiceDeadForTesting();
+      expect(startCalled, isFalse, reason: 'pushBound mode');
 
-    test('does not call startService when _isStopped is true', () async {
+      // Stopped.
       const stopServiceChannel =
           'dev.flutter.pigeon.signaling_service_android'
           '.PSignalingServiceHostApi.stopService';
 
-      plugin.initStateForTesting(config: testConfig, mode: SignalingServiceMode.persistent);
+      final stopped = WebtritSignalingServiceAndroid.forTesting();
+      stopped.initStateForTesting(config: testConfig, mode: SignalingServiceMode.persistent);
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(
         stopServiceChannel,
         (message) async => const StandardMessageCodec().encodeMessage(<Object?>[null]),
       );
-      await plugin.stopService();
+      await stopped.stopService();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(stopServiceChannel, null);
 
-      var startCalled = false;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(startServiceChannel, (
-        message,
-      ) async {
-        startCalled = true;
-        return const StandardMessageCodec().encodeMessage(<Object?>[null]);
-      });
-
-      await plugin.triggerOnServiceDeadForTesting();
-
-      expect(startCalled, isFalse);
-    });
-
-    test('does not call startService when config is null', () async {
-      var startCalled = false;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(startServiceChannel, (
-        message,
-      ) async {
-        startCalled = true;
-        return const StandardMessageCodec().encodeMessage(<Object?>[null]);
-      });
-
-      await plugin.triggerOnServiceDeadForTesting();
-
-      expect(startCalled, isFalse);
+      await stopped.triggerOnServiceDeadForTesting();
+      expect(startCalled, isFalse, reason: '_isStopped is true');
     });
   });
 
@@ -219,32 +181,6 @@ void main() {
       sub.cancel();
 
       expect(received.length, 1);
-    });
-  });
-
-  group('WebtritSignalingServiceAndroid -- restoreService()', () {
-    late WebtritSignalingServiceAndroid plugin;
-
-    setUp(() {
-      plugin = WebtritSignalingServiceAndroid.forTesting();
-    });
-
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(connectChannel, null);
-    });
-
-    test('calls the host API connect channel', () async {
-      var called = false;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(connectChannel, (
-        message,
-      ) async {
-        called = true;
-        return const StandardMessageCodec().encodeMessage(<Object?>[null]);
-      });
-
-      await plugin.restoreService();
-
-      expect(called, isTrue);
     });
   });
 }

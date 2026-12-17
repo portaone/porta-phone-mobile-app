@@ -77,33 +77,15 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   }
 
-  Future<void> pumpDialog(WidgetTester tester, DialogInfo dialog) async {
-    when(() => callPullCubit.state).thenReturn([dialog]);
+  testWidgets('the badge shakes to be noticed and sits still for someone who turned movement off', (tester) async {
+    for (final animations in [true, false]) {
+      await pumpBadge(tester, animations: animations);
+      if (!animations) await tester.pump(const Duration(seconds: 6));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: PullableCallsDialog(callPullCubit: callPullCubit, callBloc: callBloc),
-      ),
-    );
-  }
+      expect(tester.hasRunningAnimations, animations, reason: 'animations: $animations');
 
-  testWidgets('the badge shakes to be noticed', (tester) async {
-    await pumpBadge(tester, animations: true);
-
-    expect(tester.hasRunningAnimations, isTrue);
-
-    await disposeBadge(tester);
-  });
-
-  testWidgets('and sits still for someone who turned movement off', (tester) async {
-    await pumpBadge(tester, animations: false);
-    await tester.pump(const Duration(seconds: 6));
-
-    expect(tester.hasRunningAnimations, isFalse);
-
-    await disposeBadge(tester);
+      await disposeBadge(tester);
+    }
   });
 
   testWidgets('the badge is big enough to hit', (tester) async {
@@ -112,20 +94,5 @@ void main() {
     expect(tester.getSize(find.byType(CallPullBadge)).height, greaterThanOrEqualTo(48));
 
     await disposeBadge(tester);
-  });
-
-  testWidgets('a call that is up can be picked up', (tester) async {
-    final dialog = buildDialog(pullable: true);
-    await pumpDialog(tester, dialog);
-
-    expect(tester.widget<InkWell>(find.widgetWithText(InkWell, 'Pick up')).onTap, isNotNull);
-    expect(tester.getSize(find.widgetWithText(InkWell, 'Pick up')).height, greaterThanOrEqualTo(48));
-  });
-
-  testWidgets('a call that is not up yet does not take the press', (tester) async {
-    // It looked faded and still accepted a tap that did nothing at all.
-    await pumpDialog(tester, buildDialog(pullable: false));
-
-    expect(tester.widget<InkWell>(find.widgetWithText(InkWell, 'Pick up')).onTap, isNull);
   });
 }

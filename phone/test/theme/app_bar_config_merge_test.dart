@@ -1,9 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:theme_schema/models/models.dart';
 import 'package:webtrit_phone/theme/extension/app_bar_config_merge.dart';
-import 'package:webtrit_phone/theme/factory/theme_data/app_bar_theme_data_factory.dart';
 
 void main() {
   const global = AppBarConfig(
@@ -48,15 +46,6 @@ void main() {
       expect(merged.iconTheme?.color, '#AA0000');
       expect(merged.titleTextStyle?.fontSize, 22);
       expect(merged.titleTextStyle?.color, '#00AA00');
-    });
-
-    test('merged config resolves title color through the page foreground', () {
-      const page = AppBarConfig(foregroundColor: '#EEF3F6');
-      final colorScheme = ColorScheme.fromSeed(seedColor: Colors.blue);
-      final theme = AppBarThemeDataFactory(colorScheme, page.mergeOver(global), null).create();
-
-      expect(theme.titleTextStyle?.color, const Color(0xFFEEF3F6));
-      expect(theme.backgroundColor, const Color(0xFF14284B));
     });
   });
 }

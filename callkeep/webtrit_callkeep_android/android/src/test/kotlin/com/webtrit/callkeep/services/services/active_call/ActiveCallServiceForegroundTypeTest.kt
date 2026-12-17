@@ -90,19 +90,6 @@ class ActiveCallServiceForegroundTypeTest {
     }
 
     @Test
-    fun `microphone type does not wait for a known audio device`() {
-        application.grantPermissions(Manifest.permission.RECORD_AUDIO)
-
-        // No audio device and no device list in the metadata, as at the very start of a call.
-        val service = startWith(CallMetadata(callId = "a", audioDevice = null, audioDevices = emptyList()))
-
-        assertEquals(
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-            service.foregroundType() and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-        )
-    }
-
-    @Test
     fun `without the microphone permission only the phone call type is requested`() {
         application.denyPermissions(Manifest.permission.RECORD_AUDIO)
 

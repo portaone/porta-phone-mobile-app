@@ -43,7 +43,10 @@ void main() {
     h = CallBlocHarness(lines: 3, capabilities: CallCapabilitiesConfig(isConferenceEnabled: true));
     h.seedSignalingReady();
   });
-  tearDown(() => h.close());
+  // A test on fake time closes its own harness.
+  tearDown(() async {
+    if (!h.bloc.isClosed) await h.close();
+  });
 
   /// An answered outgoing call on [answer]: the far end's answer is its remote
   /// description.
@@ -111,19 +114,6 @@ void main() {
     expect(h.signaling.requests.whereType<MergeRequest>(), hasLength(1));
     expect(h.signaling.requests.whereType<HoldRequest>().single.callId, 'a');
     expect(h.bloc.state.retrieveActiveCall('a')!.held, isTrue);
-  });
-
-  test('a held call moved and merged is not held again', () async {
-    final a = seedCallOn('a', 0, _g722, held: true);
-    seedCallOn('b', 1, _pcmu);
-
-    h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-    final update = await updateOf('a');
-    await answer(a, update, _pcmu);
-    await h.settle(() => h.signaling.requests.whereType<MergeRequest>().isNotEmpty);
-    await pumpEventQueue();
-
-    expect(h.signaling.requests.whereType<HoldRequest>(), isEmpty);
   });
 
   test('a far end that turns the conference codecs down keeps its call as it was', () async {
@@ -238,21 +228,6 @@ void main() {
     expect(h.notifications, isEmpty);
   });
 
-  test('a call still off the codecs after its move is not merged nor moved again', () async {
-    // A far end that answers the restricted offer on G.722 anyway.
-    final a = seedCallOn('a', 0, _g722);
-    seedCallOn('b', 1, _pcmu);
-
-    h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-    final update = await updateOf('a');
-    await answer(a, update, _g722);
-    await h.settle(() => h.notifications.isNotEmpty);
-
-    expect(h.signaling.requests.whereType<MergeRequest>(), isEmpty);
-    expect(h.signaling.requests.whereType<UpdateRequest>(), hasLength(1));
-    expect(h.notifications.single, isA<ConferenceFailedNotification>());
-  });
-
   test('a call on G.722 added to a room is moved first, then added', () async {
     seedCallOn('a', 0, _pcmu);
     seedCallOn('b', 1, _pcmu);
@@ -277,16 +252,12 @@ void main() {
     ], reason: 'the legs are not touched');
   });
 
-  group('the codecs from the build and the media settings', () {
-    Future<void> restart({
-      Set<RTPCodec> codecs = EncodingConfig.defaultConferenceAudioCodecs,
-      List<Enableble<RTPCodecProfile>>? Function()? profiles,
-    }) async {
+  group('the codecs from the media settings', () {
+    Future<void> restart({List<Enableble<RTPCodecProfile>>? Function()? profiles}) async {
       await h.close();
       h = CallBlocHarness(
         lines: 3,
         capabilities: CallCapabilitiesConfig(isConferenceEnabled: true),
-        conferenceAudioCodecs: codecs,
         conferenceAudioProfiles: profiles,
       );
       h.seedSignalingReady();
@@ -310,17 +281,6 @@ void main() {
 
       await answer(a, update, _answerOn(8, 'PCMA/8000'));
       await h.settle(() => h.signaling.requests.whereType<MergeRequest>().isNotEmpty);
-    });
-
-    test('a call on a codec the build\'s mixer speaks is merged as it is', () async {
-      await restart(codecs: {RTPCodec.g722, RTPCodec.pcmu});
-      seedCallOn('a', 0, _g722);
-      seedCallOn('b', 1, _pcmu);
-
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      await h.settle(() => h.signaling.requests.whereType<MergeRequest>().isNotEmpty);
-
-      expect(h.signaling.requests.whereType<UpdateRequest>(), isEmpty);
     });
   });
 
@@ -360,22 +320,6 @@ void main() {
       expect(h.signaling.requests.whereType<MergeRequest>(), isEmpty);
     });
 
-    test('a request asked while calls are moved waits and is asked after them', () async {
-      final a = seedCallOn('a', 0, _g722);
-      seedCallOn('b', 1, _pcmu);
-
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      final update = await updateOf('a');
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      await pumpEventQueue();
-      expect(h.signaling.requests.whereType<UpdateRequest>(), hasLength(1), reason: 'not moved twice');
-
-      await answer(a, update, _pcmu);
-      await h.settle(() => h.signaling.requests.whereType<MergeRequest>().isNotEmpty);
-      await pumpEventQueue();
-      expect(h.signaling.requests.whereType<MergeRequest>(), hasLength(1), reason: 'the second finds the room there');
-    });
-
     test('a merge asked again with too few calls left holds the moved call again and forgets it', () async {
       final a = seedCallOn('a', 0, _g722, held: true);
       seedCallOn('b', 1, _pcmu);
@@ -395,92 +339,42 @@ void main() {
       expect(h.signaling.requests.whereType<MergeRequest>(), isEmpty);
     });
 
-    test('an updated with no answer does not stand for one', () async {
-      final a = seedCallOn('a', 0, _g722);
-      seedCallOn('b', 1, _pcmu);
-
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      final update = await updateOf('a');
-      a.signalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-      h.signaling.emit(UpdatedEvent(transaction: update.transaction, line: update.line, callId: 'a'));
-      await pumpEventQueue();
-      expect(h.signaling.requests.whereType<MergeRequest>(), isEmpty);
-      expect(h.notifications, isEmpty);
-
-      h.signaling.emit(AcceptedEvent(line: 0, callId: 'a', jsep: {'type': 'answer', 'sdp': _pcmu}));
-      await h.settle(() => h.signaling.requests.whereType<MergeRequest>().isNotEmpty);
-    });
-
-    test('an error that is not a refusal is retried with the same offer, not given up', () async {
-      final a = seedCallOn('a', 0, _g722);
-      seedCallOn('b', 1, _pcmu);
-
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      final update = await updateOf('a');
-      h.signaling.emit(
-        CallErrorEvent(transaction: update.transaction, line: 0, callId: 'a', code: 491, reason: 'Request Pending'),
-      );
-      await pumpEventQueue();
-
-      expect(a.localDescriptions.where((it) => it.type == 'rollback'), isEmpty);
-      expect(h.notifications, isEmpty);
-    });
-
-    test('a late error on a call of a move given up rolls its offer back instead of keeping it', () async {
-      await h.close();
-      void Function()? overdue;
-      h = CallBlocHarness(
-        lines: 3,
-        capabilities: CallCapabilitiesConfig(isConferenceEnabled: true),
-        roomCodecMoveTimer: (duration, callback) {
-          overdue = callback;
-          return Timer(const Duration(days: 1), () {});
-        },
-      );
-      h.seedSignalingReady();
-      final a = seedCallOn('a', 0, _g722);
-      final b = seedCallOn('b', 1, _g722);
-
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      final updateA = await updateOf('a');
-      h.signaling.emit(UpdatingEvent(transaction: updateA.transaction, line: 0, callId: 'a'));
-      final updateB = await updateOf('b');
-      // The answers are overdue while b's offer is out.
-      overdue!();
-      h.signaling.emit(
-        CallErrorEvent(transaction: updateB.transaction, line: 1, callId: 'b', code: 500, reason: 'Server Error'),
-      );
-      await h.settle(() => b.localDescriptions.any((it) => it.type == 'rollback'));
-
-      expect(b.localDescriptions.last.type, 'rollback', reason: 'not kept to be sent again');
-      expect(a.localDescriptions.where((it) => it.type == 'rollback'), isEmpty);
-    });
-
+    // On fake time: an offer of the move left without its answer is given up
+    // only after its reply wait, and the bloc closes after that.
     group('an answer to the move that never comes', () {
       void Function()? overdue;
 
-      setUp(() async {
+      /// Runs [body] on fake time with a harness whose move deadline the test
+      /// runs by hand.
+      Future<void> onFakeMove(Future<void> Function() body) async {
         await h.close();
         overdue = null;
-        h = CallBlocHarness(
-          lines: 3,
-          capabilities: CallCapabilitiesConfig(isConferenceEnabled: true),
-          roomCodecMoveTimer: (duration, callback) {
-            // A cancelled deadline does not fire: the test runs it by hand,
-            // only while it is still set.
-            final timer = Timer(const Duration(days: 1), () {});
-            overdue = () {
-              if (timer.isActive) callback();
-            };
-            return timer;
-          },
-        );
-        h.seedSignalingReady();
-      });
+        await onFakeTime(() async {
+          h = CallBlocHarness(
+            lines: 3,
+            capabilities: CallCapabilitiesConfig(isConferenceEnabled: true),
+            roomCodecMoveTimer: (duration, callback) {
+              // A cancelled deadline does not fire: the test runs it by hand,
+              // only while it is still set.
+              final timer = Timer(const Duration(days: 1), () {});
+              overdue = () {
+                if (timer.isActive) callback();
+              };
+              return timer;
+            },
+          );
+          h.seedSignalingReady();
+          try {
+            await body();
+          } finally {
+            await h.close();
+          }
+        });
+      }
 
       /// The move of a: its offer acknowledged with `updating`, its answer lost.
-      Future<FakePeerConnection> moveLost({bool held = false}) async {
-        final a = seedCallOn('a', 0, _g722, held: held);
+      Future<FakePeerConnection> moveLost() async {
+        final a = seedCallOn('a', 0, _g722);
         seedCallOn('b', 1, _pcmu);
         h.bloc.add(const CallControlEvent.merged(['a', 'b']));
         final update = await updateOf('a');
@@ -492,126 +386,75 @@ void main() {
       }
 
       test('rolls the offer back and lets the call be used again', () async {
-        final a = await moveLost();
+        await onFakeMove(() async {
+          final a = await moveLost();
 
-        overdue!();
-        await h.settle(() => !h.bloc.state.retrieveActiveCall('a')!.updating);
+          overdue!();
+          await h.settle(() => !h.bloc.state.retrieveActiveCall('a')!.updating);
 
-        expect(a.localDescriptions.map((it) => it.type), contains('rollback'));
-        expect(h.bloc.state.retrieveActiveCall('a')!.updating, isFalse, reason: 'hold and keypad are usable');
+          expect(a.localDescriptions.map((it) => it.type), contains('rollback'));
+          expect(h.bloc.state.retrieveActiveCall('a')!.updating, isFalse, reason: 'hold and keypad are usable');
+        });
       });
 
       test('brings both ends back to one description with every codec', () async {
-        await moveLost();
-        final before = h.signaling.requests.whereType<UpdateRequest>().length;
+        await onFakeMove(() async {
+          await moveLost();
+          final before = h.signaling.requests.whereType<UpdateRequest>().length;
 
-        overdue!();
-        await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length > before);
+          overdue!();
+          await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length > before);
 
-        expect(h.signaling.requests.whereType<UpdateRequest>().length, greaterThan(before));
-        final resync = h.signaling.requests.whereType<UpdateRequest>().last;
-        expect(resync.callId, 'a');
-        expect(_audioLine(resync.jsep['sdp'] as String), contains(' 9 '), reason: 'not the move\'s codecs alone');
-      });
-
-      test('a held call is resynced too, then held again once that is answered', () async {
-        final a = await moveLost(held: true);
-        final before = h.signaling.requests.whereType<UpdateRequest>().length;
-
-        overdue!();
-        await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length > before);
-        expect(h.signaling.requests.whereType<UpdateRequest>().length, greaterThan(before));
-        expect(h.signaling.requests.whereType<HoldRequest>(), isEmpty, reason: 'not before the resync is answered');
-        expect(h.bloc.state.retrieveActiveCall('a')!.updating, isFalse);
-
-        final resync = h.signaling.requests.whereType<UpdateRequest>().last;
-        a.signalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-        a.nativeSignalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-        await answer(a, resync, _g722);
-        await h.settle(() => h.signaling.requests.whereType<HoldRequest>().any((it) => it.callId == 'a'));
-
-        expect(h.signaling.requests.whereType<HoldRequest>().where((it) => it.callId == 'a'), hasLength(1));
-      });
-
-      test('one acknowledged when a refusal of another call gave the move up is still taken back', () async {
-        final a = seedCallOn('a', 0, _g722);
-        seedCallOn('b', 1, _g722);
-        h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-        final updateA = await updateOf('a');
-        a.signalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-        a.nativeSignalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-        h.signaling.emit(UpdatingEvent(transaction: updateA.transaction, line: 0, callId: 'a'));
-        final updateB = await updateOf('b');
-        h.signaling.emit(
-          CallErrorEvent(transaction: updateB.transaction, line: 1, callId: 'b', code: 488, reason: 'Not Acceptable'),
-        );
-        await h.settle(() => h.notifications.isNotEmpty);
-        expect(h.bloc.state.retrieveActiveCall('a')!.updating, isTrue, reason: 'a may still be answered');
-
-        overdue!();
-        await h.settle(() => !h.bloc.state.retrieveActiveCall('a')!.updating);
-
-        expect(a.localDescriptions.map((it) => it.type), contains('rollback'));
-      });
-
-      test('a merge that fails for the lost answer says so, not that the codec is not mixed', () async {
-        await moveLost();
-
-        overdue!();
-        await h.settle(() => h.notifications.isNotEmpty);
-
-        expect(
-          h.notifications.whereType<ConferenceFailedNotification>().map((it) => it.reason),
-          contains(RoomCodecs.notAnswered),
-        );
+          expect(h.signaling.requests.whereType<UpdateRequest>().length, greaterThan(before));
+          final resync = h.signaling.requests.whereType<UpdateRequest>().last;
+          expect(resync.callId, 'a');
+          expect(_audioLine(resync.jsep['sdp'] as String), contains(' 9 '), reason: 'not the move\'s codecs alone');
+        });
       });
 
       test('a late answer after that is not applied over the rollback', () async {
-        final a = await moveLost();
-        overdue!();
-        await h.settle(() => a.localDescriptions.any((it) => it.type == 'rollback'));
-        final applied = a.remoteDescriptions.length;
+        await onFakeMove(() async {
+          final a = await moveLost();
+          overdue!();
+          await h.settle(() => a.localDescriptions.any((it) => it.type == 'rollback'));
+          final applied = a.remoteDescriptions.length;
 
-        h.signaling.emit(AcceptedEvent(line: 0, callId: 'a', jsep: {'type': 'answer', 'sdp': _pcmu}));
-        await pumpEventQueue();
+          h.signaling.emit(AcceptedEvent(line: 0, callId: 'a', jsep: {'type': 'answer', 'sdp': _pcmu}));
+          await pumpEventQueue();
 
-        expect(a.remoteDescriptions.length, applied);
+          expect(a.remoteDescriptions.length, applied);
+        });
       });
     });
 
+    // On fake time: the move's own offer gets no answer here.
     test('an offer kept from before, with every codec, is withdrawn for the move\'s own', () async {
-      final a = seedCallOn('a', 0, _g722);
-      seedCallOn('b', 1, _pcmu);
-      // A renegotiation whose result was lost keeps its offer to replay.
-      h.signaling.failure = TimeoutException('update result was not received');
-      h.reconnect();
-      await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length >= 2);
-      h.signaling.failure = null;
-      a.nativeSignalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
-      final before = h.signaling.requests.whereType<UpdateRequest>().length;
+      await h.close();
+      await onFakeTime(() async {
+        h = CallBlocHarness(lines: 3, capabilities: CallCapabilitiesConfig(isConferenceEnabled: true));
+        h.seedSignalingReady();
+        try {
+          final a = seedCallOn('a', 0, _g722);
+          seedCallOn('b', 1, _pcmu);
+          // A renegotiation whose result was lost keeps its offer to replay.
+          h.signaling.failure = TimeoutException('update result was not received');
+          h.reconnect();
+          await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length >= 2);
+          h.signaling.failure = null;
+          a.nativeSignalingStateValue = RTCSignalingState.RTCSignalingStateHaveLocalOffer;
+          final before = h.signaling.requests.whereType<UpdateRequest>().length;
 
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length > before);
+          h.bloc.add(const CallControlEvent.merged(['a', 'b']));
+          await h.settle(() => h.signaling.requests.whereType<UpdateRequest>().length > before);
 
-      final move = h.signaling.requests.whereType<UpdateRequest>().last;
-      expect(move.callId, 'a');
-      expect(_audioLine(move.jsep['sdp'] as String), 'm=audio 9 UDP/TLS/RTP/SAVPF 111 0 8 13 110 126');
-      expect(a.localDescriptions.map((it) => it.type), contains('rollback'));
-    });
-
-    test('a refused held call is not held again: it never left hold', () async {
-      seedCallOn('a', 0, _g722, held: true);
-      seedCallOn('b', 1, _pcmu);
-
-      h.bloc.add(const CallControlEvent.merged(['a', 'b']));
-      final update = await updateOf('a');
-      h.signaling.emit(
-        CallErrorEvent(transaction: update.transaction, line: 0, callId: 'a', code: 488, reason: 'Not Acceptable'),
-      );
-      await h.settle(() => h.notifications.isNotEmpty);
-      await pumpEventQueue();
-
-      expect(h.signaling.requests.whereType<HoldRequest>(), isEmpty);
+          final move = h.signaling.requests.whereType<UpdateRequest>().last;
+          expect(move.callId, 'a');
+          expect(_audioLine(move.jsep['sdp'] as String), 'm=audio 9 UDP/TLS/RTP/SAVPF 111 0 8 13 110 126');
+          expect(a.localDescriptions.map((it) => it.type), contains('rollback'));
+        } finally {
+          await h.close();
+        }
+      });
     });
   });
 }

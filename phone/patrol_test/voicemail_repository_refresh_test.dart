@@ -68,11 +68,9 @@ void main() {
 
     harness.dao.beforeRead = null;
     DateTime? recoveryStartedAt;
-    harness.respond = (request) async {
+    harness.respond = (_) async {
       recoveryStartedAt ??= DateTime.now();
-      return request.url.path.endsWith('/message-1')
-          ? VoicemailRepositoryIntegrationHarness.detailsResponse()
-          : VoicemailRepositoryIntegrationHarness.listResponse();
+      return VoicemailRepositoryIntegrationHarness.listResponse();
     };
     var writing = false;
     harness.dao.beforeWrite = () {
@@ -99,7 +97,7 @@ void main() {
     final persisted = (await harness.dao.getVoicemailById('message-1'))!;
     expect(persisted.sender, '1001');
     expect(persisted.seen, isTrue);
-    expect(harness.requests, hasLength(3));
+    expect(harness.requests, hasLength(2));
   });
 
   patrolTest('voicemail 401 releases polling and mutation joiners through the same failure', ($) async {
@@ -133,7 +131,7 @@ void main() {
     );
     await joined;
     expect(task.state.error, isA<api.UnauthorizedException>());
-    expect(harness.sessionGuard.errors, [same(task.state.error)]);
+    expect(harness.sessionRejections, [same(task.state.error)]);
     for (final failure in failures) {
       expect(failure.$1, same(task.state.error));
       expect(failure.$2, same(task.state.stackTrace));

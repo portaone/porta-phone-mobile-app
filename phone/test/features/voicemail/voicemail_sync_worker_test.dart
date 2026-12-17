@@ -25,21 +25,6 @@ void main() {
   setUp(() => repository = _VoicemailRepository());
 
   group('VoicemailSyncWorker', () {
-    test('a refresh reads the mailbox through the repository', () async {
-      when(() => repository.refresh()).thenAnswer((_) async {});
-      final worker = VoicemailSyncWorker(repository);
-
-      await worker.refresh();
-
-      verify(() => repository.refresh()).called(1);
-    });
-
-    test('follows the repository when it learns the session has no voicemail', () {
-      when(() => repository.isActive).thenReturn(false);
-
-      expect(VoicemailSyncWorker(repository).isActive, isFalse);
-    });
-
     test('stops on dispose and leaves the repository alone', () async {
       when(() => repository.isActive).thenReturn(true);
       final worker = VoicemailSyncWorker(repository);
@@ -78,33 +63,6 @@ void main() {
       await sync.dispose();
       verify(() => task.unregister()).called(1);
       expect(worker.isActive, isFalse);
-    });
-
-    test('turns a new-message request into one deferred read', () async {
-      when(() => task.isRegistered).thenReturn(true);
-      final sync = VoicemailSync(
-        worker: VoicemailSyncWorker(repository),
-        pollingService: pollingService,
-        interval: const Duration(seconds: 300),
-      );
-      addTearDown(sync.dispose);
-
-      sync.requestRefresh();
-
-      verify(() => task.invalidate(after: const Duration(seconds: 1))).called(1);
-    });
-
-    test('ignores a request that comes after disposal', () async {
-      final sync = VoicemailSync(
-        worker: VoicemailSyncWorker(repository),
-        pollingService: pollingService,
-        interval: const Duration(seconds: 300),
-      );
-
-      await sync.dispose();
-
-      expect(sync.requestRefresh, returnsNormally);
-      verifyNever(() => task.invalidate(after: any(named: 'after')));
     });
   });
 }

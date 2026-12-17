@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
-import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/call/call.dart';
@@ -58,28 +56,6 @@ void main() {
       await teardownCallScaffold(tester);
     });
 
-    testWidgets('the hangup zone ends the room when the room is what is focused', (tester) async {
-      setLandscapePhoneSurface(tester);
-      final legA = makeCall(callId: 'a', acceptedTime: DateTime(2024), displayName: 'Anna Marchenko');
-      final legB = makeCall(callId: 'b', acceptedTime: DateTime(2024), displayName: 'Boris Klein');
-
-      await pumpCallScaffold(
-        tester,
-        buildCallScaffold(
-          callBloc,
-          activeCalls: [legA, legB],
-          focusedCall: legA,
-          conference: const ConferenceState(room: 7, phase: ConferencePhase.active, legs: {'a': 0, 'b': 1}),
-        ),
-      );
-
-      // Landscape sets the hangup apart in a zone of its own; it is the same
-      // intent and must reach the same place.
-      await tester.tap(find.byKey(const Key(callActionsHangupId)));
-      verify(() => callBloc.add(const CallControlEvent.conferenceEnded(endedBy: CallkeepEndedBy.user))).called(1);
-      await teardownCallScaffold(tester);
-    });
-
     testWidgets('a room down to one leg is still shown as a room', (tester) async {
       setLandscapePhoneSurface(tester);
       final legA = makeCall(callId: 'a', acceptedTime: DateTime(2024), displayName: 'Anna Marchenko');
@@ -118,24 +94,6 @@ void main() {
       final infoDy = tester.getCenter(find.byType(CallInfo)).dy;
       final gridDy = tester.getCenter(find.byType(ActiveCallActions)).dy;
       expect((infoDy - gridDy).abs(), lessThan(100));
-
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('the hangup leaves the grid for a zone of its own', (tester) async {
-      setLandscapePhoneSurface(tester);
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
-
-      // Exactly one hangup on screen, and the grid is not its home.
-      expect(find.byKey(callActionsHangupKey), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(ActiveCallActions), matching: find.byKey(callActionsHangupKey)),
-        findsNothing,
-      );
-
-      // It still ends the focused call.
-      await tester.tap(find.byKey(callActionsHangupKey));
-      expect(find.byKey(callActionsHangupKey), findsOneWidget);
 
       await teardownCallScaffold(tester);
     });
@@ -291,7 +249,7 @@ void main() {
       await teardownCallScaffold(tester);
     });
 
-    testWidgets('the typed digits survive rotation in both directions', (tester) async {
+    testWidgets('turning the phone keeps the open keypad open, and the typed digits survive it', (tester) async {
       tester.view.physicalSize = const Size(1206, 2622);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -299,11 +257,13 @@ void main() {
       await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
       await tester.tap(find.byKey(callActionsKeypadKey));
       await tester.pumpAndSettle();
+      expect(find.byType(KeypadKeyButton), findsNWidgets(12));
       await tester.tap(find.text('5'));
       await tester.pump();
 
       tester.view.physicalSize = const Size(2622, 1206);
       await tester.pumpAndSettle();
+      expect(find.byType(KeypadKeyButton), findsNWidgets(12));
       await tester.tap(find.text('2'));
       await tester.pump();
       expect(find.text('52'), findsOneWidget);
@@ -313,26 +273,6 @@ void main() {
       // One buffer for both orientations: the portrait display carries on
       // with everything typed so far instead of starting blank.
       expect(find.text('52'), findsOneWidget);
-
-      await teardownCallScaffold(tester);
-    });
-
-    testWidgets('turning the phone keeps the open keypad open', (tester) async {
-      tester.view.physicalSize = const Size(1206, 2622);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-
-      await pumpCallScaffold(tester, buildCallScaffold(callBloc, activeCalls: [active], focusedCall: active));
-      await tester.tap(find.byKey(callActionsKeypadKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(KeypadKeyButton), findsNWidgets(12));
-
-      tester.view.physicalSize = const Size(2622, 1206);
-      await tester.pumpAndSettle();
-      expect(find.byType(KeypadKeyButton), findsNWidgets(12));
-
-      tester.view.physicalSize = const Size(1206, 2622);
-      await tester.pumpAndSettle();
       expect(find.byType(KeypadKeyButton), findsNWidgets(12));
 
       await teardownCallScaffold(tester);

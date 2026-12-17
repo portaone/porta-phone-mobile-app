@@ -56,11 +56,8 @@ void main() {
       for (final item in section.items) item.flavor,
   ];
 
-  test('a deployment that offers the queues keeps the configured row', () {
+  test('a deployment that offers the queues keeps the configured row; one that does not drops it like voicemail', () {
     expect(flavorsOf(access(capability: true)), contains(SettingsFlavor.callCenter));
-  });
-
-  test('one that does not drops it, the way it drops a voicemail row', () {
     expect(flavorsOf(access(capability: false)), isNot(contains(SettingsFlavor.callCenter)));
     expect(flavorsOf(access(capability: false)), contains(SettingsFlavor.themeMode));
   });

@@ -35,27 +35,18 @@ void main() {
     );
   }
 
-  test('an unset call button is not the same colour as the backspace', () {
+  // The call button takes the same green the call screen starts a call with:
+  // one logical button should not be one colour on one screen and another on
+  // the next. The backspace is a surface tone rather than a filled accent.
+  test('unset buttons differ: call is the palette tertiary, backspace a surface tone', () {
+    final colors = scheme();
     final resolved = backgrounds();
 
-    expect(resolved.call, isNotNull);
+    expect(resolved.call, colors.tertiary);
+    expect(resolved.backspace, colors.surfaceContainerHighest);
     expect(resolved.call, isNot(resolved.backspace));
     expect(resolved.call, isNot(resolved.options));
     expect(resolved.options, isNot(resolved.backspace));
-  });
-
-  // The same green the call screen starts a call with: one logical button
-  // should not be one colour on one screen and another on the next.
-  test('an unset call button takes the palette tertiary, as the call screen does', () {
-    final colors = scheme();
-
-    expect(backgrounds().call, colors.tertiary);
-  });
-
-  test('an unset backspace is a surface tone rather than a filled accent', () {
-    final colors = scheme();
-
-    expect(backgrounds().backspace, colors.surfaceContainerHighest);
   });
 
   // The screen opens on an empty number, and an empty number disables all three

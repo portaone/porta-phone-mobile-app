@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:webtrit_callkeep_ios/src/common/callkeep.pigeon.dart';
-import 'package:webtrit_callkeep_ios/src/common/converters.dart';
 import 'package:webtrit_callkeep_ios/webtrit_callkeep_ios.dart';
 import 'package:webtrit_callkeep_platform_interface/webtrit_callkeep_platform_interface.dart';
 
@@ -41,14 +40,11 @@ void main() {
 
   tearDown(() => platform.setDelegate(null));
 
-  test('endCall without an initiator asks as the app', () async {
+  test('endCall tells CallKit\'s side who asks for the end, the app by default', () async {
     await platform.endCall('call-1');
-    expect(endCalls.single[1], PEndedByEnum.app);
-  });
-
-  test('endCall on the user behalf carries the user', () async {
-    await platform.endCall('call-1', endedBy: CallkeepEndedBy.user);
-    expect(endCalls.single[1], PEndedByEnum.user);
+    await platform.endCall('call-2', endedBy: CallkeepEndedBy.user);
+    await platform.endCall('call-3', endedBy: CallkeepEndedBy.system);
+    expect(endCalls.map((args) => args[1]), [PEndedByEnum.app, PEndedByEnum.user, PEndedByEnum.system]);
   });
 
   for (final endedBy in PEndedByEnum.values) {
@@ -65,15 +61,8 @@ void main() {
         (_) {},
       );
 
-      expect(delegate.ended, [('call-1', endedBy.toCallkeep())]);
+      expect(delegate.ended, [('call-1', CallkeepEndedBy.values.byName(endedBy.name))]);
       expect(PDelegateFlutterApi.pigeonChannelCodec.decodeMessage(reply), [true]);
     });
   }
-
-  test('the converters map every initiator both ways', () {
-    for (final endedBy in CallkeepEndedBy.values) {
-      expect(endedBy.toPigeon().toCallkeep(), endedBy);
-      expect(endedBy.toPigeon().name, endedBy.name);
-    }
-  });
 }

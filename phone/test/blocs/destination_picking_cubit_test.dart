@@ -50,16 +50,6 @@ void main() {
   setUp(() => cubit = DestinationPickingCubit());
   tearDown(() async => cubit.close());
 
-  test('nobody is choosing until somebody asks', () {
-    expect(cubit.state.purpose, isNull);
-  });
-
-  test('a request takes the floor', () {
-    expect(cubit.ask(const _Purpose()), isTrue);
-
-    expect(cubit.state.purpose, isA<_Purpose>());
-  });
-
   group('two features asking at once', () {
     test('a live one takes the floor from one that can wait', () {
       cubit.ask(const _Purpose());

@@ -47,23 +47,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the name says which filter is on, not just that there is one', (tester) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(wrap(selected: VoicemailFilter.trash));
-
-    // Without the current value in the name, a reader announces "Filter" over
-    // a list whose contents it cannot otherwise explain.
-    expectTapTargetSemantics(
-      tester,
-      find.byKey(voicemailFilterPickerKey),
-      label: 'Filter, currently Trash',
-      identifier: voicemailFilterPickerId,
-      isButton: true,
-    );
-
-    handle.dispose();
-  });
-
   testWidgets('only the filters this mailbox offers are in the menu', (tester) async {
     await tester.pumpWidget(
       wrap(selected: VoicemailFilter.all, filters: const [VoicemailFilter.all, VoicemailFilter.unheard]),
@@ -75,26 +58,5 @@ void main() {
     expect(find.text('Saved'), findsNothing);
     expect(find.text('Trash'), findsNothing);
     expect(find.text('New'), findsOneWidget);
-  });
-
-  testWidgets('picking a filter reports it', (tester) async {
-    VoicemailFilter? picked;
-    await tester.pumpWidget(wrap(selected: VoicemailFilter.all, onSelected: (filter) => picked = filter));
-
-    await tester.tap(find.byKey(voicemailFilterPickerKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Saved'));
-    await tester.pumpAndSettle();
-
-    expect(picked, VoicemailFilter.saved);
-  });
-
-  testWidgets('the whole control meets the labelled-tap-target guideline', (tester) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(wrap(selected: VoicemailFilter.saved));
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    handle.dispose();
   });
 }

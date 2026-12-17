@@ -13,17 +13,9 @@ import 'presence_settings_harness.dart';
 
 void main() {
   group('presence settings', () {
-    testWidgets('the screen says which one it is', (tester) async {
-      final harness = PresenceSettingsHarness();
-      await harness.pump(tester);
-      final handle = tester.ensureSemantics();
-
-      expect(find.bySemanticsIdentifier(presenceSettingsScreenId), findsOneWidget);
-
-      handle.dispose();
-    });
-
-    testWidgets('the preset control is named and opens through semantics', (tester) async {
+    testWidgets('the preset control is named and opens through semantics; each preset is a control of its own', (
+      tester,
+    ) async {
       final harness = PresenceSettingsHarness();
       await harness.pump(tester);
       final handle = tester.ensureSemantics();
@@ -49,18 +41,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Do not disturb').hitTestable(), findsWidgets);
 
-      handle.dispose();
-    });
-
-    testWidgets('each preset of the open menu is a control of its own', (tester) async {
-      final harness = PresenceSettingsHarness();
-      await harness.pump(tester);
-      final handle = tester.ensureSemantics();
-
-      final chooser = tester.getSemantics(find.bySemanticsIdentifier(presenceSettingsPresetId));
-      chooser.owner!.performAction(chooser.id, SemanticsAction.expand);
-      await tester.pumpAndSettle();
-
+      // Each preset of the open menu is a control of its own.
       final entry = find.bySemanticsLabel('Do not disturb');
       expectReachesPlatform(tester, entry);
 
@@ -221,12 +202,13 @@ void main() {
     });
 
     testWidgets(
-      'nothing on the screen is a control without a name',
+      'the screen says which one it is, and nothing on it is a control without a name',
       (tester) async {
         final harness = PresenceSettingsHarness();
         await harness.pump(tester);
         final handle = tester.ensureSemantics();
 
+        expect(find.bySemanticsIdentifier(presenceSettingsScreenId), findsOneWidget);
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
         handle.dispose();
@@ -303,9 +285,13 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the search is named, opens and closes through semantics', (tester) async {
+    testWidgets('nothing in the sheet is unnamed; the search is named, opens and closes through semantics', (
+      tester,
+    ) async {
       await openPicker(tester);
       final handle = tester.ensureSemantics();
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
       final search = find.bySemanticsIdentifier(statusIconPickerSearchId);
       expectTapTargetSemantics(
@@ -335,15 +321,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.bySemanticsIdentifier(statusIconPickerSearchInputId), findsNothing);
       expect(find.bySemanticsIdentifier(statusIconPickerSearchId), findsOneWidget);
-
-      handle.dispose();
-    });
-
-    testWidgets('nothing in the sheet is a control without a name', (tester) async {
-      await openPicker(tester);
-      final handle = tester.ensureSemantics();
-
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
       handle.dispose();
     });

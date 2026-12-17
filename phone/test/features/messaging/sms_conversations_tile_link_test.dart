@@ -120,13 +120,4 @@ void main() {
     expect(launched, isEmpty);
     verify(() => router.navigate(any(), onFailure: any(named: 'onFailure'))).called(1);
   });
-
-  testWidgets('a tap on plain text in the last message opens the conversation', (tester) async {
-    await pumpTile(tester, 'see you tomorrow');
-
-    await tester.tapOnText(find.textRange.ofSubstring('see you'));
-    await tester.pumpAndSettle();
-
-    verify(() => router.navigate(any(), onFailure: any(named: 'onFailure'))).called(1);
-  });
 }

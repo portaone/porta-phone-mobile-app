@@ -82,37 +82,28 @@ void main() {
     );
   }
 
-  testWidgets('the badge says whose call is waiting', (tester) async {
+  testWidgets('the badge says whose call is waiting, and how many there are when there is a choice', (tester) async {
     final handle = tester.ensureSemantics();
+    final cases = <(List<DialogInfo>, String)>[
+      ([buildDialog(pullable: true, name: 'Anna')], 'Take over the call with Anna'),
+      (
+        [buildDialog(pullable: true, name: 'Anna'), buildDialog(pullable: true, name: 'Bohdan', id: 'dialog-2')],
+        'Take over one of 2 calls',
+      ),
+    ];
 
-    await pumpBadge(tester, [buildDialog(pullable: true, name: 'Anna')]);
+    for (final (calls, label) in cases) {
+      await pumpBadge(tester, calls);
 
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(callPullBadgeId),
-      label: 'Take over the call with Anna',
-      identifier: callPullBadgeId,
-      isButton: true,
-    );
-
-    handle.dispose();
-  });
-
-  testWidgets('and how many there are when there is a choice', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await pumpBadge(tester, [
-      buildDialog(pullable: true, name: 'Anna'),
-      buildDialog(pullable: true, name: 'Bohdan', id: 'dialog-2'),
-    ]);
-
-    expectTapTargetSemantics(
-      tester,
-      find.bySemanticsIdentifier(callPullBadgeId),
-      label: 'Take over one of 2 calls',
-      identifier: callPullBadgeId,
-      isButton: true,
-    );
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(callPullBadgeId),
+        label: label,
+        identifier: callPullBadgeId,
+        isButton: true,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
 
     handle.dispose();
   });

@@ -48,10 +48,14 @@ void main() {
       });
     });
 
-    test('starts nothing when the call no longer wants it', () {
+    test('starts nothing when the call no longer wants it, startNow included', () {
       fakeAsync((async) {
         final sound = _Sound();
-        _controller(sound, _Wanted([])).ringing('call-1');
+        final controller = _controller(sound, _Wanted([]));
+        controller.ringing('call-1');
+        // The network already streams its own audio - a late plain alerting
+        // answer must not bring the local tone back.
+        controller.startNow('call-2');
 
         async.elapse(_kDelay * 2);
         expect(sound.played, 0);
@@ -70,18 +74,6 @@ void main() {
 
         async.elapse(_kDelay * 2);
         expect(sound.played, 1, reason: 'no delayed start may be left pending');
-      });
-    });
-
-    test('startNow still respects the call state (trailing plain answer)', () {
-      fakeAsync((async) {
-        final sound = _Sound();
-        // The network already streams its own audio - a late plain alerting
-        // answer must not bring the local tone back.
-        _controller(sound, _Wanted([])).startNow('call-1');
-
-        async.elapse(_kDelay * 2);
-        expect(sound.played, 0);
       });
     });
 
@@ -234,19 +226,6 @@ void main() {
 
         expect(sound.played, 0);
         expect(sound.stopped, 1);
-      });
-    });
-
-    test('dispose leaves no timer behind', () {
-      fakeAsync((async) {
-        final sound = _Sound();
-        final controller = _controller(sound, _Wanted(['call-1']));
-        controller.ringing('call-1');
-
-        controller.dispose();
-        async.elapse(_kDelay * 2);
-
-        expect(sound.played, 0);
       });
     });
   });

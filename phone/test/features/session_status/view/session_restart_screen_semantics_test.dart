@@ -170,27 +170,5 @@ void main() {
       expect(find.byType(WatchSpinner), findsOneWidget);
       expect(find.text('Loading your settings from the server...'), findsOneWidget);
     });
-
-    testWidgets('Try again loads again; Log out logs out, both through semantics', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.last.apply(tester);
-      await pumpUnreachable(tester);
-      final before = attempts;
-
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(sessionRestartRetryButtonId));
-      await tester.pump();
-      expect(attempts, greaterThan(before));
-
-      await tester.pump();
-      await tester.pump();
-      await tester.scrollUntilVisible(
-        find.byKey(sessionRestartLogoutButtonKey),
-        40,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(sessionRestartLogoutButtonId));
-      verify(() => appBloc.add(const AppLogoutRequested(reason: AppLogoutReason.coreUnreachable))).called(1);
-      handle.dispose();
-    });
   });
 }

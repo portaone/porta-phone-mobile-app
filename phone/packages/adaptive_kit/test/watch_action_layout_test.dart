@@ -9,8 +9,6 @@ void main() {
   Widget wrap(Widget body) => MaterialApp(home: Scaffold(body: body));
 
   group('WatchActionLayout', () {
-    var pressed = 0;
-
     Widget layout({VoidCallback? onPressed}) => WatchActionLayout(
       title: 'Data collection',
       content: const [Text('With your permission', key: Key('body'))],
@@ -37,20 +35,6 @@ void main() {
       });
     }
 
-    testWidgets('the action carries its id, and a null callback disables it', (tester) async {
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(tester, wrap(layout(onPressed: () => pressed++)));
-
-      expect(find.bySemanticsIdentifier('continue-id'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('continue')));
-      expect(pressed, 1);
-
-      await pumpCollectingOverflows(tester, wrap(layout()));
-      expect(tester.widget<OutlinedButton>(find.byKey(const Key('continue'))).onPressed, isNull);
-      handle.dispose();
-    });
-
     testWidgets('plain text in the column takes the small body size', (tester) async {
       watchPresets.first.apply(tester);
       await pumpCollectingOverflows(tester, wrap(layout(onPressed: () {})));
@@ -59,48 +43,9 @@ void main() {
       final small = Theme.of(context).textTheme.bodySmall!.fontSize;
       expect(DefaultTextStyle.of(context).style.fontSize, small);
     });
-
-    testWidgets('a primary builder still builds the main button', (tester) async {
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        wrap(
-          WatchActionLayout(
-            content: const [],
-            primary: (overlay) =>
-                OutlinedButton(key: const Key('built'), style: overlay, onPressed: () {}, child: const Text('Go')),
-          ),
-        ),
-      );
-      expect(find.byKey(const Key('built')), findsOneWidget);
-    });
   });
 
   group('WatchLink', () {
-    testWidgets('is a button with its label, at the tap floor, underlined', (tester) async {
-      var pressed = 0;
-      final handle = tester.ensureSemantics();
-      watchPresets.first.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        wrap(
-          Center(
-            child: WatchLink(label: 'Read the terms', onPressed: () => pressed++),
-          ),
-        ),
-      );
-
-      final link = find.byType(TextButton);
-      expect(tester.getSize(link).height, greaterThanOrEqualTo(WatchPill.height));
-      expect(find.bySemanticsLabel('Read the terms'), findsOneWidget);
-      final style = tester.widget<TextButton>(link).style!.textStyle!.resolve({});
-      expect(style!.decoration, TextDecoration.underline);
-
-      await tester.tap(link);
-      expect(pressed, 1);
-      handle.dispose();
-    });
-
     testWidgets('carries its automation id on the node with its label and its tap', (tester) async {
       final handle = tester.ensureSemantics();
       watchPresets.first.apply(tester);

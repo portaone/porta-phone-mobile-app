@@ -132,19 +132,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pressing an entry through semantics reports its position', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    int? tapped;
-    await tester.pumpWidget(wrap(onTap: (index) => tapped = index));
-
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(contactsNavBarId));
-
-    expect(tapped, 2);
-
-    handle.dispose();
-  });
-
   /// What a screen reader would read out for the messaging entry: its name
   /// first, then its value - the order the platforms speak a tab badge in.
   ({String name, String value}) messagingAnnouncement(WidgetTester tester) {
@@ -152,46 +139,32 @@ void main() {
     return (name: data.label, value: data.value);
   }
 
-  testWidgets('an unread count is spoken after the tab name, not before it', (tester) async {
-    // The raw digit used to merge into the entry as a bare number ahead of
-    // the caption ("1, Chats, Tab 5 of 6") - the icon slot is built first.
-    final handle = tester.ensureSemantics();
-    when(() => unreadCountCubit.state).thenReturn(UnreadCountState.fromCountPerChat({1: 3}, {}));
-
-    await tester.pumpWidget(wrap(onTap: (_) {}));
-
-    final spoken = messagingAnnouncement(tester);
-    expect(spoken.name, startsWith('Chats'), reason: 'the tab names itself before anything else');
-    expect(spoken.name, isNot(contains('unread')), reason: 'the count is a value, not part of the name');
-    expect(spoken.value, '1 unread');
-    // The entry stays one addressable, pressable node with the badge on it.
-    expectTapTargetSemantics(tester, find.bySemanticsIdentifier(messagingNavBarId), identifier: messagingNavBarId);
-
-    handle.dispose();
-  });
-
-  testWidgets('several unread conversations are counted in the value', (tester) async {
-    // Conversations of both kinds add up into the one number the entry speaks.
-    final handle = tester.ensureSemantics();
-    when(() => unreadCountCubit.state).thenReturn(UnreadCountState.fromCountPerChat({1: 2, 2: 1}, {3: 5}));
-
-    await tester.pumpWidget(wrap(onTap: (_) {}));
-
-    expect(messagingAnnouncement(tester).value, '3 unread');
-
-    handle.dispose();
-  });
-
-  testWidgets('with nothing unread the entry says nothing about it', (tester) async {
-    // The badge is not drawn at zero; announcing "0 unread conversations" on
-    // every launch would be worse than the bug this replaced.
+  testWidgets('an unread count is spoken after the tab name, and nothing when none is unread', (tester) async {
     final handle = tester.ensureSemantics();
 
-    await tester.pumpWidget(wrap(onTap: (_) {}));
+    final cases = <(UnreadCountState, String)>[
+      // The raw digit used to merge into the entry as a bare number ahead of
+      // the caption ("1, Chats, Tab 5 of 6") - the icon slot is built first.
+      (UnreadCountState.fromCountPerChat({1: 3}, {}), '1 unread'),
+      // Conversations of both kinds add up into the one number the entry speaks.
+      (UnreadCountState.fromCountPerChat({1: 2, 2: 1}, {3: 5}), '3 unread'),
+      // The badge is not drawn at zero; announcing "0 unread conversations" on
+      // every launch would be worse than the bug this replaced.
+      (UnreadCountState.initial(), ''),
+    ];
+    for (final (state, value) in cases) {
+      when(() => unreadCountCubit.state).thenReturn(state);
+      // A fresh tree per case: the mocked cubit announces no change.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(wrap(onTap: (_) {}));
 
-    final spoken = messagingAnnouncement(tester);
-    expect(spoken.value, isEmpty);
-    expect(spoken.name, isNot(contains('unread')));
+      final spoken = messagingAnnouncement(tester);
+      expect(spoken.name, startsWith('Chats'), reason: 'the tab names itself before anything else');
+      expect(spoken.name, isNot(contains('unread')), reason: 'the count is a value, not part of the name');
+      expect(spoken.value, value);
+      // The entry stays one addressable, pressable node with the badge on it.
+      expectTapTargetSemantics(tester, find.bySemanticsIdentifier(messagingNavBarId), identifier: messagingNavBarId);
+    }
 
     handle.dispose();
   });

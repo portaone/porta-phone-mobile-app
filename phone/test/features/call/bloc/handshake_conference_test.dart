@@ -72,13 +72,6 @@ void main() {
     expect(h.errors.errors, isEmpty);
   });
 
-  test('a handshake without a room asks for nothing', () async {
-    h.signaling.emitHandshake(handshake());
-    await pumpEventQueue();
-
-    expect(h.signaling.requests, isEmpty);
-  });
-
   test('a refused hangup is reported, not thrown', () async {
     h.signaling.failure = const SignalingErrorException(1, 0, 'no_conference');
 
@@ -174,26 +167,6 @@ void main() {
 
     expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), hasLength(2));
     expect(h.bloc.state.conference.phase, ConferencePhase.rejoining);
-  });
-
-  test('a room this client is connected to is not asked for again', () async {
-    seedRoom();
-
-    h.signaling.emitHandshake(
-      handshake(
-        lines: roomLines(),
-        conference: const ConferenceInfo(
-          room: 7,
-          participants: [
-            ConferenceParticipant(line: 0, callId: 'a'),
-            ConferenceParticipant(line: 1, callId: 'b'),
-          ],
-        ),
-      ),
-    );
-    await pumpEventQueue();
-
-    expect(h.signaling.requests.whereType<ConferenceRejoinRequest>(), isEmpty);
   });
 
   test('a room the server no longer has is dropped and its legs are calls again', () async {

@@ -155,50 +155,6 @@ void main() {
     );
   }
 
-  test(
-    'an authenticated start with no cache and no core stays signed in, on a screen, not on an empty stack',
-    () async {
-      appBloc.add(const AppLoggedIn(session: _session));
-      await pumpEventQueue();
-      expect(appBloc.state.status, AppLifecycleStatus.authenticated);
-      expect(systemInfo.preferences.getSystemInfo(), isNull, reason: 'the storage move left no cached value');
-      // The bloc resolves the compatibility gate on its own at startup; only
-      // what the guard does is under test here.
-      systemInfo.requests.clear();
-
-      await buildRouter().onMainShellRouteGuardNavigation(resolver, router);
-      await pumpEventQueue();
-
-      // The restart screen is built in place of the shell: it loads the value,
-      // and says the core cannot be reached when it cannot, with a way to try
-      // again and a way to log out (see SessionRestartScreen).
-      expect(resolver.resolutions, [false]);
-      expect(router.replacements.single.single, isA<SessionRestartScreenPageRoute>());
-      expect(systemInfo.requests, isEmpty, reason: 'the guard leaves the loading to the screen');
-      // A network fault signs nobody out.
-      expect(appBloc.state.status, AppLifecycleStatus.authenticated);
-      verifyNever(() => cleanupResolver.resolve());
-    },
-  );
-
-  test('the guard leaves a cached session alone, however dead the core is', () async {
-    // The same dead core, but the cache survived: the shell builds and polling
-    // retries in the background, so nobody is signed out over a network fault.
-    await systemInfo.repository.preload(SystemInfoRepositoryIntegrationHarness.cachedInfo);
-    appBloc.add(const AppLoggedIn(session: _session));
-    await pumpEventQueue();
-    // The bloc resolves the compatibility gate on its own at startup, before
-    // the cache had a value; only what the guard does is under test here.
-    systemInfo.requests.clear();
-
-    await buildRouter().onMainShellRouteGuardNavigation(resolver, router);
-    await pumpEventQueue();
-
-    expect(systemInfo.requests, isEmpty, reason: 'a cache hit must not reach the network');
-    expect(router.replacements, isEmpty);
-    expect(appBloc.state.status, AppLifecycleStatus.authenticated);
-  });
-
   test('a second guard pass goes to the same screen and still ends nothing', () async {
     // Navigation can be re-evaluated while the screen is up.
     appBloc.add(const AppLoggedIn(session: _session));

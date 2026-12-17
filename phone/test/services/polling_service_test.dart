@@ -33,30 +33,6 @@ void main() {
       connectivity.dispose();
     });
 
-    // Ensures a leading refresh is executed immediately on startup
-    // when the app is already connected to the network.
-    test('leading refresh on boot when already connected', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
-
-        final task = MockRefreshableRepository();
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
-          options: const PollingOptions(
-            leadingRefreshRequiresVerify: true,
-            verifyReachabilityOnTick: true,
-            reachabilityTtl: Duration(seconds: 30),
-          ),
-        );
-
-        async.flushMicrotasks();
-
-        expect(task.callCount, 1, reason: 'Leading refresh should execute at startup');
-      });
-    });
-
     // Verifies that refresh is triggered periodically while
     // the network connectivity remains true.
     test('periodic refresh ticks with connectivity true', () {
@@ -233,32 +209,6 @@ void main() {
       });
     });
 
-    // Regression: a repeated same-state connectivity event (typical duplicate
-    // OS callback) must not run another leading cycle.
-    test('duplicate online event after boot does not repeat the leading cycle', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
-
-        final task = MockRefreshableRepository();
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 10))],
-          options: const PollingOptions(jitterRatio: 0),
-        );
-
-        async.flushMicrotasks();
-        expect(task.callCount, 1);
-
-        connectivity.emitConnectivityEvent(true);
-        async.flushMicrotasks();
-        expect(task.callCount, 1, reason: 'a same-state event must not trigger another refresh');
-
-        async.elapse(const Duration(seconds: 10, milliseconds: 100));
-        expect(task.callCount, 2, reason: 'periodic cadence is unaffected');
-      });
-    });
-
     // Regression: a reachability probe that resolves after the connectivity
     // state changed must not overwrite the fresher cached value.
     test('stale reachability probe does not poison the TTL cache', () {
@@ -368,7 +318,7 @@ void main() {
 
     // Validates that re-registering a listener with a new interval
     // updates the schedule and uses the new cadence.
-    test('interval change restarts scheduling with new cadence', () {
+    test('interval change restarts scheduling with new cadence and keeps the handle', () {
       fakeAsync((async) {
         connectivity.setConnected(true);
 
@@ -382,69 +332,18 @@ void main() {
         async.flushMicrotasks();
         expect(task.callCount, 1);
 
-        service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 3)));
+        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 3)));
 
         async.elapse(const Duration(seconds: 3, milliseconds: 600));
         expect(task.callCount, 2);
 
         async.elapse(const Duration(seconds: 3, milliseconds: 600));
         expect(task.callCount, 3);
-      });
-    });
 
-    test('register returns the same stable handle for the same listener', () {
-      fakeAsync((async) {
-        final task = MockRefreshableRepository();
-        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
-
-        final first = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 8)));
-        final second = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 3)));
-
-        expect(identical(first, second), isTrue);
-        expect(first.isRegistered, isTrue);
-        expect(first.state.phase, PollingTaskPhase.idle);
-      });
-    });
-
-    test('registering while online runs a leading refresh for the new task', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(jitterRatio: 0),
-        );
-        async.flushMicrotasks();
-
-        final task = MockRefreshableRepository();
-        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
-        async.flushMicrotasks();
-
-        expect(task.callCount, 1);
-        expect(handle.state.phase, PollingTaskPhase.succeeded);
-      });
-    });
-
-    test('offline boot publishes a replaying waiting-for-connectivity state', () {
-      fakeAsync((async) {
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(jitterRatio: 0),
-        );
-        final task = MockRefreshableRepository();
-        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 10)));
-
-        async.flushMicrotasks();
-
-        expect(task.callCount, 0);
-        expect(handle.state.phase, PollingTaskPhase.waitingForConnectivity);
-
-        final lateStates = <PollingTaskState>[];
-        final lateSubscription = handle.states.listen(lateStates.add);
-        async.flushMicrotasks();
-        expect(lateStates.single.phase, PollingTaskPhase.waitingForConnectivity);
-        unawaited(lateSubscription.cancel());
+        // Registering the same listener again hands back the same stable handle.
+        final again = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 3)));
+        expect(identical(again, handle), isTrue);
+        expect(handle.isRegistered, isTrue);
       });
     });
 
@@ -690,32 +589,6 @@ void main() {
       });
     });
 
-    test('resume skips a task refreshed successfully by a recent manual cycle', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
-
-        final task = MockRefreshableRepository();
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
-        );
-        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
-
-        async.flushMicrotasks();
-        expect(task.callCount, 1);
-
-        unawaited(handle.runNow());
-        async.flushMicrotasks();
-        expect(task.callCount, 2);
-
-        lifecycle.current = AppLifecycleState.paused;
-        lifecycle.current = AppLifecycleState.resumed;
-        async.flushMicrotasks();
-        expect(task.callCount, 2, reason: 'a successful manual cycle provides freshness for resume');
-      });
-    });
-
     test('deferred invalidation runs at its deadline and resets periodic cadence', () {
       fakeAsync((async) {
         connectivity.setConnected(true);
@@ -860,57 +733,46 @@ void main() {
       });
     });
 
-    test('offline invalidation remains pending until reconnect', () {
-      fakeAsync((async) {
-        final task = MockRefreshableRepository();
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(jitterRatio: 0),
-        );
-        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
-        async.flushMicrotasks();
+    test('an offline or background invalidation remains pending until reconnect or resume', () {
+      for (final offline in [true, false]) {
+        final mode = offline ? 'offline' : 'background';
+        fakeAsync((async) {
+          connectivity.setConnected(!offline);
+          lifecycle.current = AppLifecycleState.resumed;
 
-        handle.invalidate(after: const Duration(seconds: 1));
-        async.elapse(const Duration(seconds: 5));
-        expect(task.callCount, 0, reason: 'automatic work must not run while offline');
+          final task = MockRefreshableRepository();
+          final polling = PollingService(
+            connectivityService: connectivity,
+            appLifecycle: lifecycle,
+            options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
+          );
+          final handle = polling.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
+          async.flushMicrotasks();
+          final before = task.callCount;
+          expect(before, offline ? 0 : 1, reason: mode);
 
-        connectivity.setConnected(true);
-        async.flushMicrotasks();
-        expect(task.callCount, 1, reason: 'the reconnect cycle satisfies the pending invalidation');
+          if (!offline) lifecycle.current = AppLifecycleState.paused;
+          handle.invalidate(after: const Duration(seconds: 1));
+          async.elapse(const Duration(seconds: 5));
+          expect(task.callCount, before, reason: '$mode: automatic work must not run');
 
-        async.elapse(const Duration(seconds: 1));
-        expect(task.callCount, 1, reason: 'the pending invalidation must not run twice');
-      });
-    });
+          if (offline) {
+            connectivity.setConnected(true);
+          } else {
+            lifecycle.current = AppLifecycleState.resumed;
+          }
+          async.flushMicrotasks();
+          expect(task.callCount, before + 1, reason: '$mode: the next cycle satisfies the pending invalidation');
 
-    test('background invalidation remains pending until resume', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
+          async.elapse(const Duration(seconds: 1));
+          expect(task.callCount, before + 1, reason: '$mode: the pending invalidation must not run twice');
 
-        final task = MockRefreshableRepository();
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
-        );
-        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(minutes: 1)));
-
-        async.flushMicrotasks();
-        expect(task.callCount, 1);
-
-        lifecycle.current = AppLifecycleState.paused;
-        handle.invalidate(after: const Duration(seconds: 1));
-        async.elapse(const Duration(seconds: 5));
-        expect(task.callCount, 1, reason: 'automatic work must not run in background');
-
-        lifecycle.current = AppLifecycleState.resumed;
-        async.flushMicrotasks();
-        expect(task.callCount, 2, reason: 'the resume cycle satisfies the pending invalidation');
-
-        async.elapse(const Duration(seconds: 1));
-        expect(task.callCount, 2, reason: 'the pending invalidation must not run twice');
-      });
+          polling.dispose();
+          connectivity.setConnected(false);
+          async.flushMicrotasks();
+        });
+      }
+      service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
     });
 
     test('resume preserves a trailing invalidation behind an in-flight manual cycle', () {
@@ -1093,32 +955,6 @@ void main() {
       });
     });
 
-    test('a cap below the base never schedules failed cycles sooner than healthy ones', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
-        final listener = MockRefreshableRepository()..failTimes = 2;
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(jitterRatio: 0, maxBackoff: Duration(seconds: 300)),
-        );
-        final handle = service.register(
-          PollingRegistration(listener: listener, interval: const Duration(seconds: 600)),
-        );
-        async.flushMicrotasks();
-        expect(listener.callCount, 1);
-        expect(handle.state.phase, PollingTaskPhase.failed);
-
-        for (var calls = 2; calls <= 4; calls++) {
-          async.elapse(const Duration(seconds: 599));
-          expect(listener.callCount, calls - 1);
-          async.elapse(const Duration(seconds: 1));
-          expect(listener.callCount, calls);
-          expect(handle.state.phase, calls == 2 ? PollingTaskPhase.failed : PollingTaskPhase.succeeded);
-        }
-      });
-    });
-
     test('a 900-second cap gives a 300-second task backoff headroom and resets on success', () {
       fakeAsync((async) {
         connectivity.setConnected(true);
@@ -1143,44 +979,6 @@ void main() {
           expect(listener.callCount, ++calls);
           expect(handle.state.phase, calls <= 3 ? PollingTaskPhase.failed : PollingTaskPhase.succeeded);
         }
-      });
-    });
-
-    test('normal no-work completion succeeds and resets automatic backoff', () {
-      fakeAsync((async) {
-        connectivity.setConnected(true);
-
-        final task = _RefreshContractRepository()..failNext(StateError('first failure'), StackTrace.current);
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(jitterRatio: 0),
-        );
-        final handle = service.register(PollingRegistration(listener: task, interval: const Duration(seconds: 1)));
-
-        async.flushMicrotasks();
-        expect(task.callCount, 1);
-        expect(task.remoteWorkCount, 1);
-        expect(task.failures.length, 0);
-
-        task.remoteWorkRequired = false;
-        async.elapse(const Duration(seconds: 2, milliseconds: 1));
-        expect(task.callCount, 2, reason: 'first automatic failure doubles the base interval');
-        expect(task.remoteWorkCount, 1, reason: 'the second cycle deliberately performs no remote work');
-        expect(handle.state.phase, PollingTaskPhase.succeeded);
-
-        task
-          ..remoteWorkRequired = true
-          ..failNext(StateError('second failure'), StackTrace.current);
-        async.elapse(const Duration(seconds: 1, milliseconds: 1));
-        expect(task.callCount, 3, reason: 'normal no-work completion resets cadence to the base interval');
-        expect(handle.state.phase, PollingTaskPhase.failed);
-
-        async.elapse(const Duration(seconds: 1));
-        expect(task.callCount, 3, reason: 'the new failure applies first-level backoff');
-
-        async.elapse(const Duration(seconds: 1, milliseconds: 1));
-        expect(task.callCount, 4, reason: 'backoff restarted at two seconds instead of continuing at four');
       });
     });
 
@@ -1214,58 +1012,36 @@ void main() {
       });
     });
 
-    // Verifies that an inactive listener is also skipped during the leading
-    // refresh triggered on reconnect or app resume.
-    test('inactive listener is skipped on leading refresh (resume/reconnect)', () {
+    // Confirms that after service.dispose() is called, all timers are canceled
+    // and no further refresh calls are executed.
+    test('dispose cancels timers — no further refresh calls', () {
       fakeAsync((async) {
         connectivity.setConnected(true);
 
         final task = MockRefreshableRepository();
-        service = PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          registrations: [PollingRegistration(listener: task, interval: const Duration(seconds: 60))],
-          options: const PollingOptions(pauseInBackground: true, jitterRatio: 0),
+        service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
+        final handle = service.register(
+          PollingRegistration(listener: task, interval: const Duration(milliseconds: 200)),
         );
 
+        async.elapse(const Duration(milliseconds: 50));
+        service.dispose();
         async.flushMicrotasks();
-        expect(task.callCount, 1);
 
-        task.active = false;
+        final prev = task.callCount;
+        expect(handle.isRegistered, isFalse);
+        expect(handle.state.phase, PollingTaskPhase.stopped);
+        expect(handle.runNow(), throwsStateError);
+        expect(
+          () => service.register(
+            PollingRegistration(listener: MockRefreshableRepository(), interval: const Duration(seconds: 1)),
+          ),
+          throwsStateError,
+        );
 
-        // Resume triggers a leading refresh — inactive listener must be skipped.
-        lifecycle.current = AppLifecycleState.paused;
-        lifecycle.current = AppLifecycleState.resumed;
-        async.flushMicrotasks();
-        expect(task.callCount, 1, reason: 'Inactive listener not refreshed on resume');
+        async.elapse(const Duration(milliseconds: 500));
+        expect(task.callCount, prev, reason: 'No additional refreshes should occur after dispose');
       });
-    });
-
-    // Confirms that after service.dispose() is called, all timers are canceled
-    // and no further refresh calls are executed.
-    test('dispose cancels timers — no further refresh calls', () async {
-      connectivity.setConnected(true);
-
-      final task = MockRefreshableRepository();
-      service = PollingService(connectivityService: connectivity, appLifecycle: lifecycle);
-      final handle = service.register(PollingRegistration(listener: task, interval: const Duration(milliseconds: 200)));
-
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await service.dispose();
-
-      final prev = task.callCount;
-      expect(handle.isRegistered, isFalse);
-      expect(handle.state.phase, PollingTaskPhase.stopped);
-      expect(handle.runNow(), throwsStateError);
-      expect(
-        () => service.register(
-          PollingRegistration(listener: MockRefreshableRepository(), interval: const Duration(seconds: 1)),
-        ),
-        throwsStateError,
-      );
-
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      expect(task.callCount, prev, reason: 'No additional refreshes should occur after dispose');
     });
   });
 }

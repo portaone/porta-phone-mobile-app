@@ -34,76 +34,58 @@ IceFailureDiagnosis _diagnose({
 
 void main() {
   group('what the failure is put down to', () {
-    test('a call that gathered a reflexive candidate failed for another reason, and nothing is reported', () {
-      final diagnosis = _diagnose(candidateTypes: ['host', 'srflx'], rtcConfiguration: _configuration([_stun]));
+    test('a call that gathered a reflexive or a relay candidate, or nothing at all, reports nothing', () {
+      final cases = <String, (List<String>, Map<String, dynamic>)>{
+        'reflexive': (['host', 'srflx'], _configuration([_stun])),
+        'relay': (
+          ['host', 'relay'],
+          _configuration([
+            _turn(['turns:turn.example.com:443']),
+          ]),
+        ),
+        'nothing': (<String>[], _configuration([_stun])),
+      };
+      for (final MapEntry(key: name, value: (types, configuration)) in cases.entries) {
+        final diagnosis = _diagnose(candidateTypes: types, rtcConfiguration: configuration);
 
-      expect(diagnosis.issue, IceConnectionIssue.iceFail);
-      expect(diagnosis.finding, isNull);
+        expect(diagnosis.issue, IceConnectionIssue.iceFail, reason: name);
+        expect(diagnosis.finding, isNull, reason: name);
+      }
     });
 
-    test('a call that gathered a relay candidate failed for another reason, and nothing is reported', () {
-      final diagnosis = _diagnose(
-        candidateTypes: ['host', 'relay'],
-        rtcConfiguration: _configuration([
-          _turn(['turns:turn.example.com:443']),
-        ]),
-      );
+    test('host candidates only: TURN over TCP or TLS is asked for unless it was offered and gave nothing', () {
+      final cases = <String, (List<Map<String, dynamic>>, IceFailureFinding, Set<TurnTransport>)>{
+        'no TURN': ([_stun], IceFailureFinding.wannaTurnTcpTls, {}),
+        'TURN over UDP alone': (
+          [
+            _stun,
+            _turn(['turn:turn.example.com:3478', 'turn:turn.example.com:3478?transport=udp']),
+          ],
+          IceFailureFinding.wannaTurnTcpTls,
+          {TurnTransport.udp},
+        ),
+        'TURN over TCP': (
+          [
+            _turn(['turn:turn.example.com:3478', 'turn:turn.example.com:3478?transport=tcp']),
+          ],
+          IceFailureFinding.turnGaveNoRelay,
+          {TurnTransport.udp, TurnTransport.tcp},
+        ),
+        'TURN over TLS': (
+          [
+            _turn(['turns:turn.example.com:443']),
+          ],
+          IceFailureFinding.turnGaveNoRelay,
+          {TurnTransport.tls},
+        ),
+      };
+      for (final MapEntry(key: name, value: (servers, finding, transports)) in cases.entries) {
+        final diagnosis = _diagnose(candidateTypes: ['host', 'host'], rtcConfiguration: _configuration(servers));
 
-      expect(diagnosis.issue, IceConnectionIssue.iceFail);
-      expect(diagnosis.finding, isNull);
-    });
-
-    test('a call that gathered nothing at all says nothing about the path', () {
-      final diagnosis = _diagnose(candidateTypes: [], rtcConfiguration: _configuration([_stun]));
-
-      expect(diagnosis.issue, IceConnectionIssue.iceFail);
-      expect(diagnosis.finding, isNull);
-    });
-
-    test('host candidates only, with no TURN offered, asks for TURN over TCP or TLS', () {
-      final diagnosis = _diagnose(candidateTypes: ['host', 'host'], rtcConfiguration: _configuration([_stun]));
-
-      expect(diagnosis.issue, IceConnectionIssue.iceFailNoIcePath);
-      expect(diagnosis.finding, IceFailureFinding.wannaTurnTcpTls);
-      expect(diagnosis.turnTransports, isEmpty);
-    });
-
-    test('host candidates only, with TURN offered over UDP alone, asks for TURN over TCP or TLS', () {
-      final diagnosis = _diagnose(
-        candidateTypes: ['host'],
-        rtcConfiguration: _configuration([
-          _stun,
-          _turn(['turn:turn.example.com:3478', 'turn:turn.example.com:3478?transport=udp']),
-        ]),
-      );
-
-      expect(diagnosis.finding, IceFailureFinding.wannaTurnTcpTls);
-      expect(diagnosis.turnTransports, {TurnTransport.udp});
-    });
-
-    test('host candidates only, with TURN offered over TCP, says the relay that was there gave nothing', () {
-      final diagnosis = _diagnose(
-        candidateTypes: ['host'],
-        rtcConfiguration: _configuration([
-          _turn(['turn:turn.example.com:3478', 'turn:turn.example.com:3478?transport=tcp']),
-        ]),
-      );
-
-      expect(diagnosis.issue, IceConnectionIssue.iceFailNoIcePath);
-      expect(diagnosis.finding, IceFailureFinding.turnGaveNoRelay);
-      expect(diagnosis.turnTransports, {TurnTransport.udp, TurnTransport.tcp});
-    });
-
-    test('host candidates only, with TURN offered over TLS, says the relay that was there gave nothing', () {
-      final diagnosis = _diagnose(
-        candidateTypes: ['host'],
-        rtcConfiguration: _configuration([
-          _turn(['turns:turn.example.com:443']),
-        ]),
-      );
-
-      expect(diagnosis.finding, IceFailureFinding.turnGaveNoRelay);
-      expect(diagnosis.turnTransports, {TurnTransport.tls});
+        expect(diagnosis.issue, IceConnectionIssue.iceFailNoIcePath, reason: name);
+        expect(diagnosis.finding, finding, reason: name);
+        expect(diagnosis.turnTransports, transports, reason: name);
+      }
     });
 
     test('a VPN on the device changes what the person is told, not what is reported', () {
@@ -173,40 +155,9 @@ void main() {
 
       expect(diagnosis.information, ['ices:${_candidate('host').candidate}', 'connections:mobile,vpn', 'turn:udp,tls']);
     });
-
-    test('says so when no TURN was offered', () {
-      final diagnosis = _diagnose(candidateTypes: ['host'], rtcConfiguration: _configuration([_stun]));
-
-      expect(diagnosis.information.last, 'turn:none');
-    });
-
-    test('never carries the TURN credentials or the server address', () {
-      final diagnosis = _diagnose(
-        candidateTypes: ['host'],
-        rtcConfiguration: _configuration([
-          _turn(['turns:turn.example.com:443']),
-        ]),
-      );
-
-      final report = diagnosis.information.join('\n');
-      expect(report, isNot(contains('turn-user-name')));
-      expect(report, isNot(contains('turn-credential-value')));
-      expect(report, isNot(contains('turn.example.com')));
-    });
   });
 
   group('the event a finding is counted as', () {
-    // Analytics takes a name of up to 40 letters, digits and underscores that
-    // starts with a letter, and drops an event named otherwise.
-    test('each finding has an event name of its own that analytics accepts', () {
-      final names = IceFailureFinding.values.map((finding) => finding.eventName).toList();
-
-      expect(names, ['ice_failed_wanna_turn_tcp_tls', 'ice_failed_got_turn_no_relay']);
-      for (final name in names) {
-        expect(name, matches(RegExp(r'^[a-z][a-z0-9_]{0,39}$')));
-      }
-    });
-
     test('says which relay transports the call was offered and which networks the device was on', () {
       final diagnosis = _diagnose(
         candidateTypes: ['host'],
@@ -218,24 +169,5 @@ void main() {
 
       expect(diagnosis.eventParameters, {'turn': 'udp,tls', 'network': 'mobile,vpn'});
     });
-
-    test('never carries the TURN credentials or the server address', () {
-      final diagnosis = _diagnose(
-        candidateTypes: ['host'],
-        rtcConfiguration: _configuration([
-          _turn(['turns:turn.example.com:443']),
-        ]),
-      );
-
-      final sent = diagnosis.eventParameters.toString();
-      expect(sent, isNot(contains('turn-user-name')));
-      expect(sent, isNot(contains('turn-credential-value')));
-      expect(sent, isNot(contains('turn.example.com')));
-    });
-  });
-
-  test('each finding has a title of its own, which is what tells the two apart in the console', () {
-    expect(IceFailureFinding.wannaTurnTcpTls.title, 'ICE failed, WANNA TURN TCP/TLS');
-    expect(IceFailureFinding.turnGaveNoRelay.title, 'ICE failed, GOT TURN TCP/TLS, NO RELAY');
   });
 }

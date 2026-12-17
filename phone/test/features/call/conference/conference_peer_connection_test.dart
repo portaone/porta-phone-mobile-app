@@ -58,7 +58,7 @@ void main() {
     expect(connection.isUp, isTrue);
   });
 
-  test('a second offer for the same room gets a connection of its own', () async {
+  test('every offer gets a connection of its own: the same room, another room, one that failed', () async {
     // The mixer offers a room twice only from a new handle, after a rejoin:
     // that offer cannot be renegotiated onto the connection made with the old one.
     await connection.answer(room: 1, offer: _offer);
@@ -66,25 +66,17 @@ void main() {
 
     expect(factory.created, hasLength(2));
     expect(factory.created.first.closes, 1);
-    expect(factory.created.last.remoteDescriptions, hasLength(1));
-  });
-
-  test('an offer for another room replaces the connection', () async {
-    await connection.answer(room: 1, offer: _offer);
-    await connection.answer(room: 2, offer: _offer);
-
-    expect(factory.created, hasLength(2));
-    expect(factory.created.first.closes, 1);
     expect(media.released, [media.built.first]);
+    expect(factory.created.last.remoteDescriptions, hasLength(1));
+
+    await connection.answer(room: 2, offer: _offer);
+    expect(factory.created, hasLength(3));
+    expect(factory.created[1].closes, 1);
     expect(connection.room, 2);
-  });
 
-  test('a connection that failed is not reused for its room', () async {
-    await connection.answer(room: 1, offer: _offer);
-    factory.created.single.connectionState = RTCPeerConnectionState.RTCPeerConnectionStateFailed;
-    await connection.answer(room: 1, offer: _offer);
-
-    expect(factory.created, hasLength(2));
+    factory.created.last.connectionState = RTCPeerConnectionState.RTCPeerConnectionStateFailed;
+    await connection.answer(room: 2, offer: _offer);
+    expect(factory.created, hasLength(4), reason: 'a connection that failed is not reused');
   });
 
   test('a candidate ahead of the offer waits for it', () async {
@@ -130,7 +122,7 @@ void main() {
     expect(connection.room, isNull);
   });
 
-  test('parking silences the room both ways and gives it back', () async {
+  test('parking silences the room both ways and gives it back; a muted room is still heard', () async {
     await connection.answer(room: 1, offer: _offer);
     final peer = factory.created.single;
 
@@ -144,6 +136,20 @@ void main() {
     // What is parked is the channel, never the microphone: it is the call
     // outside the room that the host is talking into.
     expect(media.microphone.enabled, isTrue);
+
+    await connection.apply(_carrying);
+    expect(peer.fakeSenders.single.track, media.microphone);
+    expect(peer.fakeTransceivers.single.receiver.track!.enabled, isTrue);
+
+    // Two reasons, one intent: which of them silenced the sender is
+    // [CallState.roomAudio]'s business, and the difference the connection
+    // knows is that a mute closes one direction and parking closes both.
+    await connection.apply(_muted);
+    expect(peer.fakeSenders.single.track, isNull, reason: 'the room hears nothing of the host');
+    expect(peer.fakeTransceivers.single.receiver.track!.enabled, isTrue, reason: 'a muted host still hears the room');
+
+    await connection.apply(_parked);
+    expect(peer.fakeTransceivers.single.receiver.track!.enabled, isFalse);
 
     await connection.apply(_carrying);
     expect(peer.fakeSenders.single.track, media.microphone);
@@ -163,60 +169,44 @@ void main() {
     expect(peer.fakeTransceivers.single.receiver.track!.enabled, isFalse);
   });
 
-  test('a muted room is still heard, a parked one is not', () async {
-    // Two reasons, one intent: which of them silenced the sender is
-    // [CallState.roomAudio]'s business, and the difference the connection
-    // knows is that a mute closes one direction and parking closes both.
-    await connection.answer(room: 1, offer: _offer);
-    final peer = factory.created.single;
+  test('a park that cannot be applied gives the room up, at once or once its retry fails too', () async {
+    // At once: nothing here can be reached - not even the sender - so there is
+    // nothing to half-do. What matters is that the intent stands: the next
+    // apply, from a renegotiation or the next request, carries it out. (An
+    // earlier round had this answer `false` so the owner would plan it again;
+    // that turned out to drop transitions, because the owner plans while an
+    // apply is still in flight. Reconciling is this object's own job now.)
+    // After the retry: nothing outside will come back to finish this - the
+    // owner plans against what the room is to be, which is already this - so a
+    // room left in a state nobody can describe would stay that way: possibly
+    // with the host's microphone still in the mix. It is given up instead.
+    for (final retried in [false, true]) {
+      var lost = 0;
+      final failing = _FailingTransceiverFactory();
+      final connection = ConferencePeerConnection(
+        factory: failing,
+        userMediaBuilder: media,
+        onLocalCandidate: gathered.add,
+        onConnectionLost: () => lost++,
+        onConnectionFailed: ({required hadConnected}) => failures.add(hadConnected),
+      );
+      await connection.answer(room: 1, offer: _offer);
+      final peer = failing.created.single;
+      if (retried) {
+        peer.failTransceiversAfter = 1;
+        peer.failAfterRetry = true;
+      } else {
+        peer.failTransceivers = true;
+      }
 
-    await connection.apply(_muted);
-    expect(peer.fakeSenders.single.track, isNull, reason: 'the room hears nothing of the host');
-    expect(peer.fakeTransceivers.single.receiver.track!.enabled, isTrue, reason: 'a muted host still hears the room');
+      await expectLater(connection.apply(_parked), throwsA(isA<StateError>()));
 
-    await connection.apply(_parked);
-    expect(peer.fakeTransceivers.single.receiver.track!.enabled, isFalse);
-
-    await connection.apply(_carrying);
-    expect(peer.fakeSenders.single.track, media.microphone);
-    expect(peer.fakeTransceivers.single.receiver.track!.enabled, isTrue);
-  });
-
-  test('parking is kept across a rebuilt connection and forgotten with the room', () async {
-    await connection.answer(room: 1, offer: _offer);
-    await connection.apply(_parked);
-
-    await connection.answer(room: 2, offer: _offer);
-    expect(factory.created.last.fakeSenders.single.track, isNull, reason: 'the new room is parked too');
-    expect(factory.created.last.fakeTransceivers.single.receiver.track!.enabled, isFalse);
-
-    await connection.teardown();
-    expect(connection.isParked, isFalse, reason: 'the next room is planned from the state, not from this one');
-  });
-
-  test('a park that cannot be applied at all gives the room up', () async {
-    // Nothing here can be reached - not even the sender - so there is nothing
-    // to half-do. What matters is that the intent stands: the next apply, from
-    // a renegotiation or the next request, carries it out. (An earlier round
-    // had this answer `false` so the owner would plan it again; that turned out
-    // to drop transitions, because the owner plans while an apply is still in
-    // flight. Reconciling is this object's own job now.)
-    var lost = 0;
-    final failing = _FailingTransceiverFactory();
-    final connection = ConferencePeerConnection(
-      factory: failing,
-      userMediaBuilder: media,
-      onLocalCandidate: gathered.add,
-      onConnectionLost: () => lost++,
-      onConnectionFailed: ({required hadConnected}) => failures.add(hadConnected),
-    );
-    await connection.answer(room: 1, offer: _offer);
-    failing.created.single.failTransceivers = true;
-
-    await expectLater(connection.apply(_parked), throwsA(isA<StateError>()));
-
-    expect(connection.isParked, isTrue);
-    expect(lost, 1, reason: 'and the room is given up rather than left undescribable');
+      expect(connection.isParked, isTrue, reason: 'retried: $retried');
+      expect(lost, 1, reason: 'the owner is told to give the room up');
+      if (retried) {
+        expect(peer.fakeSenders.single.track, isNull, reason: 'and the room was never given the host back');
+      }
+    }
   });
 
   test('a park that cannot be applied to a failed connection does not give the room up', () async {
@@ -288,31 +278,6 @@ void main() {
     expect(peer.fakeSenders.single.track, isNull);
     expect(peer.fakeTransceivers.single.receiver.track!.enabled, isFalse, reason: 'the retry finished the job');
     expect(connection.isParked, isTrue);
-  });
-
-  test('a park that keeps failing gives the room up', () async {
-    // Both attempts gone. Nothing outside will come back to finish this - the
-    // owner plans against what the room is to be, which is already this - so a
-    // room left in a state nobody can describe would stay that way: possibly
-    // with the host's microphone still in the mix. It is given up instead.
-    var lost = 0;
-    final failing = _FailingTransceiverFactory();
-    final connection = ConferencePeerConnection(
-      factory: failing,
-      userMediaBuilder: media,
-      onLocalCandidate: gathered.add,
-      onConnectionLost: () => lost++,
-      onConnectionFailed: ({required hadConnected}) => failures.add(hadConnected),
-    );
-    await connection.answer(room: 1, offer: _offer);
-    final peer = failing.created.single;
-    peer.failTransceiversAfter = 1;
-    peer.failAfterRetry = true;
-
-    await expectLater(connection.apply(_parked), throwsA(isA<StateError>()));
-
-    expect(lost, 1, reason: 'the owner is told to give the room up');
-    expect(peer.fakeSenders.single.track, isNull, reason: 'and the room was never given the host back');
   });
 
   test('a retry does not put the microphone back on a room being torn down', () async {
@@ -443,7 +408,7 @@ void main() {
     expect(failures, [false], reason: 'the second connection never reached the mixer');
   });
 
-  test('a released connection is closed and the room\'s mute and parking are kept for the next one', () async {
+  test('parking is kept across a released or rebuilt connection, and forgotten with the room', () async {
     await connection.answer(room: 1, offer: _offer);
     await connection.apply(_parked);
     final first = factory.created.single;
@@ -459,6 +424,13 @@ void main() {
     expect(factory.created, hasLength(2), reason: 'the same room is answered on a fresh connection');
     expect(second.fakeSenders.single.track, isNull, reason: 'the room comes back as silent as it was left');
     expect(second.fakeTransceivers.single.receiver.track!.enabled, isFalse);
+
+    await connection.answer(room: 2, offer: _offer);
+    expect(factory.created.last.fakeSenders.single.track, isNull, reason: 'the new room is parked too');
+    expect(factory.created.last.fakeTransceivers.single.receiver.track!.enabled, isFalse);
+
+    await connection.teardown();
+    expect(connection.isParked, isFalse, reason: 'the next room is planned from the state, not from this one');
   });
 
   test('a candidate waiting when the connection is released does not reach the next one', () async {

@@ -33,7 +33,7 @@ errors change, or a feature must appear only on backends that advertise it.
    - constant `k<Name>FeatureFlag` in `phone/lib/app/constants.dart`, spelled as the backend
      sends it in `adapter.supported`;
    - getter on `CoreSupport` / `CoreSupportImpl` in `phone/lib/utils/core_support.dart`
-     (or on `AdapterInfo` for call-level flags), test in `phone/test/utils/core_support_test.dart`;
+     (or on `AdapterInfo` for call-level flags);
    - the answer exposed from `FeatureAccess` / its mapper in `phone/lib/data/feature_access.dart`.
    How the value reaches a session: [feature_access.md](../../../phone/docs/features/feature_access.md).
 7. A second, per-user gate ("is this user an agent") stays out of `FeatureAccess`:

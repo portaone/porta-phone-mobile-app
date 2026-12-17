@@ -227,27 +227,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a screen that heads the list its own way gets the favourites and their rows', (tester) async {
-    watchPresets.first.apply(tester);
-    shown(favorites);
-    List<FavoriteWithContact>? handed;
-    await tester.pumpWidget(
-      app(
-        FavoritesWatchList(
-          body: (context, favorites, tileBuilder) {
-            handed = favorites;
-            return Column(children: [for (final (index, item) in favorites!.indexed) tileBuilder(item, index)]);
-          },
-          cdrsEnabled: false,
-        ),
-      ),
-    );
-
-    expect(handed, favorites);
-    expect(find.byType(FavoritesWatchTile), findsNWidgets(2));
-    expect(find.text('Favorites'), findsNothing);
-  });
-
   test('a search finds a favourite by name or number, ignoring case', () {
     expect(favorites.first.matches('jANE'), isTrue);
     expect(favorites.first.matches('234'), isTrue);

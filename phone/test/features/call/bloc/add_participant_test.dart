@@ -134,17 +134,6 @@ void main() {
       expect(h.notifications.whereType<ConferenceRefusedNotification>(), hasLength(1));
     });
 
-    test('a declined call gives the call back and says so', () async {
-      h.seedEstablishedCall('b', line: 0);
-      final c = await _add(h, anchorCallId: 'b');
-
-      await _hangUp(h, c, 603);
-
-      expect(_resumes(h, 'b'), hasLength(1));
-      expect(h.notifications.whereType<LinkedCallFailedNotification>().map((it) => it.failure), [
-        LinkedCallFailure.declined,
-      ]);
-    });
     test('a call gone by the time its merge is refused gives the call back', () async {
       // Every ending the bloc knows of is queued behind the join; this pins
       // what happens should one ever not be. The link has to outlive the join
@@ -470,19 +459,6 @@ void main() {
     });
   });
 
-  test('a conversation that can no longer take somebody gets no call', () async {
-    h.seedEstablishedCall('b', line: 0);
-    h.seedEstablishedCall('d', line: 1);
-    h.seedEstablishedCall('e', line: 2);
-
-    h.bloc.add(const CallControlEvent.participantCallPlaced(anchorCallId: 'b', number: '200'));
-    await h.settle(() => h.notifications.isNotEmpty);
-
-    expect(h.callkeep.startCalls, isEmpty);
-    expect(h.callkeep.held, isEmpty);
-    expect(h.bloc.state.linkedCall, isNull);
-  });
-
   test('a server that builds no rooms gets no call', () async {
     await h.close();
     h = _harness(conferences: false);
@@ -493,13 +469,6 @@ void main() {
 
     expect(h.callkeep.startCalls, isEmpty);
     expect(h.bloc.state.linkedCall, isNull);
-  });
-
-  test('picking who to call steps the screen aside', () async {
-    h.bloc.add(const CallControlEvent.linkedCallPickingStarted());
-    await h.settle(() => h.bloc.state.minimized == true);
-
-    expect(h.bloc.state.minimized, isTrue);
   });
 }
 

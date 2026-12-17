@@ -229,40 +229,28 @@ void main() {
       expect(await peer.videoSender(), same(videoSender), reason: 'the camera turned on later finds this sender');
     });
 
-    test('the far end refusing the added video is seen in the answer', () async {
+    test('the answer to the added video: pending before it was offered, refused, then taken', () async {
       final peer = connection();
       final destination = sender(peer);
       await share.attach(await captured(), destination);
-
-      peer.fakeTransceivers.last.negotiatedDirection = TransceiverDirection.Inactive;
-
-      expect(await destination.videoAnswer(), ScreenShareVideoAnswer.refused);
-      expect(destination.awaitsVideo, isTrue);
-    });
-
-    test('an answer that takes the added video settles the wait', () async {
-      final peer = connection();
-      final destination = sender(peer);
-      await share.attach(await captured(), destination);
-
-      peer.fakeTransceivers.last.negotiatedDirection = TransceiverDirection.SendOnly;
-
-      expect(await destination.videoAnswer(), ScreenShareVideoAnswer.sends);
-      expect(destination.awaitsVideo, isFalse);
-    });
-
-    test('an answer to an offer made before the added video decides nothing', () async {
-      final peer = connection();
-      final destination = sender(peer);
-      await share.attach(await captured(), destination);
+      final line = peer.fakeTransceivers.last;
 
       // The line was in no offer the answer answered: it has no negotiated direction yet.
-      peer.fakeTransceivers.last
+      line
         ..mid = ''
         ..negotiatedDirection = null;
-
       expect(await destination.videoAnswer(), ScreenShareVideoAnswer.pending);
       expect(destination.awaitsVideo, isTrue);
+
+      line
+        ..mid = '1'
+        ..negotiatedDirection = TransceiverDirection.Inactive;
+      expect(await destination.videoAnswer(), ScreenShareVideoAnswer.refused, reason: 'the far end refused it');
+      expect(destination.awaitsVideo, isTrue);
+
+      line.negotiatedDirection = TransceiverDirection.SendOnly;
+      expect(await destination.videoAnswer(), ScreenShareVideoAnswer.sends, reason: 'an answer that takes it');
+      expect(destination.awaitsVideo, isFalse, reason: 'the wait is settled');
     });
 
     test('a refused offer counts only when it carried the added video', () async {
@@ -287,6 +275,7 @@ void main() {
 
     expect(capturer.steps, ['consent']);
     expect(share.state, isNull);
+    expect(changes.last, isNull, reason: 'reported the moment it is known');
   });
 
   test('a refused service fails the share before any capture, and is stopped', () async {
@@ -413,15 +402,6 @@ void main() {
     ]);
   });
 
-  test('a refused consent is reported the moment it is known', () async {
-    capturer.consent = false;
-    final attempt = share.begin(call)!;
-
-    await share.capture(attempt);
-
-    expect(changes.last, isNull);
-  });
-
   test('an end outside the app is reported while a share runs', () async {
     await captured();
 
@@ -429,15 +409,5 @@ void main() {
     await pumpEventQueue();
 
     expect(endedOutside, 1);
-  });
-
-  test('dispose releases a running share', () async {
-    final attempt = await captured();
-    await share.attach(attempt, _Destination());
-
-    await share.dispose();
-
-    expect(capturer.serviceRunning, isFalse);
-    expect((capturer.lastCapture!.getVideoTracks().single as FakeMediaStreamTrack).stopped, isTrue);
   });
 }

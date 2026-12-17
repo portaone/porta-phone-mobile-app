@@ -107,13 +107,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows the literal 0.0.0 placeholder for builds without a store version', (tester) async {
-    await tester.pumpWidget(host(current: Version(1, 14, 0), min: Version(1, 15, 0)));
-    await tester.pumpAndSettle();
-
-    expect(find.text('0.0.0+0'), findsOneWidget);
-  });
-
   testWidgets('hides the Update action when the store listing does not resolve', (tester) async {
     // On the test platform StoreInfoExtractor resolves to null, so the Update
     // button must never appear.

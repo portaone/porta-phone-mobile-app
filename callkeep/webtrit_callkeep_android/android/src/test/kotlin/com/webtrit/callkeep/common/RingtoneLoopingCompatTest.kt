@@ -16,20 +16,14 @@ import org.robolectric.annotation.Config
  *
  * Each test runs against the framework classes of the versions it names, so a version whose
  * `Ringtone` has no such method fails here. Robolectric downloads a framework jar (about
- * 100 MB) for every level a test names, so the levels are ones other tests of this module
- * run on as well: API 24-26 cover the hidden method, which has the same signature on every
- * level below 28, and API 34 the public one.
+ * 100 MB) for every level a test names, so the levels are the two this module runs on: API 24
+ * covers the hidden method, which has the same signature on every level below 28, and API 34
+ * the public one.
  */
 @RunWith(RobolectricTestRunner::class)
 class RingtoneLoopingCompatTest {
     @Test
-    @Config(
-        sdk = [
-            Build.VERSION_CODES.N,
-            Build.VERSION_CODES.N_MR1,
-            Build.VERSION_CODES.O,
-        ],
-    )
+    @Config(sdk = [Build.VERSION_CODES.N])
     fun `turns looping on below API 28, where the method is hidden`() {
         val ringtone = mock(Ringtone::class.java)
 

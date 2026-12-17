@@ -21,36 +21,24 @@ class StorageDelegateSoundTest {
         context = RuntimeEnvironment.getApplication()
     }
 
-    // -------------------------------------------------------------------------
-    // initRingtonePath — null clears the stored value
-    // -------------------------------------------------------------------------
-
     @Test
-    fun `initRingtonePath stores the path`() {
+    fun `initRingtonePath and initRingbackPath store their paths under separate keys`() {
         StorageDelegate.Sound.initRingtonePath(context, "/assets/ringtone.mp3")
-        assertEquals("/assets/ringtone.mp3", StorageDelegate.Sound.getRingtonePath(context))
-    }
-
-    @Test
-    fun `initRingtonePath with null clears the stored path`() {
-        StorageDelegate.Sound.initRingtonePath(context, "/assets/ringtone.mp3")
-        StorageDelegate.Sound.initRingtonePath(context, null)
-        assertNull(StorageDelegate.Sound.getRingtonePath(context))
-    }
-
-    // -------------------------------------------------------------------------
-    // initRingbackPath — null clears the stored value
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `initRingbackPath stores the path`() {
         StorageDelegate.Sound.initRingbackPath(context, "/assets/ringback.mp3")
+
+        assertEquals("/assets/ringtone.mp3", StorageDelegate.Sound.getRingtonePath(context))
         assertEquals("/assets/ringback.mp3", StorageDelegate.Sound.getRingbackPath(context))
     }
 
     @Test
-    fun `initRingbackPath with null clears the stored path`() {
+    fun `a null path clears only its own stored path`() {
+        StorageDelegate.Sound.initRingtonePath(context, "/assets/ringtone.mp3")
         StorageDelegate.Sound.initRingbackPath(context, "/assets/ringback.mp3")
+
+        StorageDelegate.Sound.initRingtonePath(context, null)
+        assertNull(StorageDelegate.Sound.getRingtonePath(context))
+        assertEquals("/assets/ringback.mp3", StorageDelegate.Sound.getRingbackPath(context))
+
         StorageDelegate.Sound.initRingbackPath(context, null)
         assertNull(StorageDelegate.Sound.getRingbackPath(context))
     }

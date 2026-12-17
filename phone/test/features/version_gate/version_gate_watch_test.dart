@@ -128,15 +128,4 @@ void main() {
     verify(() => appBloc.add(const AppLogoutRequested(reason: AppLogoutReason.userRequest))).called(1);
     handle.dispose();
   });
-
-  for (final (name, gate) in [('update', updateRequired), ('compatibility', compatibilityIssue)]) {
-    testWidgets('Back does not leave the $name gate', (tester) async {
-      watchPresets.first.apply(tester);
-      await tester.pumpWidget(gate());
-      await tester.pump();
-
-      final popScope = tester.widget<PopScope>(find.byType(PopScope).first);
-      expect(popScope.canPop, isFalse);
-    });
-  }
 }

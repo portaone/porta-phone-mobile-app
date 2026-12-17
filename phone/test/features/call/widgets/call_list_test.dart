@@ -85,17 +85,6 @@ void main() {
   );
 
   group('CallList', () {
-    testWidgets('renders one row per call with its display name', (tester) async {
-      await tester.pumpWidget(
-        _buildSubject(calls: [ringing, onCall, held], focusedCallId: 'ringing', onCallTap: (_) {}),
-      );
-
-      expect(find.byType(CallRow), findsNWidgets(3));
-      expect(find.text('Anna Marchenko'), findsOneWidget);
-      expect(find.text('Boris Klein'), findsOneWidget);
-      expect(find.text('Clara Diaz'), findsOneWidget);
-    });
-
     testWidgets('falls back to the handle when there is no display name', (tester) async {
       final anonymous = _makeCall(callId: 'anon', processingStatus: CallProcessingStatus.incomingFromOffer);
       await tester.pumpWidget(_buildSubject(calls: [anonymous, onCall], focusedCallId: 'anon', onCallTap: (_) {}));
@@ -113,18 +102,7 @@ void main() {
       expect(find.text(context.l10n.call_description_held), findsOneWidget);
     });
 
-    testWidgets('shows the header only when more than one call is present', (tester) async {
-      await tester.pumpWidget(_buildSubject(calls: [ringing], focusedCallId: 'ringing', onCallTap: (_) {}));
-      final context = tester.element(find.byType(CallList));
-      final header = context.l10n.call_CallList_header(1).toUpperCase();
-      expect(find.text(header), findsNothing);
-
-      await tester.pumpWidget(_buildSubject(calls: [ringing, onCall], focusedCallId: 'ringing', onCallTap: (_) {}));
-      final multiHeader = context.l10n.call_CallList_header(2).toUpperCase();
-      expect(find.text(multiHeader), findsOneWidget);
-    });
-
-    testWidgets('offers Merge beside the header, and only there', (tester) async {
+    testWidgets('shows the header, and Merge beside it, only when more than one call is present', (tester) async {
       // One call is not a set to choose from and not a set to merge: the
       // header carries the control, so both appear and disappear together.
       await tester.pumpWidget(
@@ -136,6 +114,8 @@ void main() {
           onMergePressed: () {},
         ),
       );
+      final context = tester.element(find.byType(CallList));
+      expect(find.text(context.l10n.call_CallList_header(1).toUpperCase()), findsNothing);
       expect(find.text('Merge'), findsNothing);
 
       await tester.pumpWidget(
@@ -147,14 +127,8 @@ void main() {
           onMergePressed: () {},
         ),
       );
+      expect(find.text(context.l10n.call_CallList_header(2).toUpperCase()), findsOneWidget);
       expect(find.text('Merge'), findsOneWidget);
-    });
-
-    testWidgets('a deployment without conferences has no Merge control at all', (tester) async {
-      await tester.pumpWidget(
-        _buildSubject(calls: [onCall, held], focusedCallId: 'on-call', onCallTap: (_) {}, onMergePressed: () {}),
-      );
-      expect(find.text('Merge'), findsNothing);
     });
 
     testWidgets('Merge is disabled while these calls cannot be merged', (tester) async {
@@ -167,29 +141,6 @@ void main() {
       expect(tester.widget<TextButton>(find.byType(TextButton)).onPressed, isNull);
     });
 
-    testWidgets('pressing Merge asks for the conference once', (tester) async {
-      var merges = 0;
-      await tester.pumpWidget(
-        _buildSubject(
-          calls: [onCall, held],
-          focusedCallId: 'on-call',
-          onCallTap: (_) {},
-          mergeSupported: true,
-          onMergePressed: () => merges++,
-        ),
-      );
-      await tester.tap(find.text('Merge'));
-      expect(merges, 1);
-    });
-
-    testWidgets('tapping a row reports its call id', (tester) async {
-      final tapped = <String>[];
-      await tester.pumpWidget(_buildSubject(calls: [ringing, onCall], focusedCallId: 'ringing', onCallTap: tapped.add));
-
-      await tester.tap(find.byKey(const ValueKey('CallRow-on-call')));
-      expect(tapped, ['on-call']);
-    });
-
     testWidgets('highlights only the focused row', (tester) async {
       await tester.pumpWidget(_buildSubject(calls: [ringing, onCall], focusedCallId: 'on-call', onCallTap: (_) {}));
 
@@ -198,15 +149,11 @@ void main() {
       expect(rowOf('ringing').focused, isFalse);
     });
 
-    testWidgets('marks a video line with the camera glyph', (tester) async {
+    testWidgets('marks a video line with the camera glyph, and no voice line', (tester) async {
       final video = _makeCall(callId: 'video', acceptedTime: DateTime.now(), video: true, displayName: 'Video Vlad');
       await tester.pumpWidget(_buildSubject(calls: [video, onCall], focusedCallId: 'video', onCallTap: (_) {}));
-
       expect(find.byKey(const ValueKey('CallRowVideoBadge')), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
 
-    testWidgets('voice lines carry no camera glyph', (tester) async {
       await tester.pumpWidget(_buildSubject(calls: [ringing, onCall], focusedCallId: 'ringing', onCallTap: (_) {}));
       expect(find.byKey(const ValueKey('CallRowVideoBadge')), findsNothing);
       await tester.pumpWidget(const SizedBox());

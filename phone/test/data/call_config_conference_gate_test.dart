@@ -11,54 +11,28 @@ CallCapabilitiesConfig _capabilitiesFor(WebtritSystemInfo? systemInfo) {
 }
 
 void main() {
-  group('conference capability gate', () {
-    test('is on where the deployment advertises the capability', () {
-      expect(_capabilitiesFor(systemInfoWithSupported([kConferenceFeatureFlag])).isConferenceEnabled, isTrue);
-    });
+  test('conference is on only where the deployment advertises the capability', () {
+    for (final (systemInfo, enabled, why) in [
+      (systemInfoWithSupported([kConferenceFeatureFlag]), true, 'the capability advertised'),
+      (systemInfoWithSupported([kSipPresenceFeatureFlag]), false, 'other capabilities only'),
+      (systemInfoWithSupported(const []), false, 'nothing advertised'),
+      (null, false, 'no system info fetched yet'),
+    ]) {
+      expect(_capabilitiesFor(systemInfo).isConferenceEnabled, enabled, reason: why);
+    }
+  });
 
-    test('is off where the deployment advertises other capabilities only', () {
-      expect(_capabilitiesFor(systemInfoWithSupported([kSipPresenceFeatureFlag])).isConferenceEnabled, isFalse);
-    });
+  test('conference rejoin is on only from the core that has the request', () {
+    // An older core closes the socket on the request.
+    for (final (systemInfo, conference, rejoin, why) in [
+      (systemInfoWithSupported([kConferenceFeatureFlag], coreVersion: Version(1, 0, 0)), true, true, 'a new core'),
+      (systemInfoWithSupported([kConferenceFeatureFlag], coreVersion: Version(0, 38, 3)), true, false, 'an older core'),
+      (null, false, false, 'no system info fetched yet'),
+    ]) {
+      final capabilities = _capabilitiesFor(systemInfo);
 
-    test('is off when the backend advertises nothing', () {
-      expect(_capabilitiesFor(systemInfoWithSupported(const [])).isConferenceEnabled, isFalse);
-    });
-
-    test('is off before any system info has been fetched', () {
-      expect(_capabilitiesFor(null).isConferenceEnabled, isFalse);
-    });
-
-    test('defaults to off, so a config built without it hides the feature', () {
-      expect(const CallCapabilitiesConfig().isConferenceEnabled, isFalse);
-    });
-
-    test('rejoin is on from the core that has the request', () {
-      final capabilities = _capabilitiesFor(
-        systemInfoWithSupported([kConferenceFeatureFlag], coreVersion: Version(1, 0, 0)),
-      );
-
-      expect(capabilities.isConferenceRejoinEnabled, isTrue);
-    });
-
-    test('rejoin is off on an older core, which closes the socket on the request', () {
-      final capabilities = _capabilitiesFor(
-        systemInfoWithSupported([kConferenceFeatureFlag], coreVersion: Version(0, 38, 3)),
-      );
-
-      expect(capabilities.isConferenceEnabled, isTrue);
-      expect(capabilities.isConferenceRejoinEnabled, isFalse);
-    });
-
-    test('rejoin is off before any system info has been fetched', () {
-      expect(_capabilitiesFor(null).isConferenceRejoinEnabled, isFalse);
-    });
-
-    test('does not disturb the other call capabilities', () {
-      final capabilities = _capabilitiesFor(systemInfoWithSupported([kConferenceFeatureFlag]));
-
-      expect(capabilities.isVideoCallEnabled, isTrue);
-      expect(capabilities.isBlindTransferEnabled, isTrue);
-      expect(capabilities.isAttendedTransferEnabled, isTrue);
-    });
+      expect(capabilities.isConferenceEnabled, conference, reason: why);
+      expect(capabilities.isConferenceRejoinEnabled, rejoin, reason: why);
+    }
   });
 }

@@ -30,15 +30,6 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('a number the purpose takes can be handed over', (tester) async {
-    harness.keypadCubit.setValue('1001');
-
-    await pump(tester, purpose: _Purpose());
-
-    expect(pickControl(), findsOneWidget);
-    await teardownKeypad(tester);
-  });
-
   testWidgets('the control carries the mark and the name of what is being chosen for', (tester) async {
     // Calling somebody into a call is not handing it over, and a pad that
     // drew the transfer mark for every purpose said so for all of them.
@@ -51,22 +42,6 @@ void main() {
     expect(find.byIcon(Icons.phone_forwarded), findsNothing);
     expect(tester.getSemantics(pickControl()).getSemanticsData().label, 'Choose 1001');
     semantics.dispose();
-    await teardownKeypad(tester);
-  });
-
-  testWidgets('a number it refuses cannot', (tester) async {
-    // Offering the section is not acceptance of everything typed into it. The
-    // pad used to ask only the first question and hand over whatever was
-    // there.
-    harness.keypadCubit.setValue('1001');
-
-    await pump(tester, purpose: _Purpose(takes: false));
-
-    // Still the control that answers the choice, not a call button that would
-    // place a new call instead - only it cannot be pressed.
-    expect(pickControl(), findsOneWidget);
-    expect(pickEnabled(tester), isFalse);
-    expect(find.bySemanticsIdentifier(actionPadVoiceCallId), findsNothing);
     await teardownKeypad(tester);
   });
 
@@ -96,9 +71,16 @@ void main() {
   testWidgets('the control follows what is typed, not merely whether anything is', (tester) async {
     // Both values are nonempty, so a pad watching only "is there a number"
     // would never notice the difference.
+    // Offering the section is not acceptance of everything typed into it. The
+    // pad used to ask only the first question and hand over whatever was
+    // there.
     harness.keypadCubit.setValue('2002');
     await pump(tester, purpose: _Purpose(takes: false, only: '1001'));
+    // Still the control that answers the choice, not a call button that would
+    // place a new call instead - only it cannot be pressed.
+    expect(pickControl(), findsOneWidget);
     expect(pickEnabled(tester), isFalse);
+    expect(find.bySemanticsIdentifier(actionPadVoiceCallId), findsNothing);
 
     harness.keypadCubit.setValue('1001');
     await tester.pumpAndSettle();

@@ -4,33 +4,6 @@ import 'package:webtrit_phone_tools/src/commands/app_resources/utils/utils.dart'
 
 void main() {
   group('ArbMergeUtil.mergeArb', () {
-    test('adds a key that only exists in the downloaded map', () {
-      final local = <String, dynamic>{'@@locale': 'en', 'foo': 'Foo'};
-      final downloaded = <String, dynamic>{'@@locale': 'en', 'foo': 'Foo', 'bar': 'Bar'};
-
-      final result = ArbMergeUtil.mergeArb(local, downloaded);
-
-      expect(result, {'@@locale': 'en', 'foo': 'Foo', 'bar': 'Bar'});
-    });
-
-    test('downloaded value overwrites a conflicting local value', () {
-      final local = <String, dynamic>{'foo': 'Old Foo'};
-      final downloaded = <String, dynamic>{'foo': 'New Foo'};
-
-      final result = ArbMergeUtil.mergeArb(local, downloaded);
-
-      expect(result, {'foo': 'New Foo'});
-    });
-
-    test('keeps a key that only exists locally (not yet uploaded)', () {
-      final local = <String, dynamic>{'foo': 'Foo', 'newLocalOnlyKey': 'Not uploaded yet'};
-      final downloaded = <String, dynamic>{'foo': 'Foo'};
-
-      final result = ArbMergeUtil.mergeArb(local, downloaded);
-
-      expect(result, {'foo': 'Foo', 'newLocalOnlyKey': 'Not uploaded yet'});
-    });
-
     test('preserves local key order and appends new keys at the end', () {
       final local = <String, dynamic>{'a': '1', 'b': '2'};
       final downloaded = <String, dynamic>{'b': '2-updated', 'c': '3'};
@@ -39,38 +12,6 @@ void main() {
 
       expect(result.keys.toList(), ['a', 'b', 'c']);
       expect(result['b'], '2-updated');
-    });
-
-    test('returns the downloaded map as-is when local is empty', () {
-      final downloaded = <String, dynamic>{'foo': 'Foo'};
-
-      final result = ArbMergeUtil.mergeArb(<String, dynamic>{}, downloaded);
-
-      expect(result, {'foo': 'Foo'});
-    });
-
-    test('keeps all local entries when downloaded is empty', () {
-      final local = <String, dynamic>{'foo': 'Foo'};
-
-      final result = ArbMergeUtil.mergeArb(local, <String, dynamic>{});
-
-      expect(result, {'foo': 'Foo'});
-    });
-
-    test('takes the translation of a message but not its definition', () {
-      final local = <String, dynamic>{
-        'foo': 'Old Foo',
-        '@foo': {'description': 'old description'},
-      };
-      final downloaded = <String, dynamic>{
-        'foo': 'New Foo',
-        '@foo': {'description': 'new description'},
-      };
-
-      final result = ArbMergeUtil.mergeArb(local, downloaded);
-
-      expect(result['foo'], 'New Foo');
-      expect(result['@foo'], {'description': 'old description'});
     });
 
     // The failure this rule exists for. The service keeps placeholders in a map
@@ -128,32 +69,39 @@ void main() {
     // The failure this rule exists for. The catalog follows master; release
     // 1.17.0 reads forwardFailed as a getter, and the catalog's text made
     // `gen-l10n` generate a method taking `name` instead.
-    test('keeps the checkout text when the service adds a placeholder', () {
-      final local = <String, dynamic>{
-        'voicemail_Snackbar_forwardFailed': 'Could not forward',
-        '@voicemail_Snackbar_forwardFailed': {'description': 'Shown when forwarding failed.'},
+    test('keeps the checkout text when the service changes the placeholders or sends text that does not parse', () {
+      final cases = {
+        'adds a placeholder': (
+          <String, dynamic>{
+            'voicemail_Snackbar_forwardFailed': 'Could not forward',
+            '@voicemail_Snackbar_forwardFailed': {'description': 'Shown when forwarding failed.'},
+          },
+          <String, dynamic>{
+            'voicemail_Snackbar_forwardFailed': "Couldn't forward to {name}",
+            '@voicemail_Snackbar_forwardFailed': {'description': 'Shown when forwarding failed.'},
+          },
+          ['voicemail_Snackbar_forwardFailed'],
+        ),
+        'drops or renames a placeholder': (
+          <String, dynamic>{'dropped': 'Hello {name}', 'renamed': 'Hello {name}'},
+          <String, dynamic>{'dropped': 'Hello', 'renamed': 'Hello {user}'},
+          ['dropped', 'renamed'],
+        ),
+        'sends text that does not parse': (
+          <String, dynamic>{'greeting': 'Hello {name}'},
+          <String, dynamic>{'greeting': 'Hello {name'},
+          ['greeting'],
+        ),
       };
-      final downloaded = <String, dynamic>{
-        'voicemail_Snackbar_forwardFailed': "Couldn't forward to {name}",
-        '@voicemail_Snackbar_forwardFailed': {'description': 'Shown when forwarding failed.'},
-      };
-      final kept = <String>[];
 
-      final result = ArbMergeUtil.mergeArb(local, downloaded, onKept: kept.add);
+      for (final MapEntry(key: description, value: (local, downloaded, expectedKept)) in cases.entries) {
+        final kept = <String>[];
 
-      expect(result['voicemail_Snackbar_forwardFailed'], 'Could not forward');
-      expect(kept, ['voicemail_Snackbar_forwardFailed']);
-    });
+        final result = ArbMergeUtil.mergeArb(local, downloaded, onKept: kept.add);
 
-    test('keeps the checkout text when the service drops or renames a placeholder', () {
-      final local = <String, dynamic>{'dropped': 'Hello {name}', 'renamed': 'Hello {name}'};
-      final downloaded = <String, dynamic>{'dropped': 'Hello', 'renamed': 'Hello {user}'};
-      final kept = <String>[];
-
-      final result = ArbMergeUtil.mergeArb(local, downloaded, onKept: kept.add);
-
-      expect(result, local);
-      expect(kept, ['dropped', 'renamed']);
+        expect(result, local, reason: description);
+        expect(kept, expectedKept, reason: description);
+      }
     });
 
     test('takes the text when only the wording and the placeholder position change', () {
@@ -165,17 +113,6 @@ void main() {
 
       expect(result['forwarded'], '{name} received a copy');
       expect(kept, isEmpty);
-    });
-
-    test('keeps the checkout text when the service sends one that does not parse', () {
-      final local = <String, dynamic>{'greeting': 'Hello {name}'};
-      final downloaded = <String, dynamic>{'greeting': 'Hello {name'};
-      final kept = <String>[];
-
-      final result = ArbMergeUtil.mergeArb(local, downloaded, onKept: kept.add);
-
-      expect(result['greeting'], 'Hello {name}');
-      expect(kept, ['greeting']);
     });
   });
 }

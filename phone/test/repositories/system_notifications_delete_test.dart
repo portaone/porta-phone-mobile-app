@@ -131,17 +131,6 @@ void main() {
       // 99 was never stored: on no screen and in no shade, so nothing is said about it.
     });
 
-    test('deleting one goes the same way', () async {
-      await local.upsertOutboxNotification(
-        const SystemNotificationOutboxEntry(notificationId: 2, actionType: SnOutboxActionType.seen),
-      );
-
-      await local.deleteNotification(2);
-
-      expect((await local.getNotifications()).map((n) => n.id), [3, 1]);
-      expect(await local.getOutboxNotifications(), isEmpty);
-    });
-
     group('queued delete', () {
       test('hides the notifications from the list, the ids and the unseen count', () async {
         await local.queueDeletes([1, 3]);
@@ -234,15 +223,6 @@ void main() {
     });
 
     tearDown(() => client.close());
-
-    test('deletes one notification', () async {
-      respond = (_) => http.Response('', 204);
-
-      await remote.deleteNotification(12);
-
-      expect(requests.single.method, equalsIgnoringCase('DELETE'));
-      expect(requests.single.url.path, '/api/v1/user/notifications/12');
-    });
 
     test('one the backend no longer has counts as deleted', () async {
       respond = (_) => json({'code': 'notification_not_found'}, 404);

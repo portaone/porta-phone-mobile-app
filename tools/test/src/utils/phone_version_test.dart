@@ -19,50 +19,39 @@ void main() {
   }
 
   test('reads app_version and drops the build number', () {
-    writePubspec('''
+    const versions = {
+      '1.16.5+3': '1.16.5',
+      // A canary build names its canary version, not the release it leads to.
+      '1.23.0-canary.2': '1.23.0-canary.2',
+    };
+
+    for (final MapEntry(key: written, value: read) in versions.entries) {
+      writePubspec('''
 name: webtrit_phone
 version: 0.0.0+0000000
-app_version: 1.16.5+3
+app_version: $written
 ''');
 
-    expect(readPhoneVersion(checkout.path), '1.16.5');
+      expect(readPhoneVersion(checkout.path), read, reason: written);
+    }
   });
 
-  test('does not mistake the standard version field for the phone version', () {
-    writePubspec('''
-name: webtrit_phone
-version: 1.2.3+4
-''');
+  test('reads nothing when there is no phone version to read', () {
+    const pubspecs = {
+      // The standard version field is not the phone version.
+      'only the standard version': 'name: webtrit_phone\nversion: 1.2.3+4\n',
+      'an empty app_version': 'name: webtrit_phone\napp_version: ""\n',
+      'a pubspec that cannot be parsed': 'name: webtrit_phone\n  app_version: "1.16.5"\n\t- broken\n',
+      'a pubspec that is not a mapping': '- webtrit_phone\n- 1.16.5\n',
+    };
 
-    expect(readPhoneVersion(checkout.path), isNull);
-  });
+    for (final MapEntry(key: description, value: content) in pubspecs.entries) {
+      writePubspec(content);
+      expect(readPhoneVersion(checkout.path), isNull, reason: description);
+    }
 
-  test('reads nothing when app_version is empty', () {
-    writePubspec('''
-name: webtrit_phone
-app_version: ""
-''');
-
-    expect(readPhoneVersion(checkout.path), isNull);
-  });
-
-  test('reads nothing from a pubspec that cannot be parsed', () {
-    writePubspec('name: webtrit_phone\n  app_version: "1.16.5"\n\t- broken\n');
-
-    expect(readPhoneVersion(checkout.path), isNull);
-  });
-
-  test('reads nothing from a pubspec that is not a mapping', () {
-    writePubspec('- webtrit_phone\n- 1.16.5\n');
-
-    expect(readPhoneVersion(checkout.path), isNull);
-  });
-
-  test('reads nothing when the directory does not exist', () {
-    expect(readPhoneVersion(p.join(checkout.path, 'no-such-checkout')), isNull);
-  });
-
-  test('reads nothing when the checkout has no pubspec', () {
-    expect(readPhoneVersion(checkout.path), isNull);
+    expect(readPhoneVersion(p.join(checkout.path, 'no-such-checkout')), isNull, reason: 'no directory');
+    File(p.join(checkout.path, 'pubspec.yaml')).deleteSync();
+    expect(readPhoneVersion(checkout.path), isNull, reason: 'no pubspec');
   });
 }

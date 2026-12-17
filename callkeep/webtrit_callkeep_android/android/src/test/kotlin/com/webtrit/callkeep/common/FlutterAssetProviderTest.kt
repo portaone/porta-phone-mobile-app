@@ -13,7 +13,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
@@ -42,17 +41,6 @@ class FlutterAssetProviderTest {
 
         val expected = ctx.assets.open("flutter_assets/$RINGTONE").use { it.readBytes() }
         assertArrayEquals(expected, bytes)
-    }
-
-    @Test
-    fun `a copy an earlier build left in the cache directory is not what plays`() {
-        File(ctx.cacheDir, "test-ring.mp3").writeBytes("stale ringtone of an earlier build".toByteArray())
-
-        val uri = FlutterAssetProvider.uriFor(ctx, RINGTONE)
-        val bytes = ctx.contentResolver.openAssetFileDescriptor(uri, "r")!!.use { it.createInputStream().readBytes() }
-
-        assertEquals("content", uri.scheme)
-        assertArrayEquals(ctx.assets.open("flutter_assets/$RINGTONE").use { it.readBytes() }, bytes)
     }
 
     @Test

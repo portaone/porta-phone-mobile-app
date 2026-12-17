@@ -30,13 +30,12 @@ void main() {
     return records.map((r) => r.message).singleWhere((m) => m.contains('response with status code'));
   }
 
-  test('a short body is logged whole', () async {
-    const body = '{"has_new_messages": false, "items": []}';
+  test('a short body is logged whole, a long one is cut at the limit with its full length', () async {
+    const short = '{"has_new_messages": false, "items": []}';
 
-    expect(await loggedResponseFor(body), endsWith('response body: $body'));
-  });
+    expect(await loggedResponseFor(short), endsWith('response body: $short'));
 
-  test('a long body is cut at the limit, with its full length', () async {
+    records.clear();
     final filler = 'x' * (WebtritApiClient.loggedBodyLimit * 3);
     final body = '{"has_new_messages": false, "items": [], "pad": "$filler"}';
 

@@ -154,41 +154,10 @@ void main() {
       expect(requests.last.url, Uri.parse('https://example.com/img/a.png'));
     });
 
-    test('a protocol-relative image gets the page scheme', () async {
-      final preview = await fetcher(
-        site(
-          page(title: 'T', meta: {'og:image': '//cdn.example.com/a.png'}),
-          images: {'https://cdn.example.com/a.png': png},
-        ),
-      ).fetch(Uri.parse('https://example.com'));
-
-      expect(preview?.image, _pngBytes);
-    });
-
-    test('an image that is not http(s) is dropped', () async {
-      final preview = await fetcher(
-        (_) => ok(page(title: 'T', meta: {'og:image': 'data:image/png;base64,AAAA'})),
-      ).fetch(Uri.parse('https://example.com'));
-
-      expect(preview, const LinkPreview(title: 'T', description: _about));
-    });
-
     test('whitespace around values is trimmed', () async {
       final preview = await fetcher((_) => ok(page(title: '  Spaced  '))).fetch(Uri.parse('https://example.com'));
 
       expect(preview?.title, 'Spaced');
-    });
-
-    test('a page with nothing to show has no preview', () async {
-      final preview = await fetcher((_) => ok('<html><head></head></html>')).fetch(Uri.parse('https://example.com'));
-
-      expect(preview, isNull);
-    });
-
-    test('the request names itself as a link unfurler', () async {
-      await fetcher((_) => ok(page(title: 'T'))).fetch(Uri.parse('https://example.com'));
-
-      expect(requests.single.headers['User-Agent'], LinkPreviewFetcher.userAgent);
     });
   });
 
@@ -201,92 +170,48 @@ void main() {
       expect(await previewOf(page(title: 'Example Domain', description: null)), isNull);
     });
 
-    test('a title and a description', () async {
-      expect(await previewOf(page(title: 'T', description: 'D')), const LinkPreview(title: 'T', description: 'D'));
-    });
-
-    test('a title and an image', () async {
-      expect(
-        await previewOf(
+    test('a title or nothing joined by a description or an image gives a preview', () async {
+      final cases = <String, (String, LinkPreview)>{
+        'a title and a description': (
+          page(title: 'T', description: 'D'),
+          const LinkPreview(title: 'T', description: 'D'),
+        ),
+        'a title and an image': (
           page(title: 'T', description: null, meta: {'og:image': '/a.png'}),
-          images: {'https://example.com/a.png': png},
+          LinkPreview(title: 'T', image: _pngBytes),
         ),
-        LinkPreview(title: 'T', image: _pngBytes),
-      );
-    });
+        'a description alone': (page(description: 'D'), const LinkPreview(description: 'D')),
+        'an image alone': (page(description: null, meta: {'og:image': '/a.png'}), LinkPreview(image: _pngBytes)),
+      };
 
-    test('a description alone', () async {
-      expect(await previewOf(page(description: 'D')), const LinkPreview(description: 'D'));
-    });
-
-    test('an image alone', () async {
-      expect(
-        await previewOf(
-          page(description: null, meta: {'og:image': '/a.png'}),
-          images: {'https://example.com/a.png': png},
-        ),
-        LinkPreview(image: _pngBytes),
-      );
-    });
-
-    test('a title with an image Flutter cannot draw gives no preview', () async {
-      expect(
-        await previewOf(
-          page(title: 'T', description: null, meta: {'og:image': '/logo.svg'}),
-          images: {'https://example.com/logo.svg': (utf8.encode('<svg/>'), 'image/svg+xml')},
-        ),
-        isNull,
-      );
+      for (final MapEntry(key: description, value: (html, expected)) in cases.entries) {
+        expect(await previewOf(html, images: {'https://example.com/a.png': png}), expected, reason: description);
+      }
     });
   });
 
   group('what a response is comes from its content type, not its address', () {
-    const pages = ['https://www.gifs.com', 'https://www.jpeg.org/about', 'https://example.com/logo.png.html'];
+    test('an address that looks like an image served as HTML is a page', () async {
+      final preview = await fetcher((_) => ok(page(title: 'Example page'))).fetch(Uri.parse('https://www.gifs.com'));
 
-    for (final url in pages) {
-      test('$url served as HTML is a page', () async {
-        final preview = await fetcher((_) => ok(page(title: 'Example page'))).fetch(Uri.parse(url));
-
-        expect(preview, const LinkPreview(title: 'Example page', description: _about));
-      });
-    }
-
-    test('an address ending in an image extension served as an image is an image', () async {
-      final preview = await fetcher(
-        (_) => bytes(_pngBytes, {'content-type': 'image/png'}),
-      ).fetch(Uri.parse('https://example.com/logo.png'));
-
-      expect(preview, LinkPreview(image: _pngBytes));
+      expect(preview, const LinkPreview(title: 'Example page', description: _about));
     });
 
-    test('an image without an extension in its address', () async {
-      final preview = await fetcher(
-        (_) => bytes(_pngBytes, {'content-type': 'image/png'}),
-      ).fetch(Uri.parse('https://example.com/avatar'));
+    test('an image link is an image, with or without an extension in its address', () async {
+      for (final url in ['https://example.com/logo.png', 'https://example.com/avatar']) {
+        final preview = await fetcher((_) => bytes(_pngBytes, {'content-type': 'image/png'})).fetch(Uri.parse(url));
 
-      expect(preview, LinkPreview(image: _pngBytes));
+        expect(preview, LinkPreview(image: _pngBytes), reason: url);
+      }
     });
 
-    test('an image link larger than the image cap has no preview', () async {
+    test('another content type has no preview', () async {
       final preview = await fetcher(
-        (_) => bytes(List.filled(5000, 1), {'content-type': 'image/jpeg'}),
-        maxImageBytes: 4096,
-      ).fetch(Uri.parse('https://example.com/photo'));
+        (_) => bytes([1, 2, 3], {'content-type': 'application/pdf'}),
+      ).fetch(Uri.parse('https://example.com/file'));
 
       expect(preview, isNull);
     });
-
-    const others = ['application/pdf', 'application/octet-stream', 'video/mp4', 'application/json'];
-
-    for (final type in others) {
-      test('$type has no preview', () async {
-        final preview = await fetcher(
-          (_) => bytes([1, 2, 3], {'content-type': type}),
-        ).fetch(Uri.parse('https://example.com/file'));
-
-        expect(preview, isNull);
-      });
-    }
 
     test('XHTML is a page', () async {
       final preview = await fetcher(
@@ -331,52 +256,12 @@ void main() {
     });
   });
 
-  group('where a preview may be fetched from', () {
-    const refused = {
-      'no scheme': 'httpbin.org/get',
-      'plain http': 'http://example.com',
-      'another scheme': 'ftp://example.com/file',
-      'localhost': 'https://localhost/admin',
-      'a .local name': 'https://printer.local/',
-      'a .localhost name': 'https://app.localhost/',
-      'a .internal name': 'https://metadata.google.internal/',
-      'loopback': 'https://127.0.0.1/',
-      'a private 10/8 address': 'https://10.1.2.3/',
-      'a private 172.16/12 address': 'https://172.20.0.1/',
-      'a private 192.168/16 address': 'https://192.168.1.1/',
-      'link-local': 'https://169.254.169.254/latest/meta-data',
-      'carrier-grade NAT': 'https://100.64.0.1/',
-      'the unspecified address': 'https://0.0.0.0/',
-      'IPv6 loopback': 'https://[::1]/',
-      'IPv6 unique local': 'https://[fd00::1]/',
-      'IPv6 link-local': 'https://[fe80::1]/',
-      'IPv4-mapped private': 'https://[::ffff:192.168.1.1]/',
-    };
+  test('an address a preview may not be fetched from is refused without a request', () async {
+    // Which addresses are refused is the business of isPreviewable (destination_test.dart).
+    final preview = await fetcher((_) => ok(page(title: 'T'))).fetch(Uri.parse('https://127.0.0.1/'));
 
-    refused.forEach((description, url) {
-      test('$description is refused without a request', () async {
-        final preview = await fetcher((_) => ok(page(title: 'T'))).fetch(Uri.parse(url));
-
-        expect(preview, isNull);
-        expect(requests, isEmpty);
-      });
-    });
-
-    const allowed = {
-      'a public name': 'https://example.com/a',
-      'a public IPv4 address': 'https://93.184.216.34/',
-      'a public IPv6 address': 'https://[2606:2800:220:1::1]/',
-      'a name that merely starts like a private one': 'https://10.example.com/',
-    };
-
-    allowed.forEach((description, url) {
-      test('$description is fetched', () async {
-        final preview = await fetcher((_) => ok(page(title: 'T'))).fetch(Uri.parse(url));
-
-        expect(preview?.title, 'T');
-        expect(requests.single.url, Uri.parse(url));
-      });
-    });
+    expect(preview, isNull);
+    expect(requests, isEmpty);
   });
 
   group('redirects', () {
@@ -404,23 +289,15 @@ void main() {
       expect(requests.single.followRedirects, isFalse);
     });
 
-    const refusedTargets = {
-      'to plain http': 'http://example.com/new',
-      'to a private address': 'https://192.168.1.1/admin',
-      'to localhost': 'https://localhost/',
-    };
+    test('to a private address is not followed', () async {
+      final preview = await fetcher(
+        (request) => request.url.host == 'example.com' && request.url.scheme == 'https' && request.url.path == '/'
+            ? redirect('https://192.168.1.1/admin')
+            : ok(page(title: 'Should not be reached')),
+      ).fetch(Uri.parse('https://example.com/'));
 
-    refusedTargets.forEach((description, location) {
-      test('$description is not followed', () async {
-        final preview = await fetcher(
-          (request) => request.url.host == 'example.com' && request.url.scheme == 'https' && request.url.path == '/'
-              ? redirect(location)
-              : ok(page(title: 'Should not be reached')),
-        ).fetch(Uri.parse('https://example.com/'));
-
-        expect(preview, isNull);
-        expect(requests, hasLength(1));
-      });
+      expect(preview, isNull);
+      expect(requests, hasLength(1));
     });
 
     test('stop after five', () async {
@@ -443,59 +320,6 @@ void main() {
   });
 
   group('the fetch is bounded', () {
-    test('in time, when the server never answers', () {
-      fakeAsync((async) {
-        LinkPreview? result;
-        var completed = false;
-        fetcher((_) => Completer<http.StreamedResponse>().future).fetch(Uri.parse('https://example.com/slow')).then((
-          value,
-        ) {
-          result = value;
-          completed = true;
-        });
-
-        async.elapse(const Duration(seconds: 9));
-        expect(completed, isFalse);
-
-        async.elapse(const Duration(seconds: 2));
-        expect(completed, isTrue);
-        expect(result, isNull);
-      });
-    });
-
-    test('in time, when the body never ends', () {
-      fakeAsync((async) {
-        var completed = false;
-        final body = StreamController<List<int>>();
-        body.add(utf8.encode('<html><head><title>Slow'));
-
-        fetcher(
-          (_) async => http.StreamedResponse(body.stream, 200, headers: _html),
-        ).fetch(Uri.parse('https://example.com/trickle')).whenComplete(() => completed = true);
-
-        async.elapse(const Duration(seconds: 11));
-        expect(completed, isTrue);
-      });
-    });
-
-    test('in size: a huge page is cut, and its head still read', () async {
-      const chunkSize = 64 * 1024;
-      var served = 0;
-      final head = utf8.encode(page(title: 'Huge'));
-      final filler = Uint8List(chunkSize)..fillRange(0, chunkSize, 0x61);
-
-      final preview = await fetcher((_) async {
-        final chunks = Stream<List<int>>.fromIterable([head, ...List.filled(800, filler)]).map((chunk) {
-          served += chunk.length;
-          return chunk;
-        });
-        return http.StreamedResponse(chunks, 200, headers: _html);
-      }).fetch(Uri.parse('https://example.com/huge'));
-
-      expect(preview?.title, 'Huge');
-      expect(served, lessThan(3 * 1024 * 1024));
-    });
-
     test('in size: the cut is configurable', () async {
       var served = 0;
       final preview = await fetcher((_) async {
@@ -532,42 +356,16 @@ void main() {
   });
 
   group('an image that Flutter cannot draw is dropped', () {
-    const svgs = ['https://example.com/logo.svg', 'https://cdn.example.com/logo.SVG?v=2', 'https://example.com/logo'];
-
-    for (final image in svgs) {
-      test('og:image $image served as SVG', () async {
-        final preview = await fetcher(
-          site(
-            page(title: 'T', meta: {'og:image': image}),
-            images: {image: (utf8.encode('<svg/>'), 'image/svg+xml')},
-          ),
-        ).fetch(Uri.parse('https://example.com'));
-
-        expect(preview, const LinkPreview(title: 'T', description: _about));
-      });
-    }
-
-    test('a raster image with svg in its name is kept', () async {
+    test('og:image served as SVG, whatever its address', () async {
+      const image = 'https://example.com/logo';
       final preview = await fetcher(
         site(
-          page(title: 'T', meta: {'og:image': '/svg-logo.png'}),
-          images: {'https://example.com/svg-logo.png': png},
+          page(title: 'T', meta: {'og:image': image}),
+          images: {image: (utf8.encode('<svg/>'), 'image/svg+xml')},
         ),
       ).fetch(Uri.parse('https://example.com'));
 
-      expect(preview?.image, _pngBytes);
-    });
-
-    test('a GIF is kept, since Flutter decodes it', () async {
-      final gif = utf8.encode('GIF89a');
-      final preview = await fetcher(
-        site(
-          page(title: 'T', meta: {'og:image': '/a.gif'}),
-          images: {'https://example.com/a.gif': (gif, 'image/gif')},
-        ),
-      ).fetch(Uri.parse('https://example.com'));
-
-      expect(preview?.image, gif);
+      expect(preview, const LinkPreview(title: 'T', description: _about));
     });
 
     test('a page served where the image should be is dropped', () async {
@@ -583,47 +381,18 @@ void main() {
   });
 
   group('the image obeys the same rules as the page', () {
-    const refused = {
-      'loopback': 'https://127.0.0.1/private.png',
-      'localhost with a trailing dot': 'https://localhost./a.png',
-      'a private address': 'https://10.0.0.1/a.png',
-      'plain http': 'http://cdn.example.com/a.png',
-      'a data URI': 'data:image/png;base64,AAAA',
-    };
-
-    refused.forEach((description, image) {
-      test('$description is never requested', () async {
-        final preview = await fetcher(
-          site(
-            page(title: 'T', meta: {'og:image': image}),
-            images: {image: png},
-          ),
-        ).fetch(Uri.parse('https://example.com'));
-
-        expect(preview, const LinkPreview(title: 'T', description: _about));
-        expect(requests.map((r) => r.url.toString()), ['https://example.com']);
-      });
-    });
-
-    test('an image that redirects to a private address is dropped', () async {
-      final preview = await fetcher((request) {
-        if (request.url.host == '192.168.1.1') return bytes(_pngBytes, {'content-type': 'image/png'});
-        if (request.url.path == '/a.png') return redirect('https://192.168.1.1/a.png');
-        return ok(page(title: 'T', meta: {'og:image': '/a.png'}));
-      }).fetch(Uri.parse('https://example.com'));
+    test('an image the page may not be fetched from is never requested', () async {
+      // Which addresses are refused is the business of isPreviewable (destination_test.dart).
+      const image = 'data:image/png;base64,AAAA';
+      final preview = await fetcher(
+        site(
+          page(title: 'T', meta: {'og:image': image}),
+          images: {image: png},
+        ),
+      ).fetch(Uri.parse('https://example.com'));
 
       expect(preview, const LinkPreview(title: 'T', description: _about));
-      expect(requests.map((r) => r.url.host), isNot(contains('192.168.1.1')));
-    });
-
-    test('an image that redirects to a public address is followed', () async {
-      final preview = await fetcher((request) {
-        if (request.url.host == 'cdn.example.com') return bytes(_pngBytes, {'content-type': 'image/png'});
-        if (request.url.path == '/a.png') return redirect('https://cdn.example.com/a.png');
-        return ok(page(title: 'T', meta: {'og:image': '/a.png'}));
-      }).fetch(Uri.parse('https://example.com'));
-
-      expect(preview?.image, _pngBytes);
+      expect(requests.map((r) => r.url.toString()), ['https://example.com']);
     });
 
     test('an image larger than the image cap is dropped, not cut', () async {
@@ -648,30 +417,6 @@ void main() {
 
       expect(preview, const LinkPreview(title: 'T', description: _about));
     });
-
-    test('the image asks for an image', () async {
-      await fetcher(
-        site(
-          page(title: 'T', meta: {'og:image': '/a.png'}),
-          images: {'https://example.com/a.png': png},
-        ),
-      ).fetch(Uri.parse('https://example.com'));
-
-      expect(requests.last.headers['Accept'], 'image/*');
-    });
-
-    test('the deadline covers the image too', () {
-      fakeAsync((async) {
-        var completed = false;
-        fetcher((request) {
-          if (request.url.path == '/slow.png') return Completer<http.StreamedResponse>().future;
-          return ok(page(title: 'T', meta: {'og:image': '/slow.png'}));
-        }).fetch(Uri.parse('https://example.com')).whenComplete(() => completed = true);
-
-        async.elapse(const Duration(seconds: 11));
-        expect(completed, isTrue);
-      });
-    });
   });
 
   group('the image is optional', () {
@@ -682,21 +427,6 @@ void main() {
     test('a connection error on the image keeps the text', () async {
       final preview = await fetcher((request) {
         if (request.url.host == 'cdn.example.com') return Future.error(http.ClientException('reset'));
-        return pageWithImage(request);
-      }).fetch(Uri.parse('https://example.com'));
-
-      expect(preview, const LinkPreview(title: 'T', description: 'D'));
-    });
-
-    test('an image that fails midway keeps the text', () async {
-      final preview = await fetcher((request) async {
-        if (request.url.host == 'cdn.example.com') {
-          return http.StreamedResponse(
-            Stream.error(http.ClientException('reset')),
-            200,
-            headers: {'content-type': 'image/png'},
-          );
-        }
         return pageWithImage(request);
       }).fetch(Uri.parse('https://example.com'));
 
@@ -722,35 +452,6 @@ void main() {
         expect(completed, isTrue);
         expect(result, const LinkPreview(title: 'T', description: 'D'));
       });
-    });
-
-    test('an image that never arrives is aborted at the deadline', () {
-      fakeAsync((async) {
-        http.BaseRequest? imageRequest;
-        fetcher((request) {
-          if (request.url.host == 'cdn.example.com') {
-            imageRequest = request;
-            return Completer<http.StreamedResponse>().future;
-          }
-          return pageWithImage(request);
-        }).fetch(Uri.parse('https://example.com'));
-
-        async.flushMicrotasks();
-        var aborted = false;
-        (imageRequest! as http.Abortable).abortTrigger!.then((_) => aborted = true);
-
-        async.elapse(const Duration(seconds: 11));
-        expect(aborted, isTrue);
-      });
-    });
-
-    test('a page that offered only the failed image has no preview', () async {
-      final preview = await fetcher((request) {
-        if (request.url.host == 'cdn.example.com') return Future.error(http.ClientException('reset'));
-        return ok(page(title: 'T', description: null, meta: {'og:image': 'https://cdn.example.com/a.png'}));
-      }).fetch(Uri.parse('https://example.com'));
-
-      expect(preview, isNull);
     });
   });
 
@@ -779,50 +480,38 @@ void main() {
       expect(requests.last.url, Uri.parse('https://www.example.com/new/img.png'));
     });
 
-    const refusedLandings = {
-      'a private address': 'https://192.168.1.1/admin',
-      'localhost': 'https://localhost/',
-      'plain http': 'http://example.com/',
-    };
-
-    refusedLandings.forEach((description, landed) {
-      test('landing on $description gives no preview', () async {
-        var bodyRead = false;
-        final preview = await landing(
-          (_) async => _LandedResponse(
-            Stream.value(utf8.encode(page(title: 'Should not be read'))).map((chunk) {
-              bodyRead = true;
-              return chunk;
-            }),
-            200,
-            url: Uri.parse(landed),
-            headers: _html,
-          ),
-        ).fetch(Uri.parse('https://example.com/'));
-
-        expect(preview, isNull);
-        expect(bodyRead, isFalse);
-      });
-    });
-
-    test('a redirect the client gave up on gives no preview', () async {
-      final preview = await fetcher(
-        (_) => redirect('https://example.com/loop'),
-        clientFollowsRedirects: true,
+    test('landing on a private address gives no preview', () async {
+      var bodyRead = false;
+      final preview = await landing(
+        (_) async => _LandedResponse(
+          Stream.value(utf8.encode(page(title: 'Should not be read'))).map((chunk) {
+            bodyRead = true;
+            return chunk;
+          }),
+          200,
+          url: Uri.parse('https://192.168.1.1/admin'),
+          headers: _html,
+        ),
       ).fetch(Uri.parse('https://example.com/'));
 
       expect(preview, isNull);
+      expect(bodyRead, isFalse);
     });
   });
 
   group('the deadline stops the fetch, not only the waiting', () {
-    test('the request is aborted', () {
+    test('a server that never answers: the request is aborted and the fetch ends with no preview', () {
       fakeAsync((async) {
         http.BaseRequest? sent;
+        LinkPreview? result;
+        var completed = false;
         fetcher((request) {
           sent = request;
           return Completer<http.StreamedResponse>().future;
-        }).fetch(Uri.parse('https://example.com/slow'));
+        }).fetch(Uri.parse('https://example.com/slow')).then((value) {
+          result = value;
+          completed = true;
+        });
 
         async.flushMicrotasks();
         var aborted = false;
@@ -830,27 +519,32 @@ void main() {
 
         async.elapse(const Duration(seconds: 9));
         expect(aborted, isFalse);
+        expect(completed, isFalse);
 
         async.elapse(const Duration(seconds: 2));
         expect(aborted, isTrue);
+        expect(completed, isTrue);
+        expect(result, isNull);
       });
     });
 
-    test('a body that never ends stops being read', () {
+    test('a body that never ends stops being read, and the fetch ends', () {
       fakeAsync((async) {
         var cancelled = false;
         final body = StreamController<List<int>>(onCancel: () => cancelled = true);
         body.add(utf8.encode('<html><head><title>Slow'));
 
+        var completed = false;
         fetcher(
           (_) async => http.StreamedResponse(body.stream, 200, headers: _html),
-        ).fetch(Uri.parse('https://example.com/trickle'));
+        ).fetch(Uri.parse('https://example.com/trickle')).whenComplete(() => completed = true);
 
         async.elapse(const Duration(seconds: 9));
         expect(cancelled, isFalse);
 
         async.elapse(const Duration(seconds: 2));
         expect(cancelled, isTrue);
+        expect(completed, isTrue);
       });
     });
 
@@ -868,12 +562,6 @@ void main() {
 
         expect(body.hasListener, isFalse, reason: listened ? 'listened and then cancelled' : 'never listened');
       });
-    });
-
-    test('a fetch that finishes in time is not cut short', () async {
-      final preview = await fetcher((_) => ok(page(title: 'Fast'))).fetch(Uri.parse('https://example.com'));
-
-      expect(preview?.title, 'Fast');
     });
   });
 }

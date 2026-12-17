@@ -33,24 +33,19 @@ void main() {
       ], flags: flags);
     }
 
-    test('a configured tab on a core that advertises voicemail is offered', () {
-      final config = mapWithVoicemail(enabled: true, flags: [kVoicemailFeatureFlag]);
-
-      expect(config.getTabEnabled<VoicemailBottomMenuTab>(), isNotNull);
-    });
-
     // A section the server cannot fill would lead to a screen saying so, which
     // is worse than no entry - the same rule a sourceless contacts tab follows.
-    test('a core that does not advertise voicemail drops the tab from the menu', () {
-      final config = mapWithVoicemail(enabled: true, flags: const []);
+    test('the tab is offered only where it is enabled and the core advertises voicemail', () {
+      for (final (enabled, flags, offered, why) in [
+        (true, [kVoicemailFeatureFlag], true, 'a configured tab on a core that advertises voicemail'),
+        (true, <String>[], false, 'a core that does not advertise voicemail drops the tab'),
+        (false, [kVoicemailFeatureFlag], false, 'a disabled tab'),
+      ]) {
+        final config = mapWithVoicemail(enabled: enabled, flags: flags);
 
-      expect(config.tabs.whereType<VoicemailBottomMenuTab>(), isEmpty);
-    });
-
-    test('a disabled tab is not offered even where the core advertises voicemail', () {
-      final config = mapWithVoicemail(enabled: false, flags: [kVoicemailFeatureFlag]);
-
-      expect(config.tabs.whereType<VoicemailBottomMenuTab>(), isEmpty);
+        expect(config.tabs.whereType<VoicemailBottomMenuTab>(), offered ? isNotEmpty : isEmpty, reason: why);
+        if (offered) expect(config.getTabEnabled<VoicemailBottomMenuTab>(), isNotNull, reason: why);
+      }
     });
   });
 
@@ -72,45 +67,23 @@ void main() {
       return config.getTabEnabled<RecentsBottomMenuTab>()?.supportsCallHistory;
     }
 
-    test('local flag true AND callHistory advertised -> true', () {
-      expect(resolvedSupportsCallHistory(localFlag: true, flags: [kCallHistoryFeatureFlag]), isTrue);
-    });
-
-    test('local flag true but callHistory NOT advertised -> false (local call log fallback)', () {
-      expect(resolvedSupportsCallHistory(localFlag: true, flags: const []), isFalse);
-    });
-
-    test('local flag false even when callHistory advertised -> false', () {
-      expect(resolvedSupportsCallHistory(localFlag: false, flags: [kCallHistoryFeatureFlag]), isFalse);
-    });
-
-    test('local flag false and callHistory NOT advertised -> false', () {
-      expect(resolvedSupportsCallHistory(localFlag: false, flags: const []), isFalse);
-    });
-
-    test('firebase override true lifts a false local flag when callHistory is advertised -> true', () {
-      expect(
-        resolvedSupportsCallHistory(localFlag: false, flags: [kCallHistoryFeatureFlag], firebaseOverride: true),
-        isTrue,
-      );
-    });
-
-    test('firebase override false suppresses a true local flag even when callHistory is advertised -> false', () {
-      expect(
-        resolvedSupportsCallHistory(localFlag: true, flags: [kCallHistoryFeatureFlag], firebaseOverride: false),
-        isFalse,
-      );
-    });
-
-    test('firebase override true cannot bypass a missing callHistory capability -> false', () {
-      expect(resolvedSupportsCallHistory(localFlag: false, flags: const [], firebaseOverride: true), isFalse);
-    });
-
-    test('null firebase override falls back to the local flag', () {
-      expect(
-        resolvedSupportsCallHistory(localFlag: true, flags: [kCallHistoryFeatureFlag], firebaseOverride: null),
-        isTrue,
-      );
+    test('call history needs the capability, and the local flag unless a firebase override decides', () {
+      const advertised = [kCallHistoryFeatureFlag];
+      for (final (localFlag, flags, firebaseOverride, expected, why) in <(bool, List<String>, bool?, bool, String)>[
+        (true, advertised, null, true, 'local flag AND callHistory advertised'),
+        (true, [], null, false, 'callHistory NOT advertised (local call log fallback)'),
+        (false, advertised, null, false, 'local flag false even when callHistory advertised'),
+        (false, [], null, false, 'local flag false and callHistory NOT advertised'),
+        (false, advertised, true, true, 'override true lifts a false local flag when advertised'),
+        (true, advertised, false, false, 'override false suppresses a true local flag even when advertised'),
+        (false, [], true, false, 'override true cannot bypass a missing callHistory capability'),
+      ]) {
+        expect(
+          resolvedSupportsCallHistory(localFlag: localFlag, flags: flags, firebaseOverride: firebaseOverride),
+          expected,
+          reason: why,
+        );
+      }
     });
   });
 
@@ -132,31 +105,26 @@ void main() {
       return config.getTabEnabled<ContactsBottomMenuTab>();
     }
 
-    test('keeps external source when extensions is advertised', () {
-      final tab = contactsTab(['local', 'external'], [kExtensionsFeatureFlag]);
+    test('the external source stays only where extensions is advertised; a tab left without sources goes', () {
+      for (final (sources, flags, expected, why) in <(List<String>, List<String>, List<ContactSourceType>?, String)>[
+        (
+          ['local', 'external'],
+          [kExtensionsFeatureFlag],
+          [ContactSourceType.local, ContactSourceType.external],
+          'keeps external source when extensions is advertised',
+        ),
+        (['local', 'external'], [], [ContactSourceType.local], 'drops external source when not advertised'),
+        (['external'], [], null, 'drops the whole tab when only external is configured and unsupported'),
+        (['external'], [kExtensionsFeatureFlag], [ContactSourceType.external], 'keeps an external-only tab'),
+      ]) {
+        final tab = contactsTab(sources, flags);
 
-      expect(tab, isNotNull);
-      expect(tab!.contactSourceTypes, containsAll([ContactSourceType.local, ContactSourceType.external]));
-    });
-
-    test('drops external source when extensions is not advertised', () {
-      final tab = contactsTab(['local', 'external'], const []);
-
-      expect(tab, isNotNull);
-      expect(tab!.contactSourceTypes, [ContactSourceType.local]);
-    });
-
-    test('drops the whole contacts tab when only external is configured and unsupported', () {
-      final tab = contactsTab(['external'], const []);
-
-      expect(tab, isNull);
-    });
-
-    test('keeps an external-only contacts tab when extensions is advertised', () {
-      final tab = contactsTab(['external'], [kExtensionsFeatureFlag]);
-
-      expect(tab, isNotNull);
-      expect(tab!.contactSourceTypes, [ContactSourceType.external]);
+        if (expected == null) {
+          expect(tab, isNull, reason: why);
+        } else {
+          expect(tab?.contactSourceTypes, unorderedEquals(expected), reason: why);
+        }
+      }
     });
   });
 
@@ -166,25 +134,24 @@ void main() {
   group('BottomMenuMapper app bar of an embedded tab', () {
     EmbeddedBottomMenuTab mapEmbedded(BottomMenuTabScheme tab) => mapTabs([tab]).embeddedTabs.single;
 
-    test('a tab that says nothing keeps the app bar, as every tab had before the setting', () {
-      final tab = mapEmbedded(
-        const BottomMenuTabScheme.embedded(titleL10n: 'inbox', icon: '0xe2ce', embeddedResourceId: 'inbox'),
-      );
-
-      expect(tab.showAppBar, isTrue);
-    });
-
-    test('a tab of a page with a header of its own goes without it', () {
-      final tab = mapEmbedded(
-        const BottomMenuTabScheme.embedded(
-          titleL10n: 'inbox',
-          icon: '0xe2ce',
-          embeddedResourceId: 'inbox',
-          showAppBar: false,
+    test('a tab that says nothing keeps the app bar; a page with a header of its own goes without it', () {
+      // Every tab had the app bar before the setting.
+      for (final (scheme, expected) in [
+        (const BottomMenuTabScheme.embedded(titleL10n: 'inbox', icon: '0xe2ce', embeddedResourceId: 'inbox'), true),
+        (
+          const BottomMenuTabScheme.embedded(
+            titleL10n: 'inbox',
+            icon: '0xe2ce',
+            embeddedResourceId: 'inbox',
+            showAppBar: false,
+          ),
+          false,
         ),
-      );
+      ]) {
+        final tab = mapEmbedded(scheme);
 
-      expect(tab.showAppBar, isFalse);
+        expect(tab.showAppBar, expected);
+      }
     });
   });
 

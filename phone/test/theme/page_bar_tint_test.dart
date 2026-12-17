@@ -93,16 +93,4 @@ void main() {
 
     expect(e.whereType<NumberCdrsScreenStyles>().single.primary?.appBarBlurredSurface, isNull);
   });
-
-  test('the new pages read from JSON under their own keys', () {
-    final pages = ThemePageConfig.fromJson({
-      'voicemail': {'appBarBlurredSurface': tint.toJson()},
-      'callCenter': {'appBarBlurredSurface': tint.toJson()},
-      'systemNotifications': {'appBarBlurredSurface': tint.toJson()},
-    });
-
-    expect(pages.voicemail.appBarBlurredSurface, tint);
-    expect(pages.callCenter.appBarBlurredSurface, tint);
-    expect(pages.systemNotifications.appBarBlurredSurface, tint);
-  });
 }

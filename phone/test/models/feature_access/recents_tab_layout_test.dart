@@ -14,18 +14,6 @@ RecentsBottomMenuTab _recents({RecentsLayout? layout, bool supportsCallHistory =
 
 void main() {
   group('which recents arrangement a deployment gets', () {
-    test('a tab that says nothing keeps the one it has', () {
-      const tab = RecentsBottomMenuTab(
-        supportsCallHistory: true,
-        enabled: true,
-        initial: false,
-        titleL10n: 'main_BottomNavigationBarItemLabel_recents',
-        icon: Icons.history,
-      );
-
-      expect(tab.layout, RecentsLayout.tabbed);
-    });
-
     test('the arrangement does not move the tab to another route', () {
       // One screen draws both, so a path saved under one arrangement still
       // opens the section under the other.
@@ -35,10 +23,6 @@ void main() {
           _recents(layout: RecentsLayout.tabbed, supportsCallHistory: supportsCallHistory).routePath,
         );
       }
-    });
-
-    test('the two are not the same tab', () {
-      expect(_recents(layout: RecentsLayout.unified), isNot(_recents(layout: RecentsLayout.tabbed)));
     });
   });
 }

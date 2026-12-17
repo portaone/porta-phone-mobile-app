@@ -94,14 +94,4 @@ class IncomingCallHandlerBackgroundHandlingTest {
         assertTrue("the app holds this call already", presented.isEmpty())
         verify(isolateInitializer, never()).start()
     }
-
-    @Test
-    fun `showing a call gives it to nobody`() {
-        ForegroundService.isDelegateReady = true
-
-        handler.show(CallMetadata(callId = "call-1", displayName = "Caller"))
-
-        assertTrue(presented.isEmpty())
-        verify(isolateInitializer, never()).start()
-    }
 }

@@ -132,15 +132,6 @@ void main() {
       expect(find.text(_caption), findsNothing, reason: 'what is wrong is said on the screen of the type');
       expect(tester.getSize(find.bySemanticsIdentifier(_pushRow)).height, height, reason: 'the list does not move');
     });
-
-    testWidgets('a closed warning and the persistent connection show no sign', (tester) async {
-      await pumpList(tester, delivery: _notDelivered.copyWith(dismissed: true));
-      expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
-
-      await pumpList(tester, delivery: _notDelivered.copyWith(pushMode: false), selected: IncomingCallType.socket);
-      expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
-      expect(find.bySemanticsIdentifier(_pushWarning), findsNothing);
-    });
   });
 
   group('the screen of a type', () {

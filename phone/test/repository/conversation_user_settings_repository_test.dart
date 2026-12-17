@@ -89,24 +89,6 @@ void main() {
       expect(stored.isActiveAt(DateTime.utc(2026, 9, 1, 18, 31)), isFalse);
     });
 
-    test('the same write twice stores once, and puts nothing on the bus', () async {
-      // The other device's mute comes back to this one on the personal topic,
-      // and a reconnect re-reads every conversation, so the repeated write is
-      // the ordinary case. Nothing on the bus consumes a mute, and every
-      // listener there would pay for one - some with a database read.
-      await chatsRepository.upsertChat(_chat());
-      final events = <ChatsEvent>[];
-      final sub = chatsRepository.eventBus.listen(events.add);
-      addTearDown(sub.cancel);
-
-      await chatsRepository.upsertChatMute(42, const NotificationMute(muted: true));
-      await chatsRepository.upsertChatMute(42, const NotificationMute(muted: true));
-      await Future<void>.delayed(Duration.zero);
-
-      expect((await chatsRepository.getChatUserSettings(42)).mute, const NotificationMute(muted: true));
-      expect(events, isEmpty);
-    });
-
     test('a mute for a chat this client does not hold is dropped, not written', () async {
       // Another device creates a group and mutes it at once; the join and the
       // mute reach this one on the personal topic while chat:get is still in

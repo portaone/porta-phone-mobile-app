@@ -325,7 +325,7 @@ class _Fixture {
     await native.reload();
     final reopened = UserLocalDatasourcePrefsImpl(await AppPreferencesImpl.init());
     expect(reopened.getInfo(), UserRepositoryIntegrationHarness.updatedUser);
-    expect(harness.sessionGuard.errors, isEmpty);
+    expect(harness.sessionRejections, isEmpty);
   }
 
   void trace(String scenario) {

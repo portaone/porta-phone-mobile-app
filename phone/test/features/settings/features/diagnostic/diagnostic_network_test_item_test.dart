@@ -35,7 +35,7 @@ void main() {
     );
   }
 
-  testWidgets('the refresh control is big enough to hit with a finger', (tester) async {
+  testWidgets('the refresh control is big enough to hit, and the row keeps its height running or done', (tester) async {
     await pump(tester);
 
     // The icon is 16 pixels across. Pinned to that, the thing to press was a
@@ -43,25 +43,11 @@ void main() {
     final size = tester.getSize(find.byType(IconButton));
     expect(size.width, greaterThanOrEqualTo(kMinInteractiveDimension));
     expect(size.height, greaterThanOrEqualTo(kMinInteractiveDimension));
-  });
+    final whenDone = tester.getSize(find.byType(ListTile)).height;
 
-  testWidgets('pressing refresh runs the test again', (tester) async {
-    await pump(tester);
-
-    await tester.tap(find.byType(IconButton));
-    await tester.pump();
-
-    verify(() => cubit.refresh()).called(1);
-  });
-
-  testWidgets('the row keeps its height whether the check is running or done', (tester) async {
     when(() => cubit.state).thenReturn(const NetworkTesterState(gatheringStatus: IceGatheringStatus.gathering));
     await pump(tester);
     final whileChecking = tester.getSize(find.byType(ListTile)).height;
-
-    when(() => cubit.state).thenReturn(const NetworkTesterState());
-    await pump(tester);
-    final whenDone = tester.getSize(find.byType(ListTile)).height;
 
     // The check swaps a spinner for a button; a slot that changes size makes
     // this row and the whole list below it jump on every re-test.

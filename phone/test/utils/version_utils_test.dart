@@ -10,22 +10,10 @@ void main() {
       expect(tryParseVersion('1.5.0-alpha.1'), Version(1, 5, 0, pre: 'alpha.1'));
     });
 
-    test('returns null for null', () {
-      expect(tryParseVersion(null), isNull);
-    });
-
-    test('returns null for an empty string', () {
-      expect(tryParseVersion(''), isNull);
-    });
-
-    test('returns null for a malformed string', () {
-      expect(tryParseVersion('not-a-version'), isNull);
-      expect(tryParseVersion('1.x'), isNull);
-    });
-
-    test('returns null for a non-String value', () {
-      expect(tryParseVersion(123), isNull);
-      expect(tryParseVersion(const {}), isNull);
+    test('returns null for null, empty, malformed and non-String values', () {
+      for (final value in <Object?>[null, '', 'not-a-version', '1.x', 123, const {}]) {
+        expect(tryParseVersion(value), isNull, reason: '$value');
+      }
     });
   });
 }

@@ -20,24 +20,16 @@ void main() {
     return WebtritApiClient.inner(Uri.https(authority), '', httpClient: httpClient);
   }
 
-  group('getUserVoicemailAttachment', () {
-    test('forwards fileFormat as the file_format query parameter', () async {
+  test('getUserVoicemailAttachment forwards fileFormat as file_format, and omits it when not given', () async {
+    for (final fileFormat in ['wav', null]) {
       late Request captured;
       final apiClient = clientCapturing((request) => captured = request);
 
-      await apiClient.getUserVoicemailAttachment(token, 'vm-1', fileFormat: 'wav');
+      await apiClient.getUserVoicemailAttachment(token, 'vm-1', fileFormat: fileFormat);
 
       expect(captured.url.path, endsWith('/user/voicemails/vm-1/attachment'));
-      expect(captured.url.queryParameters['file_format'], 'wav');
-    });
-
-    test('omits the query parameter when fileFormat is not provided', () async {
-      late Request captured;
-      final apiClient = clientCapturing((request) => captured = request);
-
-      await apiClient.getUserVoicemailAttachment(token, 'vm-1');
-
-      expect(captured.url.queryParameters.containsKey('file_format'), isFalse);
-    });
+      expect(captured.url.queryParameters['file_format'], fileFormat);
+      expect(captured.url.queryParameters.containsKey('file_format'), fileFormat != null);
+    }
   });
 }

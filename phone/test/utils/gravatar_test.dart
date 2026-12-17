@@ -3,22 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
 void main() {
-  group('GravatarUrl.requestSize', () {
-    test('rounds up to the next shared size', () {
-      expect(GravatarUrl.requestSize(80), 128);
-      expect(GravatarUrl.requestSize(129), 256);
-      expect(GravatarUrl.requestSize(300), 512);
-    });
-
-    test('gives sizes that are close to each other the same url', () {
-      // A list row at 120 and an app bar at 144 are both asked for as one size, so the
-      // second one paints the picture the first already downloaded.
-      expect(GravatarUrl.requestSize(144), GravatarUrl.requestSize(222));
-    });
-
-    test('caps at the largest shared size', () {
-      expect(GravatarUrl.requestSize(9000), 2048);
-    });
+  test('GravatarUrl.requestSize rounds up to the next shared size, shared by close sizes, capped at the largest', () {
+    final cases = <(double, int)>[(80, 128), (129, 256), (300, 512), (9000, 2048)];
+    for (final (size, expected) in cases) {
+      expect(GravatarUrl.requestSize(size), expected, reason: '$size');
+    }
+    // A list row at 120 and an app bar at 144 are both asked for as one size, so the
+    // second one paints the picture the first already downloaded.
+    expect(GravatarUrl.requestSize(144), GravatarUrl.requestSize(222));
   });
 
   group('GravatarUrl.withSize', () {

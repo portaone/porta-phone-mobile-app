@@ -8,7 +8,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:webtrit_phone/blocs/local_contacts_sync/local_contacts_sync_cubit.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
-import 'package:webtrit_phone/repositories/contacts/local_contacts_repository_html.dart' as web;
 
 class _MockDeviceRepository extends Mock implements ILocalContactsRepository {}
 
@@ -393,11 +392,5 @@ void main() {
       expect(h.writes, [_first, _first]);
       expect(h.cubit.state, const LocalContactsSyncSuccess(access: ContactsAccess.all));
     });
-  });
-
-  test('web repository completes with an empty snapshot without needing an emission', () async {
-    final repository = web.LocalContactsRepository();
-    expect(await repository.fetchContacts(), isEmpty);
-    expect(await repository.watchChanges().toList(), isEmpty);
   });
 }

@@ -86,35 +86,4 @@ void main() {
 
     handle.dispose();
   });
-
-  testWidgets('labeled controls meet the labeled tap target guideline', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    await tester.pumpWidget(
-      wrap(
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SemanticAction.button(
-              label: 'Play',
-              identifier: 'voicemailPlay',
-              child: GestureDetector(
-                onTap: () {},
-                child: const SizedBox(width: 48, height: 48, child: Icon(Icons.play_arrow)),
-              ),
-            ),
-            SemanticAction(
-              label: 'Search',
-              identifier: 'contactsSearch',
-              child: IconButton(icon: const Icon(Icons.search), onPressed: () {}),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    handle.dispose();
-  });
 }

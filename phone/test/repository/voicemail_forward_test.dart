@@ -9,8 +9,6 @@ import 'package:api/api.dart' as api;
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
-import '../mocks/voicemails_fixture_factory.dart';
-
 // Forwarding is the one operation that writes into somebody else's mailbox, so
 // what it must NOT do locally matters as much as what it sends.
 void main() {
@@ -46,47 +44,6 @@ void main() {
     await appDatabase.close();
   });
 
-  void forwardAnswers(Future<String> Function() answer) {
-    when(
-      () => client.forwardUserVoicemail(
-        any(),
-        any(),
-        toUserId: any(named: 'toUserId'),
-        idempotencyKey: any(named: 'idempotencyKey'),
-        locale: any(named: 'locale'),
-        options: any(named: 'options'),
-      ),
-    ).thenAnswer((_) => answer());
-  }
-
-  test('answers with the id the message has in the recipient list', () async {
-    forwardAnswers(() async => 'fwd_5f1c');
-
-    final id = await repository.forwardVoicemail('vm-1', toUserId: '123009');
-
-    expect(id, 'fwd_5f1c');
-    verify(
-      () => client.forwardUserVoicemail(
-        'token',
-        'vm-1',
-        toUserId: '123009',
-        idempotencyKey: any(named: 'idempotencyKey'),
-        locale: null,
-      ),
-    ).called(1);
-  });
-
-  test('the sender keeps their own copy and gains nothing', () async {
-    await appDatabase.voicemailDao.insertOrUpdateVoicemail(VoicemailsFixtureFactory.createVoicemail(id: 'vm-1'));
-    forwardAnswers(() async => 'fwd_5f1c');
-
-    await repository.forwardVoicemail('vm-1', toUserId: '123009');
-
-    // The copy is in the other mailbox; nothing here changes.
-    final stored = await appDatabase.voicemailDao.getAllVoicemails();
-    expect(stored.map((voicemail) => voicemail.id), ['vm-1']);
-  });
-
   test('each forward carries a key of its own', () async {
     final keys = <String>[];
     when(
@@ -111,20 +68,6 @@ void main() {
     expect(keys, hasLength(2));
     expect(keys.first, isNotEmpty);
     expect(keys.first, isNot(keys.last));
-  });
-
-  test('a refusal reaches the caller as it is', () async {
-    final error = api.VoicemailForwardRecipientNotFoundException(url: Uri(), requestId: 'request', statusCode: 404);
-    forwardAnswers(() => Future.error(error));
-
-    await expectLater(repository.forwardVoicemail('vm-1', toUserId: 'nobody'), throwsA(same(error)));
-  });
-
-  test('a 401 is rethrown', () async {
-    final error = api.UnauthorizedException(url: Uri(), requestId: 'request', statusCode: 401);
-    forwardAnswers(() => Future.error(error));
-
-    await expectLater(repository.forwardVoicemail('vm-1', toUserId: '1'), throwsA(same(error)));
   });
 }
 

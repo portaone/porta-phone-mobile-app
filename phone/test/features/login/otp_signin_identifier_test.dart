@@ -19,24 +19,11 @@ LoginState _stateWithCustom(Map<String, dynamic>? custom) {
 }
 
 void main() {
-  group('OtpSigninIdentifier.fromValues', () {
-    test('maps known wire values preserving order', () {
-      expect(OtpSigninIdentifier.fromValues(['email', 'phone_number']), [
-        OtpSigninIdentifier.email,
-        OtpSigninIdentifier.phoneNumber,
-      ]);
-    });
-
-    test('drops unrecognised values', () {
-      expect(OtpSigninIdentifier.fromValues(['phone_number', 'fax', 'email']), [
-        OtpSigninIdentifier.phoneNumber,
-        OtpSigninIdentifier.email,
-      ]);
-    });
-
-    test('returns empty list for empty input', () {
-      expect(OtpSigninIdentifier.fromValues(const []), isEmpty);
-    });
+  test('OtpSigninIdentifier.fromValues drops unrecognised values', () {
+    expect(OtpSigninIdentifier.fromValues(['phone_number', 'fax', 'email']), [
+      OtpSigninIdentifier.phoneNumber,
+      OtpSigninIdentifier.email,
+    ]);
   });
 
   group('AdapterInfo.otpLoginIdentifiers', () {
@@ -49,57 +36,42 @@ void main() {
       expect(adapter.otpLoginIdentifiers, ['phone_number']);
     });
 
-    test('returns empty list when key is absent', () {
+    test('returns empty list when key is absent or the value is not a list', () {
       expect(AdapterInfo(custom: const {}).otpLoginIdentifiers, isEmpty);
       expect(AdapterInfo().otpLoginIdentifiers, isEmpty);
-    });
-
-    test('returns empty list when value is not a list', () {
-      final adapter = AdapterInfo(custom: const {kOtpLoginIdentifiersCustomKey: 'phone_number'});
-      expect(adapter.otpLoginIdentifiers, isEmpty);
+      expect(AdapterInfo(custom: const {kOtpLoginIdentifiersCustomKey: 'phone_number'}).otpLoginIdentifiers, isEmpty);
     });
   });
 
   group('LoginState.otpSigninIdentifiers', () {
-    test('falls back to all identifiers when system info is missing', () {
+    test('falls back to all identifiers when system info is missing or the backend does not advertise the field', () {
       expect(const LoginState().otpSigninIdentifiers, OtpSigninIdentifier.values);
-    });
-
-    test('falls back to all identifiers when backend does not advertise the field', () {
       expect(_stateWithCustom(const {}).otpSigninIdentifiers, OtpSigninIdentifier.values);
     });
 
-    test('returns only phone when backend advertises phone alone', () {
-      final state = _stateWithCustom(const {
+    test('returns only the identifier the backend advertises alone', () {
+      final phone = _stateWithCustom(const {
         kOtpLoginIdentifiersCustomKey: ['phone_number'],
       });
-      expect(state.otpSigninIdentifiers, [OtpSigninIdentifier.phoneNumber]);
-    });
-
-    test('returns only email when backend advertises email alone', () {
-      final state = _stateWithCustom(const {
+      expect(phone.otpSigninIdentifiers, [OtpSigninIdentifier.phoneNumber]);
+      final email = _stateWithCustom(const {
         kOtpLoginIdentifiersCustomKey: ['email'],
       });
-      expect(state.otpSigninIdentifiers, [OtpSigninIdentifier.email]);
+      expect(email.otpSigninIdentifiers, [OtpSigninIdentifier.email]);
     });
   });
 
-  group('OtpSigninIdentifiersInput.userRefKeyboardType', () {
-    test('allows letters for phone-only identifiers (alphanumeric accounts)', () {
-      expect([OtpSigninIdentifier.phoneNumber].userRefKeyboardType, TextInputType.text);
-    });
-
-    test('uses the email keyboard when email is advertised', () {
-      expect([OtpSigninIdentifier.email].userRefKeyboardType, TextInputType.emailAddress);
-      expect(
-        [OtpSigninIdentifier.phoneNumber, OtpSigninIdentifier.email].userRefKeyboardType,
-        TextInputType.emailAddress,
-      );
-    });
-
-    test('falls back to a text keyboard when nothing is advertised', () {
-      expect(<OtpSigninIdentifier>[].userRefKeyboardType, TextInputType.text);
-    });
+  test('OtpSigninIdentifiersInput.userRefKeyboardType follows the advertised identifiers', () {
+    final cases = <List<OtpSigninIdentifier>, TextInputType>{
+      // Letters allowed for phone-only identifiers (alphanumeric accounts).
+      [OtpSigninIdentifier.phoneNumber]: TextInputType.text,
+      [OtpSigninIdentifier.email]: TextInputType.emailAddress,
+      [OtpSigninIdentifier.phoneNumber, OtpSigninIdentifier.email]: TextInputType.emailAddress,
+      <OtpSigninIdentifier>[]: TextInputType.text,
+    };
+    for (final MapEntry(key: identifiers, value: keyboard) in cases.entries) {
+      expect(identifiers.userRefKeyboardType, keyboard, reason: '$identifiers');
+    }
   });
 
   group('OtpSigninIdentifiersInput.deliveryChannelUnspecifiedMessage', () {
@@ -120,27 +92,18 @@ void main() {
       return capturedContext;
     }
 
-    testWidgets('names the phone number when phone is the only identifier', (tester) async {
+    testWidgets('names the only advertised identifier and stays generic for both or none', (tester) async {
       final context = await pumpL10nContext(tester);
-      expect(
-        [OtpSigninIdentifier.phoneNumber].deliveryChannelUnspecifiedMessage(context),
-        context.l10n.login_RequestFailureDeliveryChannelUnspecifiedPhoneError,
-      );
-    });
-
-    testWidgets('names the email address when email is the only identifier', (tester) async {
-      final context = await pumpL10nContext(tester);
-      expect(
-        [OtpSigninIdentifier.email].deliveryChannelUnspecifiedMessage(context),
-        context.l10n.login_RequestFailureDeliveryChannelUnspecifiedEmailError,
-      );
-    });
-
-    testWidgets('stays generic when both or no identifiers are advertised', (tester) async {
-      final context = await pumpL10nContext(tester);
-      final generic = context.l10n.login_RequestFailureDeliveryChannelUnspecifiedError;
-      expect(OtpSigninIdentifier.values.deliveryChannelUnspecifiedMessage(context), generic);
-      expect(<OtpSigninIdentifier>[].deliveryChannelUnspecifiedMessage(context), generic);
+      final l10n = context.l10n;
+      final cases = <List<OtpSigninIdentifier>, String>{
+        [OtpSigninIdentifier.phoneNumber]: l10n.login_RequestFailureDeliveryChannelUnspecifiedPhoneError,
+        [OtpSigninIdentifier.email]: l10n.login_RequestFailureDeliveryChannelUnspecifiedEmailError,
+        OtpSigninIdentifier.values: l10n.login_RequestFailureDeliveryChannelUnspecifiedError,
+        <OtpSigninIdentifier>[]: l10n.login_RequestFailureDeliveryChannelUnspecifiedError,
+      };
+      for (final MapEntry(key: identifiers, value: message) in cases.entries) {
+        expect(identifiers.deliveryChannelUnspecifiedMessage(context), message, reason: '$identifiers');
+      }
     });
   });
 }

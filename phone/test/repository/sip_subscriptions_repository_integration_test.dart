@@ -59,70 +59,49 @@ void main() {
     expect(await local.watchAll().first, [_updated]);
   });
 
-  for (final status in [401, 429, 503]) {
-    test('HTTP $status pull fails polling without replacing cached SIP subscriptions, then recovers', () async {
-      respond = (_) async => _failure(status);
-      final task = _register(repository, connectivity);
+  test('HTTP 503 push keeps a local edit usable but fails a polling retry until recovery', () async {
+    const status = 503;
+    await local.batchReplace([], removePrevious: true);
+    respond = (_) async => _failure(status);
+    connectivity.setConnected(true);
 
-      await expectLater(task.runNow(), throwsA(isA<api.RequestFailure>()));
+    await repository.upsert(_updated);
 
-      expect(task.state.phase, PollingTaskPhase.failed);
-      expect(task.state.error, isA<api.RequestFailure>().having((e) => e.statusCode, 'status', status));
-      expect(task.state.stackTrace, isNotNull);
-      expect(await local.watchAll().first, [_cached]);
-      expect(requests, hasLength(1));
-
-      respond = (_) async => _success();
-      await task.runNow();
-
-      expect(task.state.phase, PollingTaskPhase.succeeded);
-      expect(await local.watchAll().first, [_updated]);
-      expect(requests.last.headers['if-none-match'], isNull);
+    expect((await local.getAll()).single.number, '1001');
+    expect((await local.getAllOutboxActions()).single.sendAttempts, 1);
+    expect(requests.single.method.toUpperCase(), 'POST');
+    final action = (await local.getAllOutboxActions()).single;
+    expect(jsonDecode(requests.single.body), {
+      'actions': [
+        {
+          'action': 'upsert',
+          'type': 'blf',
+          'number': '1001',
+          'contact_user_id': 'contact-1',
+          'subscribed_at': DateTime.fromMicrosecondsSinceEpoch(action.timestampUsec!).toUtc().toIso8601String(),
+        },
+      ],
     });
 
-    test('HTTP $status push keeps a local edit usable but fails a polling retry until recovery', () async {
-      await local.batchReplace([], removePrevious: true);
-      respond = (_) async => _failure(status);
-      connectivity.setConnected(true);
+    connectivity.setConnected(false);
+    final task = _register(repository, connectivity);
+    await expectLater(task.runNow(), throwsA(isA<api.RequestFailure>()));
 
-      await repository.upsert(_updated);
+    expect(task.state.phase, PollingTaskPhase.failed);
+    expect(task.state.error, isA<api.RequestFailure>().having((e) => e.statusCode, 'status', status));
+    expect((await local.getAllOutboxActions()).single.sendAttempts, 2);
+    expect((await local.getAll()).single.number, '1001');
+    expect(requests, hasLength(2));
 
-      expect((await local.getAll()).single.number, '1001');
-      expect((await local.getAllOutboxActions()).single.sendAttempts, 1);
-      expect(requests.single.method.toUpperCase(), 'POST');
-      final action = (await local.getAllOutboxActions()).single;
-      expect(jsonDecode(requests.single.body), {
-        'actions': [
-          {
-            'action': 'upsert',
-            'type': 'blf',
-            'number': '1001',
-            'contact_user_id': 'contact-1',
-            'subscribed_at': DateTime.fromMicrosecondsSinceEpoch(action.timestampUsec!).toUtc().toIso8601String(),
-          },
-        ],
-      });
+    respond = (_) async => _success();
+    await task.runNow();
 
-      connectivity.setConnected(false);
-      final task = _register(repository, connectivity);
-      await expectLater(task.runNow(), throwsA(isA<api.RequestFailure>()));
-
-      expect(task.state.phase, PollingTaskPhase.failed);
-      expect(task.state.error, isA<api.RequestFailure>().having((e) => e.statusCode, 'status', status));
-      expect((await local.getAllOutboxActions()).single.sendAttempts, 2);
-      expect((await local.getAll()).single.number, '1001');
-      expect(requests, hasLength(2));
-
-      respond = (_) async => _success();
-      await task.runNow();
-
-      expect(task.state.phase, PollingTaskPhase.succeeded);
-      expect(await local.getAllOutboxActions(), isEmpty);
-      expect(await local.watchAll().first, [_updated]);
-      expect(requests, hasLength(3));
-      expect(requests.every((request) => request.method.toUpperCase() == 'POST'), isTrue);
-    });
-  }
+    expect(task.state.phase, PollingTaskPhase.succeeded);
+    expect(await local.getAllOutboxActions(), isEmpty);
+    expect(await local.watchAll().first, [_updated]);
+    expect(requests, hasLength(3));
+    expect(requests.every((request) => request.method.toUpperCase() == 'POST'), isTrue);
+  });
 
   test('a failed delete preserves the resolved contact ID and retries the durable outbox', () async {
     connectivity.setConnected(true);

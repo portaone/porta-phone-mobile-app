@@ -40,7 +40,10 @@ void main() {
     expect(await measure(createSection()), 175);
   });
 
-  test('reports zero when nothing is cached yet', () async {
+  test('nothing cached yet measures zero and clears without an error', () async {
+    expect(await measure(createSection()), 0);
+
+    await createSection().clear();
     expect(await measure(createSection()), 0);
   });
 
@@ -54,11 +57,5 @@ void main() {
     expect(Directory('${root.path}/media_cache').existsSync(), isFalse);
     expect(Directory('${root.path}/just_audio_cache').existsSync(), isFalse);
     expect(await measure(section), 0);
-  });
-
-  test('clear is a no-op when nothing is cached yet', () async {
-    await createSection().clear();
-
-    expect(await measure(createSection()), 0);
   });
 }

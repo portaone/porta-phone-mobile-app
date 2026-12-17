@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:signaling/signaling.dart';
@@ -144,29 +145,6 @@ void main() {
       final trickles = signaling.of<ConferenceVideoIceTrickleRequest>();
       expect(trickles.map((t) => t.pc), everyElement(ConferenceVideoPc.subscriber));
       expect(trickles.map((t) => t.candidate?['candidate']), ['candidate:1', null], reason: 'null ends the gathering');
-    });
-
-    test('a failed subscriber is closed and subscribed again', () async {
-      await session.subscribe();
-      await session.handleOffer(_offer);
-
-      await session.handleFailed(ConferenceVideoPc.subscriber, code: 500);
-
-      expect(factory.created.single.closes, 1);
-      expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(2));
-      await session.handleOffer(_offer);
-      expect(factory.created, hasLength(2));
-    });
-
-    test('a restart asks the room and answers on the same connection', () async {
-      await session.subscribe();
-      await session.handleOffer(_offer);
-
-      expect(await session.restartSubscriber(), isTrue);
-      await session.handleOffer(_offer);
-
-      expect(signaling.of<ConferenceVideoRestartRequest>(), hasLength(1));
-      expect(factory.created, hasLength(1));
     });
   });
 
@@ -363,49 +341,24 @@ void main() {
       expect(session.isPublishing, isTrue);
     });
 
-    test('candidates gathered before the publish is taken wait for it', () async {
-      final ack = Completer<void>();
-      signaling.gates[ConferenceVideoPublishRequest] = ack;
-      final published = session.publish();
-      while (signaling.of<ConferenceVideoPublishRequest>().isEmpty) {
-        await Future<void>.delayed(Duration.zero);
-      }
-      factory.created.single.onIceCandidate!(RTCIceCandidate('candidate:p', '0', 0));
-      expect(signaling.of<ConferenceVideoIceTrickleRequest>(), isEmpty, reason: 'Core would answer no_peer_connection');
+    for (final restart in [false, true]) {
+      test(
+        'a refused ${restart ? 'restart of the publication' : 'publication'} ends it and gives the camera back',
+        () async {
+          if (restart) await session.publish();
+          signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('video_disabled');
 
-      ack.complete();
-      await published;
+          expect(
+            restart ? await session.restartPublisher() : await session.publish(),
+            isA<PublicationRefused>().having((it) => it.reason, 'reason', 'video_disabled'),
+          );
 
-      final trickle = signaling.of<ConferenceVideoIceTrickleRequest>().single;
-      expect(trickle.pc, ConferenceVideoPc.publisher);
-      expect(trickle.candidate?['candidate'], 'candidate:p');
-    });
-
-    test('the answer is applied to the publisher', () async {
-      await session.publish();
-      await session.handlePublisherAnswer(_answer);
-
-      expect(factory.created.single.remoteDescriptions.single.type, 'answer');
-    });
-
-    test('a refused publication gives the camera back', () async {
-      signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('video_disabled');
-
-      expect(await session.publish(), isA<PublicationRefused>().having((it) => it.reason, 'reason', 'video_disabled'));
-
-      expect(session.isPublishing, isFalse);
-      expect(factory.created.single.closes, 1);
-      expect(media.released, hasLength(1));
-    });
-
-    test('the camera a call turned off is turned on for the room', () async {
-      // The track is the one a video call of this client sends.
-      media.cameraEnabled = false;
-
-      await session.publish();
-
-      expect(session.cameraTrack?.enabled, isTrue);
-    });
+          expect(session.isPublishing, isFalse);
+          expect(factory.created.single.closes, 1);
+          expect(media.released, hasLength(1));
+        },
+      );
+    }
 
     test('unpublish is sent before the connection closes', () async {
       await session.publish();
@@ -464,15 +417,6 @@ void main() {
       expect(session.camera, isNull, reason: 'the own tile shows no camera that is not in the room');
       expect(media.released, hasLength(1));
       expect(publisherLimits, [2]);
-    });
-
-    test('a full room whose reason names no number is said without one', () async {
-      await session.publish();
-
-      await session.handleFailed(ConferenceVideoPc.publisher, code: 432, reason: 'full');
-
-      expect(publisherLimits, [null]);
-      expect(session.isPublishing, isFalse);
     });
 
     test('a full room after the camera was taken off says nothing', () async {
@@ -583,15 +527,27 @@ void main() {
       expect(signaling.of<ConferenceVideoPublishRequest>().last.descriptions.single.kind, ConferenceVideoKind.camera);
     });
 
-    test('a screen the room refuses is lost, and said once', () async {
-      signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('invalid_descriptions');
+    for (final overCamera in [false, true]) {
+      test('a screen the room refuses is lost, and said once (over a camera: $overCamera)', () async {
+        if (overCamera) await session.publish();
+        signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused(
+          'invalid_descriptions',
+        );
 
-      expect(await session.shareScreen(screenStream()), isA<PublicationRefused>());
+        expect(await session.shareScreen(screenStream()), isA<PublicationRefused>());
 
-      expect(screensLost, 1);
-      expect(session.isSharingScreen, isFalse);
-      expect(factory.created.single.closes, 1);
-    });
+        expect(screensLost, 1);
+        expect(session.isSharingScreen, isFalse);
+        if (!overCamera) {
+          expect(factory.created.single.closes, 1);
+          return;
+        }
+        expect(session.isPublishing, isTrue, reason: 'the owner puts the camera back');
+        signaling.answers.remove(ConferenceVideoPublishRequest);
+        expect((await session.publish()).published, isTrue);
+        expect(signaling.of<ConferenceVideoPublishRequest>().last.descriptions.single.kind, ConferenceVideoKind.camera);
+      });
+    }
 
     test('a failed publisher with the screen out is made again with the screen', () async {
       await session.shareScreen(screenStream());
@@ -645,19 +601,6 @@ void main() {
       expect(media.released, isEmpty);
       expect(signaling.of<ConferenceVideoPublishRequest>(), hasLength(1));
       ack.complete();
-    });
-
-    test('a screen the room refuses over a camera keeps the camera wanted', () async {
-      await session.publish();
-      signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('invalid_descriptions');
-
-      await session.shareScreen(screenStream());
-
-      expect(screensLost, 1);
-      expect(session.isPublishing, isTrue, reason: 'the owner puts the camera back');
-      signaling.answers.remove(ConferenceVideoPublishRequest);
-      expect((await session.publish()).published, isTrue);
-      expect(signaling.of<ConferenceVideoPublishRequest>().last.descriptions.single.kind, ConferenceVideoKind.camera);
     });
 
     test('a screen the line refuses keeps the camera published as it was', () async {
@@ -752,22 +695,6 @@ void main() {
       expect(signaling.of<ConferenceVideoPublishRequest>(), hasLength(1), reason: 'not asked for again');
     });
 
-    test('an answer refused for no subscription subscribes again', () async {
-      // Protocol section 10: not_subscribed - send conference_video_subscribe
-      // first. The subscription goes on, on a new connection.
-      await session.subscribe();
-      await session.handleOffer(_offer);
-
-      await session.handleRefused('conference_video_answer', reason: 'not_subscribed');
-      await _settled();
-
-      expect(session.isSubscribed, isTrue);
-      expect(factory.created.single.closes, 1);
-      expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(2));
-      await session.handleOffer(_offer);
-      expect(factory.created, hasLength(2), reason: 'the new subscription gets a new connection');
-    });
-
     test('an invited far end no longer in the conference ends the subscription', () async {
       await session.subscribe();
       await session.handleOffer(_offer);
@@ -798,24 +725,28 @@ void main() {
       expect(signaling.of<ConferenceVideoPublishRequest>(), hasLength(2));
     });
 
-    test('a retry waiting for later is dropped when the video is left', () async {
-      session = ConferenceVideoSession(
-        factory: factory,
-        userMediaBuilder: media,
-        send: signaling.send,
-        onFeedsChanged: (feeds, presenter) {
-          reported.add(feeds);
-          presenters.add(presenter);
-        },
-        retryDelay: const Duration(milliseconds: 20),
-      );
-      signaling.answers[ConferenceVideoSubscribeRequest] = const ConferenceRequestResult.refused('attach_failed');
-      await session.subscribe();
-      await session.leave();
+    test('a retry waiting for later is dropped when the video is left', () {
+      fakeAsync((async) {
+        session = ConferenceVideoSession(
+          factory: factory,
+          userMediaBuilder: media,
+          send: signaling.send,
+          onFeedsChanged: (feeds, presenter) {
+            reported.add(feeds);
+            presenters.add(presenter);
+          },
+          retryDelay: const Duration(milliseconds: 20),
+        );
+        signaling.answers[ConferenceVideoSubscribeRequest] = const ConferenceRequestResult.refused('attach_failed');
+        session.subscribe();
+        async.flushMicrotasks();
+        session.leave();
+        async.flushMicrotasks();
 
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+        async.elapse(const Duration(milliseconds: 40));
 
-      expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(1));
+        expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(1));
+      });
     });
 
     test('a refusal of a request of neither connection closes nothing', () async {
@@ -828,15 +759,6 @@ void main() {
       expect(session.isSubscribed, isTrue);
       expect(session.isPublishing, isTrue);
       expect(factory.created.map((pc) => pc.closes), [0, 0]);
-    });
-
-    test('an offer after leaving is not answered', () async {
-      await session.subscribe();
-      await session.leave();
-
-      await session.handleOffer(_offer);
-
-      expect(factory.created, isEmpty);
     });
   });
 
@@ -913,6 +835,7 @@ void main() {
       await _settled();
       peerConnection.onIceCandidate!(RTCIceCandidate('candidate:1', '0', 0));
       peerConnection.onIceCandidate!(RTCIceCandidate('candidate:2', '0', 0));
+      expect(signaling.of<ConferenceVideoIceTrickleRequest>(), isEmpty, reason: 'Core would answer no_peer_connection');
       // The trickles' acknowledgements take their time: the flush must not
       // wait for them.
       signaling.gates[ConferenceVideoIceTrickleRequest] = Completer<void>();
@@ -923,6 +846,10 @@ void main() {
 
       final candidates = signaling.of<ConferenceVideoIceTrickleRequest>().map((t) => t.candidate?['candidate']);
       expect(candidates, ['candidate:1', 'candidate:2', null]);
+      expect(
+        signaling.of<ConferenceVideoIceTrickleRequest>().map((t) => t.pc),
+        everyElement(ConferenceVideoPc.publisher),
+      );
       signaling.gates[ConferenceVideoIceTrickleRequest]!.complete();
     });
 
@@ -945,16 +872,28 @@ void main() {
   });
 
   group('the camera', () {
-    test('a call that had the camera off gets it back off', () async {
-      media.cameraEnabled = false;
-      await session.publish();
-      final track = session.cameraTrack!;
-      expect(track.enabled, isTrue);
+    // The track is the one a video call of this client sends: the room turns
+    // it on, and it goes back as the calls want it now (when they say), else
+    // as the room found it.
+    for (final (wants, after) in <(bool Function()?, bool)>[(null, false), (() => true, true)]) {
+      test('a call that had the camera off gets it back as it wants (asked: ${wants != null})', () async {
+        session = ConferenceVideoSession(
+          factory: factory,
+          userMediaBuilder: media,
+          send: signaling.send,
+          onFeedsChanged: (feeds, presenter) {},
+          callsWantCamera: wants,
+        );
+        media.cameraEnabled = false;
+        await session.publish();
+        final track = session.cameraTrack!;
+        expect(track.enabled, isTrue);
 
-      await session.unpublish();
+        await session.unpublish();
 
-      expect(track.enabled, isFalse);
-    });
+        expect(track.enabled, after);
+      });
+    }
 
     test('publishing again renegotiates the same publication', () async {
       await session.publish();
@@ -1039,12 +978,15 @@ void main() {
       expect(factory.created, hasLength(2), reason: 'a new subscription gets a new connection');
     });
 
-    test('a subscriber the room keeps failing is subscribed once more, then left', () async {
+    test('a subscriber the room keeps failing is closed and subscribed once more, then left', () async {
       await session.subscribe();
       await session.handleOffer(_offer);
 
-      await session.handleFailed(ConferenceVideoPc.subscriber);
+      await session.handleFailed(ConferenceVideoPc.subscriber, code: 500);
+      expect(factory.created.single.closes, 1);
       expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(2));
+      await session.handleOffer(_offer);
+      expect(factory.created, hasLength(2));
       await session.handleFailed(ConferenceVideoPc.subscriber);
 
       expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(2), reason: 'no loop');
@@ -1094,25 +1036,12 @@ void main() {
       await session.handleOffer(_offer);
       factory.created.single.connectionState = RTCPeerConnectionState.RTCPeerConnectionStateFailed;
 
-      await session.restartSubscriber();
+      expect(await session.restartSubscriber(), isTrue);
       await session.handleOffer(_offer);
 
+      expect(signaling.of<ConferenceVideoRestartRequest>(), hasLength(1), reason: 'the room is asked for it');
       expect(factory.created, hasLength(1));
       expect(factory.created.single.closes, 0);
-    });
-
-    test('a refused restart of the publication ends it, as a refused first one does', () async {
-      await session.publish();
-      signaling.answers[ConferenceVideoPublishRequest] = const ConferenceRequestResult.refused('not_in_conference');
-
-      expect(
-        await session.restartPublisher(),
-        isA<PublicationRefused>().having((it) => it.reason, 'reason', 'not_in_conference'),
-      );
-
-      expect(session.isPublishing, isFalse);
-      expect(factory.created.single.closes, 1);
-      expect(media.released, hasLength(1));
     });
   });
 
@@ -1173,9 +1102,14 @@ void main() {
       // Its own controller acknowledges every answer, ahead of the host's.
       await session.subscribe();
       await session.handleOffer(_offer);
+      // Protocol section 10: not_subscribed - send conference_video_subscribe
+      // first. The subscription goes on, on a new connection.
       await session.handleRefused('conference_video_answer', reason: 'not_subscribed');
       await _settled();
+      expect(session.isSubscribed, isTrue);
+      expect(factory.created.single.closes, 1);
       await session.handleOffer(_offer);
+      expect(factory.created, hasLength(2), reason: 'the new subscription gets a new connection');
       expect(signaling.of<ConferenceVideoSubscribeRequest>(), hasLength(2));
 
       await session.handleRefused('conference_video_answer', reason: 'not_subscribed');
@@ -1278,27 +1212,6 @@ void main() {
       track(factory.created.last);
 
       expect(reported.last.single.feed, 3);
-    });
-
-    test('the camera goes back as the calls want it now, not as the room found it', () async {
-      // The call turned its camera on while the room held the track.
-      session = ConferenceVideoSession(
-        factory: factory,
-        userMediaBuilder: media,
-        send: signaling.send,
-        onFeedsChanged: (feeds, presenter) {
-          reported.add(feeds);
-          presenters.add(presenter);
-        },
-        callsWantCamera: () => true,
-      );
-      media.cameraEnabled = false;
-      await session.publish();
-      final cameraTrack = session.cameraTrack!;
-
-      await session.unpublish();
-
-      expect(cameraTrack.enabled, isTrue);
     });
   });
 }

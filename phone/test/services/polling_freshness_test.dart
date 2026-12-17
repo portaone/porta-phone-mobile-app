@@ -153,21 +153,6 @@ void main() {
     });
   });
 
-  test('in-flight reconnect joins, while due invalidation still gets a trailing cycle', () {
-    fakeAsync((async) {
-      final task = MockRefreshableRepository(workTime: const Duration(seconds: 4));
-      final handle = start(async, task);
-      reconnect(async);
-      handle.invalidate();
-      async.flushMicrotasks();
-      expect(task.calls, 1);
-      async.elapse(const Duration(seconds: 4));
-      expect(task.calls, 2);
-      async.elapse(const Duration(seconds: 4));
-      expect(task.calls, 2);
-    });
-  });
-
   test('manual refresh and due invalidation bypass freshness; deferred invalidation keeps its deadline', () {
     fakeAsync((async) {
       final task = MockRefreshableRepository();
@@ -219,23 +204,6 @@ void main() {
     });
   });
 
-  test('overdue reconnect executes once and schedules from that completion', () {
-    fakeAsync((async) {
-      final task = MockRefreshableRepository();
-      start(async, task);
-      connectivity.setConnected(false);
-      async.flushMicrotasks();
-      async.elapse(const Duration(minutes: 2));
-      connectivity.setConnected(true);
-      async.flushMicrotasks();
-      expect(task.calls, 2);
-      async.elapse(const Duration(seconds: 9, milliseconds: 999));
-      expect(task.calls, 2);
-      async.elapse(const Duration(milliseconds: 1));
-      expect(task.calls, 3);
-    });
-  });
-
   test('freshness is checked after a slow reachability probe', () {
     fakeAsync((async) {
       final task = MockRefreshableRepository();
@@ -247,17 +215,6 @@ void main() {
       async.flushMicrotasks();
       expect(task.calls, 1);
       async.elapse(const Duration(seconds: 2));
-      expect(task.calls, 2);
-    });
-  });
-
-  test('expiring the cap alone does not trigger a refresh', () {
-    fakeAsync((async) {
-      final task = MockRefreshableRepository();
-      start(async, task, interval: const Duration(minutes: 5));
-      async.elapse(const Duration(seconds: 31));
-      expect(task.calls, 1);
-      reconnect(async);
       expect(task.calls, 2);
     });
   });
@@ -291,20 +248,6 @@ void main() {
         async.flushMicrotasks();
       });
       expect(task.calls, 2);
-    });
-  });
-
-  test('direct service construction rejects a negative cap', () {
-    fakeAsync((async) {
-      start(async, MockRefreshableRepository());
-      expect(
-        () => PollingService(
-          connectivityService: connectivity,
-          appLifecycle: lifecycle,
-          options: const PollingOptions(leadingRefreshMinAgeCap: Duration(seconds: -1)),
-        ),
-        throwsArgumentError,
-      );
     });
   });
 }

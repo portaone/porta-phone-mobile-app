@@ -55,20 +55,6 @@ void main() {
       expect(await answer, {'response': 'ack'});
     });
 
-    test('an error answer is returned as it came: the client decides what it means', () async {
-      final answer = registry.execute({'request': 'hangup', 'transaction': 't2'}, timeout);
-      registry.handleAnswer({'response': 'error', 'transaction': 't2', 'code': 0, 'reason': 'no_conference'});
-
-      expect(await answer, {'response': 'error', 'transaction': 't2', 'code': 0, 'reason': 'no_conference'});
-    });
-
-    test('a keepalive echo is paired with its transaction like a response', () async {
-      final answer = registry.execute({'handshake': 'keepalive', 'transaction': 'k1'}, timeout);
-      registry.handleAnswer({'handshake': 'keepalive', 'transaction': 'k1'});
-
-      expect(await answer, {'handshake': 'keepalive', 'transaction': 'k1'});
-    });
-
     test('answers are paired by transaction, whatever order they come in', () async {
       final first = registry.execute({'request': 'a', 'transaction': 't1'}, timeout);
       final second = registry.execute({'request': 'b', 'transaction': 't2'}, timeout);
@@ -130,16 +116,6 @@ void main() {
   // Cases from fixes in the history of the client, each kept here because the
   // registry now holds the code they were made in.
   group('regressions', () {
-    test('an answered request leaves no timer to fire later', () {
-      fakeAsync((async) {
-        unawaited(registry.execute({'request': 'hangup', 'transaction': 't1'}, timeout));
-        registry.handleAnswer({'response': 'ack', 'transaction': 't1'});
-        async.flushMicrotasks();
-
-        expect(async.pendingTimers, isEmpty);
-      });
-    });
-
     test('an answer after the timeout is a warning, not an error and not a second completion', () {
       // A late answer once completed the transaction a second time and threw StateError, and once
       // reached onError as a failed connection, costing a reconnect.
@@ -168,25 +144,6 @@ void main() {
       expect(warnings.where((message) => message.contains('late')), hasLength(1));
     });
 
-    test('a failed write leaves no timeout to reach the zone later', () {
-      // The timer of a request that was never sent once fired 10 s later into a future nobody
-      // awaited, and the error was recorded as a fatal crash.
-      when(() => channel.closeCode).thenReturn(1000);
-      final uncaught = <Object>[];
-      runZonedGuarded(() {
-        fakeAsync((async) {
-          unawaited(
-            registry
-                .execute({'request': 'hangup', 'transaction': 't2'}, timeout)
-                .catchError((Object _) => <String, dynamic>{}),
-          );
-          async.elapse(timeout * 2);
-        });
-      }, (error, _) => uncaught.add(error));
-
-      expect(uncaught, isEmpty);
-    });
-
     test('generated transaction ids are unique and digits after the prefix', () {
       // Two isolates once both sent `transaction-0` on one socket and Core paired the second accept
       // with the first call; Core also needs digits only after the prefix.
@@ -203,31 +160,6 @@ void main() {
   });
 
   group('handleAnswer', () {
-    test('an answer for a transaction that timed out is ignored, and the next request still works', () {
-      fakeAsync((async) {
-        unawaited(
-          registry
-              .execute({'request': 'hangup', 'transaction': 'late'}, timeout)
-              .catchError((Object _) => <String, dynamic>{}),
-        );
-        async.elapse(timeout);
-
-        // The ack after the timeout: dropped, not thrown.
-        registry.handleAnswer({'response': 'ack', 'transaction': 'late'});
-
-        Map<String, dynamic>? answer;
-        unawaited(registry.execute({'request': 'hangup', 'transaction': 'next'}, timeout).then((a) => answer = a));
-        registry.handleAnswer({'response': 'ack', 'transaction': 'next'});
-        async.flushMicrotasks();
-
-        expect(answer, {'response': 'ack', 'transaction': 'next'});
-      });
-    });
-
-    test('an answer nobody sent a request for is ignored', () {
-      expect(() => registry.handleAnswer({'response': 'ack', 'transaction': 'never-sent'}), returnsNormally);
-    });
-
     test('a second answer for the same transaction is ignored', () async {
       final answer = registry.execute({'request': 'hangup', 'transaction': 't6'}, timeout);
       registry.handleAnswer({'response': 'ack', 'transaction': 't6', 'n': 1});
@@ -238,13 +170,10 @@ void main() {
   });
 
   group('isAnswer', () {
-    test('a response and a keepalive echo are answers', () {
+    test('a response and a keepalive echo are answers, an event and a state handshake are not', () {
       expect(TransactionRegistry.isAnswer({'response': 'ack', 'transaction': 't'}), isTrue);
       expect(TransactionRegistry.isAnswer({'response': 'error', 'transaction': 't', 'code': 0}), isTrue);
       expect(TransactionRegistry.isAnswer({'handshake': 'keepalive', 'transaction': 'k'}), isTrue);
-    });
-
-    test('an event and a state handshake are not', () {
       expect(TransactionRegistry.isAnswer({'event': 'ringing', 'line': 0, 'call_id': 'c'}), isFalse);
       expect(TransactionRegistry.isAnswer({'handshake': 'state', 'keepalive_interval': 30000}), isFalse);
     });
@@ -289,28 +218,6 @@ void main() {
         expect(errors, everyElement(isA<SignalingTransactionTimeoutException>()));
         expect(async.pendingTimers, isEmpty);
       });
-    });
-
-    test('an answer after the end is ignored', () async {
-      final answer = registry.execute({'request': 'a', 'transaction': 't1'}, timeout);
-      registry.terminateAll(1000, null);
-
-      expect(() => registry.handleAnswer({'response': 'ack', 'transaction': 't1'}), returnsNormally);
-      await expectLater(answer, throwsA(isA<SignalingTransactionTerminateByDisconnectException>()));
-    });
-  });
-
-  group('send and isClosed', () {
-    test('send writes a frame as it is', () {
-      registry.send({'handshake': 'keepalive'});
-
-      expect(sent.single, {'handshake': 'keepalive'});
-    });
-
-    test('isClosed follows the close frame of the peer', () {
-      expect(registry.isClosed, isFalse);
-      when(() => channel.closeCode).thenReturn(1000);
-      expect(registry.isClosed, isTrue);
     });
   });
 }

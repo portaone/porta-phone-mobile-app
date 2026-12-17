@@ -347,7 +347,7 @@ banner, at `main_screen.dart`.
 | File | What it pins |
 |---|---|
 | `test/features/call/models/blind_transfer_purpose_test.dart` | The transfer policy, walking every `MainFlavor` |
-| `test/features/call/models/attended_transfer_purpose_test.dart` | The consultation policy, the chooser for a contact with several numbers, and that a choice places the second call for the call it was asked for |
+| `test/features/call/models/add_participant_purpose_test.dart` | The consultation policy of an attended transfer and of adding a participant, the chooser for a contact with several numbers, and that a choice places the second call for the call it was asked for |
 | `test/widgets/destination_number_picker_semantics_test.dart` | The number chooser: each number an action with its own id, and the sheet closing with its request |
 | `test/features/contacts/widgets/contact_tile_adapter_picking_test.dart` | A contacts row: one number called at once, several asking which, the chosen one called |
 | `test/features/call/widgets/linked_call_picking_test.dart` | A request for a call on the screen taken back when it has outlived its call or room, or the person returns, and kept through a call update while the screen is still up |

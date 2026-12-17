@@ -134,42 +134,28 @@ void main() {
       expect(said.length, saidAfterFirst);
       await second.close();
     });
-
-    test('a pull to refresh always reads', () async {
-      final first = open();
-      await pumpEventQueue();
-      await first.close();
-      final second = open();
-      await pumpEventQueue();
-      clearInteractions(repository);
-
-      await second.refresh();
-
-      verify(() => repository.fetchVoicemails(localeCode: any(named: 'localeCode'))).called(1);
-      await second.close();
-    });
   });
 
   group('which filters are offered', () {
-    test('a mailbox that does everything offers all four', () {
-      expect(build().state.filters, VoicemailFilter.values);
-    });
-
-    test('no save means no Saved filter', () {
+    test('follow what the mailbox can do', () {
       // Absent rather than disabled: a list the backend cannot serve would come
       // back empty for a reason the person cannot see.
-      expect(build(saveSupported: false).state.filters, isNot(contains(VoicemailFilter.saved)));
-    });
-
-    test('no trash means no Trash filter', () {
-      expect(build(trashSupported: false).state.filters, isNot(contains(VoicemailFilter.trash)));
-    });
-
-    test('a plain mailbox still offers All and New', () {
-      expect(build(saveSupported: false, trashSupported: false).state.filters, [
-        VoicemailFilter.all,
-        VoicemailFilter.unheard,
-      ]);
+      const all = VoicemailFilter.all, unheard = VoicemailFilter.unheard;
+      const saved = VoicemailFilter.saved, trash = VoicemailFilter.trash;
+      final cases = <(bool, bool), List<VoicemailFilter>>{
+        (true, true): VoicemailFilter.values,
+        (false, true): [all, unheard, trash],
+        (true, false): [all, unheard, saved],
+        (false, false): [all, unheard],
+      };
+      cases.forEach((supports, filters) {
+        final (save, trashed) = supports;
+        expect(
+          build(saveSupported: save, trashSupported: trashed).state.filters,
+          filters,
+          reason: 'save $save, trash $trashed',
+        );
+      });
     });
   });
 
@@ -190,10 +176,6 @@ void main() {
 
     tearDown(() async {
       await cubit.close();
-    });
-
-    test('All shows the whole mailbox', () {
-      expect(cubit.view.visibleItems, everything);
     });
 
     test('New shows only what has not been heard', () {

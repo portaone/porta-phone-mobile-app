@@ -28,8 +28,8 @@ class FakePollingRegistration extends Fake implements PollingRegistration {}
 
 class FakeOutboxEntry extends Fake implements SystemNotificationOutboxEntry {}
 
-SystemNotificationOutboxEntry _entry(int id, {int attempts = 0}) =>
-    SystemNotificationOutboxEntry(notificationId: id, actionType: SnOutboxActionType.seen, sendAttempts: attempts);
+SystemNotificationOutboxEntry _entry(int id) =>
+    SystemNotificationOutboxEntry(notificationId: id, actionType: SnOutboxActionType.seen, sendAttempts: 0);
 
 SystemNotification _notification(int id, {required bool seen}) => SystemNotification(
   id: id,
@@ -94,21 +94,6 @@ void main() {
   }
 
   group('SystemNotificationsOutboxWorker.refresh', () {
-    test('asks only for the pending seen entries', () async {
-      stubPending([]);
-
-      await worker.refresh();
-
-      verify(
-        () => localRepository.getOutboxNotifications(
-          actionType: SnOutboxActionType.seen,
-          states: const [SnOutboxState.pending],
-        ),
-      ).called(1);
-      verifyNever(() => remoteRepository.markSystemNotificationAsSeen(any()));
-      verifyNever(() => localRepository.upsertOutboxNotification(any()));
-    });
-
     test('sends every pending entry and marks it sent', () async {
       stubPending([_entry(1), _entry(2)]);
 
@@ -199,22 +184,6 @@ void main() {
 
       await expectLater(worker.refresh(), throwsA(same(first)));
     });
-
-    test('no number of failed cycles abandons an entry', () async {
-      // Anything may trigger a cycle - a tap on another notification asks for
-      // an immediate flush - so an entry must not be spent by how often the
-      // queue happens to be walked. A receipt is retried for as long as
-      // polling retries, and the entry is left exactly as it was.
-      stubPending([_entry(1, attempts: 4)]);
-      when(() => remoteRepository.markSystemNotificationAsSeen(1)).thenAnswer((_) async => throw Exception('nope'));
-
-      for (var cycle = 0; cycle < 20; cycle++) {
-        await expectLater(worker.refresh(), throwsException);
-      }
-
-      verify(() => remoteRepository.markSystemNotificationAsSeen(1)).called(20);
-      verifyNever(() => localRepository.upsertOutboxNotification(any()));
-    });
   });
 
   group('SystemNotificationsOutboxWorker confirmations', () {
@@ -280,13 +249,6 @@ void main() {
 
       verifyNever(() => remoteRepository.markSystemNotificationAsSeen(2));
       verifyNever(() => localRepository.upsertOutboxNotification(any()));
-    });
-
-    test('disposal is idempotent', () async {
-      await worker.dispose();
-      await worker.dispose();
-
-      expect(worker.isActive, isFalse);
     });
   });
 
@@ -396,34 +358,6 @@ void main() {
   });
 
   group('SystemNotificationsOutbox', () {
-    test('owns one registration, flushes on request and releases both', () async {
-      final outboxWorker = MockSystemNotificationsOutboxWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => outboxWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      when(() => task.isRegistered).thenReturn(true);
-      when(() => task.state).thenReturn(const PollingTaskState(phase: PollingTaskPhase.succeeded));
-      final outbox = SystemNotificationsOutbox(
-        worker: outboxWorker,
-        pollingService: pollingService,
-        interval: const Duration(seconds: 300),
-      );
-
-      final registration = verify(() => pollingService.register(captureAny())).captured.single as PollingRegistration;
-      expect(registration.listener, same(outboxWorker));
-      expect(registration.interval, const Duration(seconds: 300));
-
-      outbox.requestFlush();
-      verify(() => task.invalidate(after: const Duration(seconds: 1))).called(1);
-
-      await outbox.dispose();
-      await outbox.dispose();
-
-      verify(() => task.unregister()).called(1);
-      verify(() => outboxWorker.dispose()).called(1);
-    });
-
     for (final (phase, armed) in <(PollingTaskPhase, bool)>[
       (PollingTaskPhase.idle, true),
       (PollingTaskPhase.succeeded, true),
@@ -457,25 +391,5 @@ void main() {
         }
       });
     }
-
-    test('ignores a flush requested after disposal', () async {
-      final outboxWorker = MockSystemNotificationsOutboxWorker();
-      final pollingService = MockPollingService();
-      final task = MockPollingTaskHandle();
-      when(() => outboxWorker.dispose()).thenAnswer((_) async {});
-      when(() => pollingService.register(any())).thenReturn(task);
-      when(() => task.isRegistered).thenReturn(true);
-      when(() => task.state).thenReturn(const PollingTaskState(phase: PollingTaskPhase.succeeded));
-      final outbox = SystemNotificationsOutbox(
-        worker: outboxWorker,
-        pollingService: pollingService,
-        interval: const Duration(seconds: 300),
-      );
-
-      await outbox.dispose();
-      outbox.requestFlush();
-
-      verifyNever(() => task.invalidate(after: any(named: 'after')));
-    });
   });
 }

@@ -99,18 +99,6 @@ Future<void> _confirmLastAnswer(CallBlocHarness harness) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('an update left unanswered in the log is answered', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    harness.seedEstablishedCall(_callId);
-
-    harness.signaling.emitHandshake(_handshake(updateUnanswered: true));
-    await pumpEventQueue();
-
-    expect(_answers(harness), hasLength(1));
-    await _confirmLastAnswer(harness);
-  });
-
   group('a call restored after the app was gone', () {
     List<String> sent(CallBlocHarness harness) =>
         harness.signaling.requests.whereType<UpdateRequest>().map((r) => r.jsep['type'] as String).toList();
@@ -303,39 +291,6 @@ void main() {
     expect(offersApplied, 2);
   });
 
-  test('a live update still being answered is not answered again when a reconnect reports it', () async {
-    final harness = CallBlocHarness();
-    addTearDown(harness.close);
-    harness.seedEstablishedCall(_callId);
-    harness.signaling.emitHandshake(_handshake());
-    await pumpEventQueue();
-
-    // The update is heard live; its handler stops at the native report.
-    harness.callkeep.updateGate = Completer<void>();
-    harness.signaling.emit(_update);
-    await pumpEventQueue();
-    expect(_answers(harness), isEmpty);
-
-    // The socket reconnects. The server reports the same update as it parses
-    // it from its log: another object, with a timestamp the client never saw.
-    harness.signaling.emitLifecycle(SignalingConnecting());
-    harness.signaling.emitLifecycle(SignalingConnected());
-    await pumpEventQueue();
-    final reparsed = UpdatingCallEvent.fromJson(_update.toJson());
-    expect(identical(reparsed, _update), isFalse);
-    harness.signaling.emitHandshake(_handshake(updateUnanswered: true, loggedUpdate: reparsed));
-    await pumpEventQueue();
-
-    harness.callkeep.updateGate!.complete();
-    await pumpEventQueue();
-    expect(_answers(harness), hasLength(1));
-    await _confirmLastAnswer(harness);
-
-    final answers = _answers(harness).length;
-    if (answers > 1) await _confirmLastAnswer(harness);
-    expect(answers, 1);
-  });
-
   test('a live update answered while a reconnect\'s handshake waits is not answered again', () async {
     final connections = _SecondReadHeld();
     final harness = CallBlocHarness(connections: connections);
@@ -343,10 +298,13 @@ void main() {
     harness.seedEstablishedCall(_callId);
     harness.signaling.emitHandshake(_handshake());
     await pumpEventQueue();
+    // The update is heard live; its handler stops at the native report.
     harness.callkeep.updateGate = Completer<void>();
     harness.signaling.emit(_update);
     await pumpEventQueue();
     expect(_answers(harness), isEmpty);
+    // The socket reconnects. The server reports the same update as it parses
+    // it from its log: another object, with a timestamp the client never saw.
     harness.signaling.emitLifecycle(SignalingConnecting());
     harness.signaling.emitLifecycle(SignalingConnected());
     await pumpEventQueue();

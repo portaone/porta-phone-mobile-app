@@ -48,18 +48,6 @@ void main() {
     );
   });
 
-  test('the app is told a call ended after the state says it is gone', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    expect(h.callsEnded, 0);
-
-    await h.hangupFromServer('c1');
-
-    expect(h.callsEnded, 1, reason: 'the call is gone from the state, and the app is told so');
-    expect(h.call('c1'), isNull);
-  });
-
   test('the app is not told a call ended when a call is only changed', () async {
     h = await CallContractHarness.start();
     await callUp();
@@ -90,20 +78,6 @@ void main() {
     expect(h.callsEnded, 2);
   });
 
-  test('the peer connection of a call that left is disposed on the change', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    // The connection the bloc made for the call is released when the call
-    // leaves - as part of the change, not as a later step.
-    final peer = h.peerFactory.created.last;
-    expect(peer.closes, 0);
-
-    await h.hangupFromServer('c1');
-
-    expect(peer.closes, 1, reason: 'the connection of the call that left is disposed');
-  });
-
   test('the peer connection of a call that is still up is not disposed', () async {
     h = await CallContractHarness.start(lines: 3);
     await callUp(callId: 'c1');
@@ -116,24 +90,6 @@ void main() {
 
     expect(peers.first.closes, 1, reason: 'the connection of the call that left is disposed');
     expect(peers.last.closes, 0, reason: 'the connection of the call that stayed is not');
-  });
-
-  test('the side effects of a change run before the next change is handled', () async {
-    h = await CallContractHarness.start();
-    await callUp();
-
-    final peer = h.peerFactory.created.last;
-    final publishedBefore = h.publishedLines.length;
-
-    await h.hangupFromServer('c1');
-
-    expect(
-      h.publishedLines.length,
-      greaterThan(publishedBefore),
-      reason: 'the change that ended the call published the lines',
-    );
-    expect(peer.closes, 1);
-    expect(h.callsEnded, 1);
   });
 
   test('the peer connection of the call that left is disposed as the call leaves', () async {

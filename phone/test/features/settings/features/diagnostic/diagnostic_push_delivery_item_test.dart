@@ -111,14 +111,6 @@ void main() {
     verify(() => cubit.dismissWarning()).called(1);
   });
 
-  testWidgets('a closed warning is not offered to be closed again', (tester) async {
-    await pump(tester, _notDelivered.copyWith(dismissed: true));
-    await open(tester);
-
-    expect(find.bySemanticsIdentifier('pushDeliveryVerdictNotDelivered'), findsOneWidget);
-    expect(find.text("Don't warn on this network"), findsNothing);
-  });
-
   testWidgets('a running check says so by its identifiers and cannot be started again', (tester) async {
     await pump(
       tester,

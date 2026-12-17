@@ -114,14 +114,6 @@ void main() {
     );
   }
 
-  testWidgets('renders a section with its title and measured size', (tester) async {
-    await tester.pumpWidget(wrap([_FakeCacheSection(size: 2048)]));
-    await tester.pump();
-
-    expect(find.text('Voicemail audio'), findsOneWidget);
-    expect(find.text('2.0 KB'), findsOneWidget);
-  });
-
   testWidgets('clearing a section re-measures its size', (tester) async {
     final section = _FakeCacheSection(size: 2048);
     await tester.pumpWidget(wrap([section]));

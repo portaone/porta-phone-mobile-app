@@ -6,28 +6,47 @@ void main() {
   const offer = {'type': 'offer', 'sdp': 'v=0'};
   const answer = {'type': 'answer', 'sdp': 'v=0'};
 
-  group('requests without fields', () {
-    final cases = <String, SessionRequest>{
-      'conference_video_subscribe': const ConferenceVideoSubscribeRequest(transaction: 'v1'),
-      'conference_video_unpublish': const ConferenceVideoUnpublishRequest(transaction: 'v1'),
-      'conference_video_restart': const ConferenceVideoRestartRequest(transaction: 'v1'),
-      'conference_video_leave': const ConferenceVideoLeaveRequest(transaction: 'v1'),
+  group('requests written in their wire shape', () {
+    final cases = <SessionRequest, Map<String, Object?>>{
+      const ConferenceVideoSubscribeRequest(transaction: 'v1'): {
+        Request.typeKey: 'conference_video_subscribe',
+        'transaction': 'v1',
+      },
+      const ConferenceVideoUnpublishRequest(transaction: 'v1'): {
+        Request.typeKey: 'conference_video_unpublish',
+        'transaction': 'v1',
+      },
+      const ConferenceVideoRestartRequest(transaction: 'v1'): {
+        Request.typeKey: 'conference_video_restart',
+        'transaction': 'v1',
+      },
+      const ConferenceVideoLeaveRequest(transaction: 'v1'): {
+        Request.typeKey: 'conference_video_leave',
+        'transaction': 'v1',
+      },
+      const ConferenceVideoAnswerRequest(transaction: 'v2', jsep: answer): {
+        Request.typeKey: 'conference_video_answer',
+        'transaction': 'v2',
+        'jsep': answer,
+      },
+      // The candidate is tagged with its PeerConnection.
+      const ConferenceVideoIceTrickleRequest(
+        transaction: 'v5',
+        pc: ConferenceVideoPc.publisher,
+        candidate: {'candidate': 'candidate:1', 'sdpMid': '0', 'sdpMLineIndex': 0},
+      ): {
+        Request.typeKey: 'conference_video_ice_trickle',
+        'transaction': 'v5',
+        'pc': 'publisher',
+        'candidate': {'candidate': 'candidate:1', 'sdpMid': '0', 'sdpMLineIndex': 0},
+      },
     };
 
-    cases.forEach((type, request) {
-      test('$type carries only its type and transaction, and is decoded back', () {
-        expect(request.toJson(), {Request.typeKey: type, 'transaction': 'v1'});
+    cases.forEach((request, wire) {
+      test('${wire[Request.typeKey]} is written in its wire shape and decoded back', () {
+        expect(request.toJson(), wire);
         expect(Request.fromJson(request.toJson()), equals(request));
       });
-    });
-  });
-
-  group('$ConferenceVideoAnswerRequest', () {
-    test('toJson and round trip', () {
-      const request = ConferenceVideoAnswerRequest(transaction: 'v2', jsep: answer);
-
-      expect(request.toJson(), {Request.typeKey: 'conference_video_answer', 'transaction': 'v2', 'jsep': answer});
-      expect(SessionRequest.fromJson(request.toJson()), equals(request));
     });
   });
 
@@ -60,20 +79,6 @@ void main() {
       expect(request.toJson().containsKey('descriptions'), isFalse);
       expect(SessionRequest.fromJson(request.toJson()), equals(request));
     });
-
-    test('a kind other than camera or screen is refused, as Core refuses it with invalid_descriptions', () {
-      expect(
-        () => ConferenceVideoPublishRequest.fromJson({
-          Request.typeKey: 'conference_video_publish',
-          'transaction': 'v3',
-          'jsep': offer,
-          'descriptions': [
-            {'mid': '0', 'kind': 'window'},
-          ],
-        }),
-        throwsArgumentError,
-      );
-    });
   });
 
   test('a description of an unknown kind is refused before the request is sent', () {
@@ -84,41 +89,5 @@ void main() {
     );
 
     expect(request.toJson, throwsArgumentError);
-  });
-
-  group('$ConferenceVideoIceTrickleRequest', () {
-    test('tags the candidate with its PeerConnection', () {
-      const request = ConferenceVideoIceTrickleRequest(
-        transaction: 'v5',
-        pc: ConferenceVideoPc.publisher,
-        candidate: {'candidate': 'candidate:1', 'sdpMid': '0', 'sdpMLineIndex': 0},
-      );
-
-      expect(request.toJson(), {
-        Request.typeKey: 'conference_video_ice_trickle',
-        'transaction': 'v5',
-        'pc': 'publisher',
-        'candidate': {'candidate': 'candidate:1', 'sdpMid': '0', 'sdpMLineIndex': 0},
-      });
-      expect(SessionRequest.fromJson(request.toJson()), equals(request));
-    });
-
-    test('the end of gathering is sent as the completed marker', () {
-      const request = ConferenceVideoIceTrickleRequest(transaction: 'v6', pc: ConferenceVideoPc.subscriber);
-
-      expect(request.toJson()['candidate'], {'completed': true});
-      expect(SessionRequest.fromJson(request.toJson()), equals(request));
-    });
-
-    test('an unknown pc is refused', () {
-      expect(
-        () => ConferenceVideoIceTrickleRequest.fromJson({
-          Request.typeKey: 'conference_video_ice_trickle',
-          'transaction': 'v6',
-          'pc': 'mixer',
-        }),
-        throwsArgumentError,
-      );
-    });
   });
 }

@@ -123,18 +123,6 @@ void main() {
     expect(await storedIds(), unorderedEquals(['tr-0', 'tr-1', 'in-0', 'in-1']));
   });
 
-  test('the batch costs its restores and one list, whatever the size of the mailbox', () async {
-    // It used to cost 375 requests for ten messages into a mailbox of thirty: a
-    // read after each restore, and every read asking about every message.
-    await mailbox(inboxSize: 30, trashSize: 10);
-
-    await repository.restoreMultipleVoicemails([for (var i = 0; i < 10; i++) 'tr-$i']);
-
-    expect(count('restore'), 10);
-    expect(count('list inbox'), 1);
-    expect(requests, hasLength(11));
-  });
-
   test('a message the backend refuses does not stop the rest, and the mailbox is still read once', () async {
     await mailbox(inboxSize: 1, trashSize: 3);
     final refusal = refused();

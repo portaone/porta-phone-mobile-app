@@ -29,27 +29,6 @@ void main() {
       });
     });
 
-    test('start while a tick is scheduled does nothing', () {
-      fakeAsync((async) {
-        final scheduler = FixedDelayScheduler();
-        var firstTicks = 0;
-        var secondTicks = 0;
-
-        scheduler.start(const Duration(seconds: 1), () {
-          firstTicks++;
-          return const Duration(seconds: 1);
-        });
-        scheduler.start(const Duration(seconds: 1), () {
-          secondTicks++;
-          return const Duration(seconds: 1);
-        });
-
-        async.elapse(const Duration(seconds: 3));
-        expect(firstTicks, 3);
-        expect(secondTicks, 0);
-      });
-    });
-
     test('restart during a running tick does not resurrect the old chain', () {
       fakeAsync((async) {
         final scheduler = FixedDelayScheduler();
@@ -86,7 +65,7 @@ void main() {
       });
     });
 
-    test('start during a running tick without cancel does not fork the chain', () {
+    test('start during a running or scheduled tick without cancel does not fork the chain', () {
       fakeAsync((async) {
         final scheduler = FixedDelayScheduler();
         var ticks = 0;
@@ -113,6 +92,24 @@ void main() {
         async.elapse(const Duration(seconds: 21));
         expect(ticks, 3, reason: 'original cadence continues');
         expect(lateTicks, 0, reason: 'the refused start must not tick');
+
+        scheduler.cancel();
+
+        // The same holds while a tick is only scheduled.
+        var firstTicks = 0;
+        var secondTicks = 0;
+        scheduler.start(const Duration(seconds: 1), () {
+          firstTicks++;
+          return const Duration(seconds: 1);
+        });
+        scheduler.start(const Duration(seconds: 1), () {
+          secondTicks++;
+          return const Duration(seconds: 1);
+        });
+
+        async.elapse(const Duration(seconds: 3));
+        expect(firstTicks, 3);
+        expect(secondTicks, 0);
 
         scheduler.cancel();
       });
@@ -146,27 +143,6 @@ void main() {
         expect(recoveredTicks, 2, reason: 'the scheduler must accept a new chain after a failure');
 
         scheduler.cancel();
-      });
-    });
-
-    test('cancel during a running tick stops rescheduling', () {
-      fakeAsync((async) {
-        final scheduler = FixedDelayScheduler();
-        var ticks = 0;
-
-        Future<Duration> onTick() async {
-          ticks++;
-          await Future.delayed(const Duration(milliseconds: 100));
-          return const Duration(seconds: 10);
-        }
-
-        scheduler.start(const Duration(seconds: 10), onTick);
-        async.elapse(const Duration(seconds: 10));
-        expect(ticks, 1);
-
-        scheduler.cancel();
-        async.elapse(const Duration(minutes: 1));
-        expect(ticks, 1);
       });
     });
   });

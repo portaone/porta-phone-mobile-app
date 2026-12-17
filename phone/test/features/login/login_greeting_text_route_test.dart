@@ -87,8 +87,8 @@ void main() {
 
   Finder noteText() => find.byWidgetPredicate((widget) => widget is Text && widget.data == _note);
 
-  // The faces the note does not fit whole at the small size.
-  for (final preset in watchPresets.where((preset) => preset.size.width < 300)) {
+  // A round and a rectangular face the note does not fit whole at the small size.
+  for (final preset in [watchPresets[0], watchPresets[2]]) {
     testWidgets('on $preset it opens whole from its first lines and goes back to the landing', (tester) async {
       await landing(tester, preset);
 
@@ -105,54 +105,52 @@ void main() {
       expect(find.byType(WatchTextScreen), findsNothing);
       expect(find.byKey(loginModeScreenSignUpButtonKey), findsOneWidget);
     });
-
-    testWidgets('on $preset a second tap does not stack the text twice', (tester) async {
-      await landing(tester, preset);
-
-      await tester.tap(find.byIcon(Icons.chevron_right));
-      await tester.pump();
-      await tester.tap(find.byIcon(Icons.chevron_right), warnIfMissed: false);
-      await tester.pumpAndSettle();
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byType(WatchTextScreen), findsNothing);
-    });
-
-    testWidgets('on $preset a greeting cut short opens whole through semantics', (tester) async {
-      final handle = tester.ensureSemantics();
-      await landing(tester, preset);
-
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(loginModeScreenGreetingId));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(WatchTextScreen), findsOneWidget);
-      expect(find.byKey(loginModeScreenGreetingKey), findsNothing);
-      handle.dispose();
-    });
   }
 
-  for (final preset in watchPresets) {
-    testWidgets('on $preset an action-first greeting the theme caps opens whole and goes back', (tester) async {
-      await landing(
-        tester,
-        preset,
-        restyle: (style) =>
-            style.copyWith(watchLayout: LoginModeSelectWatchLayout.actionFirst, watchGreetingMaxLines: 2),
-      );
+  // The checks below do not depend on the face size; the first watch does not fit the note whole either.
+  testWidgets('on a watch a second tap does not stack the text twice', (tester) async {
+    await landing(tester, watchPresets.first);
 
-      await tester.ensureVisible(find.byIcon(Icons.chevron_right));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.chevron_right));
-      await tester.pumpAndSettle();
-      expect(find.byType(WatchTextScreen), findsOneWidget);
-      expect(tester.widget<Text>(noteText()).maxLines, isNull);
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.chevron_right), warnIfMissed: false);
+    await tester.pumpAndSettle();
 
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byType(WatchTextScreen), findsNothing);
-      expect(find.byKey(loginModeScreenSignUpButtonKey), findsOneWidget);
-    });
-  }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WatchTextScreen), findsNothing);
+  });
+
+  testWidgets('on a watch a greeting cut short opens whole through semantics', (tester) async {
+    final handle = tester.ensureSemantics();
+    await landing(tester, watchPresets.first);
+
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(loginModeScreenGreetingId));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(WatchTextScreen), findsOneWidget);
+    expect(find.byKey(loginModeScreenGreetingKey), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('on a watch an action-first greeting the theme caps opens whole and goes back', (tester) async {
+    await landing(
+      tester,
+      watchPresets.first,
+      restyle: (style) => style.copyWith(watchLayout: LoginModeSelectWatchLayout.actionFirst, watchGreetingMaxLines: 2),
+    );
+
+    await tester.ensureVisible(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+    expect(find.byType(WatchTextScreen), findsOneWidget);
+    expect(tester.widget<Text>(noteText()).maxLines, isNull);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WatchTextScreen), findsNothing);
+    expect(find.byKey(loginModeScreenSignUpButtonKey), findsOneWidget);
+  });
 }

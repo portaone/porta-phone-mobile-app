@@ -93,34 +93,25 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('while the screen is shown the entry stops it, and the camera stands aside', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await pumpOn(tester, call: audio, canShareScreen: true, sharing: ScreenShareStatus.sharing);
+  for (final status in [ScreenShareStatus.starting, ScreenShareStatus.sharing]) {
+    testWidgets('while the screen is shown ($status) the entry stops it, and the camera stands aside', (tester) async {
+      // A share under way can be stopped even where a new one could not start.
+      final semantics = tester.ensureSemantics();
+      await pumpOn(tester, call: audio, canShareScreen: false, sharing: status);
 
-    final camera = tester.getSemantics(find.bySemanticsIdentifier(callActionsCameraId));
-    expect(camera.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      final camera = tester.getSemantics(find.bySemanticsIdentifier(callActionsCameraId));
+      expect(camera.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
 
-    await openMenu(tester);
-    expect(find.text('Stop sharing'), findsOneWidget);
-    await tapViaSemantics(tester, find.bySemanticsIdentifier(callActionsScreenShareId));
-    await tester.pumpAndSettle();
-    verify(() => callBloc.add(const CallControlEvent.screenShareStopped('active'))).called(1);
+      await openMenu(tester);
+      expect(find.text('Stop sharing'), findsOneWidget);
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(callActionsScreenShareId));
+      await tester.pumpAndSettle();
+      verify(() => callBloc.add(const CallControlEvent.screenShareStopped('active'))).called(1);
 
-    await tearDownOn(tester);
-    semantics.dispose();
-  });
-
-  testWidgets('a share under way can be stopped even where a new one could not start', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await pumpOn(tester, call: audio, canShareScreen: false, sharing: ScreenShareStatus.starting);
-
-    await openMenu(tester);
-
-    expect(find.text('Stop sharing'), findsOneWidget);
-
-    await tearDownOn(tester);
-    semantics.dispose();
-  });
+      await tearDownOn(tester);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('a call in a conference without video keeps both controls in place, disabled, saying why', (
     tester,

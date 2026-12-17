@@ -11,23 +11,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
 class FailureMetadataTest {
+    // OutgoingFailureType has a single entry, so a round-trip cannot show the type is written;
+    // what is checked is that a stored name this build does not know, or none at all, is read
+    // without throwing.
     @Test
-    fun `round-trip preserves UNENTITLED failure type`() {
-        val original = FailureMetadata(callMetadata = null, message = "err")
-        val restored = FailureMetadata.fromBundle(original.toBundle())
-        assertEquals(OutgoingFailureType.UNENTITLED, restored.outgoingFailureType)
-    }
+    fun `an unknown or missing failure type falls back to UNENTITLED`() {
+        val unknown = Bundle().apply { putString("FAILURE_OUTGOING_TYPE", "FUTURE_TYPE") }
 
-    @Test
-    fun `unknown string falls back to UNENTITLED`() {
-        val bundle = Bundle().apply { putString("FAILURE_OUTGOING_TYPE", "FUTURE_TYPE") }
-        val restored = FailureMetadata.fromBundle(bundle)
-        assertEquals(OutgoingFailureType.UNENTITLED, restored.outgoingFailureType)
-    }
-
-    @Test
-    fun `missing key falls back to UNENTITLED`() {
-        val restored = FailureMetadata.fromBundle(Bundle())
-        assertEquals(OutgoingFailureType.UNENTITLED, restored.outgoingFailureType)
+        assertEquals(OutgoingFailureType.UNENTITLED, FailureMetadata.fromBundle(unknown).outgoingFailureType)
+        assertEquals(OutgoingFailureType.UNENTITLED, FailureMetadata.fromBundle(Bundle()).outgoingFailureType)
     }
 }

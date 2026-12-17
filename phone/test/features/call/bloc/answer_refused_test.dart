@@ -84,18 +84,16 @@ void main() {
     expect(rings(h), isFalse);
   });
 
-  test('a second Accept while the platform is asked is a double tap', () async {
-    final h = await ringing();
-    final gate = h.callkeep.answerGate = Completer();
+  test('Accept stays closed while the platform is asked, and after it said yes until it begins the answer', () async {
+    final pending = await ringing();
+    final gate = pending.callkeep.answerGate = Completer();
     addTearDown(() => gate.complete(null));
 
-    await accept(h);
-    await accept(h);
+    await accept(pending);
+    await accept(pending);
 
-    expect(h.callkeep.answers, ['call']);
-  });
+    expect(pending.callkeep.answers, ['call'], reason: 'a second Accept while the platform is asked is a double tap');
 
-  test('a successful request keeps Accept closed until the platform begins the answer', () async {
     final h = await ringing();
 
     await accept(h);
@@ -169,20 +167,6 @@ void main() {
     },
   );
 
-  test('the platform beginning the answer before the request fails is not undone by the failure', () async {
-    final h = await ringing();
-    final gate = h.callkeep.answerGate = Completer();
-
-    await accept(h);
-    await platformBeginsAnswer(h);
-
-    gate.complete(CallkeepCallRequestError.unknown);
-    await pumpEventQueue();
-
-    expect(media.requests, 1);
-    expect(rings(h), isFalse, reason: 'the answer has begun: the call is not offered for Accept again');
-  });
-
   test('the platform beginning the answer after the request failed answers once', () async {
     final h = await ringing();
     h.callkeep.answerError = CallkeepCallRequestError.unknown;
@@ -194,28 +178,39 @@ void main() {
     expect(media.requests, 1);
   });
 
-  test('an answer made on the system screen needs no Accept in the app', () async {
-    final h = await ringing();
+  // The call moved on while the platform was asked: a failure that comes
+  // after that leaves it where it went.
+  for (final (movedOn, moveOn, check)
+      in <(String, Future<void> Function(CallBlocHarness), void Function(CallBlocHarness))>[
+        (
+          'the platform beginning the answer',
+          platformBeginsAnswer,
+          (h) {
+            expect(media.requests, 1);
+            expect(rings(h), isFalse, reason: 'the answer has begun: the call is not offered for Accept again');
+          },
+        ),
+        (
+          'the call ended',
+          (h) async {
+            h.bloc.add(const CallControlEvent.ended('call'));
+            await pumpEventQueue();
+            expect(call(h).processingStatus, CallProcessingStatus.disconnecting);
+          },
+          (h) => expect(call(h).processingStatus, CallProcessingStatus.disconnecting),
+        ),
+      ]) {
+    test('$movedOn while the platform is asked is not undone by the failure', () async {
+      final h = await ringing();
+      final gate = h.callkeep.answerGate = Completer();
 
-    await platformBeginsAnswer(h);
+      await accept(h);
+      await moveOn(h);
 
-    expect(h.callkeep.answers, isEmpty);
-    expect(media.requests, 1);
-    expect(rings(h), isFalse);
-  });
+      gate.complete(CallkeepCallRequestError.unknown);
+      await pumpEventQueue();
 
-  test('a call ended while the platform is asked is not brought back by the failure', () async {
-    final h = await ringing();
-    final gate = h.callkeep.answerGate = Completer();
-
-    await accept(h);
-    h.bloc.add(const CallControlEvent.ended('call'));
-    await pumpEventQueue();
-    expect(call(h).processingStatus, CallProcessingStatus.disconnecting);
-
-    gate.complete(CallkeepCallRequestError.unknown);
-    await pumpEventQueue();
-
-    expect(call(h).processingStatus, CallProcessingStatus.disconnecting);
-  });
+      check(h);
+    });
+  }
 }

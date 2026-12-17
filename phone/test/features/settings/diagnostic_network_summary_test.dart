@@ -34,7 +34,7 @@ void main() {
     l10n,
   );
 
-  test('a candidate that changes nothing the row shows leaves the summary equal', () {
+  test('a summary is equal while what the row shows is the same', () {
     final first = summary([_candidate(IceType.srflx, '203.0.113.7', 5000)]);
     final more = summary([
       _candidate(IceType.srflx, '203.0.113.7', 5000),
@@ -43,12 +43,8 @@ void main() {
     ]);
     expect(more, first);
     expect(more.hashCode, first.hashCode);
-  });
 
-  test('a candidate that changes what the row shows makes it another summary', () {
-    expect(
-      summary([_candidate(IceType.host, '192.168.0.12', 5001)]),
-      isNot(summary([_candidate(IceType.srflx, '203.0.113.7', 5000)])),
-    );
+    // A candidate that changes what the row shows makes it another summary.
+    expect(summary([_candidate(IceType.host, '192.168.0.12', 5001)]), isNot(first));
   });
 }

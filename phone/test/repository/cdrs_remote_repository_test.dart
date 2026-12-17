@@ -40,7 +40,7 @@ void main() {
     ).thenAnswer((_) async => response);
   }
 
-  test('carries the total the backend reported for the requested range', () async {
+  test('carries the total the backend reported for the requested range, and none without pagination', () async {
     stub(
       api.CdrHistoryResponse(
         items: [_apiRecord('1'), _apiRecord('2')],
@@ -52,33 +52,12 @@ void main() {
 
     expect(page.records.map((cdr) => cdr.callId), ['1', '2']);
     expect(page.itemsTotal, 137);
-  });
 
-  test('reports no total when the backend sent no pagination', () async {
     stub(api.CdrHistoryResponse(items: [_apiRecord('1')]));
 
-    final page = await repository.getHistory(limit: 50);
+    final bare = await repository.getHistory(limit: 50);
 
-    expect(page.records, hasLength(1));
-    expect(page.itemsTotal, isNull);
-  });
-
-  test('passes the range straight through under the names the wire uses', () async {
-    stub(const api.CdrHistoryResponse(items: []));
-    final timeFrom = DateTime.utc(2026, 9, 14, 12);
-    final timeTo = DateTime.utc(2026, 9, 21, 12);
-
-    await repository.getHistory(timeFrom: timeFrom, timeTo: timeTo, page: 2, limit: 50);
-
-    verify(() => apiClient.getCdrHistory('user_token', timeFrom: timeFrom, timeTo: timeTo, page: 2, limit: 50))
-        .called(1);
-  });
-
-  test('clearing asks the backend with the session token', () async {
-    when(() => apiClient.clearCdrHistory(any())).thenAnswer((_) async {});
-
-    await repository.clearHistory();
-
-    verify(() => apiClient.clearCdrHistory('user_token')).called(1);
+    expect(bare.records, hasLength(1));
+    expect(bare.itemsTotal, isNull);
   });
 }

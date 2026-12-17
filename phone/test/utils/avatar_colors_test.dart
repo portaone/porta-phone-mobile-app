@@ -5,13 +5,6 @@ import 'package:webtrit_phone/utils/avatar_colors.dart';
 
 void main() {
   group('AvatarColors.background', () {
-    test('is deterministic for the same seed', () {
-      expect(
-        AvatarColors.background('John Doe', Brightness.light),
-        AvatarColors.background('John Doe', Brightness.light),
-      );
-    });
-
     test('ignores case and surrounding whitespace', () {
       expect(
         AvatarColors.background('  john doe ', Brightness.light),

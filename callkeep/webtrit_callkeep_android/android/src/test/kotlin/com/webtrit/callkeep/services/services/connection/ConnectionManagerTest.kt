@@ -9,7 +9,6 @@ import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.services.services.connection.models.PerformDispatchHandle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -56,18 +55,19 @@ class ConnectionManagerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `addConnection stores connection retrievable by callId`() {
+    fun `addConnection stores a connection that the lookups then find`() {
         val manager = createManager()
         val conn = createRingingConnection()
+        assertNull(manager.getConnection("call-1"))
+        assertFalse(manager.isConnectionAlreadyExists("call-1"))
 
         manager.addConnection("call-1", conn)
 
         assertSame(conn, manager.getConnection("call-1"))
-    }
-
-    @Test
-    fun `getConnection returns null for unknown callId`() {
-        assertNull(createManager().getConnection("missing"))
+        assertTrue(manager.isConnectionAlreadyExists("call-1"))
+        assertEquals("a ringing connection is in the live list", listOf(conn), manager.getConnections())
+        assertNull(manager.getConnection("missing"))
+        assertFalse(manager.isConnectionAlreadyExists("missing"))
     }
 
     @Test
@@ -83,45 +83,20 @@ class ConnectionManagerTest {
     }
 
     // -------------------------------------------------------------------------
-    // isConnectionAlreadyExists
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `isConnectionAlreadyExists returns true after add`() {
-        val manager = createManager()
-        manager.addConnection("call-1", createRingingConnection())
-        assertTrue(manager.isConnectionAlreadyExists("call-1"))
-    }
-
-    @Test
-    fun `isConnectionAlreadyExists returns false for unknown callId`() {
-        assertFalse(createManager().isConnectionAlreadyExists("unknown"))
-    }
-
-    // -------------------------------------------------------------------------
     // isExistsIncomingConnection
     // -------------------------------------------------------------------------
 
     @Test
-    fun `isExistsIncomingConnection returns true when a ringing connection is present`() {
+    fun `isExistsIncomingConnection is true only while a connection is not disconnected`() {
         val manager = createManager()
-        manager.addConnection("call-1", createRingingConnection())
-        assertTrue(manager.isExistsIncomingConnection())
-    }
-
-    @Test
-    fun `isExistsIncomingConnection returns false when manager is empty`() {
-        assertFalse(createManager().isExistsIncomingConnection())
-    }
-
-    @Test
-    fun `isExistsIncomingConnection returns false when all connections are disconnected`() {
-        val manager = createManager()
+        assertFalse("empty manager", manager.isExistsIncomingConnection())
         val conn = createRingingConnection()
         manager.addConnection("call-1", conn)
+        assertTrue("ringing connection", manager.isExistsIncomingConnection())
+
         conn.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
 
-        assertFalse(manager.isExistsIncomingConnection())
+        assertFalse("all connections disconnected", manager.isExistsIncomingConnection())
     }
 
     // -------------------------------------------------------------------------
@@ -129,18 +104,14 @@ class ConnectionManagerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `isConnectionDisconnected returns false for a ringing connection`() {
-        val manager = createManager()
-        manager.addConnection("call-1", createRingingConnection())
-        assertFalse(manager.isConnectionDisconnected("call-1"))
-    }
-
-    @Test
-    fun `isConnectionDisconnected returns true after setDisconnected`() {
+    fun `isConnectionDisconnected follows the connection state`() {
         val manager = createManager()
         val conn = createRingingConnection()
         manager.addConnection("call-1", conn)
+        assertFalse(manager.isConnectionDisconnected("call-1"))
+
         conn.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
+
         assertTrue(manager.isConnectionDisconnected("call-1"))
     }
 
@@ -156,16 +127,6 @@ class ConnectionManagerTest {
         conn.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
 
         assertTrue("disconnected connection must not appear in active list", manager.getConnections().isEmpty())
-    }
-
-    @Test
-    fun `getConnections includes ringing connection`() {
-        val manager = createManager()
-        val conn = createRingingConnection()
-        manager.addConnection("call-1", conn)
-
-        assertEquals(1, manager.getConnections().size)
-        assertSame(conn, manager.getConnections().first())
     }
 
     // -------------------------------------------------------------------------
@@ -200,21 +161,10 @@ class ConnectionManagerTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `validateConnectionAddition calls onSuccess for a brand-new callId`() {
-        var success = false
-        ConnectionManager.validateConnectionAddition(
-            metadata = CallMetadata(callId = "new-call"),
-            onSuccess = { success = true },
-            onError = { },
-        )
-        assertTrue(success)
-    }
-
-    @Test
-    fun `validateConnectionAddition calls onSuccess for a disconnected callId — reuse allowed`() {
+    fun `validateConnectionAddition calls onSuccess for a disconnected callId - reuse allowed`() {
         // A STATE_DISCONNECTED connection is treated as absent so that the same callId can be
         // reused for a new incoming call (e.g. blind transfer-back). The stale entry is removed
-        // and the callId is reserved as pending — onSuccess must be called.
+        // and the callId is reserved as pending - onSuccess must be called.
         val manager = createManager()
         val conn = createRingingConnection("call-1")
         manager.addConnection("call-1", conn)
@@ -247,41 +197,25 @@ class ConnectionManagerTest {
         assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_EXISTS, errorEnum)
     }
 
-    @Test
-    fun `validateConnectionAddition error result is non-null`() {
-        val manager = createManager()
-        manager.addConnection("call-1", createRingingConnection("call-1"))
-        ConnectionManager.instance = manager
-
-        var errorResult: com.webtrit.callkeep.PIncomingCallError? = null
-        ConnectionManager.validateConnectionAddition(
-            metadata = CallMetadata(callId = "call-1"),
-            onSuccess = { },
-            onError = { errorResult = it },
-        )
-
-        assertNotNull(errorResult)
-    }
-
     // -------------------------------------------------------------------------
-    // pendingCallIds / removePending — regression for push-then-main-process bug
+    // pendingCallIds / removePending - regression for push-then-main-process bug
     // -------------------------------------------------------------------------
 
     /**
      * Regression: onCreateIncomingConnection must call removePending() after addConnection().
      *
      * Scenario:
-     *  1. Push isolate calls reportNewIncomingCall → checkAndReservePending adds callId to
+     *  1. Push isolate calls reportNewIncomingCall -> checkAndReservePending adds callId to
      *     pendingCallIds and returns null (success).
-     *  2. onCreateIncomingConnection fires → addConnection + removePending (the fix).
-     *  3. Push isolate auto-answers → hasAnswered = true.
+     *  2. onCreateIncomingConnection fires -> addConnection + removePending (the fix).
+     *  3. Push isolate auto-answers -> hasAnswered = true.
      *  4. Main process CallBloc calls reportNewIncomingCall again (e.g. ~6 s later).
      *
      * Expected: checkAndReservePending sees callId in connections with hasAnswered=true and
      * returns CALL_ID_ALREADY_EXISTS_AND_ANSWERED, NOT CALL_ID_ALREADY_EXISTS.
      *
      * Without the fix (removePending never called), the callId is still in pendingCallIds so
-     * the first branch of the when-expression fires and returns CALL_ID_ALREADY_EXISTS —
+     * the first branch of the when-expression fires and returns CALL_ID_ALREADY_EXISTS -
      * causing Flutter to treat the second report as a generic duplicate instead of recognising
      * that the call is already active and answered.
      */
@@ -294,10 +228,10 @@ class ConnectionManagerTest {
         val reserveResult = manager.checkAndReservePending(callId)
         assertNull("initial reservation must succeed", reserveResult)
 
-        // Step 2: onCreateIncomingConnection fires — add connection then remove pending (the fix).
+        // Step 2: onCreateIncomingConnection fires - add connection then remove pending (the fix).
         val conn = createRingingConnection(callId)
         manager.addConnection(callId, conn)
-        manager.removePending(callId) // ← this is the fix under test
+        manager.removePending(callId) // <- this is the fix under test
 
         // Step 3: push isolate answers the call.
         conn.onAnswer()
@@ -319,55 +253,12 @@ class ConnectionManagerTest {
         )
     }
 
-    /**
-     * Verifies the bug that existed before the fix: without removePending(), the second
-     * reportNewIncomingCall returns CALL_ID_ALREADY_EXISTS instead of
-     * CALL_ID_ALREADY_EXISTS_AND_ANSWERED, even when the connection is answered.
-     *
-     * This test documents the broken behaviour so the regression is explicit.
-     */
-    @Test
-    fun `checkAndReservePending returns ALREADY_EXISTS (not answered) when pending was NOT removed`() {
-        val manager = createManager()
-        val callId = "call-push-2"
-
-        // Step 1: reserve as pending.
-        val reserveResult = manager.checkAndReservePending(callId)
-        assertNull(reserveResult)
-
-        // Step 2 (buggy path): add connection but DO NOT call removePending.
-        val conn = createRingingConnection(callId)
-        manager.addConnection(callId, conn)
-        // removePending intentionally omitted to reproduce the bug.
-
-        // Step 3: answer the call.
-        conn.onAnswer()
-
-        // Step 4: second report hits pendingCallIds branch first → wrong error code.
-        var errorEnum: PIncomingCallErrorEnum? = null
-        ConnectionManager.instance = manager
-        ConnectionManager.validateConnectionAddition(
-            metadata = CallMetadata(callId = callId),
-            onSuccess = { },
-            onError = { errorEnum = it.value },
-        )
-
-        assertEquals(
-            "without the fix the pending branch fires first, masking hasAnswered",
-            PIncomingCallErrorEnum.CALL_ID_ALREADY_EXISTS,
-            errorEnum,
-        )
-    }
-
     // -------------------------------------------------------------------------
     // hasActiveOrHoldingConnection
     // -------------------------------------------------------------------------
 
-    @Test
-    fun `hasActiveOrHoldingConnection returns false when manager is empty`() {
-        assertFalse(createManager().hasActiveOrHoldingConnection())
-    }
-
+    // The empty, active, held and after-disconnect states are checked end to end by
+    // PhoneConnectionCallWaitingTest, through the ringtone or call-waiting tone they choose.
     @Test
     fun `hasActiveOrHoldingConnection returns false when connection is ringing`() {
         val manager = createManager()
@@ -375,43 +266,28 @@ class ConnectionManagerTest {
         assertFalse(manager.hasActiveOrHoldingConnection())
     }
 
-    @Test
-    fun `hasActiveOrHoldingConnection returns true when connection is active`() {
-        val manager = createManager()
-        val conn = createRingingConnection()
-        conn.setActive()
-        manager.addConnection("call-1", conn)
-        assertTrue(manager.hasActiveOrHoldingConnection())
-    }
-
-    @Test
-    fun `hasActiveOrHoldingConnection returns true when connection is on hold`() {
-        val manager = createManager()
-        val conn = createRingingConnection()
-        conn.setOnHold()
-        manager.addConnection("call-1", conn)
-        assertTrue(manager.hasActiveOrHoldingConnection())
-    }
-
-    @Test
-    fun `hasActiveOrHoldingConnection returns false after active connection disconnects`() {
-        val manager = createManager()
-        val conn = createRingingConnection()
-        conn.setActive()
-        manager.addConnection("call-1", conn)
-        conn.setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
-        assertFalse(manager.hasActiveOrHoldingConnection())
-    }
-
     // -------------------------------------------------------------------------
-    // pendingCallIds — basic behaviour
+    // pendingCallIds - basic behaviour
     // -------------------------------------------------------------------------
 
     @Test
-    fun `checkAndReservePending returns null and isPending returns true after reserve`() {
+    fun `a new callId is reserved as pending until removePending`() {
         val manager = createManager()
+        ConnectionManager.instance = manager
         assertNull(manager.checkAndReservePending("call-p"))
         assertTrue(manager.isPending("call-p"))
+
+        var success = false
+        ConnectionManager.validateConnectionAddition(
+            metadata = CallMetadata(callId = "new-call"),
+            onSuccess = { success = true },
+            onError = { },
+        )
+        assertTrue("validateConnectionAddition succeeds for a brand-new callId", success)
+        assertTrue(manager.isPending("new-call"))
+
+        manager.removePending("call-p")
+        assertFalse(manager.isPending("call-p"))
     }
 
     @Test
@@ -420,13 +296,5 @@ class ConnectionManagerTest {
         manager.checkAndReservePending("call-p")
         val second = manager.checkAndReservePending("call-p")
         assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_EXISTS, second)
-    }
-
-    @Test
-    fun `isPending returns false after removePending`() {
-        val manager = createManager()
-        manager.checkAndReservePending("call-p")
-        manager.removePending("call-p")
-        assertFalse(manager.isPending("call-p"))
     }
 }

@@ -12,37 +12,25 @@ void main() {
   Map<String, dynamic> envOf(Map<String, dynamic> environment, {String? keystorePath}) =>
       AppConfigFactory.createDartDefineEnv(BundleApplication(environment: environment), keystorePath);
 
-  test('writes the values the brand set', () {
-    final env = envOf({
-      'WEBTRIT_APP_LINK_DOMAIN': 'links.brand.example',
-      'WEBTRIT_APP_PERIODIC_POLLING': true,
-      'WEBTRIT_APP_DEBUG_LEVEL': 'ALL',
-    });
-
-    expect(env, {
-      'WEBTRIT_APP_LINK_DOMAIN': 'links.brand.example',
-      'WEBTRIT_APP_PERIODIC_POLLING': true,
-      'WEBTRIT_APP_DEBUG_LEVEL': 'ALL',
-    });
-  });
-
-  test('leaves out a key set to null, as a value or as the word', () {
+  test('leaves out a key set to null, as a value or as the word, and keeps every other value', () {
     final env = envOf({
       'WEBTRIT_APP_LINK_DOMAIN': 'null',
       'WEBTRIT_APP_GREETING': null,
       'WEBTRIT_APP_SALES_EMAIL': ' NULL ',
       'WEBTRIT_APP_NAME': 'Brand',
+      'WEBTRIT_APP_PERIODIC_POLLING': true,
+      // An empty value is kept: the readers already take it as unset.
+      'WEBTRIT_APP_SUPPORT_EMAIL': '',
+      // A value that only contains the word is kept.
+      'WEBTRIT_APP_DEBUG_LEVEL': 'null and void',
     });
 
-    expect(env, {'WEBTRIT_APP_NAME': 'Brand'});
-  });
-
-  test('keeps an empty value, which the readers already take as unset', () {
-    expect(envOf({'WEBTRIT_APP_LINK_DOMAIN': ''}), {'WEBTRIT_APP_LINK_DOMAIN': ''});
-  });
-
-  test('keeps a value that only contains the word', () {
-    expect(envOf({'WEBTRIT_APP_GREETING': 'null and void'}), {'WEBTRIT_APP_GREETING': 'null and void'});
+    expect(env, {
+      'WEBTRIT_APP_NAME': 'Brand',
+      'WEBTRIT_APP_PERIODIC_POLLING': true,
+      'WEBTRIT_APP_SUPPORT_EMAIL': '',
+      'WEBTRIT_APP_DEBUG_LEVEL': 'null and void',
+    });
   });
 
   test('adds the keystore path when there is one', () {

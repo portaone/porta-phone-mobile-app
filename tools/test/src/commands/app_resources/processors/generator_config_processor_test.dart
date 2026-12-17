@@ -74,15 +74,14 @@ package_rename_config:
     // The export bakes the safe-zone padding into the foreground, so the
     // package default of 16% would shrink the logo twice.
     expect(written, contains('adaptive_icon_foreground_inset: 0'));
-  });
 
-  test('falls back to the launcher colour when there is no splash colour', () async {
+    // With no splash colour it falls back to the launcher colour.
     await write(launcherColor: '#AABBCC');
 
     expect(read('tool/configs/flutter_launcher_icons.yaml'), contains('adaptive_icon_background: "#AABBCC"'));
   });
 
-  test('points the Android 12 splash at its own image when the brand has one', () async {
+  test('points the Android 12 splash at its own image when the brand has one, at the ordinary one otherwise', () async {
     await write(
       splashColor: '#112233',
       splashFiles: const [BrandImageFile(path: 'tool/assets/native_splash/android12image.png', url: 'x')],
@@ -96,9 +95,7 @@ flutter_native_splash:
     color: "#112233"
     image: "tool/assets/native_splash/android12image.png"
 ''');
-  });
 
-  test('points it at the ordinary splash when the brand has none', () async {
     await write(splashColor: '#112233');
 
     expect(

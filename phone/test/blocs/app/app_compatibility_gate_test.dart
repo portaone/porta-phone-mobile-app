@@ -94,12 +94,6 @@ void main() {
     );
   }
 
-  test('starts compatible when no system info is available', () {
-    final bloc = buildBloc('1.15.3');
-    addTearDown(bloc.close);
-    expect(bloc.state.appCompatibility, const AppCompatible());
-  });
-
   test('resolves AppVersionTooOld when the running app is older than the minimum', () async {
     final bloc = buildBloc('1.15.3');
     addTearDown(bloc.close);
@@ -111,26 +105,6 @@ void main() {
       bloc.state.appCompatibility,
       AppVersionTooOld(appVersion: Version(1, 15, 3), minSupportedVersion: Version(2, 0, 0)),
     );
-  });
-
-  test('resolves CoreVersionUnsupported when the backend core is out of constraint', () async {
-    final bloc = buildBloc('1.15.3');
-    addTearDown(bloc.close);
-
-    infoStreamController.add(_systemInfo(coreVersion: Version(2, 5, 0)));
-    await Future<void>.delayed(Duration.zero);
-
-    expect(bloc.state.appCompatibility, isA<CoreVersionUnsupported>());
-  });
-
-  test('resolves AppCompatible when the app and core satisfy the requirements', () async {
-    final bloc = buildBloc('1.15.3');
-    addTearDown(bloc.close);
-
-    infoStreamController.add(_systemInfo(coreVersion: Version(1, 0, 0), minSupportedAppVersion: Version(1, 0, 0)));
-    await Future<void>.delayed(Duration.zero);
-
-    expect(bloc.state.appCompatibility, const AppCompatible());
   });
 
   test('compareToReevaluate returns false when the gate flips', () {

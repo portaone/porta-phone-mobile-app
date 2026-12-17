@@ -47,6 +47,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Forwarded to Iryna Shevchuk'), findsOneWidget);
+    verify(() => picking.reportShown()).called(1);
   });
 
   testWidgets('a failure that can be tried again offers the feature s own retry', (tester) async {
@@ -100,15 +101,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('Forwarded to Iryna'), findsOneWidget);
-    verify(() => picking.reportShown()).called(1);
-  });
-
-  testWidgets('and is said once, however the screen rebuilds', (tester) async {
-    await pump(tester);
-
-    states.add(const DestinationPickingState(report: DestinationPickReport(message: 'Forwarded to Iryna Shevchuk')));
-    await tester.pump();
-
     verify(() => picking.reportShown()).called(1);
   });
 }

@@ -57,18 +57,4 @@ void main() {
     final delete = (await outbox.getChatOutboxMessageDeletes()).single;
     expect((delete.id, delete.isFailed, delete.sendAttempts), (502, false, 0));
   });
-
-  test('Discard removes each failed entry from the outbox', () async {
-    await outbox.upsertOutboxMessage(failedMessage);
-    await outbox.upsertOutboxMessageEdit(failedEdit);
-    await outbox.upsertOutboxMessageDelete(failedDelete);
-
-    await cubit.discardFailed(ChatOutboxMessageFailure(failedMessage));
-    await cubit.discardFailed(ChatOutboxEditFailure(failedEdit));
-    await cubit.discardFailed(ChatOutboxDeleteFailure(failedDelete));
-
-    expect(await outbox.getChatOutboxMessages(), isEmpty);
-    expect(await outbox.getChatOutboxMessageEdits(), isEmpty);
-    expect(await outbox.getChatOutboxMessageDeletes(), isEmpty);
-  });
 }

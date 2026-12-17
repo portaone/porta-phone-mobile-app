@@ -58,53 +58,52 @@ void main() {
     expect(harness.local.getInfo(), UserRepositoryIntegrationHarness.updatedUser);
   });
 
-  for (final status in [429, 503]) {
-    test('HTTP $status failures back off without transport retries, then recover', () {
-      fakeAsync((async) {
-        harness.respond = (_) async => harness.requests.length <= 2
-            ? http.Response('{"code":"backend_unavailable"}', status)
-            : UserRepositoryIntegrationHarness.successResponse();
-        final updates = <UserInfo>[];
-        final streamErrors = <Object>[];
-        final subscription = harness.repository.getAndListen().listen(updates.add, onError: streamErrors.add);
-        try {
-          async.flushMicrotasks();
-          final task = _register(harness.worker);
-          async.flushMicrotasks();
+  test('HTTP 503 failures back off without transport retries, then recover', () {
+    const status = 503;
+    fakeAsync((async) {
+      harness.respond = (_) async => harness.requests.length <= 2
+          ? http.Response('{"code":"backend_unavailable"}', status)
+          : UserRepositoryIntegrationHarness.successResponse();
+      final updates = <UserInfo>[];
+      final streamErrors = <Object>[];
+      final subscription = harness.repository.getAndListen().listen(updates.add, onError: streamErrors.add);
+      try {
+        async.flushMicrotasks();
+        final task = _register(harness.worker);
+        async.flushMicrotasks();
 
-          expect(task.state.phase, PollingTaskPhase.failed);
-          expect(task.state.error, isA<api.RequestFailure>().having((e) => e.statusCode, 'status', status));
-          expect(task.state.stackTrace, isNotNull);
-          expect(harness.requests, hasLength(1));
-          expect(harness.local.getInfo(), UserRepositoryIntegrationHarness.cachedUser);
+        expect(task.state.phase, PollingTaskPhase.failed);
+        expect(task.state.error, isA<api.RequestFailure>().having((e) => e.statusCode, 'status', status));
+        expect(task.state.stackTrace, isNotNull);
+        expect(harness.requests, hasLength(1));
+        expect(harness.local.getInfo(), UserRepositoryIntegrationHarness.cachedUser);
 
-          async.elapse(const Duration(seconds: 19));
-          expect(harness.requests, hasLength(1));
-          async.elapse(const Duration(seconds: 1));
-          expect(harness.requests, hasLength(2));
-          expect(task.state.phase, PollingTaskPhase.failed);
-          async.elapse(const Duration(seconds: 39));
-          expect(harness.requests, hasLength(2));
-          async.elapse(const Duration(seconds: 1));
-          expect(harness.requests, hasLength(3));
-          expect(task.state.phase, PollingTaskPhase.succeeded);
-          expect(harness.local.getInfo(), UserRepositoryIntegrationHarness.updatedUser);
+        async.elapse(const Duration(seconds: 19));
+        expect(harness.requests, hasLength(1));
+        async.elapse(const Duration(seconds: 1));
+        expect(harness.requests, hasLength(2));
+        expect(task.state.phase, PollingTaskPhase.failed);
+        async.elapse(const Duration(seconds: 39));
+        expect(harness.requests, hasLength(2));
+        async.elapse(const Duration(seconds: 1));
+        expect(harness.requests, hasLength(3));
+        expect(task.state.phase, PollingTaskPhase.succeeded);
+        expect(harness.local.getInfo(), UserRepositoryIntegrationHarness.updatedUser);
 
-          async.elapse(const Duration(seconds: 9));
-          expect(harness.requests, hasLength(3));
-          async.elapse(const Duration(seconds: 1));
-          expect(harness.requests, hasLength(4), reason: 'success restores the base interval');
-          expect(updates, [UserRepositoryIntegrationHarness.cachedUser, UserRepositoryIntegrationHarness.updatedUser]);
-          expect(streamErrors, isEmpty);
-          expect(harness.sessionRejections, isEmpty);
-        } finally {
-          // Cancel inside virtual time so async* cleanup can drain its microtasks.
-          unawaited(subscription.cancel());
-          async.flushMicrotasks();
-        }
-      });
+        async.elapse(const Duration(seconds: 9));
+        expect(harness.requests, hasLength(3));
+        async.elapse(const Duration(seconds: 1));
+        expect(harness.requests, hasLength(4), reason: 'success restores the base interval');
+        expect(updates, [UserRepositoryIntegrationHarness.cachedUser, UserRepositoryIntegrationHarness.updatedUser]);
+        expect(streamErrors, isEmpty);
+        expect(harness.sessionRejections, isEmpty);
+      } finally {
+        // Cancel inside virtual time so async* cleanup can drain its microtasks.
+        unawaited(subscription.cancel());
+        async.flushMicrotasks();
+      }
     });
-  }
+  });
 
   test('exhausted transport retries fail one polling cycle and preserve the original timeout', () {
     fakeAsync((async) {

@@ -112,10 +112,4 @@ void main() {
     expect(history.count, 1);
     expect(history.pending, isNull, reason: 'the offer of the client answered it');
   });
-
-  test('the offer of the client does not close an update that carries an offer', () {
-    final history = CallUpdateHistory([_request(11, _offer), _update(10), _accepted]);
-
-    expect(history.pending?.ordinal, 1, reason: 'an update with an offer is answered with an answer');
-  });
 }

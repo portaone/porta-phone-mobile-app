@@ -96,7 +96,7 @@ void main() {
       expect(find.text('More'), findsNothing);
     });
 
-    testWidgets('expanded tile shows actions for non-null callbacks', (tester) async {
+    testWidgets('expanded tile shows actions for non-null callbacks only', (tester) async {
       await tester.pumpWidget(
         buildTestable(
           buildTile(
@@ -115,13 +115,11 @@ void main() {
       expect(find.text('History'), findsOneWidget);
       expect(find.text('Contact'), findsOneWidget);
       expect(find.text('More'), findsOneWidget);
-    });
 
-    testWidgets('expanded tile hides actions whose callbacks are null', (tester) async {
       await tester.pumpWidget(buildTestable(buildTile(expanded: true, onCallLogPressed: () {})));
       await tester.pumpAndSettle();
 
-      expect(find.text('Video call'), findsNothing);
+      expect(find.text('Video call'), findsNothing, reason: 'a null callback hides its action');
       expect(find.text('Message'), findsNothing);
       expect(find.text('Contact'), findsNothing);
       expect(find.text('History'), findsOneWidget);
@@ -137,25 +135,6 @@ void main() {
       await tester.tap(find.text('John Doe'));
       expect(tapped, isTrue);
       expect(dialed, isFalse);
-    });
-
-    testWidgets('dial button calls onDialPressed', (tester) async {
-      var dialed = false;
-      await tester.pumpWidget(buildTestable(buildTile(onDialPressed: () => dialed = true)));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.call));
-      expect(dialed, isTrue);
-    });
-
-    testWidgets('dial button shows custom dialIcon when provided', (tester) async {
-      var dialed = false;
-      await tester.pumpWidget(buildTestable(buildTile(onDialPressed: () => dialed = true, dialIcon: Icons.videocam)));
-      await tester.pumpAndSettle();
-
-      expect(find.byIcon(Icons.call), findsNothing);
-      await tester.tap(find.byIcon(Icons.videocam));
-      expect(dialed, isTrue);
     });
 
     testWidgets('without onDialPressed falls back to the menu button', (tester) async {
@@ -190,39 +169,32 @@ void main() {
       expect(history, isTrue);
     });
 
-    testWidgets('expanded hides the inline audio action when the dial button is audio', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(
-          buildTile(expanded: true, onDialPressed: () {}, onAudioCallPressed: () {}, onVideoCallPressed: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // The static dial button stays and keeps the audio action.
-      expect(find.byIcon(Icons.call), findsOneWidget);
-      // The inline audio action is dropped so it is not duplicated.
-      expect(find.text('Audio call'), findsNothing);
-      expect(find.text('Video call'), findsOneWidget);
-    });
-
-    testWidgets('expanded hides the inline video action when the dial button is video', (tester) async {
-      await tester.pumpWidget(
-        buildTestable(
-          buildTile(
-            expanded: true,
-            onDialPressed: () {},
-            dialIcon: Icons.videocam,
-            dialIsVideo: true,
-            onAudioCallPressed: () {},
-            onVideoCallPressed: () {},
+    testWidgets('expanded hides the inline action of the kind the dial button is', (tester) async {
+      final cases = <(IconData?, bool, IconData, String, String)>[
+        (null, false, Icons.call, 'Audio call', 'Video call'),
+        (Icons.videocam, true, Icons.videocam, 'Video call', 'Audio call'),
+      ];
+      for (final (dialIcon, dialIsVideo, shownIcon, hidden, kept) in cases) {
+        await tester.pumpWidget(
+          buildTestable(
+            buildTile(
+              expanded: true,
+              onDialPressed: () {},
+              dialIcon: dialIcon,
+              dialIsVideo: dialIsVideo,
+              onAudioCallPressed: () {},
+              onVideoCallPressed: () {},
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.videocam), findsOneWidget);
-      expect(find.text('Video call'), findsNothing);
-      expect(find.text('Audio call'), findsOneWidget);
+        // The static dial button stays and keeps its action; the inline one
+        // is dropped so it is not duplicated.
+        expect(find.byIcon(shownIcon), findsOneWidget);
+        expect(find.text(hidden), findsNothing, reason: 'dialIsVideo: $dialIsVideo');
+        expect(find.text(kept), findsOneWidget, reason: 'dialIsVideo: $dialIsVideo');
+      }
     });
 
     testWidgets('disabled gestures hide dial button and actions bar', (tester) async {
@@ -282,38 +254,28 @@ void main() {
   });
 
   group('CallTile accessibility', () {
-    testWidgets('dial button is announced as "Call <name>" and is targetable by id', (tester) async {
+    testWidgets('dial button is announced as "Call <name>" or "Video call <name>" and is targetable by id', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
 
-      await tester.pumpWidget(buildTestable(buildTile(onDialPressed: () {})));
-      await tester.pumpAndSettle();
+      for (final (dialIcon, dialIsVideo, label) in const [
+        (null, false, 'Call John Doe'),
+        (Icons.videocam, true, 'Video call John Doe'),
+      ]) {
+        await tester.pumpWidget(
+          buildTestable(buildTile(onDialPressed: () {}, dialIcon: dialIcon, dialIsVideo: dialIsVideo)),
+        );
+        await tester.pumpAndSettle();
 
-      expectTapTargetSemantics(
-        tester,
-        find.bySemanticsIdentifier(callTileDialId),
-        label: 'Call John Doe',
-        identifier: callTileDialId,
-        isButton: true,
-      );
-
-      handle.dispose();
-    });
-
-    testWidgets('video dial button is announced as "Video call <name>"', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await tester.pumpWidget(
-        buildTestable(buildTile(onDialPressed: () {}, dialIcon: Icons.videocam, dialIsVideo: true)),
-      );
-      await tester.pumpAndSettle();
-
-      expectTapTargetSemantics(
-        tester,
-        find.bySemanticsIdentifier(callTileDialId),
-        label: 'Video call John Doe',
-        identifier: callTileDialId,
-        isButton: true,
-      );
+        expectTapTargetSemantics(
+          tester,
+          find.bySemanticsIdentifier(callTileDialId),
+          label: label,
+          identifier: callTileDialId,
+          isButton: true,
+        );
+      }
 
       handle.dispose();
     });

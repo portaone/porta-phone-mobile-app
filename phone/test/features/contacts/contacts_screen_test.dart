@@ -163,17 +163,18 @@ void main() {
     expect(listBottomInset, shellBottomInset);
   });
 
-  testWidgets('the list starts exactly where the bar ends, with one address book', (tester) async {
-    await pumpScreen(tester, sourceTypes: [ContactSourceType.external]);
-
-    expect(listTopInset, tester.getRect(find.byType(AppBar)).bottom);
-  });
-
-  testWidgets('the list starts exactly where the bar ends, with a row of tabs above it', (tester) async {
+  testWidgets('the list starts exactly where the bar ends, with one address book or a row of tabs', (tester) async {
     // The taller bar is the case worth pinning: it is the one where the list
     // has the most room to start in the wrong place.
-    await pumpScreen(tester, sourceTypes: [ContactSourceType.local, ContactSourceType.external]);
+    for (final sourceTypes in [
+      [ContactSourceType.external],
+      [ContactSourceType.local, ContactSourceType.external],
+    ]) {
+      // A tree of its own: the screen keeps the tab controller of the last one.
+      await tester.pumpWidget(const SizedBox());
+      await pumpScreen(tester, sourceTypes: sourceTypes);
 
-    expect(listTopInset, tester.getRect(find.byType(AppBar)).bottom);
+      expect(listTopInset, tester.getRect(find.byType(AppBar)).bottom, reason: '$sourceTypes');
+    }
   });
 }

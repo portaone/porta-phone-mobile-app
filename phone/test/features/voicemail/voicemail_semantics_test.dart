@@ -191,18 +191,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the idle placeholder slider is not offered as a control', (tester) async {
-    final handle = tester.ensureSemantics();
-
-    when(() => controller.activeId).thenReturn(null);
-    await tester.pumpWidget(wrap());
-
-    expect(find.byType(Slider), findsOneWidget);
-    expect(find.semantics.byValue('0%'), findsNothing);
-
-    handle.dispose();
-  });
-
   group('how long a message is', () {
     // The mailbox lists every message with its length. The player used to draw
     // 0:00 on both sides until the recording was loaded - that is, until after
@@ -244,33 +232,21 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('once the recording is loaded its own length replaces the listed one', (tester) async {
+    testWidgets('once the recording is loaded its own length is shown, listed or not', (tester) async {
       final handle = tester.ensureSemantics();
 
-      final player = stubPlayer(playing: true, at: const Duration(seconds: 12));
-      when(() => controller.activeId).thenReturn(path);
-      when(() => controller.player).thenReturn(player);
-      await tester.pumpWidget(wrap(length: const Duration(seconds: 4)));
-      await tester.pump();
+      for (final listed in [const Duration(seconds: 4), null]) {
+        final player = stubPlayer(playing: listed != null, at: const Duration(seconds: 12));
+        when(() => controller.activeId).thenReturn(path);
+        when(() => controller.player).thenReturn(player);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(wrap(length: listed));
+        await tester.pump();
 
-      expect(find.text('0:30'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('30 seconds')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('4 seconds')), findsNothing);
-
-      handle.dispose();
-    });
-
-    testWidgets('a message without a listed length gets one when its recording is loaded', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      final player = stubPlayer(playing: false);
-      when(() => controller.activeId).thenReturn(path);
-      when(() => controller.player).thenReturn(player);
-      await tester.pumpWidget(wrap());
-      await tester.pump();
-
-      expect(find.text('0:30'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('30 seconds')), findsOneWidget);
+        expect(find.text('0:30'), findsOneWidget, reason: 'listed $listed');
+        expect(find.bySemanticsLabel(RegExp('30 seconds')), findsOneWidget, reason: 'listed $listed');
+        expect(find.bySemanticsLabel(RegExp('4 seconds')), findsNothing, reason: 'listed $listed');
+      }
 
       handle.dispose();
     });

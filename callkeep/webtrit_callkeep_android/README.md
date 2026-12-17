@@ -33,12 +33,15 @@ decision and terminal outcomes.
 
 ## Integration tests
 
+The `statusStream` / `currentStatus` transitions are pure Dart and are unit tests in
+`../webtrit_callkeep/test/callkeep_status_test.dart`.
+
 The public API is covered by integration tests located in
 [`../webtrit_callkeep/example/integration_test/`](../webtrit_callkeep/example/integration_test).
 
 | Test file                                  | What it covers                                                                                 |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `callkeep_lifecycle_test.dart`             | `setUp` / `tearDown` state machine, `isSetUp`, `statusStream` transitions                      |
+| `callkeep_lifecycle_test.dart`             | `setUp` / `tearDown` cycles and `isSetUp` on the device                                        |
 | `callkeep_call_scenarios_test.dart`        | Incoming call answer, decline, hang-up, hold/unhold, mute/unmute, DTMF                         |
 | `callkeep_state_machine_test.dart`         | Full answer-hold-mute-unmute-unhold-end sequence, two-call hold swap                           |
 | `callkeep_foreground_service_test.dart`    | Main-process signaling path: answer/end timing, deduplication, cold-start adoption             |
@@ -48,10 +51,8 @@ The public API is covered by integration tests located in
 | `callkeep_client_scenarios_test.dart`      | `answerCall` idempotency, ringback sound, async `performEndCall` contract                      |
 | `callkeep_reportendcall_reasons_test.dart` | All `CallkeepEndCallReason` values via `reportEndCall`                                         |
 | `callkeep_delivery_mode_test.dart`         | `getCallDeliveryMode` query (Android only) and the no-op behaviour on non-Android              |
-| `callkeep_stress_test.dart`                | Concurrent duplicate reports, rapid tearDown, spam scenarios                                   |
-| `a5_concurrent_calls_probe_test.dart`      | Whether the device holds a second call once the first is active, and groups two answered calls |
 
-`all_tests.dart` is an aggregator entry point that runs every suite above except the a5 probe in a
+`all_tests.dart` is an aggregator entry point that runs every suite above in a
 single driver invocation (used for web `flutter drive` and full-suite device runs).
 
 Run on a connected device or emulator from the example app directory:

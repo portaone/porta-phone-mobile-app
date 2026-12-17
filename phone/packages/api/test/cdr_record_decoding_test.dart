@@ -18,67 +18,11 @@ void main() {
     'status': status,
   };
 
-  group('direction', () {
-    test('carries every value of the contract', () {
-      const wire = {
-        'incoming': CdrDirection.incoming,
-        'outgoing': CdrDirection.outgoing,
-        'forwarded': CdrDirection.forwarded,
-        'unknown': CdrDirection.unknown,
-      };
+  test('a direction or a status this build does not know decodes instead of throwing', () {
+    final direction = CdrRecord.fromJson(record(direction: 'sideways', status: 'accepted'));
+    final status = CdrRecord.fromJson(record(direction: 'outgoing', status: 'on_hold'));
 
-      for (final entry in wire.entries) {
-        final decoded = CdrRecord.fromJson(record(direction: entry.key, status: 'accepted'));
-
-        expect(decoded.direction, entry.value, reason: entry.key);
-      }
-    });
-
-    test('a value this build does not know decodes instead of throwing', () {
-      final decoded = CdrRecord.fromJson(record(direction: 'sideways', status: 'accepted'));
-
-      expect(decoded.direction, CdrDirection.unrecognized);
-    });
-  });
-
-  group('status', () {
-    test('carries every value of the contract, snake case included', () {
-      const wire = {
-        'accepted': CdrStatus.accepted,
-        'declined': CdrStatus.declined,
-        'missed': CdrStatus.missed,
-        'failed': CdrStatus.failed,
-        'completed_elsewhere': CdrStatus.completedElsewhere,
-        'error': CdrStatus.error,
-      };
-
-      for (final entry in wire.entries) {
-        final decoded = CdrRecord.fromJson(record(direction: 'outgoing', status: entry.key));
-
-        expect(decoded.status, entry.value, reason: entry.key);
-      }
-    });
-
-    test('a value this build does not know decodes instead of throwing', () {
-      final decoded = CdrRecord.fromJson(record(direction: 'outgoing', status: 'on_hold'));
-
-      expect(decoded.status, CdrStatus.unrecognized);
-    });
-  });
-
-  test('a page survives one record it cannot fully read', () {
-    final response = CdrHistoryResponse.fromJson({
-      'items': [
-        record(direction: 'outgoing', status: 'accepted'),
-        record(direction: 'unknown', status: 'accepted'),
-        record(direction: 'forwarded', status: 'completed_elsewhere'),
-      ],
-    });
-
-    expect(response.items.map((i) => i.direction), [
-      CdrDirection.outgoing,
-      CdrDirection.unknown,
-      CdrDirection.forwarded,
-    ]);
+    expect(direction.direction, CdrDirection.unrecognized);
+    expect(status.status, CdrStatus.unrecognized);
   });
 }

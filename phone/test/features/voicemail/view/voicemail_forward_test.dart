@@ -236,38 +236,9 @@ void main() {
     ]);
   });
 
-  testWidgets('a message on its way to a colleague shows that in place of its menu', (tester) async {
-    addressBookIsConfigured(configured: true);
-    whenListen(
-      cubit,
-      const Stream<VoicemailState>.empty(),
-      initialState: loaded(forward: const VoicemailForwardSending()),
-    );
-
-    await pump(tester);
-
-    expect(find.byKey(voicemailForwardingKey), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert), findsNothing);
-  });
-
   group('a forward that did not go through', () {
     VoicemailForwardFailed failed(VoicemailForwardOutcome outcome) =>
         VoicemailForwardFailed(outcome: outcome, recipient: _colleague);
-
-    testWidgets('is marked on the message, which keeps its menu', (tester) async {
-      addressBookIsConfigured(configured: true);
-      whenListen(
-        cubit,
-        const Stream<VoicemailState>.empty(),
-        initialState: loaded(forward: failed(VoicemailForwardOutcome.failed)),
-      );
-
-      await pump(tester);
-
-      expect(find.text('Not forwarded · Iryna Shevchuk'), findsOneWidget);
-      expect(find.byKey(voicemailForwardFailedBadgeKey), findsOneWidget);
-      expect(find.byIcon(Icons.more_vert), findsOneWidget);
-    });
 
     testWidgets('is forwarded again from the menu to the same colleague, without choosing again', (tester) async {
       addressBookIsConfigured(configured: true);

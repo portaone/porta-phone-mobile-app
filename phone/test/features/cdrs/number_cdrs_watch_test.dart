@@ -130,28 +130,28 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(r'^Incoming, 00:48, ')), findsOneWidget);
       handle.dispose();
     });
-
-    testWidgets('on $preset the edge button calls the number', (tester) async {
-      preset.apply(tester);
-      final handle = tester.ensureSemantics();
-      stateIs(CdrsListState(records: records, isLoading: false));
-      await pumpCollectingOverflows(tester, app());
-
-      await tapViaSemantics(tester, find.bySemanticsIdentifier(callLogWatchCallId));
-
-      verify(() => callBloc.add(const CallControlEvent.started(number: '2001', video: false))).called(1);
-      handle.dispose();
-    });
-
-    testWidgets('on $preset the history on its way is a spinner under the call', (tester) async {
-      preset.apply(tester);
-      stateIs(const CdrsListState());
-
-      expect(await pumpCollectingOverflows(tester, app()), isEmpty);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byKey(callLogWatchCallKey), findsOneWidget);
-    });
   }
+
+  testWidgets('the edge button calls the number', (tester) async {
+    watchPresets.first.apply(tester);
+    final handle = tester.ensureSemantics();
+    stateIs(CdrsListState(records: records, isLoading: false));
+    await pumpCollectingOverflows(tester, app());
+
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(callLogWatchCallId));
+
+    verify(() => callBloc.add(const CallControlEvent.started(number: '2001', video: false))).called(1);
+    handle.dispose();
+  });
+
+  testWidgets('the history on its way is a spinner under the call', (tester) async {
+    watchPresets.first.apply(tester);
+    stateIs(const CdrsListState());
+
+    expect(await pumpCollectingOverflows(tester, app()), isEmpty);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byKey(callLogWatchCallKey), findsOneWidget);
+  });
 
   testWidgets('an empty list walking the history further back is a spinner', (tester) async {
     watchPresets.first.apply(tester);

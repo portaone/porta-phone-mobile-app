@@ -14,14 +14,13 @@ void main() {
     const rect = Rect.fromLTWH(0, 0, 160, 54);
     final path = border.getOuterPath(rect);
 
-    test('the middle of the button is inside', () {
+    test('the middle of the button is inside, the bottom corners cut away along the face, the top ones rounded', () {
       expect(path.contains(rect.center), isTrue);
       expect(path.contains(Offset(rect.center.dx, rect.bottom - 1)), isTrue);
-    });
-
-    test('the bottom corners are cut away along the face', () {
       expect(path.contains(rect.bottomLeft + const Offset(2, -2)), isFalse);
       expect(path.contains(rect.bottomRight + const Offset(-2, -2)), isFalse);
+      expect(path.contains(rect.topLeft + const Offset(1, 1)), isFalse);
+      expect(path.contains(Offset(rect.center.dx, rect.top + 1)), isTrue);
     });
 
     test('a border is drawn inside the outline, parallel to the bezel', () {
@@ -33,11 +32,6 @@ void main() {
       expect(inner.contains(Offset(rect.center.dx, rect.bottom - 6)), isTrue);
       expect(inner.contains(Offset(rect.left + 30, rect.top + 2)), isFalse);
       expect(inner.contains(Offset(rect.left + 30, rect.top + 6)), isTrue);
-    });
-
-    test('the top corners are rounded', () {
-      expect(path.contains(rect.topLeft + const Offset(1, 1)), isFalse);
-      expect(path.contains(Offset(rect.center.dx, rect.top + 1)), isTrue);
     });
   });
 

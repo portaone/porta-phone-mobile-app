@@ -23,51 +23,31 @@ void main() {
     });
   });
 
-  group('flags', () {
-    test('und country code is default', () {
-      expect(LocaleExtension.defaultNull.isDefaultNull, true);
-      expect(const Locale.fromSubtags(languageCode: 'und', scriptCode: 'und', countryCode: 'und').isDefaultNull, true);
-    });
-
-    test('not und country code is not default', () {
-      expect(const Locale('en').isDefaultNull, false);
-      expect(const Locale.fromSubtags(languageCode: 'uk').isDefaultNull, false);
-    });
+  test('und is the default, any other locale is not', () {
+    expect(LocaleExtension.defaultNull.isDefaultNull, true);
+    expect(const Locale.fromSubtags(languageCode: 'und', scriptCode: 'und', countryCode: 'und').isDefaultNull, true);
+    expect(const Locale('en').isDefaultNull, false);
+    expect(const Locale.fromSubtags(languageCode: 'uk').isDefaultNull, false);
   });
 
-  group('display name', () {
-    Future<String> nameOf(WidgetTester tester, Locale shown, Locale ui) async {
-      late String name;
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: ui,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) {
-              name = shown.l10n(context);
-              return const SizedBox();
-            },
-          ),
+  testWidgets('every supported locale has a display name, not its code', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (ctx) {
+            context = ctx;
+            return const SizedBox();
+          },
         ),
-      );
-      return name;
+      ),
+    );
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      expect(locale.l10n(context), isNot(locale.toString()), reason: '$locale');
     }
-
-    testWidgets('every supported locale has a name, not its code', (tester) async {
-      for (final locale in AppLocalizations.supportedLocales) {
-        expect(await nameOf(tester, locale, const Locale('en')), isNot(locale.toString()), reason: '$locale');
-      }
-    });
-
-    testWidgets('French is named in English and in French', (tester) async {
-      expect(await nameOf(tester, const Locale('fr'), const Locale('en')), 'French');
-      expect(await nameOf(tester, const Locale('fr'), const Locale('fr')), 'Français');
-    });
-
-    testWidgets('Portuguese is named in English and in Portuguese', (tester) async {
-      expect(await nameOf(tester, const Locale('pt'), const Locale('en')), 'Portuguese');
-      expect(await nameOf(tester, const Locale('pt'), const Locale('pt')), 'Português');
-    });
   });
 }

@@ -3,13 +3,14 @@ package com.webtrit.callkeep.services.services.connection
 import android.app.Application
 import android.content.Intent
 import android.os.Build
-import android.telecom.DisconnectCause
 import com.webtrit.callkeep.common.CallDataConst
 import com.webtrit.callkeep.common.ContextHolder
+import com.webtrit.callkeep.models.CallEndedBy
 import com.webtrit.callkeep.models.CallMetadata
 import com.webtrit.callkeep.services.broadcaster.CallLifecycleEvent
 import com.webtrit.callkeep.services.broadcaster.ConnectionServicePerformBroadcaster
 import com.webtrit.callkeep.services.services.incoming_call.IncomingCallRelease
+import com.webtrit.callkeep.services.services.incoming_call.IncomingCallService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -60,7 +61,7 @@ class IncomingReleaseSendersTest {
     }
 
     @Test
-    fun `an unanswered incoming call that disconnects releases itself as ended`() {
+    fun `an unanswered incoming call that disconnects releases itself as ended, naming who ended it`() {
         val connection =
             PhoneConnection.createIncomingPhoneConnection(
                 context = app,
@@ -70,10 +71,13 @@ class IncomingReleaseSendersTest {
                 callGroup = TelecomCallGroup { emptyList() },
             )
 
-        connection.terminateWithCause(DisconnectCause(DisconnectCause.REMOTE))
+        // A decline names its initiator; with none the release would read as the system's.
+        connection.declineCall(CallEndedBy.USER)
 
         val released = releases()
         assertTrue("a release was sent", released.isNotEmpty())
         assertEquals(listOf(IncomingCallRelease.IC_RELEASE_ENDED.name to "ringing"), released)
+        val release = sent(IncomingCallRelease.IC_RELEASE_ENDED.name).last()
+        assertEquals("the push session learns who ended the call", CallEndedBy.USER, IncomingCallService.releaseEndedBy(release.extras))
     }
 }

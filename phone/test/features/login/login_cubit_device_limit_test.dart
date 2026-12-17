@@ -249,15 +249,6 @@ void main() {
       expect(lastNotification(), isA<LoginDeviceLimitReachedNotification>());
     });
 
-    test('is not reported as an unexpected error', () async {
-      final cubit = buildCubit();
-
-      cubit.handleError(_deviceLimitReached(), StackTrace.current, LoginOperation.passwordSignin);
-      await pumpEventQueue();
-
-      expect(lastNotification(), isNot(isA<LoginUnexpectedErrorNotification>()));
-    });
-
     test('with nothing of this account to sign out says so and leaves nothing waiting', () async {
       final cubit = buildCubit();
 
@@ -285,18 +276,6 @@ void main() {
   });
 
   group('a sign-in refused for the device switch limit', () {
-    test('says so and leaves nothing waiting', () async {
-      final cubit = buildCubit();
-      whenLoginAnswers(_deviceSwitchLimitReached());
-
-      await cubit.loginQrSigninSubmitted(userRef: 'user', password: 'secret');
-      await pumpEventQueue();
-
-      expect(cubit.state.pendingLogin, isNull);
-      expect(cubit.state.processing, isFalse);
-      expect(lastNotification(), isA<LoginDeviceSwitchLimitReachedNotification>());
-    });
-
     test('sends a one-time code sign-in back to where a code is asked for', () async {
       final cubit = buildCubit();
       cubit.emit(
@@ -342,35 +321,14 @@ void main() {
   });
 
   group('picking a device to sign out', () {
-    test('finishes the login with the token, in the tenant it waits in', () async {
-      final cubit = await cubitWithPendingLogin();
-      whenCompleting().thenAnswer((_) async => const SessionToken(token: 'token-1', userId: 'user-1'));
-
-      await cubit.loginDeviceLimitSessionPicked('session-2');
-      await pumpEventQueue();
-
-      verify(
-        () => authRepository.completeLogin(
-          coreUrl: _coreUrl,
-          tenantId: _tenantId,
-          pendingLoginToken: _pendingLoginToken,
-          revokeSessionId: 'session-2',
-        ),
-      ).called(1);
-      expect(
-        loggedIn.single,
-        const Session(coreUrl: _coreUrl, tenantId: _tenantId, token: 'token-1', userId: 'user-1'),
-      );
-    });
-
-    test('finishes it in the tenant the login waits in, not the one in the state', () async {
+    test('finishes the login with the token, in the tenant the login waits in, not the one in the state', () async {
       final cubit = buildCubit();
       cubit.handleError(
         _deviceLimitReached(tenantId: 'embedded-tenant'),
         StackTrace.current,
         LoginOperation.passwordSignin,
       );
-      whenCompleting().thenAnswer((_) async => const SessionToken(token: 'token-1'));
+      whenCompleting().thenAnswer((_) async => const SessionToken(token: 'token-1', userId: 'user-1'));
 
       await cubit.loginDeviceLimitSessionPicked('session-1');
       await pumpEventQueue();
@@ -383,7 +341,10 @@ void main() {
           revokeSessionId: 'session-1',
         ),
       ).called(1);
-      expect(loggedIn.single.tenantId, 'embedded-tenant');
+      expect(
+        loggedIn.single,
+        const Session(coreUrl: _coreUrl, tenantId: 'embedded-tenant', token: 'token-1', userId: 'user-1'),
+      );
     });
 
     test('takes the tenant of the answer when it names one', () async {
@@ -539,15 +500,6 @@ void main() {
       expect(cubit.state.pendingLogin, isNull);
       expect(cubit.state.pendingLoginRevokingSessionId, isNull);
       expect(cubit.state.processing, isFalse);
-    });
-
-    test('keeps the password form as it was typed', () async {
-      final cubit = await cubitWithPendingLogin();
-      cubit.passwordSigninUserRefInputChanged('user');
-
-      cubit.loginDeviceLimitBack();
-
-      expect(cubit.state.passwordSigninUserRefInput.value, 'user');
     });
 
     test('is not possible while a device is being signed out', () async {

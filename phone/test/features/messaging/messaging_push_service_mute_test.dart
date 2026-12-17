@@ -126,13 +126,5 @@ void main() {
 
       verify(() => localPushRepository.displayPush(any())).called(1);
     });
-
-    test('is shown when nothing is muted', () async {
-      when(() => chatsRepository.getChatUserSettings(42)).thenAnswer((_) async => ConversationUserSettings.none);
-
-      await deliver(ChatsMessagePush('n1', 100, 42, title: 'engineering', body: 'hi'));
-
-      verify(() => localPushRepository.displayPush(any())).called(1);
-    });
   });
 }

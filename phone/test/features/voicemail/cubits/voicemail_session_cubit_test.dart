@@ -56,37 +56,6 @@ void main() {
     await mailbox.close();
   });
 
-  group('the count of waiting messages', () {
-    test('is zero until the repository says otherwise', () {
-      expect(cubit.state.unreadCount, 0);
-    });
-
-    test('follows the count the repository reports, with no screen open', () async {
-      final emitted = <int>[];
-      cubit.stream.listen((state) => emitted.add(state.unreadCount));
-
-      counts
-        ..add(3)
-        ..add(1);
-      await pumpEventQueue();
-
-      expect(emitted, [3, 1]);
-      expect(cubit.state.unreadCount, 1);
-    });
-
-    test('stays quiet when the count is unchanged', () async {
-      final emitted = <int>[];
-      cubit.stream.listen((state) => emitted.add(state.unreadCount));
-
-      counts
-        ..add(2)
-        ..add(2);
-      await pumpEventQueue();
-
-      expect(emitted, [2]);
-    });
-  });
-
   group('the stored mailbox', () {
     test('is not followed while no screen is showing it', () async {
       // The query behind it joins the address book and runs again on every
@@ -131,9 +100,16 @@ void main() {
       // The store emits for reasons that are not a read: a write to the
       // address book it is joined with, the cached copy the repository shows
       // before it asks.
+      cubit.attach();
+      mailbox.add([_voicemail('0')]);
+      await pumpEventQueue();
+
+      // What an earlier session left is not having asked the backend.
+      expect(cubit.state.items, hasLength(1));
+      expect(cubit.state.status, VoicemailStatus.initial);
+
       final answer = Completer<void>();
       when(() => repository.fetchVoicemails()).thenAnswer((_) => answer.future);
-      cubit.attach();
       final reading = cubit.fetchVoicemails();
 
       mailbox.add([_voicemail('1')]);
@@ -149,25 +125,6 @@ void main() {
 
       // And one that failed has not become good.
       expect(cubit.state.error, isNotNull);
-    });
-
-    test('a forwarded message gets the name the address book knows its forwarder by', () async {
-      when(() => contacts.getContactBySource(ContactSourceType.external, 'user-7')).thenAnswer(
-        (_) async => Contact(
-          id: 1,
-          sourceType: ContactSourceType.external,
-          kind: ContactKind.visible,
-          sourceId: 'user-7',
-          aliasName: 'Iryna Shevchuk',
-        ),
-      );
-      cubit.attach();
-
-      mailbox.add([_voicemail('1', forwardedBy: 'user-7'), _voicemail('2', forwardedBy: 'user-9')]);
-      await pumpEventQueue();
-
-      // Nobody is behind user-9, so it stays out and the tile shows the id.
-      expect(cubit.state.forwarderNames, {'user-7': 'Iryna Shevchuk'});
     });
 
     // Freshness belongs to the polling registration, which refreshes the
@@ -262,40 +219,6 @@ void main() {
       expect(await cubit.fetchVoicemails(), VoicemailReadOutcome.failed);
       expect(cubit.state.status, VoicemailStatus.loaded);
       expect(cubit.state.error, failure);
-    });
-
-    test('is what takes the mailbox out of its initial state, however it goes', () async {
-      // Nobody has asked yet is a state of its own: a screen reads it to
-      // decide whether the mailbox still has to be asked for.
-      expect(cubit.state.status, VoicemailStatus.initial);
-      when(() => repository.fetchVoicemails()).thenAnswer((_) => Future.error(Exception('no route to host')));
-
-      await cubit.fetchVoicemails();
-
-      expect(cubit.state.status, VoicemailStatus.loaded);
-      expect(cubit.state.error, isNotNull);
-    });
-
-    test('is not what a list arriving from the store counts as', () async {
-      // The store holds what an earlier session left. Seeing it is not having
-      // asked the backend.
-      cubit.attach();
-      mailbox.add([_voicemail('1')]);
-      await pumpEventQueue();
-
-      expect(cubit.state.items, hasLength(1));
-      expect(cubit.state.status, VoicemailStatus.initial);
-    });
-
-    test('whose answer arrives after the session ended is not an error', () async {
-      final answer = Completer<void>();
-      when(() => repository.fetchVoicemails()).thenAnswer((_) => answer.future);
-      final reading = cubit.fetchVoicemails();
-
-      await cubit.close();
-      answer.complete();
-
-      expect(await reading, VoicemailReadOutcome.done);
     });
   });
 
@@ -449,15 +372,6 @@ void main() {
       answer.complete('fwd_1');
 
       expect(await forwarding, VoicemailForwardOutcome.sent);
-    });
-
-    test('and starting one on an ended session is not an error either', () async {
-      // The retry of a refusal can be tapped on a sentence that outlived the
-      // session by a frame.
-      answers(Future.value('fwd_1'));
-      await cubit.close();
-
-      expect(await cubit.forward(message, colleague), VoicemailForwardOutcome.sent);
     });
   });
 

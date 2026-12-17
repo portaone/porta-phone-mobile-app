@@ -42,7 +42,7 @@ void main() {
     return cubit;
   }
 
-  for (final preset in [...watchPresets, handsetPresets.first]) {
+  for (final preset in [watchPresets.first, handsetPresets.first]) {
     testWidgets('on $preset Proceed acts through semantics and saves the URL', (tester) async {
       final handle = tester.ensureSemantics();
       preset.apply(tester);
@@ -80,25 +80,23 @@ void main() {
     handle.dispose();
   });
 
-  for (final preset in watchPresets) {
-    testWidgets('on $preset the swipe back waits while the URL is checked', (tester) async {
-      preset.apply(tester);
-      await pumpCollectingOverflows(
-        tester,
-        LoginHarness.wrapCubit(login(processing: true), const LoginCoreUrlAssignScreen()),
-      );
+  testWidgets('on a watch the swipe back waits while the URL is checked', (tester) async {
+    watchPresets.first.apply(tester);
+    await pumpCollectingOverflows(
+      tester,
+      LoginHarness.wrapCubit(login(processing: true), const LoginCoreUrlAssignScreen()),
+    );
 
-      final pop = tester.widget<PopScope>(
-        find.ancestor(of: find.byType(WatchActionLayout), matching: find.byWidgetPredicate((w) => w is PopScope)),
-      );
-      expect(pop.canPop, isFalse);
-    });
+    final pop = tester.widget<PopScope>(
+      find.ancestor(of: find.byType(WatchActionLayout), matching: find.byWidgetPredicate((w) => w is PopScope)),
+    );
+    expect(pop.canPop, isFalse);
+  });
 
-    testWidgets('on $preset no history list drops over the face', (tester) async {
-      preset.apply(tester);
-      await pumpCollectingOverflows(tester, LoginHarness.wrapCubit(login(), const LoginCoreUrlAssignScreen()));
+  testWidgets('on a watch no history list drops over the face', (tester) async {
+    watchPresets.first.apply(tester);
+    await pumpCollectingOverflows(tester, LoginHarness.wrapCubit(login(), const LoginCoreUrlAssignScreen()));
 
-      expect(tester.widget<HistoryAutocompleteField>(find.byType(HistoryAutocompleteField)).suggestHistory, isFalse);
-    });
-  }
+    expect(tester.widget<HistoryAutocompleteField>(find.byType(HistoryAutocompleteField)).suggestHistory, isFalse);
+  });
 }

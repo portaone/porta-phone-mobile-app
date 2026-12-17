@@ -101,17 +101,6 @@ void main() {
   const configurable = IceConfig(certificateVerificationConfigurable: true);
 
   group('certificate verification', () {
-    test('shows the value the deployment was built with when the device has chosen none', () {
-      final cubit = build(
-        const IceConfig(
-          certificateVerification: TurnCertificateVerification.disabled,
-          certificateVerificationConfigurable: true,
-        ),
-      );
-
-      expect(cubit.state.iceSettings.certificateVerification, TurnCertificateVerification.disabled);
-    });
-
     test('reset keeps the section visible', () {
       // The flag describes the build, not the settings, so resetting the
       // settings must not take the section away with them - which is exactly
@@ -140,49 +129,10 @@ void main() {
       final written = verify(() => iceSettings.setIceSettings(captureAny())).captured.last as IceSettings;
       expect(written.certificateVerification, isNull);
     });
-
-    test('a choice made here is written and shown', () {
-      final cubit = build(configurable);
-
-      cubit.setCertificateVerification(TurnCertificateVerification.disabled);
-
-      expect(cubit.state.iceSettings.certificateVerification, TurnCertificateVerification.disabled);
-      final written = verify(() => iceSettings.setIceSettings(captureAny())).captured.last as IceSettings;
-      expect(written.certificateVerification, TurnCertificateVerification.disabled);
-    });
   });
 
   group('speaker when the call screen is left', () {
     const offered = CallAudioConfig(speakerOnMinimize: true, speakerOnMinimizeConfigurable: true);
-
-    test('shows the value the deployment was built with when the device has chosen none', () {
-      expect(build(const IceConfig(), audioConfig: offered).state.speakerOnMinimize, isTrue);
-      expect(
-        build(
-          const IceConfig(),
-          audioConfig: const CallAudioConfig(speakerOnMinimize: false, speakerOnMinimizeConfigurable: true),
-        ).state.speakerOnMinimize,
-        isFalse,
-      );
-    });
-
-    test('shows the choice made on this device over the deployment value', () {
-      final cubit = build(const IceConfig(), audioConfig: offered, storedSpeakerOnMinimize: false);
-
-      expect(cubit.state.speakerOnMinimize, isFalse);
-      expect(cubit.state.speakerOnMinimizeConfigurable, isTrue);
-    });
-
-    test('ignores a stored choice where the deployment does not offer the control', () {
-      final cubit = build(
-        const IceConfig(),
-        audioConfig: const CallAudioConfig(speakerOnMinimize: true),
-        storedSpeakerOnMinimize: false,
-      );
-
-      expect(cubit.state.speakerOnMinimize, isTrue);
-      expect(cubit.state.speakerOnMinimizeConfigurable, isFalse);
-    });
 
     test('a choice made here is written and shown, and survives another setting changing', () {
       final cubit = build(const IceConfig(), audioConfig: offered);

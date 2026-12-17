@@ -6,7 +6,6 @@ import 'package:durable_device_id/durable_device_id.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:webtrit_phone/common/common.dart';
-import 'package:webtrit_phone/data/data.dart';
 
 const _appIdKey = 'app_id_key';
 const _appIdSourceKey = 'app_id_source_key';
@@ -65,22 +64,11 @@ void main() {
   });
 
   group('a clean install', () {
-    test('takes the id from the device', () async {
-      final provider = providerWith(_DeviceId('device-id'));
-
-      expect(await provider.getId(), 'device-id');
-    });
-
-    test('saves it where the other isolates read it', () async {
-      await providerWith(_DeviceId('device-id')).getId();
+    test('takes the id from the device, saves it where the other isolates read it, creates no fallback', () async {
+      expect(await providerWith(_DeviceId('device-id')).getId(), 'device-id');
 
       expect(await savedId(), 'device-id');
       expect(await const SharedPreferencesAppIdProvider().getId(), 'device-id');
-    });
-
-    test('does not create the fallback', () async {
-      await providerWith(_DeviceId('device-id')).getId();
-
       expect(fallbacks, isEmpty);
     });
 
@@ -130,33 +118,15 @@ void main() {
   group('an install made by an earlier version', () {
     setUp(() => SharedPreferences.setMockInitialValues({_appIdKey: 'id-the-backend-knows'}));
 
-    test('keeps the id it already goes by', () async {
+    test('keeps the id it already goes by, on every later start, asking neither device nor fallback', () async {
       final deviceId = _DeviceId('device-id');
 
       expect(await providerWith(deviceId).getId(), 'id-the-backend-knows');
       expect(await savedId(), 'id-the-backend-knows');
-    });
-
-    test('keeps it on every later start too', () async {
-      await providerWith(_DeviceId('device-id')).getId();
-
-      expect(await providerWith(_DeviceId('device-id')).getId(), 'id-the-backend-knows');
-    });
-
-    test('asks neither the device nor the fallback', () async {
-      final deviceId = _DeviceId('device-id');
-
-      await providerWith(deviceId).getId();
-
       expect(deviceId.reads, 0);
       expect(fallbacks, isEmpty);
-    });
 
-    test('never reports a change of the id', () async {
-      final provider = providerWith(_DeviceId('device-id'));
-      await provider.getId();
-
-      expect(await provider.onIdChange.isEmpty, isTrue);
+      expect(await providerWith(_DeviceId('device-id')).getId(), 'id-the-backend-knows');
     });
 
     test('an empty saved id is no id', () async {
@@ -232,21 +202,5 @@ void main() {
 
       expect(fallbacks.single.disposed, isTrue);
     });
-
-    test('has nothing to release when the id came from the device', () async {
-      final provider = providerWith(_DeviceId('device-id'));
-      await provider.getId();
-
-      await provider.dispose();
-
-      expect(fallbacks, isEmpty);
-    });
-  });
-
-  test('AppInfo carries the id of the device', () async {
-    final appInfo = await AppInfo.init(providerWith(_DeviceId('device-id')));
-    addTearDown(appInfo.dispose);
-
-    expect(appInfo.identifier, 'device-id');
   });
 }

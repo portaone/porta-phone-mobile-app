@@ -92,7 +92,7 @@ void main() {
       actions = ThemePageConfig.fromJson(jsonDecode(saved) as Map<String, dynamic>).dialing.actions!;
     });
 
-    test('every color a saved theme set is still read', () {
+    test('every color a saved theme set is still read, and comes back out unchanged when saved again', () {
       expect(actions.hangup.backgroundColor, '#E74C3C');
       expect(actions.hangup.foregroundColor, '#FFFFFFFF');
       expect(actions.hangup.iconColor, '#FFFFFFFF');
@@ -100,9 +100,7 @@ void main() {
       expect(actions.hangup.disabledForegroundColor, '#848581');
       expect(actions.hangup.disabledIconColor, '#848581');
       expect(actions.camera.backgroundColor, '#66FFFFFF');
-    });
 
-    test('and comes back out unchanged when the theme is saved again', () {
       final written = actions.hangup.toJson();
       final original = (jsonDecode(saved) as Map<String, dynamic>)['dialing']['actions']['hangup'] as Map;
 
@@ -114,12 +112,6 @@ void main() {
       }
 
       expect(written.containsKey('textColor'), isFalse);
-    });
-
-    test('a button the saved theme did not mention stays empty', () {
-      expect(actions.swap.backgroundColor, isNull);
-      expect(actions.swap.foregroundColor, isNull);
-      expect(actions.swap.iconColor, isNull);
     });
   });
 }

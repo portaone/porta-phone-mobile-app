@@ -298,13 +298,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a dialog row carries it too', (tester) async {
-      harness.withChatMute(6, const NotificationMute(muted: true));
-      await pumpTile(tester, dialogChat(id: 6));
-
-      expect(find.byIcon(Icons.notifications_off_outlined), findsOneWidget);
-    });
-
     testWidgets('sits in the same slot whatever the row is', (tester) async {
       // It used to ride inside the group row's name, next to the member
       // count, while every other row put it by the time - so the eye had to

@@ -419,28 +419,27 @@ void main() {
     /// The `identity` field the last appender would send with its next batch.
     Map<String, String> sent() => appenders.last.identityFields!();
 
-    test('is named by its ids only while anonymization is on', () {
-      fakeAsync((async) {
-        final service = create()..readIdentity = () => user;
-        service.applyConfig(enabled());
+    test('is named by its ids only while anonymization is on, with the numbers too while it is off', () {
+      for (final (anonymization, expected) in [
+        (true, {'userId': '1001193', 'tenantId': 't1'}),
+        (
+          false,
+          {
+            'userId': '1001193',
+            'tenantId': 't1',
+            'number': '555006',
+            'ext': '106',
+            'additionalNumbers': '555106, 555206',
+          },
+        ),
+      ]) {
+        fakeAsync((async) {
+          final service = create()..readIdentity = () => user;
+          service.applyConfig(enabled(anonymization: anonymization));
 
-        expect(sent(), {'userId': '1001193', 'tenantId': 't1'});
-      }, initialTime: start);
-    });
-
-    test('is named with the numbers too while anonymization is off', () {
-      fakeAsync((async) {
-        final service = create()..readIdentity = () => user;
-        service.applyConfig(enabled(anonymization: false));
-
-        expect(sent(), {
-          'userId': '1001193',
-          'tenantId': 't1',
-          'number': '555006',
-          'ext': '106',
-          'additionalNumbers': '555106, 555206',
-        });
-      }, initialTime: start);
+          expect(sent(), expected, reason: 'anonymization: $anonymization');
+        }, initialTime: start);
+      }
     });
 
     test('follows the anonymization when Core switches it', () {

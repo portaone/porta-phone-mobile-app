@@ -33,78 +33,53 @@ void main() {
   }
 
   group('SessionVerifier', () {
-    test('resolves missed when the request succeeds', () async {
-      when(() => userRepository.getRemoteInfo()).thenAnswer((_) async => _testUser);
-
-      expect(await verifier.verify(), isA<SessionMissed>());
-    });
-
-    test('resolves password change required', () async {
-      stubVerifyError(PasswordChangeRequiredException(url: _url, requestId: 'r1', statusCode: 403));
-
-      expect(await verifier.verify(), isA<SessionPasswordChangeRequired>());
-    });
-
-    test('delegates the logout on unauthorized', () async {
-      stubVerifyError(UnauthorizedException(url: _url, requestId: 'r1', statusCode: 401));
-
-      expect(await verifier.verify(), isA<SessionLogoutDelegated>());
-    });
-
-    test('delegates the logout on user not found', () async {
-      stubVerifyError(UserNotFoundException(url: _url, requestId: 'r1', statusCode: 404));
-
-      expect(await verifier.verify(), isA<SessionLogoutDelegated>());
-    });
-
-    test('delegates the logout on session missing', () async {
-      stubVerifyError(SessionMissingException(url: _url, requestId: 'r1', statusCode: 404));
-
-      expect(await verifier.verify(), isA<SessionLogoutDelegated>());
-    });
-
-    test('resolves missed on an unmapped 4xx response', () async {
-      stubVerifyError(
-        RequestFailure(
-          url: _url,
-          requestId: 'r1',
-          statusCode: 422,
-          error: const ErrorResponse(code: 'some_code'),
+    test('maps what the user request ends with to a resolution', () async {
+      for (final (error, matcher, why) in [
+        (null, isA<SessionMissed>(), 'the request succeeds'),
+        (
+          PasswordChangeRequiredException(url: _url, requestId: 'r1', statusCode: 403),
+          isA<SessionPasswordChangeRequired>(),
+          'password change required',
         ),
-      );
-
-      expect(await verifier.verify(), isA<SessionMissed>());
-    });
-
-    test('resolves missed on a 5xx response', () async {
-      stubVerifyError(
-        RequestFailure(
-          url: _url,
-          requestId: 'r1',
-          statusCode: 500,
-          error: const ErrorResponse(code: 'external_api_issue'),
+        (UnauthorizedException(url: _url, requestId: 'r1', statusCode: 401), isA<SessionLogoutDelegated>(), '401'),
+        (UserNotFoundException(url: _url, requestId: 'r1', statusCode: 404), isA<SessionLogoutDelegated>(), 'no user'),
+        (
+          SessionMissingException(url: _url, requestId: 'r1', statusCode: 404),
+          isA<SessionLogoutDelegated>(),
+          'no session',
         ),
-      );
+        (
+          RequestFailure(
+            url: _url,
+            requestId: 'r1',
+            statusCode: 422,
+            error: const ErrorResponse(code: 'some_code'),
+          ),
+          isA<SessionMissed>(),
+          'unmapped 4xx',
+        ),
+        (
+          RequestFailure(
+            url: _url,
+            requestId: 'r1',
+            statusCode: 500,
+            error: const ErrorResponse(code: 'external_api_issue'),
+          ),
+          isA<SessionMissed>(),
+          '5xx',
+        ),
+        (RequestFailure(url: _url, requestId: 'r1', statusCode: null), isA<SessionMissed>(), 'no status code'),
+        (const SocketException('connection refused'), isA<SessionMissed>(), 'socket failure'),
+        (TimeoutException('request timed out'), isA<SessionMissed>(), 'timeout'),
+      ]) {
+        if (error == null) {
+          when(() => userRepository.getRemoteInfo()).thenAnswer((_) async => _testUser);
+        } else {
+          stubVerifyError(error);
+        }
 
-      expect(await verifier.verify(), isA<SessionMissed>());
-    });
-
-    test('resolves missed on a response without a status code', () async {
-      stubVerifyError(RequestFailure(url: _url, requestId: 'r1', statusCode: null));
-
-      expect(await verifier.verify(), isA<SessionMissed>());
-    });
-
-    test('resolves missed on a socket failure', () async {
-      stubVerifyError(const SocketException('connection refused'));
-
-      expect(await verifier.verify(), isA<SessionMissed>());
-    });
-
-    test('resolves missed on a timeout', () async {
-      stubVerifyError(TimeoutException('request timed out'));
-
-      expect(await verifier.verify(), isA<SessionMissed>());
+        expect(await verifier.verify(), matcher, reason: why);
+      }
     });
 
     test('propagates a programming error instead of resolving it', () async {

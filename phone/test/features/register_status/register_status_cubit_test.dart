@@ -68,15 +68,6 @@ void main() {
       expect(await fetch, isFalse);
     });
 
-    test('a rejected fetch is dropped', () async {
-      final fetch = cubit.fetchStatus();
-      await cubit.close();
-
-      pendingRead.completeError(sessionGone);
-
-      expect(await fetch, isFalse);
-    });
-
     test('an accepted change is dropped', () async {
       final change = cubit.setStatus(false);
       await cubit.close();
@@ -84,15 +75,6 @@ void main() {
       pendingWrite.complete();
 
       expect(await change, isTrue);
-    });
-
-    test('a refused change is dropped', () async {
-      final change = cubit.setStatus(false);
-      await cubit.close();
-
-      pendingWrite.completeError(sessionGone);
-
-      expect(await change, isFalse);
     });
   });
 

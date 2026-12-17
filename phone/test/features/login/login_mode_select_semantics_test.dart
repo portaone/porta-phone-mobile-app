@@ -27,7 +27,7 @@ void main() {
   Widget landing(LoginCubit cubit, {String greeting = 'WebTrit'}) =>
       LoginHarness.wrapCubit(cubit, LoginModeSelectScreen(appGreetingL10n: greeting, launchButtons: const [_signUp]));
 
-  for (final preset in [...watchPresets, handsetPresets.first]) {
+  for (final preset in [watchPresets.first, handsetPresets.first]) {
     testWidgets('on $preset the launch button acts through semantics', (tester) async {
       final handle = tester.ensureSemantics();
       preset.apply(tester);

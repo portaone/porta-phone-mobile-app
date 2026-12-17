@@ -56,12 +56,16 @@ pipeline {
       steps {
         script {
           env.TEST_TOOLS = touched('^tools/|^analysis/|^phone/packages/theme_schema/')
-          env.TEST_CALLKEEP = touched('^callkeep/')
+          // The Dart tests of callkeep and phone see only Dart code, assets and pubspecs, plus
+          // the few files they read by path (the app's manifests, theme_schema's bin/): a
+          // change to Kotlin, Objective-C, docs, the callkeep example or the phone device
+          // tests (integration_test, patrol_test) cannot change what they see.
+          env.TEST_CALLKEEP = touched('^callkeep/[^/]+/(lib|test)/|^callkeep/[^/]+/pubspec\\.(yaml|lock)\$')
           env.TEST_CALLKEEP_ANDROID = touched('^callkeep/webtrit_callkeep_android/android/')
-          env.TEST_PHONE = touched('^phone/|^callkeep/')
+          env.TEST_PHONE = touched('^phone/(lib|test|assets)/|^phone/pubspec\\.(yaml|lock)\$|^phone/android/app/src/main/AndroidManifest\\.xml\$|^phone/ios/Runner/Info\\.plist\$|^phone/packages/(.*/)?(lib|test|assets|bin)/|^phone/packages/(.*/)?pubspec\\.(yaml|lock)\$|^callkeep/[^/]+/lib/|^callkeep/[^/]+/pubspec\\.(yaml|lock)\$')
           // The packages never import from phone/lib and do not use callkeep; they share
           // phone's pubspec.lock, as members of its pub workspace.
-          env.TEST_PHONE_PACKAGES = touched('^phone/packages/|^phone/pubspec\\.(yaml|lock)\$')
+          env.TEST_PHONE_PACKAGES = touched('^phone/packages/(.*/)?(lib|test|assets|bin)/|^phone/packages/(.*/)?pubspec\\.(yaml|lock)\$|^phone/pubspec\\.(yaml|lock)\$')
           echo "tools: ${env.TEST_TOOLS}, callkeep: ${env.TEST_CALLKEEP}, " +
                "callkeep_android: ${env.TEST_CALLKEEP_ANDROID}, phone: ${env.TEST_PHONE}, " +
                "phone packages: ${env.TEST_PHONE_PACKAGES}"

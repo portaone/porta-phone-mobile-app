@@ -33,23 +33,20 @@ void main() {
     return (card.decoration! as BoxDecoration).color!;
   }
 
-  testWidgets('a rule card is drawn on the theme, and in the light one nothing moves', (tester) async {
-    final colorScheme = shippedScheme(Brightness.light);
+  testWidgets('a rule card is drawn on the theme: white in the light one, dark in the dark one', (tester) async {
+    final light = shippedScheme(Brightness.light);
+    await tester.pumpWidget(wrap(light));
 
-    await tester.pumpWidget(wrap(colorScheme));
-
-    expect(cardColour(tester), colorScheme.surfaceBright);
+    expect(cardColour(tester), light.surfaceBright);
     expect(cardColour(tester), const Color(0xFFFFFFFF), reason: 'the shipped light theme paints this role white');
-  });
 
-  testWidgets('the same card is dark where the theme is dark', (tester) async {
     // What the hardcoded white cost: a white slab on a dark screen, with the
     // fields inside it already taking their colour from the theme.
-    final colorScheme = shippedScheme(Brightness.dark);
+    final dark = shippedScheme(Brightness.dark);
+    await tester.pumpWidget(wrap(dark));
+    await tester.pumpAndSettle();
 
-    await tester.pumpWidget(wrap(colorScheme));
-
-    expect(cardColour(tester), colorScheme.surfaceBright);
+    expect(cardColour(tester), dark.surfaceBright);
     expect(cardColour(tester).computeLuminance(), lessThan(0.1), reason: 'no white slab on a dark screen');
   });
 

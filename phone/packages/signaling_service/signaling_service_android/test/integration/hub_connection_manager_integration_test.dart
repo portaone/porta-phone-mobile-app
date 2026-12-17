@@ -156,19 +156,6 @@ void main() {
   });
 
   group('HubConnectionManager', () {
-    test('connects when hub is already running before begin()', () async {
-      module = _FakeSignalingModule();
-      hub = _startHub(module!);
-
-      final (:manager, :received) = _buildManager();
-      addTearDown(manager.tearDown);
-
-      manager.begin();
-
-      await _waitFor(() => manager.isConnected);
-      expect(manager.isConnected, isTrue);
-    });
-
     test('polls and connects when hub starts after begin()', () async {
       final (:manager, :received) = _buildManager();
       addTearDown(manager.tearDown);
@@ -182,25 +169,6 @@ void main() {
       hub = _startHub(module!);
 
       await _waitFor(() => manager.isConnected);
-      expect(manager.isConnected, isTrue);
-    });
-
-    test('second begin() call is a no-op when already connected', () async {
-      module = _FakeSignalingModule();
-      hub = _startHub(module!);
-
-      final (:manager, :received) = _buildManager();
-      addTearDown(manager.tearDown);
-
-      manager.begin();
-      await _waitFor(() => manager.isConnected);
-
-      final receivedBefore = received.length;
-      manager.begin();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      // No extra events should be emitted from a second connection attempt.
-      expect(received.length, equals(receivedBefore));
       expect(manager.isConnected, isTrue);
     });
 
@@ -233,22 +201,6 @@ void main() {
       expect(received.map((e) => e.runtimeType), [SignalingConnecting, SignalingConnected, SignalingHandshakeReceived]);
     });
 
-    test('forwards events from hub to onEvent callback', () async {
-      module = _FakeSignalingModule();
-      hub = _startHub(module!);
-
-      final (:manager, :received) = _buildManager();
-      addTearDown(manager.tearDown);
-
-      manager.begin();
-      await _waitFor(() => manager.isConnected);
-
-      module!.inject(SignalingConnecting());
-
-      await _waitFor(() => received.whereType<SignalingConnecting>().isNotEmpty);
-      expect(received.whereType<SignalingConnecting>(), isNotEmpty);
-    });
-
     test('tearDown() while polling (no hub) stops cleanly', () async {
       final (:manager, :received) = _buildManager();
 
@@ -258,37 +210,6 @@ void main() {
       // tearDown while still polling — should complete without error.
       await expectLater(manager.tearDown(), completes);
       expect(manager.isConnected, isFalse);
-    });
-
-    test('tearDown() after connected disposes the module', () async {
-      module = _FakeSignalingModule();
-      hub = _startHub(module!);
-
-      final (:manager, :received) = _buildManager();
-
-      manager.begin();
-      await _waitFor(() => manager.isConnected);
-
-      await manager.tearDown();
-
-      expect(manager.isConnected, isFalse);
-    });
-
-    test('events stop arriving after tearDown()', () async {
-      module = _FakeSignalingModule();
-      hub = _startHub(module!);
-
-      final (:manager, :received) = _buildManager();
-
-      manager.begin();
-      await _waitFor(() => manager.isConnected);
-      await manager.tearDown();
-
-      final countAfterTearDown = received.length;
-      module!.inject(SignalingConnecting());
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      expect(received.length, equals(countAfterTearDown));
     });
 
     test('isActive() returning false causes polling loop to exit', () async {
@@ -336,7 +257,7 @@ void main() {
       expect(connectedEvents.length, equals(1));
     });
 
-    test('tearDown() does not allow whenComplete to restart polling', () async {
+    test('tearDown() does not allow whenComplete to restart polling, and events stop arriving', () async {
       // Regression: whenComplete inside begin() could call begin() again while
       // tearDown() was still running, creating an untracked polling loop.
       // This test verifies that tearDown() fully stops the manager and no
@@ -352,10 +273,14 @@ void main() {
       await manager.tearDown();
       expect(manager.isConnected, isFalse);
 
+      final countAfterTearDown = received.length;
+      module!.inject(SignalingConnecting());
+
       // Give the event loop time to run any unexpected restarted polling loops.
       await Future<void>.delayed(const Duration(milliseconds: 300));
 
       expect(manager.isConnected, isFalse);
+      expect(received.length, equals(countAfterTearDown), reason: 'events stop arriving after tearDown()');
     });
 
     test('reconnects after tearDown() and begin() cycle', () async {

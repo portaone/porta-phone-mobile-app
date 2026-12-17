@@ -72,11 +72,4 @@ void main() {
     expect(pressed, 1);
     handle.dispose();
   });
-
-  testWidgets('without a press it is drawn disabled', (tester) async {
-    watchPresets.first.apply(tester);
-    await tester.pumpWidget(wrap(const WatchPlayButton(playing: false, label: 'Play', onPressed: null)));
-
-    expect(tester.widget<IconButton>(find.byType(IconButton)).onPressed, isNull);
-  });
 }

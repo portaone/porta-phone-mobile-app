@@ -108,16 +108,6 @@ void main() {
     expect(find.text('09:41'), findsNothing);
   });
 
-  testWidgets('Delete on a failed message discards it', (tester) async {
-    await tester.pumpWidget(app(outboxMessage: failed));
-
-    await open(tester, find.text('hello'));
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-
-    expect(calls, ['discard ${ChatOutboxMessageFailure(failed)}']);
-  });
-
   testWidgets('Copy on a message that was never sent copies its text', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {

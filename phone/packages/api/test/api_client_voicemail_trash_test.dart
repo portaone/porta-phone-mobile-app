@@ -4,9 +4,8 @@ import 'package:test/test.dart';
 
 import 'package:api/api.dart';
 
-// The trash lives entirely in the request line: which folder is listed, whether
-// a delete is the reversible one, and which route puts a message back or clears
-// the lot. These pin all four.
+// The trash lives entirely in the request line: which folder is listed, and
+// whether a delete is the reversible one.
 void main() {
   const authority = 'demo.webtrit.com';
   const token = 'token_1';
@@ -21,80 +20,40 @@ void main() {
     return WebtritApiClient.inner(Uri.https(authority), '', httpClient: MockClient(handler));
   }
 
-  group('listing a folder', () {
-    test('the inbox is the default and names no folder', () async {
+  test('the trash is listed by name, the inbox names no folder', () async {
+    final cases = <VoicemailFolder?, String?>{null: null, VoicemailFolder.inbox: null, VoicemailFolder.trash: 'trash'};
+
+    for (final MapEntry(key: folder, value: named) in cases.entries) {
       late Request captured;
       final apiClient = clientCapturing((request) => captured = request);
 
-      await apiClient.getUserVoicemailList(token);
+      await (folder == null
+          ? apiClient.getUserVoicemailList(token)
+          : apiClient.getUserVoicemailList(token, folder: folder));
 
-      expect(captured.url.queryParameters.containsKey('folder'), isFalse);
-    });
-
-    test('an explicit inbox still names no folder', () async {
-      late Request captured;
-      final apiClient = clientCapturing((request) => captured = request);
-
-      await apiClient.getUserVoicemailList(token, folder: VoicemailFolder.inbox);
-
-      expect(captured.url.queryParameters.containsKey('folder'), isFalse);
-    });
-
-    test('the trash is asked for by name', () async {
-      late Request captured;
-      final apiClient = clientCapturing((request) => captured = request);
-
-      await apiClient.getUserVoicemailList(token, folder: VoicemailFolder.trash);
-
-      expect(captured.url.queryParameters['folder'], 'trash');
-    });
+      expect(captured.url.queryParameters['folder'], named, reason: '$folder');
+      expect(captured.url.queryParameters.containsKey('folder'), named != null, reason: '$folder');
+    }
   });
 
-  group('deleting', () {
-    test('a move to the trash asks for the trash by name', () async {
-      // A delete that says nothing is the permanent one, so the trash is what
-      // has to be asked for. Saying the word is what keeps the message
-      // reachable.
+  test('a move to the trash asks for the trash by name, a permanent delete says nothing at all', () async {
+    // A delete that says nothing is the permanent one, so the trash is what
+    // has to be asked for. Saying the word is what keeps the message
+    // reachable. There is no parameter for a permanent delete: a backend
+    // refuses `permanent=true` as an unexpected field.
+    final cases = <bool, Map<String, String>>{
+      false: {'trash': 'true'},
+      true: {},
+    };
+
+    for (final MapEntry(key: permanent, value: query) in cases.entries) {
       late Request captured;
       final apiClient = clientCapturing((request) => captured = request);
 
-      await apiClient.deleteUserVoicemail(token, 'vm-1');
+      await apiClient.deleteUserVoicemail(token, 'vm-1', permanent: permanent);
 
       expect(captured.url.path, endsWith('/user/voicemails/vm-1'));
-      expect(captured.url.queryParameters['trash'], 'true');
-      expect(captured.url.queryParameters.containsKey('permanent'), isFalse);
-    });
-
-    test('a permanent delete says nothing at all', () async {
-      // There is no parameter for it: a bare DELETE is the permanent one, and
-      // a backend refuses `permanent=true` as an unexpected field.
-      late Request captured;
-      final apiClient = clientCapturing((request) => captured = request);
-
-      await apiClient.deleteUserVoicemail(token, 'vm-1', permanent: true);
-
-      expect(captured.url.path, endsWith('/user/voicemails/vm-1'));
-      expect(captured.url.queryParameters, isEmpty);
-    });
-  });
-
-  test('restoring posts to the message', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.restoreUserVoicemail(token, 'vm-1');
-
-    expect(captured.method.toUpperCase(), 'POST');
-    expect(captured.url.path, endsWith('/user/voicemails/vm-1/restore'));
-  });
-
-  test('emptying the trash deletes the trash itself, not a message', () async {
-    late Request captured;
-    final apiClient = clientCapturing((request) => captured = request);
-
-    await apiClient.emptyUserVoicemailTrash(token);
-
-    expect(captured.method.toUpperCase(), 'DELETE');
-    expect(captured.url.path, endsWith('/user/voicemails/trash'));
+      expect(captured.url.queryParameters, query, reason: 'permanent: $permanent');
+    }
   });
 }

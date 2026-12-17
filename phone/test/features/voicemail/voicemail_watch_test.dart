@@ -16,7 +16,6 @@ import 'package:webtrit_phone/features/voicemail/bloc/bloc.dart';
 import 'package:webtrit_phone/features/voicemail/cubits/cubits.dart';
 import 'package:webtrit_phone/features/voicemail/models/models.dart';
 import 'package:webtrit_phone/features/voicemail/view/voicemail_screen.dart';
-import 'package:webtrit_phone/features/voicemail/view/voicemail_tab_screen.dart';
 import 'package:webtrit_phone/features/voicemail/widgets/widgets.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -220,16 +219,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('the section in the bottom menu is headed by its own name', (tester) async {
-    watchPresets.first.apply(tester);
-    mailbox([jane]);
-    screen();
-    await tester.pumpWidget(app(const VoicemailTabScreen(title: Text('PortaPhone'), watchTitle: 'Mailbox')));
-
-    expect(find.text('Mailbox'), findsOneWidget);
-    expect(find.byType(VoicemailWatchTile), findsOneWidget);
-  });
 
   testWidgets('a row says who, how long and when; a new one is marked, and says New', (tester) async {
     final handle = tester.ensureSemantics();

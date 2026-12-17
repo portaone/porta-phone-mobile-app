@@ -22,20 +22,15 @@ void main() {
   }
 
   group('SessionInvalidationHandler', () {
-    test('logs out on a missed session', () async {
-      stubVerify(const SessionMissed());
+    test('logs out on a missed session and on a required password change', () async {
+      for (final result in const <SessionVerificationResult>[SessionMissed(), SessionPasswordChangeRequired()]) {
+        logouts.clear();
+        stubVerify(result);
 
-      await handler.onSessionMissedReported();
+        await handler.onSessionMissedReported();
 
-      expect(logouts.single, isA<SessionMissed>());
-    });
-
-    test('logs out on a required password change', () async {
-      stubVerify(const SessionPasswordChangeRequired());
-
-      await handler.onSessionMissedReported();
-
-      expect(logouts.single, isA<SessionPasswordChangeRequired>());
+        expect(logouts, [same(result)]);
+      }
     });
 
     test('does not duplicate a logout the shell already dispatches', () async {

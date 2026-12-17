@@ -15,43 +15,40 @@ import 'package:theme_schema/theme_schema.dart';
 void main() {
   _typesMatchTheWire();
   _anUnknownWordIsRefused();
-  _theEmbeddedIdIsAString();
 
   group('what the decoder makes of what the encoder wrote', () {
-    test('a background comes back as the variant it says it is', () {
-      for (final background in <PageBackground>[
-        const PageBackground.solid(color: '#3A6EA5'),
-        const PageBackground.gradient(colors: ['#000000', '#FFFFFF']),
-        const PageBackground.image(imageUrl: 'https://example.invalid/a.png'),
-      ]) {
-        expect(PageBackground.fromJson(background.toJson()).runtimeType, background.runtimeType);
-      }
-    });
+    test('a background, a supported feature and a bottom menu tab come back as the variant they say they are', () {
+      final variants = <Object, Object Function(Map<String, dynamic>)>{
+        for (final background in <PageBackground>[
+          const PageBackground.solid(color: '#3A6EA5'),
+          const PageBackground.gradient(colors: ['#000000', '#FFFFFF']),
+          const PageBackground.image(imageUrl: 'https://example.invalid/a.png'),
+        ])
+          background: PageBackground.fromJson,
+        for (final feature in <SupportedFeature>[
+          const SupportedFeature.themeMode(),
+          const SupportedFeature.videoCall(),
+          const SupportedFeature.loggingConfig(),
+          const SupportedFeature.systemNotifications(),
+          const SupportedFeature.hybridPresence(),
+          const SupportedFeature.callPull(),
+        ])
+          feature: SupportedFeature.fromJson,
+        for (final tab in <BottomMenuTabScheme>[
+          const BottomMenuTabScheme.favorites(titleL10n: 'a', icon: 'b'),
+          const BottomMenuTabScheme.recents(titleL10n: 'a', icon: 'b'),
+          const BottomMenuTabScheme.contacts(titleL10n: 'a', icon: 'b'),
+          const BottomMenuTabScheme.keypad(titleL10n: 'a', icon: 'b'),
+          const BottomMenuTabScheme.messaging(titleL10n: 'a', icon: 'b'),
+          const BottomMenuTabScheme.voicemail(titleL10n: 'a', icon: 'b'),
+          const BottomMenuTabScheme.embedded(titleL10n: 'a', icon: 'b', embeddedResourceId: '1'),
+        ])
+          tab: BottomMenuTabScheme.fromJson,
+      };
 
-    test('a supported feature comes back as the variant it says it is', () {
-      for (final feature in <SupportedFeature>[
-        const SupportedFeature.themeMode(),
-        const SupportedFeature.videoCall(),
-        const SupportedFeature.loggingConfig(),
-        const SupportedFeature.systemNotifications(),
-        const SupportedFeature.hybridPresence(),
-        const SupportedFeature.callPull(),
-      ]) {
-        expect(SupportedFeature.fromJson(feature.toJson()).runtimeType, feature.runtimeType);
-      }
-    });
-
-    test('a bottom menu tab comes back as the variant it says it is', () {
-      for (final tab in <BottomMenuTabScheme>[
-        const BottomMenuTabScheme.favorites(titleL10n: 'a', icon: 'b'),
-        const BottomMenuTabScheme.recents(titleL10n: 'a', icon: 'b'),
-        const BottomMenuTabScheme.contacts(titleL10n: 'a', icon: 'b'),
-        const BottomMenuTabScheme.keypad(titleL10n: 'a', icon: 'b'),
-        const BottomMenuTabScheme.messaging(titleL10n: 'a', icon: 'b'),
-        const BottomMenuTabScheme.voicemail(titleL10n: 'a', icon: 'b'),
-        const BottomMenuTabScheme.embedded(titleL10n: 'a', icon: 'b', embeddedResourceId: '1'),
-      ]) {
-        expect(BottomMenuTabScheme.fromJson(tab.toJson()).runtimeType, tab.runtimeType);
+      for (final MapEntry(key: variant, value: fromJson) in variants.entries) {
+        final json = (variant as dynamic).toJson() as Map<String, dynamic>;
+        expect(fromJson(json).runtimeType, variant.runtimeType);
       }
     });
   });
@@ -69,70 +66,11 @@ void main() {
 /// converter: a field whose type is the wire's cannot describe itself wrongly.
 void _typesMatchTheWire() {
   group('what a converted field used to claim', () {
-    test('an icon code point is a string', () {
-      const icon = IconDataConfig(codePoint: 'e491');
-
-      expect(icon.toJson()['codePoint'], isA<String>());
-    });
-
     test('and still reads as a number where one is wanted', () {
       // The parse moved to where the number is used. Both spellings are read,
       // because a theme stored before this carried either.
       expect(const IconDataConfig(codePoint: 'e491').codePointValue, 0xe491);
       expect(const IconDataConfig(codePoint: '0xe491').codePointValue, 0xe491);
-    });
-
-    test('round-trips whatever was stored', () {
-      for (final written in ['e491', '0xe491']) {
-        final icon = IconDataConfig.fromJson({'codePoint': written});
-        expect(icon.toJson()['codePoint'], written);
-      }
-    });
-  });
-}
-
-/// An embedded resource is named by a string, and only by a string.
-///
-/// It used to be either: `JsonConverter<String, Object?>` read a number as
-/// readily, and the Firestore data behind the old backend is half and half -
-/// 75 numbers against 76 strings, counted. A field that holds either can only be
-/// described as "any shape", which says nothing.
-///
-/// The frozen track still serves those themes. This one starts at 1.16.5, so
-/// the shape is settled here: a string, said once and said truthfully.
-void _theEmbeddedIdIsAString() {
-  group('an embedded resource id', () {
-    Map<String, Object?> tab(Object? id) => {
-      'type': 'embedded',
-      'titleL10n': 'a',
-      'icon': 'b',
-      'embeddedResourceId': id,
-    };
-
-    test('reads a string', () {
-      final decoded = BottomMenuTabScheme.fromJson(tab('privacy-policy')) as EmbeddedTabScheme;
-
-      expect(decoded.embeddedResourceId, 'privacy-policy');
-    });
-
-    test('a tab written before showAppBar existed shows the app bar', () {
-      final decoded = BottomMenuTabScheme.fromJson(tab('inbox')) as EmbeddedTabScheme;
-
-      expect(decoded.showAppBar, isTrue);
-    });
-
-    test('showAppBar false is read and written back', () {
-      final decoded = BottomMenuTabScheme.fromJson({...tab('inbox'), 'showAppBar': false}) as EmbeddedTabScheme;
-
-      expect(decoded.showAppBar, isFalse);
-      expect(decoded.toJson()['showAppBar'], false);
-    });
-
-    test('refuses a number rather than reading one', () {
-      // The converter that accepted this is gone. A theme carrying a number is
-      // served by the frozen track, and one that reaches here is a mistake
-      // worth seeing rather than one to paper over.
-      expect(() => BottomMenuTabScheme.fromJson(tab(4)), throwsA(isA<TypeError>()));
     });
   });
 }

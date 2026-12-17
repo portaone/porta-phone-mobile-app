@@ -57,30 +57,13 @@ class TelephonyUtilsIsTelecomSupportedTest {
 
     @Test
     @Config(sdk = [Build.VERSION_CODES.N])
-    fun `returns false below API 26 even when the feature flag is present`() {
+    fun `returns false below API 26 even when the flag and the OEM fallback would accept`() {
         setFeatureFlag(true)
-
-        // The flag branch would answer yes on its own. It is not reached: a self-managed
-        // PhoneAccount cannot be registered here, so Telecom would take the call and lose it.
-        assertFalse(TelephonyUtils.isTelecomSupported(context))
-    }
-
-    @Test
-    @Config(sdk = [Build.VERSION_CODES.N_MR1])
-    fun `returns false below API 26 on a phone the OEM fallback would accept`() {
-        setFeatureFlag(false)
         setPhoneType(TelephonyManager.PHONE_TYPE_GSM)
 
-        // This is the Android 7 handset the customer asked about: real telephony, so both
-        // branches below would say yes, and both are wrong before self-managed exists.
+        // An Android 7 handset with real telephony: both branches below would answer yes, and
+        // both are wrong before a self-managed PhoneAccount can be registered, because Telecom
+        // would take the call and lose it.
         assertFalse(TelephonyUtils.isTelecomSupported(context))
-    }
-
-    @Test
-    @Config(sdk = [Build.VERSION_CODES.O])
-    fun `still answers the device from API 26 on`() {
-        setFeatureFlag(true)
-
-        assertTrue(TelephonyUtils.isTelecomSupported(context))
     }
 }

@@ -12,20 +12,12 @@ void main() {
       expect(PhoneParser.normalize('\u{1D7F6}\u{1D7E2}\u{1D7EB}'), equals('009'));
     });
 
-    test('keeps a number that already uses plain digits', () {
-      expect(PhoneParser.normalize('+380671234567'), equals('+380671234567'));
-      expect(PhoneParser.normalize('*000#'), equals('*000#'));
-    });
-
-    test('keeps everything it is not meant to replace, spacing included', () {
+    test('keeps plain digits and everything it is not meant to replace', () {
       // Stripping the punctuation people type is the dialer's job
       // (PhoneNormalizingFormatter.sanitize), not this one's.
-      expect(PhoneParser.normalize('+380 (67) 123 45 67'), equals('+380 (67) 123 45 67'));
-      expect(PhoneParser.normalize('67 123-45-67'), equals('67 123-45-67'));
-    });
-
-    test('handles an empty number', () {
-      expect(PhoneParser.normalize(''), equals(''));
+      for (final number in ['+380671234567', '*000#', '+380 (67) 123 45 67', '67 123-45-67', '']) {
+        expect(PhoneParser.normalize(number), equals(number));
+      }
     });
   });
 }

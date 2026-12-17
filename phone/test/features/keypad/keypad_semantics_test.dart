@@ -37,41 +37,40 @@ void main() {
       semantics.dispose();
     });
 
-    for (final preset in watchPresets) {
-      testWidgets('on $preset the keys, backspace and the call work through semantics', (tester) async {
-        final semantics = tester.ensureSemantics();
-        preset.apply(tester);
-        await tester.pumpWidget(harness.build());
+    // Semantics do not change with the face size: one watch is enough.
+    testWidgets('on a watch the keys, backspace and the call work through semantics', (tester) async {
+      final semantics = tester.ensureSemantics();
+      watchPresets.first.apply(tester);
+      await tester.pumpWidget(harness.build());
 
-        for (final key in ['1', '2', '3']) {
-          await tapViaSemantics(tester, find.bySemanticsIdentifier(keypadKeyId(key)));
-        }
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(numberField(tester).getSemanticsData().value, '123');
+      for (final key in ['1', '2', '3']) {
+        await tapViaSemantics(tester, find.bySemanticsIdentifier(keypadKeyId(key)));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(numberField(tester).getSemanticsData().value, '123');
 
-        expectTapTargetSemantics(
-          tester,
-          find.bySemanticsIdentifier(actionPadBackspaceId),
-          label: 'Backspace',
-          identifier: actionPadBackspaceId,
-        );
-        await tapViaSemantics(tester, find.bySemanticsIdentifier(actionPadBackspaceId));
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(numberField(tester).getSemanticsData().value, '12');
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(actionPadBackspaceId),
+        label: 'Backspace',
+        identifier: actionPadBackspaceId,
+      );
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(actionPadBackspaceId));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(numberField(tester).getSemanticsData().value, '12');
 
-        expectTapTargetSemantics(
-          tester,
-          find.bySemanticsIdentifier(actionPadVoiceCallId),
-          label: 'Audio call',
-          identifier: actionPadVoiceCallId,
-        );
-        await tapViaSemantics(tester, find.bySemanticsIdentifier(actionPadVoiceCallId));
-        verify(() => harness.callController.createCall(destination: '12')).called(1);
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(actionPadVoiceCallId),
+        label: 'Audio call',
+        identifier: actionPadVoiceCallId,
+      );
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(actionPadVoiceCallId));
+      verify(() => harness.callController.createCall(destination: '12')).called(1);
 
-        await teardownKeypad(tester);
-        semantics.dispose();
-      });
-    }
+      await teardownKeypad(tester);
+      semantics.dispose();
+    });
 
     testWidgets('nothing on the screen offers a press without saying what it does', (tester) async {
       final semantics = tester.ensureSemantics();

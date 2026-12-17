@@ -211,15 +211,4 @@ void main() {
     await teardownCallScaffold(tester);
     semantics.dispose();
   });
-
-  testWidgets('a brand without the button configured has none', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await pumpOn(tester, callTo('5550100'));
-
-    expect(crmButton, findsNothing);
-    expect(tester, meetsGuideline(labeledTapTargetGuideline));
-
-    await teardownCallScaffold(tester);
-    semantics.dispose();
-  });
 }

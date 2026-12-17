@@ -180,68 +180,51 @@ void main() {
       );
     }
 
-    for (final preset in watchPresets) {
-      testWidgets('on $preset a way in carries its full name, its id and its action on one node', (tester) async {
-        final handle = tester.ensureSemantics();
-        preset.apply(tester);
-        LoginType? chosen;
+    testWidgets('on a watch a way in carries its full name, its id and its action on one node', (tester) async {
+      final handle = tester.ensureSemantics();
+      watchPresets.first.apply(tester);
+      LoginType? chosen;
 
-        await tester.pumpWidget(
-          wrap(
-            ownScaffold: true,
-            LoginSwitchWatch(
-              body: LoginTypeSelectScreen(
-                supportedLoginTypes: const [LoginType.otpSignin, LoginType.passwordSignin],
-                onChosen: (type) => chosen = type,
-              ),
+      await tester.pumpWidget(
+        wrap(
+          ownScaffold: true,
+          LoginSwitchWatch(
+            body: LoginTypeSelectScreen(
+              supportedLoginTypes: const [LoginType.otpSignin, LoginType.passwordSignin],
+              onChosen: (type) => chosen = type,
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-
-        // The caption under the button is a short word; the node speaks the
-        // name the phone's segment shows, under the same id.
-        final l10n = AppLocalizations.of(tester.element(find.byType(LoginTypeSelectScreen)))!;
-        expectTapTargetSemantics(
-          tester,
-          find.bySemanticsIdentifier(loginTypeSegmentPasswordSigninId),
-          label: l10n.loginType_passwordSignin,
-          identifier: loginTypeSegmentPasswordSigninId,
-          pressArea: find.byKey(LoginType.passwordSignin.toLoginSegmentKey()),
-        );
-
-        await tapViaSemantics(tester, find.bySemanticsIdentifier(loginTypeSegmentPasswordSigninId));
-        expect(chosen, LoginType.passwordSignin);
-
-        handle.dispose();
-      });
-    }
-
-    testWidgets('a segment carries its id, its selected state and its action on one node', (tester) async {
-      final handle = tester.ensureSemantics();
-
-      await tester.pumpWidget(switchScreen());
-
-      // The id is placed on the segment label, which the segmented button
-      // merges into the node that also holds the selection and the tap.
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(loginTypeSegmentOtpSigninId)),
-        isSemantics(identifier: loginTypeSegmentOtpSigninId, isSelected: true, hasTapAction: true),
+        ),
       );
-      expect(
-        tester.getSemantics(find.bySemanticsIdentifier(loginTypeSegmentPasswordSigninId)),
-        isSemantics(identifier: loginTypeSegmentPasswordSigninId, isSelected: false, hasTapAction: true),
+      await tester.pumpAndSettle();
+
+      // The caption under the button is a short word; the node speaks the
+      // name the phone's segment shows, under the same id.
+      final l10n = AppLocalizations.of(tester.element(find.byType(LoginTypeSelectScreen)))!;
+      expectTapTargetSemantics(
+        tester,
+        find.bySemanticsIdentifier(loginTypeSegmentPasswordSigninId),
+        label: l10n.loginType_passwordSignin,
+        identifier: loginTypeSegmentPasswordSigninId,
+        pressArea: find.byKey(LoginType.passwordSignin.toLoginSegmentKey()),
       );
+
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(loginTypeSegmentPasswordSigninId));
+      expect(chosen, LoginType.passwordSignin);
 
       handle.dispose();
     });
 
-    testWidgets('every login type the backend can offer carries its own id', (tester) async {
+    testWidgets('every login type the backend can offer carries its id, selected state and action on one node', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
 
       await tester.pumpWidget(switchScreen(supported: LoginType.values));
 
-      // A backend that offers sign-up or QR gets those options too, and a flow
+      // The id is placed on the segment label, which the segmented button
+      // merges into the node that also holds the selection and the tap. A
+      // backend that offers sign-up or QR gets those options too, and a flow
       // has to be able to tell them apart without reading their captions.
       for (final id in [
         loginTypeSegmentOtpSigninId,
@@ -251,7 +234,7 @@ void main() {
       ]) {
         expect(
           tester.getSemantics(find.bySemanticsIdentifier(id)),
-          isSemantics(identifier: id, hasTapAction: true),
+          isSemantics(identifier: id, isSelected: id == loginTypeSegmentOtpSigninId, hasTapAction: true),
           reason: id,
         );
       }

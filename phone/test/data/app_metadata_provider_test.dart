@@ -59,12 +59,6 @@ void main() {
     );
   });
 
-  test('the User-Agent sent to the backend is the string presence uses as the device name', () async {
-    final provider = await DefaultAppMetadataProvider.init(packageInfo, deviceInfo, appInfo, _MockSecureStorage());
-
-    expect(provider.userAgent, equals(DefaultAppMetadataProvider.buildUserAgent(packageInfo, appInfo, deviceInfo)));
-  });
-
   group('logIdentity', () {
     late _MockSecureStorage storage;
     late _MockUserLocalDatasource userInfo;

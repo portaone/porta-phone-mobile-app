@@ -168,74 +168,72 @@ void main() {
       handle.dispose();
       await tester.pump();
     });
-
-    testWidgets('on $preset a tap opens the calls with the number; a record without one does nothing', (tester) async {
-      preset.apply(tester);
-      statesAre(CdrsListState(records: records, isLoading: false), CdrsListState(records: missedRecords));
-      await pumpCollectingOverflows(tester, app());
-
-      await tester.tap(find.text('callee 1'));
-      await tester.pump();
-      final route = verify(() => router.navigate(captureAny())).captured.single as NumberCdrsScreenPageRoute;
-      expect(route.args?.number, '2001');
-
-      await tester.scrollUntilVisible(find.text('callee 3'), 40, scrollable: find.byType(Scrollable).last);
-      await tester.ensureVisible(find.text('callee 3'));
-      await tester.pump();
-      await tester.tap(find.text('callee 3'));
-      await tester.pump();
-      verifyNever(() => router.navigate(any()));
-    });
-
-    testWidgets('on $preset the chip shows the missed list, and back', (tester) async {
-      preset.apply(tester);
-      statesAre(
-        CdrsListState(records: records, isLoading: false),
-        CdrsListState(records: missedRecords, isLoading: false),
-      );
-      await pumpCollectingOverflows(tester, app());
-
-      await tester.tap(find.byKey(recentsWatchFilterKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(RecentsWatchTile), findsOneWidget);
-      expect(find.text('caller 2'), findsOneWidget);
-
-      await tester.tap(find.byKey(recentsWatchFilterKey));
-      await tester.pumpAndSettle();
-      expect(find.text('callee 1'), findsOneWidget);
-    });
-
-    testWidgets('on $preset the history on its way is a loading page', (tester) async {
-      preset.apply(tester);
-      statesAre(const CdrsListState(), const CdrsListState());
-
-      expect(await pumpCollectingOverflows(tester, app()), isEmpty);
-      expect(find.byType(WatchStatePage), findsOneWidget);
-    });
-
-    testWidgets('on $preset no missed calls keeps the chip in place; the next tap on it shows all of them', (
-      tester,
-    ) async {
-      preset.apply(tester);
-      statesAre(CdrsListState(records: records, isLoading: false), const CdrsListState(isLoading: false));
-      await pumpCollectingOverflows(tester, app());
-      final onList = tester.getRect(find.byKey(recentsWatchFilterKey));
-      await tester.tapAt(onList.center);
-      await tester.pumpAndSettle();
-
-      final message = find.text('No missed calls');
-      expect(message, findsOneWidget);
-      final chip = tester.getRect(find.byKey(recentsWatchFilterKey));
-      expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
-      expect(chip.bottom, lessThanOrEqualTo(tester.getRect(message).top));
-      // The history can be asked again: Refresh on the edge, where a phone pulls.
-      expect(find.bySemanticsIdentifier(recentsWatchRefreshId), findsOneWidget);
-
-      await tester.tapAt(onList.center);
-      await tester.pumpAndSettle();
-      expect(find.text('callee 1'), findsOneWidget);
-    });
   }
+
+  testWidgets('a tap opens the calls with the number; a record without one does nothing', (tester) async {
+    watchPresets.first.apply(tester);
+    statesAre(CdrsListState(records: records, isLoading: false), CdrsListState(records: missedRecords));
+    await pumpCollectingOverflows(tester, app());
+
+    await tester.tap(find.text('callee 1'));
+    await tester.pump();
+    final route = verify(() => router.navigate(captureAny())).captured.single as NumberCdrsScreenPageRoute;
+    expect(route.args?.number, '2001');
+
+    await tester.scrollUntilVisible(find.text('callee 3'), 40, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('callee 3'));
+    await tester.pump();
+    await tester.tap(find.text('callee 3'));
+    await tester.pump();
+    verifyNever(() => router.navigate(any()));
+  });
+
+  testWidgets('the chip shows the missed list, and back', (tester) async {
+    watchPresets.first.apply(tester);
+    statesAre(
+      CdrsListState(records: records, isLoading: false),
+      CdrsListState(records: missedRecords, isLoading: false),
+    );
+    await pumpCollectingOverflows(tester, app());
+
+    await tester.tap(find.byKey(recentsWatchFilterKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(RecentsWatchTile), findsOneWidget);
+    expect(find.text('caller 2'), findsOneWidget);
+
+    await tester.tap(find.byKey(recentsWatchFilterKey));
+    await tester.pumpAndSettle();
+    expect(find.text('callee 1'), findsOneWidget);
+  });
+
+  testWidgets('the history on its way is a loading page', (tester) async {
+    watchPresets.first.apply(tester);
+    statesAre(const CdrsListState(), const CdrsListState());
+
+    expect(await pumpCollectingOverflows(tester, app()), isEmpty);
+    expect(find.byType(WatchStatePage), findsOneWidget);
+  });
+
+  testWidgets('no missed calls keeps the chip in place; the next tap on it shows all of them', (tester) async {
+    watchPresets.first.apply(tester);
+    statesAre(CdrsListState(records: records, isLoading: false), const CdrsListState(isLoading: false));
+    await pumpCollectingOverflows(tester, app());
+    final onList = tester.getRect(find.byKey(recentsWatchFilterKey));
+    await tester.tapAt(onList.center);
+    await tester.pumpAndSettle();
+
+    final message = find.text('No missed calls');
+    expect(message, findsOneWidget);
+    final chip = tester.getRect(find.byKey(recentsWatchFilterKey));
+    expect(chip, rectMoreOrLessEquals(onList, epsilon: 0.5));
+    expect(chip.bottom, lessThanOrEqualTo(tester.getRect(message).top));
+    // The history can be asked again: Refresh on the edge, where a phone pulls.
+    expect(find.bySemanticsIdentifier(recentsWatchRefreshId), findsOneWidget);
+
+    await tester.tapAt(onList.center);
+    await tester.pumpAndSettle();
+    expect(find.text('callee 1'), findsOneWidget);
+  });
 
   testWidgets('only a call the Missed list holds is read out as missed', (tester) async {
     watchPresets.first.apply(tester);

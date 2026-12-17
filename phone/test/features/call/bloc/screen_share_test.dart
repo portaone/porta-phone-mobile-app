@@ -40,8 +40,8 @@ void main() {
   Iterable<MediaStatePeerMessageRequest> mediaStates() =>
       h.signaling.requests.whereType<MediaStatePeerMessageRequest>();
 
-  test('the screen goes out on the camera\'s sender and is announced as video', () async {
-    final (:peer, camera: _) = seedVideoCall('a');
+  test('the screen goes out on the camera\'s sender, is announced as video, and the camera is let go', () async {
+    final (:peer, :camera) = seedVideoCall('a');
 
     await share('a');
 
@@ -49,13 +49,6 @@ void main() {
     expect(peer.fakeSenders.last.track?.id, 'screen-1');
     expect(h.screen.steps, ['consent', 'start service', 'capture']);
     expect(mediaStates().last.video, isTrue);
-  });
-
-  test('the camera is let go while the screen is out', () async {
-    final (peer: _, :camera) = seedVideoCall('a');
-
-    await share('a');
-
     expect(camera.stopped, isTrue);
     expect(call('a').localStream!.getVideoTracks(), isEmpty);
   });

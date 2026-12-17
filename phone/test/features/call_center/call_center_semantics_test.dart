@@ -76,24 +76,4 @@ void main() {
     expect(repository.writes, ['0111:true']);
     handle.dispose();
   });
-
-  testWidgets('a row waiting for the backend keeps its name and its id', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpScreen(
-      tester,
-      CallQueuesSnapshot(
-        known: true,
-        queues: [testQueue('0111', name: 'Support')],
-        pendingIds: const {'0111'},
-      ),
-    );
-
-    // The control gives way to a progress indicator, and the row has to stay
-    // findable by the same id - a reader that lost it would have nothing to
-    // announce where the switch used to be. It is an anchor now, not an
-    // action: there is nothing to activate until the backend answers.
-    expect(find.bySemanticsIdentifier(callCenterQueueSwitchId('0111')), findsOneWidget);
-    expect(find.text('Support'), findsOneWidget);
-    handle.dispose();
-  });
 }

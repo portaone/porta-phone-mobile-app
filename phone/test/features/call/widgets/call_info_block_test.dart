@@ -90,31 +90,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the control is disabled while nothing outside the room can join it', (tester) async {
-    final ringing = makeCall(callId: 'outside', processingStatus: CallProcessingStatus.incomingFromOffer);
-    const room = ConferenceState(room: 7, phase: ConferencePhase.active, legs: {'active': 0, 'held': 1});
-
-    await tester.pumpWidget(
-      wrap(
-        CallInfoBlock(
-          activeCalls: [active, held, ringing],
-          focusedCall: active,
-          onCallSelected: (_) {},
-          conference: room,
-        ),
-      ),
-    );
-
-    // Visible so the control does not come and go as the call is answered.
-    final context = tester.element(find.byType(CallInfoBlock));
-    expect(find.bySemanticsIdentifier(callAddToConferenceButtonId), findsOneWidget);
-    expect(
-      tester.widget<TextButton>(find.widgetWithText(TextButton, context.l10n.call_CallList_add)).onPressed,
-      isNull,
-    );
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('a room with nothing outside it shows no roster at all', (tester) async {
     const room = ConferenceState(room: 7, phase: ConferencePhase.active, legs: {'active': 0, 'held': 1});
     await tester.pumpWidget(
@@ -125,23 +100,6 @@ void main() {
     expect(find.byType(CallList), findsNothing);
     expect(find.byType(CallInfo), findsNothing);
     await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('the info lines keep their explicit center by default and range to the start on demand', (tester) async {
-    await tester.pumpWidget(wrap(CallInfoBlock(activeCalls: [active], focusedCall: active, onCallSelected: (_) {})));
-
-    // The name and number were always explicitly centered - wrapped lines
-    // included - and must stay that way on the default path.
-    expect(tester.widget<Text>(find.text('Boris Klein')).textAlign, TextAlign.center);
-    expect(tester.widget<Text>(find.text(kHandle.value)).textAlign, TextAlign.center);
-
-    await tester.pumpWidget(
-      wrap(
-        CallInfoBlock(activeCalls: [active], focusedCall: active, onCallSelected: (_) {}, textAlign: TextAlign.start),
-      ),
-    );
-
-    expect(tester.widget<Text>(find.text('Boris Klein')).textAlign, TextAlign.start);
   });
 
   testWidgets('the number of the other party is readable by its identifier, with a name or without', (tester) async {

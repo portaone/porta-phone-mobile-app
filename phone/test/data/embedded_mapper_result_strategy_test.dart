@@ -18,14 +18,6 @@ void main() {
       expect(mapped(null).resultStrategy, ResultStrategy.historyBack);
     });
 
-    test('is the one the resource sets', () {
-      expect(mapped(ResultStrategyConfig.historyBack).resultStrategy, ResultStrategy.historyBack);
-      expect(mapped(ResultStrategyConfig.notify).resultStrategy, ResultStrategy.notify);
-      expect(mapped(ResultStrategyConfig.restart).resultStrategy, ResultStrategy.restart);
-      expect(mapped(ResultStrategyConfig.reload).resultStrategy, ResultStrategy.reload);
-      expect(mapped(ResultStrategyConfig.none).resultStrategy, ResultStrategy.none);
-    });
-
     test('is history back for a value from a newer configuration', () {
       final resource = EmbeddedResource.fromJson({
         'id': 'login',

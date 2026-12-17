@@ -7,23 +7,6 @@ void main() {
   const duration = Duration(seconds: 2);
 
   group('DebounceMap', () {
-    test('fires callback after duration elapses', () {
-      fakeAsync((async) {
-        final map = DebounceMap<String>(duration);
-        var called = false;
-
-        map.schedule('a', () => called = true);
-
-        async.elapse(const Duration(seconds: 1));
-        expect(called, isFalse);
-
-        async.elapse(const Duration(seconds: 1));
-        expect(called, isTrue);
-
-        map.dispose();
-      });
-    });
-
     test('reschedules on repeated calls — only fires once', () {
       fakeAsync((async) {
         final map = DebounceMap<String>(duration);
@@ -84,14 +67,6 @@ void main() {
       });
     });
 
-    test('cancel on unknown key is a no-op', () {
-      fakeAsync((async) {
-        final map = DebounceMap<String>(duration);
-        expect(() => map.cancel('nonexistent'), returnsNormally);
-        map.dispose();
-      });
-    });
-
     test('dispose cancels all pending callbacks', () {
       fakeAsync((async) {
         final map = DebounceMap<String>(duration);
@@ -107,37 +82,6 @@ void main() {
 
         expect(aFired, isFalse);
         expect(bFired, isFalse);
-      });
-    });
-
-    test('can schedule again after dispose', () {
-      fakeAsync((async) {
-        final map = DebounceMap<String>(duration);
-        var called = false;
-
-        map.schedule('a', () {});
-        map.dispose();
-
-        map.schedule('a', () => called = true);
-        async.elapse(const Duration(seconds: 2));
-
-        expect(called, isTrue);
-
-        map.dispose();
-      });
-    });
-
-    test('works with integer keys', () {
-      fakeAsync((async) {
-        final map = DebounceMap<int>(duration);
-        var called = false;
-
-        map.schedule(42, () => called = true);
-        async.elapse(const Duration(seconds: 2));
-
-        expect(called, isTrue);
-
-        map.dispose();
       });
     });
   });

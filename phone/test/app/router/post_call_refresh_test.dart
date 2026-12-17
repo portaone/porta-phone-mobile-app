@@ -73,31 +73,15 @@ void main() {
     return sync;
   }
 
-  test('with call history enabled, a finished call refreshes both the history and the user record', () {
-    final refresh = PostCallRefresh(userInfoSync: userInfoSync(), cdrsSync: cdrsSync());
-
-    refresh();
-
-    verify(() => cdrsTask.invalidate(after: _postCallDelay)).called(1);
-    verify(() => userTask.invalidate(after: _postCallDelay)).called(1);
-  });
-
-  test('without call history, a finished call still refreshes the user record', () {
-    final refresh = PostCallRefresh(userInfoSync: userInfoSync());
-
-    refresh();
+  test('a finished call refreshes the user record, and the history where there is one', () {
+    PostCallRefresh(userInfoSync: userInfoSync())();
 
     verify(() => userTask.invalidate(after: _postCallDelay)).called(1);
     verifyNever(() => cdrsTask.invalidate(after: any(named: 'after')));
-  });
 
-  test('repeated call endings request one deferred refresh each, leaving debounce to the task', () {
-    final refresh = PostCallRefresh(userInfoSync: userInfoSync(), cdrsSync: cdrsSync());
+    PostCallRefresh(userInfoSync: userInfoSync(), cdrsSync: cdrsSync())();
 
-    refresh();
-    refresh();
-
-    verify(() => userTask.invalidate(after: _postCallDelay)).called(2);
-    verify(() => cdrsTask.invalidate(after: _postCallDelay)).called(2);
+    verify(() => cdrsTask.invalidate(after: _postCallDelay)).called(1);
+    verify(() => userTask.invalidate(after: _postCallDelay)).called(1);
   });
 }

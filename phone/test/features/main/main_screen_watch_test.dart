@@ -116,7 +116,9 @@ void main() {
   }
 
   for (final preset in watchPresets) {
-    testWidgets('on $preset the hub fits: every section, its count, and settings, with no tab bar', (tester) async {
+    testWidgets('on $preset the hub fits: its name, every section, its count, and settings, with no tab bar', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       preset.apply(tester);
 
@@ -128,6 +130,7 @@ void main() {
       expect(find.text('3'), findsOneWidget);
       expect(find.bySemanticsIdentifier(mainAppBarId), findsOneWidget);
       expect(find.bySemanticsIdentifier(mainAppBarConnectionStatusConnectingId), findsOneWidget);
+      expect(find.text('Brand Phone').hitTestable(), findsOneWidget, reason: 'headed by the name it is given');
 
       handle.dispose();
     });
@@ -195,40 +198,11 @@ void main() {
       handle.dispose();
     });
   }
-
-  testWidgets('the hub is headed by the name it is given', (tester) async {
-    watchPresets.first.apply(tester);
-    await pumpCollectingOverflows(tester, shell());
-
-    expect(find.text('Brand Phone').hitTestable(), findsOneWidget);
-  });
-
-  testWidgets('a phone keeps its tab bar', (tester) async {
-    handsetPresets.first.apply(tester);
-    await pumpCollectingOverflows(tester, shell());
-
-    expect(find.byType(BottomNavigationBar), findsOneWidget);
-  });
 }
 
 class _MockCallBloc extends MockBloc<CallEvent, CallState> implements CallBloc {}
 
 class _MockSessionStatusCubit extends MockCubit<SessionStatusState> implements SessionStatusCubit {}
-
-class _Counter extends StatefulWidget {
-  const _Counter();
-
-  @override
-  State<_Counter> createState() => _CounterState();
-}
-
-class _CounterState extends State<_Counter> {
-  var _taps = 0;
-
-  @override
-  Widget build(BuildContext context) =>
-      TextButton(onPressed: () => setState(() => _taps++), child: Text('taps $_taps'));
-}
 
 class _Purpose implements DestinationPickPurpose {
   @override
