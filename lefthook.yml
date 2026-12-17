@@ -75,10 +75,19 @@ pre-push:
       glob: "phone/**"
       run: flutter analyze
 
+    # One suite, as on Jenkins: `flutter test` alone compiles each test file on its own.
+    # The tests see only Dart code, assets and manifests, so docs and native code skip them.
     phone-test:
       root: phone/
-      glob: "phone/**"
-      run: flutter test
+      glob:
+        - "phone/{lib,test,assets}/**"
+        - "phone/pubspec.{yaml,lock}"
+        - "phone/packages/**/{lib,test,assets}/**"
+        - "phone/packages/**/pubspec.{yaml,lock}"
+        # link_launch_schemes_test reads the URL schemes the app declares.
+        - "phone/android/app/src/main/AndroidManifest.xml"
+        - "phone/ios/Runner/Info.plist"
+      run: bash tool/scripts/test-as-one-suite.sh
 
     # Pure-Dart packages keep their tests out of `flutter test` in phone/, so they run here.
     # They are members of the phone workspace, which needs the Flutter SDK to resolve: a bare

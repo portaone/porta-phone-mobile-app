@@ -48,19 +48,9 @@ RUN flutter pub get \
     && for p in packages/signaling_service/*/; do (cd "$p" && flutter pub get) || exit 1; done
 ENV PHONE_PACKAGE_TESTS=true
 # flutter test compiles every test file on its own, with the whole app behind it; for the
-# ~370 files of phone/test that compilation is most of the run (~16 min). test/all_test.dart,
-# generated here from whatever test files there are, imports them all as groups, so they
-# compile once (~3 min). They share one process, so a test that changes global state
-# (platform channel mocks, Logger.root.level, the app lifecycle state) has to restore it
-# in its own tearDown.
-CMD cd test && { \
-      echo "import 'package:flutter_test/flutter_test.dart';"; \
-      find . -name '*_test.dart' ! -name all_test.dart | sort | awk '{printf "import \x27%s\x27 as t%d;\n", $0, NR}'; \
-      echo 'void main() {'; \
-      find . -name '*_test.dart' ! -name all_test.dart | sort | awk '{printf "  group(\x27%s\x27, t%d.main);\n", $0, NR}'; \
-      echo '}'; \
-    } > all_test.dart && cd ..; \
-    rc=0; echo "=== ."; flutter test --no-pub --reporter=failures-only test/all_test.dart || rc=1; \
+# files of phone/test that compilation is most of the run (~16 min).
+# tool/scripts/test-as-one-suite.sh runs them as one suite that compiles once (~3 min).
+CMD rc=0; echo "=== ."; bash tool/scripts/test-as-one-suite.sh --no-pub --reporter=failures-only || rc=1; \
     [ "$PHONE_PACKAGE_TESTS" = true ] || exit $rc; \
     for d in $(find packages -name pubspec.yaml -not -path '*/example/*' -printf '%h\n' | sort); do \
       [ -d "$d/test" ] || continue; echo "=== $d"; \
