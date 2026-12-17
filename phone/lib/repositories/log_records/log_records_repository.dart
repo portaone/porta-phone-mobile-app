@@ -95,8 +95,22 @@ class LogRecordsFileRepositoryImpl implements LogRecordsRepository {
 
   final ReadableRotatingFileAppender appender;
 
+  /// The UI isolate's records merged with those of the background isolates, which
+  /// write files of their own.
   @override
-  Future<List<String>> getLogRecords() async => appender.readAllLogs();
+  Future<List<String>> getLogRecords() async {
+    final main = await appender.readAllLogs();
+    final files = LogFiles(appender.baseFilePath);
+    final background = <List<String>>[];
+    for (final path in await files.backgroundPaths()) {
+      try {
+        background.add(await LogFiles.readLines(File(path)));
+      } catch (_) {
+        // A background log that cannot be read leaves the rest of the log readable.
+      }
+    }
+    return LogFiles.merge(main, background);
+  }
 
   @override
   Future<void> attachToLogger(Logger logger) async => appender.attachToLogger(logger);
@@ -218,10 +232,9 @@ class ReadableRotatingFileAppender extends RotatingFileAppender {
       }
     }
 
-    // Delete the native callkeep log, its single rotated backup, and the cross-process lock file.
-    await LogFiles(baseFilePath).deleteNative(
+    await LogFiles(baseFilePath).deleteExtra(
       onError: (path, e) {
-        if (kDebugMode) print('Error deleting native log file $path: $e');
+        if (kDebugMode) print('Error deleting log file $path: $e');
       },
     );
   }
