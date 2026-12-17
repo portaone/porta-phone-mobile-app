@@ -623,10 +623,12 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
   // exists only on Android (iOS cannot watch a file at all).
   final appPath = Platform.isAndroid ? (await _isolateContext()).appPath : await AppPath.init();
 
-  final appPush = AppRemotePush.fromFCM(message);
-
-  logger.info('onBackgroundMessage: ${_pushSummary(appPush)}');
+  // Before the parse: a push the app cannot read is still a push it got. The whole message is for FINE.
+  logger.info('onBackgroundMessage received: id=${message.messageId}, ${_deliveryDelay(message)}');
   logger.fine('onBackgroundMessage payload: ${message.toMap()}');
+
+  final appPush = AppRemotePush.fromFCM(message);
+  logger.info('onBackgroundMessage: ${_pushSummary(appPush)}');
 
   if (!kIsWeb && appPush is PendingCallPush && Platform.isAndroid) {
     // Known issue: [SqliteException] with code 5 (database is locked) may occur
@@ -664,6 +666,15 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
           .run();
     }
   }
+}
+
+/// How long the push took from the server to this handler, to tell a late delivery
+/// (Doze, a restricted app) from a late send.
+String _deliveryDelay(RemoteMessage message) {
+  // A message without a sent time carries 0, which parses to 1970.
+  final sentTime = message.sentTime;
+  if (sentTime == null || sentTime.millisecondsSinceEpoch <= 0) return 'delay unknown';
+  return 'delay ${DateTime.now().difference(sentTime).inMilliseconds} ms';
 }
 
 /// Attempts to resolve the contact name from the database, falling back to push data on error.
