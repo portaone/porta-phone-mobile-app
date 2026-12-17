@@ -155,10 +155,11 @@ Future<void> onPushNotificationSyncCallback(CallkeepIncomingCallMetadata? metada
   try {
     await _runSession(context, metadata);
   } finally {
-    // The session's last record is written: the next push isolate takes the log file. This
-    // runs before the callback returns, not after the teardown, which may never finish (see
-    // [_runSession]); what the teardown logs from here on reaches only the console.
-    await context.logFile?.dispose();
+    // The session's last record is written: the next push isolate takes the log file, and
+    // what remote logging holds is sent before the isolate is gone. This runs before the
+    // callback returns, not after the teardown, which may never finish (see [_runSession]);
+    // what the teardown logs from here on reaches only the console.
+    await context.releaseLogs();
   }
 }
 
