@@ -2,29 +2,46 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
         <!--
-            SignalingForegroundService uses foregroundServiceType="phoneCall".
+            SignalingForegroundService uses foregroundServiceType="specialUse".
 
-            This service maintains a persistent WebSocket connection to the WebTrit VoIP
-            signaling server so that incoming call invitations (SDP offers, ICE candidates)
-            are delivered to the device immediately — within the SIP ring timeout (~30 s).
-            Without this service, incoming VoIP calls cannot be received reliably in the
-            background on devices where FCM high-priority push is restricted (Xiaomi MIUI,
-            Huawei EMUI). The phoneCall type is appropriate because the sole purpose of this
-            service is to enable VoIP call delivery.
+            This service keeps a WebSocket to the user's VoIP signaling server open while the
+            app is in the background, so that incoming call invitations reach the device
+            within the SIP ring timeout (~30 s) on devices where push is not available or is
+            held back (no Google services, Huawei, MIUI). It does not carry a call: a call that
+            rings or is answered runs in the callkeep services, which keep the phoneCall type.
+            No other type fits a connection that stays open with no call: phoneCall is for an
+            ongoing call, and Android 15 refuses to start phoneCall from BOOT_COMPLETED, while
+            specialUse is allowed there.
 
-            Required permission: FOREGROUND_SERVICE_PHONE_CALL (declared above).
-            Applies on Android 14+ (API 34+); older versions pass type=0.
+            Required permission: FOREGROUND_SERVICE_SPECIAL_USE (declared above). The property
+            below is the description Google Play reviews. Applies on Android 14+ (API 34+);
+            older versions pass type=0.
         -->
         <service
             android:name=".SignalingForegroundService"
-            android:foregroundServiceType="phoneCall"
-            android:exported="false" />
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the connection to the user's VoIP server open to receive incoming calls on devices where push notifications are not available." />
+        </service>
+
+        <!-- Starts the listener after a reboot or an app update when persistent mode is in use. -->
+        <receiver
+            android:name=".SignalingBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

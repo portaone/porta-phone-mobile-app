@@ -230,11 +230,7 @@ class SignalingForegroundService : Service() {
         // Enqueue restart before any teardown so the job is queued while the process is still valid.
         // Credentials guard: stopService() calls clearConnectionConfig() before stopping the service,
         // so after explicit logout coreUrl is already empty here and no job is scheduled.
-        if (StorageDelegate.getCoreUrl(applicationContext).isNotEmpty() &&
-            StorageDelegate.getTenantId(applicationContext).isNotEmpty() &&
-            StorageDelegate.getToken(applicationContext).isNotEmpty() &&
-            StorageDelegate.getCallbackDispatcher(applicationContext) != 0L
-        ) {
+        if (StorageDelegate.hasConnectionConfig(applicationContext)) {
             SignalingRestartWorker.enqueue(applicationContext, delayMillis = 15_000)
         }
         Log.d(TAG, "SignalingForegroundService onDestroy")
@@ -262,10 +258,7 @@ class SignalingForegroundService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         Log.d(TAG, "onTaskRemoved")
-        if (StorageDelegate.getCoreUrl(applicationContext).isNotEmpty() &&
-                   StorageDelegate.getTenantId(applicationContext).isNotEmpty() &&
-                   StorageDelegate.getToken(applicationContext).isNotEmpty() &&
-                   StorageDelegate.getCallbackDispatcher(applicationContext) != 0L) {
+        if (StorageDelegate.hasConnectionConfig(applicationContext)) {
             // Enqueue a fast restart in case the OS doesn't honour START_STICKY.
             // REPLACE resets any accumulated backoff: task removal is a UI action, not a
             // connection failure, so an immediate retry is appropriate.
@@ -307,17 +300,15 @@ class SignalingForegroundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        // FOREGROUND_SERVICE_TYPE_PHONE_CALL: this service maintains a persistent
-        // WebSocket to the WebTrit VoIP signaling server so that incoming call invitations
-        // are delivered immediately. The phoneCall type applies because the sole purpose
-        // of this service is to enable VoIP call receipt.
+        // FOREGROUND_SERVICE_TYPE_SPECIAL_USE: this service keeps a WebSocket to the VoIP
+        // signaling server open in the background so that incoming call invitations arrive
+        // in time; it never carries a call itself (see the manifest for why this type).
         // Passed to startForeground() on API 34+ only; older versions pass 0.
         //
-        // WT-1524: Android 15+ blocks starting a phoneCall FGS from any background context
-        // (BOOT_COMPLETED broadcasts, START_STICKY restarts that originate from boot, and
-        // mem-pressure re-creations while backgrounded). The exception is thrown here on the
-        // main thread inside onCreate, AFTER startForegroundService() has already returned on
-        // another thread — so a try-catch around startForegroundService() in
+        // Android 12+ refuses a foreground service started from the background unless an
+        // exemption applies, whatever its type. The exception is thrown here on the main
+        // thread inside onCreate, AFTER startForegroundService() has already returned on
+        // another thread - so a try-catch around startForegroundService() in
         // SignalingRestartWorker cannot protect against it. This is the only place that can
         // stop the crash: on ForegroundServiceStartNotAllowedException we stopSelf() instead
         // of crashing, and onDestroy re-enqueues SignalingRestartWorker (delay 15 s) so the
@@ -329,14 +320,14 @@ class SignalingForegroundService : Service() {
                 NOTIFICATION_ID,
                 notification,
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
                 else 0,
             )
         } catch (e: Exception) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 e is android.app.ForegroundServiceStartNotAllowedException
             ) {
-                Log.w(TAG, "startForeground: phoneCall type not allowed in current state — stopping for retry", e)
+                Log.w(TAG, "startForeground: start not allowed in current state - stopping for retry", e)
                 stopSelf()
             } else {
                 throw e

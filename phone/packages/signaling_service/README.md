@@ -52,9 +52,8 @@ Required `AndroidManifest.xml` permissions (declared by the plugin, merged autom
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 ```
 
-Your app manifest needs `INTERNET`. On API 34+ a `phoneCall` service also needs
-`MANAGE_OWN_CALLS` (or the dialer role), which the plugin does not declare; the app gets it from
-`webtrit_callkeep_android`.
+Your app manifest needs `INTERNET`. The service is `specialUse`: a Google Play app declares it
+in App content, Foreground service permissions.
 
 ---
 

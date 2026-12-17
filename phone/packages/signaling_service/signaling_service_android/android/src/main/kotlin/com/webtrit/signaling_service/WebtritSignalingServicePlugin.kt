@@ -109,10 +109,7 @@ class WebtritSignalingServicePlugin : FlutterPlugin, PSignalingServiceHostApi {
     override fun connect() {
         Log.d(TAG, "connect")
         if (SignalingForegroundService.isRunning) return
-        if (StorageDelegate.getCoreUrl(context).isEmpty()) return
-        if (StorageDelegate.getTenantId(context).isEmpty()) return
-        if (StorageDelegate.getToken(context).isEmpty()) return
-        if (StorageDelegate.getCallbackDispatcher(context) == 0L) return
+        if (!StorageDelegate.hasConnectionConfig(context)) return
         try {
             SignalingForegroundService.start(context)
         } catch (e: Exception) {

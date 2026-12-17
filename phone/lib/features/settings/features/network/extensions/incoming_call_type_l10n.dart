@@ -37,7 +37,7 @@ extension IncomingCallTypeL10n on IncomingCallType {
   String? remainderDescriptionL10n(BuildContext context) {
     return switch (this) {
       IncomingCallType.pushNotification => null,
-      IncomingCallType.socket => context.l10n.persistentConnectionReminderContent,
+      IncomingCallType.socket => context.l10n.settings_network_incomingCallType_socket_reminder,
     };
   }
 }

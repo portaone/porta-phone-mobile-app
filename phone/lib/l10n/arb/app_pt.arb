@@ -2449,11 +2449,6 @@
   "@permission_Text_title": {
     "description": "The title of the permissions screen where its icon does not fit (a watch face)."
   },
-  "persistentConnectionReminderContent": "Você precisa abrir o app manualmente pelo menos uma vez depois que o telefone for reiniciado para restabelecer a conexão persistente e receber chamadas.",
-  "@persistentConnectionReminderContent": {
-    "type": "text",
-    "description": "Content of a dialog explaining that the app must be manually opened after reboot to keep receiving calls using persistent connection."
-  },
   "persistentConnectionReminderTitle": "Lembrete importante",
   "@persistentConnectionReminderTitle": {
     "type": "text",
@@ -3409,6 +3404,11 @@
   "@settings_network_incomingCallType_pushNotification_title": {},
   "settings_network_incomingCallType_socket_description": "O app continua sendo executado em segundo plano e mantém sempre uma conexão ativa com o servidor. Isso aumenta as chances de receber uma chamada, mas pode consumir a bateria mais rapidamente.",
   "@settings_network_incomingCallType_socket_description": {},
+  "settings_network_incomingCallType_socket_reminder": "O app restabelece a conexão sozinho depois que o telefone é reiniciado. Alguns telefones impedem que os apps iniciem sozinhos após uma reinicialização: se você parar de receber chamadas depois de reiniciar, permita que o app inicie automaticamente nas configurações de bateria ou de inicialização de apps do telefone, ou abra o app uma vez.",
+  "@settings_network_incomingCallType_socket_reminder": {
+    "type": "text",
+    "description": "Content of the dialog shown when the user selects the persistent connection: the app reconnects after a restart by itself, unless the phone keeps apps from starting on their own."
+  },
   "settings_network_incomingCallType_socket_summary": "Mantém a própria conexão com o servidor.",
   "@settings_network_incomingCallType_socket_summary": {},
   "settings_network_incomingCallType_socket_title": "Conexão persistente com o servidor",

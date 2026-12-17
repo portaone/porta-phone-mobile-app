@@ -1063,8 +1063,6 @@ extension AppLocalizationsExtension on AppLocalizations {
         permission_manufacturer_Text_xiaomi_tip3,
       'permission_Text_description' => permission_Text_description,
       'permission_Text_title' => permission_Text_title,
-      'persistentConnectionReminderContent' =>
-        persistentConnectionReminderContent,
       'persistentConnectionReminderTitle' => persistentConnectionReminderTitle,
       'batteryOptimizationWarningTitle' => batteryOptimizationWarningTitle,
       'batteryOptimizationWarningContent' => batteryOptimizationWarningContent,
@@ -1642,6 +1640,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         settings_network_incomingCallType_pushNotification_title,
       'settings_network_incomingCallType_socket_description' =>
         settings_network_incomingCallType_socket_description,
+      'settings_network_incomingCallType_socket_reminder' =>
+        settings_network_incomingCallType_socket_reminder,
       'settings_network_incomingCallType_socket_summary' =>
         settings_network_incomingCallType_socket_summary,
       'settings_network_incomingCallType_socket_title' =>

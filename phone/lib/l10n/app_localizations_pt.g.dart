@@ -2478,10 +2478,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get permission_Text_title => 'Permissões';
 
   @override
-  String get persistentConnectionReminderContent =>
-      'Você precisa abrir o app manualmente pelo menos uma vez depois que o telefone for reiniciado para restabelecer a conexão persistente e receber chamadas.';
-
-  @override
   String get persistentConnectionReminderTitle => 'Lembrete importante';
 
   @override
@@ -3711,6 +3707,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get settings_network_incomingCallType_socket_description =>
       'O app continua sendo executado em segundo plano e mantém sempre uma conexão ativa com o servidor. Isso aumenta as chances de receber uma chamada, mas pode consumir a bateria mais rapidamente.';
+
+  @override
+  String get settings_network_incomingCallType_socket_reminder =>
+      'O app restabelece a conexão sozinho depois que o telefone é reiniciado. Alguns telefones impedem que os apps iniciem sozinhos após uma reinicialização: se você parar de receber chamadas depois de reiniciar, permita que o app inicie automaticamente nas configurações de bateria ou de inicialização de apps do telefone, ou abra o app uma vez.';
 
   @override
   String get settings_network_incomingCallType_socket_summary => 'Mantém a própria conexão com o servidor.';
