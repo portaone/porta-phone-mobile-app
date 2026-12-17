@@ -49,7 +49,7 @@ import 'services/services.dart';
 // result: two pushes a third of a second apart both enter the handler before the first init
 // resolves, and the second must wait on it rather than start an init of its own.
 // Dart isolates do not share memory -- each background isolate gets its own instance.
-final _isolateContext = AsyncOnce(IsolateContext.init);
+final _isolateContext = AsyncOnce(() => IsolateContext.init(role: 'fcm'));
 
 /// A source of the [AppThemes] the app starts on. See [bootstrap].
 typedef AppThemesLoader = Future<AppThemes> Function();
