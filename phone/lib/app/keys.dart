@@ -515,6 +515,11 @@ const voicemailForwardFailedBadgeKey = Key('voicemailForwardFailedBadge');
 const String voicemailMenuId = 'voicemailMenu';
 const String voicemailPlaybackId = 'voicemailPlayback';
 const String voicemailRetryId = 'voicemailRetry';
+const String audioClipSpeedId = 'audioClipSpeed';
+const String audioClipSpeakerId = 'audioClipSpeaker';
+const String nowPlayingBarId = 'nowPlayingBar';
+const String nowPlayingPlayPauseId = 'nowPlayingPlayPause';
+const String nowPlayingCloseId = 'nowPlayingClose';
 
 /// The voicemail list on a watch: the filter pill, the Try again of a failed
 /// read and the Refresh of an empty mailbox; the message's page: the player,

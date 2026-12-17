@@ -85,6 +85,23 @@ class AppLocalizationsUk extends AppLocalizations {
   String get alertDialogActions_yes => 'Так';
 
   @override
+  String get audioClip_Label_speaker => 'Гучномовець';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'Зараз грає';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'Зупинити й закрити';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'Швидкість відтворення';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'Пауза';
 
   @override
