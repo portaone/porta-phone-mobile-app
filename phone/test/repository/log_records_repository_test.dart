@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 
 import 'package:webtrit_phone/common/disposable.dart';
+import 'package:webtrit_phone/common/process_role.dart';
 import 'package:webtrit_phone/repositories/log_records/log_records_repository.dart';
 import 'package:webtrit_phone/repositories/log_records/native_log_forwarder.dart';
 
