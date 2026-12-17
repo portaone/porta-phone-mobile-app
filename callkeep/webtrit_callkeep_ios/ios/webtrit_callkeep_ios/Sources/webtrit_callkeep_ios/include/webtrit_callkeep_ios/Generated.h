@@ -58,6 +58,7 @@ typedef NS_ENUM(NSUInteger, WTPIncomingCallErrorEnum) {
   WTPIncomingCallErrorEnumFilteredByDoNotDisturb = 3,
   WTPIncomingCallErrorEnumFilteredByBlockList = 4,
   WTPIncomingCallErrorEnumInternal = 5,
+  WTPIncomingCallErrorEnumCallUuidAlreadyExistsAndAnswered = 6,
 };
 
 /// Wrapper for WTPIncomingCallErrorEnum to allow for nullability.
