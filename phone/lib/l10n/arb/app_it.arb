@@ -51,6 +51,32 @@
   "@alertDialogActions_ok": {},
   "alertDialogActions_yes": "Si",
   "@alertDialogActions_yes": {},
+  "audioClip_Label_speaker": "Altoparlante",
+  "@audioClip_Label_speaker": {
+    "description": "Toggle under the audio player that plays the clip on the loudspeaker; off plays it on the earpiece."
+  },
+  "audioClip_Label_speed": "{speed}×",
+  "@audioClip_Label_speed": {
+    "description": "The playback speed shown on the speed button of the audio player, e.g. 1.5×.",
+    "placeholders": {
+      "speed": {
+        "type": "String",
+        "example": "1.5"
+      }
+    }
+  },
+  "audioClip_SemanticsLabel_nowPlaying": "In riproduzione",
+  "@audioClip_SemanticsLabel_nowPlaying": {
+    "description": "Accessibility name of the bar under the toolbar that shows the clip that plays or is paused."
+  },
+  "audioClip_SemanticsLabel_stopAndClose": "Interrompi e chiudi",
+  "@audioClip_SemanticsLabel_stopAndClose": {
+    "description": "Accessibility name of the close button of that bar: stops the clip and hides the bar."
+  },
+  "audioClip_SemanticsLabel_speed": "Velocità di riproduzione",
+  "@audioClip_SemanticsLabel_speed": {
+    "description": "Accessibility name of the speed button of the audio player; its value is the speed."
+  },
   "audioClip_SemanticsLabel_pause": "Pausa",
   "@audioClip_SemanticsLabel_pause": {
     "description": "What the button of a playing clip does when pressed, for a screen reader."

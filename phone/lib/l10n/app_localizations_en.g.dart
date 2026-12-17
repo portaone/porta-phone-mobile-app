@@ -77,6 +77,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertDialogActions_yes => 'Yes';
 
   @override
+  String get audioClip_Label_speaker => 'Speaker';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'Now playing';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'Stop and close';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'Playback speed';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'Pause';
 
   @override

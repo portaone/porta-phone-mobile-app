@@ -48,6 +48,7 @@ export 'progress_overlay.dart';
 export 'safe_network_image.dart';
 export 'page_app_bar.dart';
 export 'session_app_bar.dart';
+export 'strip_scroll_anchor.dart';
 export 'tab_app_bar.dart';
 export 'screen_reader_builder.dart';
 export 'scroll_to_bottom.dart';

@@ -15,6 +15,7 @@ import 'package:webtrit_phone/l10n/app_localizations.g.mapper.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/widgets/app_lifecycle_aware.dart';
+import 'package:webtrit_phone/widgets/strip_scroll_anchor.dart';
 
 import '../bloc/bloc.dart';
 import '../cubits/cubits.dart';
@@ -68,15 +69,12 @@ class VoicemailListScope extends StatelessWidget {
     return MultiBlocListener(
       listeners: [
         BlocListener<VoicemailSessionCubit, VoicemailSessionState>(
-          listenWhen: (previous, current) => previous.items != current.items,
-          listener: (context, _) => _stopPlaybackOfRemovedVoicemail(context),
+          listenWhen: (previous, current) => _leftMailbox(context, previous, current),
+          listener: (context, _) => unawaited(context.read<AudioPlaybackService>().stop()),
         ),
         BlocListener<VoicemailCubit, VoicemailState>(
-          listenWhen: (previous, current) =>
-              previous.filter != current.filter ||
-              previous.trashedItems != current.trashedItems ||
-              previous.heardByListening != current.heardByListening,
-          listener: (context, _) => _stopPlaybackOfRemovedVoicemail(context),
+          listenWhen: (previous, current) => _leftList(context, previous, current),
+          listener: (context, _) => unawaited(context.read<AudioPlaybackService>().stop()),
         ),
         BlocListener<VoicemailCubit, VoicemailState>(
           listenWhen: (previous, current) =>
@@ -115,19 +113,27 @@ class VoicemailListScope extends StatelessWidget {
     ).ignore();
   }
 
-  // The player is screen-scoped and not owned by the tiles, so when the active
-  // voicemail leaves the list (deleted on this device or remotely, or simply
-  // filtered out from under it) nothing else stops the audio.
-  void _stopPlaybackOfRemovedVoicemail(BuildContext context) {
-    final controller = context.read<AudioPlaybackService>();
-    final activeId = controller.activeId;
-    final visibleItems = VoicemailView(
-      mailbox: context.read<VoicemailSessionCubit>().state,
-      screen: context.read<VoicemailCubit>().state,
-    ).visibleItems;
-    if (activeId != null && !visibleItems.any((it) => it.id == activeId)) {
-      unawaited(controller.stop());
-    }
+  // The player is the session's and not the tiles', so these stop the active
+  // message when it goes away under a list. Both lists, the tab and the one in
+  // settings, listen, each with a filter of its own: a message one of them
+  // does not show is not stopped by it, the mini player takes it.
+
+  /// Whether the active message has left the mailbox: deleted on this device
+  /// or remotely. Heard, saved or the like, it is still there.
+  static bool _leftMailbox(BuildContext context, VoicemailSessionState previous, VoicemailSessionState current) {
+    final id = context.read<AudioPlaybackService>().activeId;
+    return id != null && previous.items.any((it) => it.id == id) && !current.items.any((it) => it.id == id);
+  }
+
+  /// Whether this list's own change - another filter, the trash emptied, New
+  /// letting go of what was heard - took the active message out of it.
+  static bool _leftList(BuildContext context, VoicemailState previous, VoicemailState current) {
+    final id = context.read<AudioPlaybackService>().activeId;
+    if (id == null) return false;
+    final mailbox = context.read<VoicemailSessionCubit>().state;
+    bool shows(VoicemailState screen) =>
+        VoicemailView(mailbox: mailbox, screen: screen).visibleItems.any((it) => it.id == id);
+    return shows(previous) && !shows(current);
   }
 }
 
@@ -291,7 +297,7 @@ class _TrashFootnote extends StatelessWidget {
   }
 }
 
-class VoicemailListView extends StatelessWidget {
+class VoicemailListView extends StatefulWidget {
   const VoicemailListView({
     super.key,
     required this.items,
@@ -325,44 +331,63 @@ class VoicemailListView extends StatelessWidget {
   final PageRouteInfo origin;
 
   @override
+  State<VoicemailListView> createState() => _VoicemailListViewState();
+}
+
+class _VoicemailListViewState extends State<VoicemailListView> {
+  final _controller = StripAnchoredScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cubit = context.read<VoicemailCubit>();
     final colorScheme = Theme.of(context).colorScheme;
+    final items = widget.items;
 
-    return ListView.separated(
-      // A mailbox with a message or two has nothing to scroll, and a list that
-      // cannot scroll swallows the drag instead of passing it to the refresh
-      // indicator above it.
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => Divider(color: colorScheme.surfaceContainerHigh, height: 1),
-      itemBuilder: (_, index) {
-        final item = items[index];
-        return VoicemailTile(
-          voicemail: item,
-          displayName: item.displaySender,
-          selected: selectedVoicemailsIds.contains(item.id),
-          onDeleted: (it) => deleteVoicemail(context, it, trashSupported: trashSupported),
-          saveSupported: saveSupported,
-          trashSupported: trashSupported,
-          forwardSupported: forwardSupported,
-          inTrash: inTrash,
-          forward: forwardOf?.call(item),
-          forwardedByName: forwarderOf?.call(item),
-          onToggleSeenStatus: (it) => cubit.toggleSeenStatus(it),
-          onListened: (it) => cubit.markHeardByListening(it),
-          onToggleSavedStatus: (it) => cubit.toggleSavedStatus(it),
-          onForwarded: (it) => _onForwardVoicemail(context, it),
-          onForwardRetried: (it, recipient) => _forwarding(context).send(it, recipient),
-          onOpenContact: (it) => _onOpenContact(context, it),
-          onRestored: (it) => cubit.restoreVoicemail(it.id),
-          onDeletedPermanently: (it) => deleteVoicemailPermanently(context, it),
-          onCall: (it) => cubit.startCall(it),
-          selecting: isMultipleVoicemailsSelection,
-          onLongPress: (it) => cubit.toggleSelection(it),
-          onTap: isMultipleVoicemailsSelection ? (it) => cubit.toggleSelection(it) : null,
-        );
-      },
+    // A message played here brings the mini player in above the list.
+    return StripScrollAnchor(
+      controller: _controller,
+      child: ListView.separated(
+        controller: _controller,
+        // A mailbox with a message or two has nothing to scroll, and a list that
+        // cannot scroll swallows the drag instead of passing it to the refresh
+        // indicator above it.
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => Divider(color: colorScheme.surfaceContainerHigh, height: 1),
+        itemBuilder: (_, index) {
+          final item = items[index];
+          return VoicemailTile(
+            voicemail: item,
+            displayName: item.displaySender,
+            selected: widget.selectedVoicemailsIds.contains(item.id),
+            onDeleted: (it) => deleteVoicemail(context, it, trashSupported: widget.trashSupported),
+            saveSupported: widget.saveSupported,
+            trashSupported: widget.trashSupported,
+            forwardSupported: widget.forwardSupported,
+            inTrash: widget.inTrash,
+            forward: widget.forwardOf?.call(item),
+            forwardedByName: widget.forwarderOf?.call(item),
+            onToggleSeenStatus: (it) => cubit.toggleSeenStatus(it),
+            onListened: (it) => cubit.markHeardByListening(it),
+            onToggleSavedStatus: (it) => cubit.toggleSavedStatus(it),
+            onForwarded: (it) => _onForwardVoicemail(context, it),
+            onForwardRetried: (it, recipient) => _forwarding(context).send(it, recipient),
+            onOpenContact: (it) => _onOpenContact(context, it),
+            onRestored: (it) => cubit.restoreVoicemail(it.id),
+            onDeletedPermanently: (it) => deleteVoicemailPermanently(context, it),
+            onCall: (it) => cubit.startCall(it),
+            selecting: widget.isMultipleVoicemailsSelection,
+            onLongPress: (it) => cubit.toggleSelection(it),
+            onTap: widget.isMultipleVoicemailsSelection ? (it) => cubit.toggleSelection(it) : null,
+          );
+        },
+      ),
     );
   }
 
@@ -389,7 +414,7 @@ class VoicemailListView extends StatelessWidget {
   ///
   /// The request outlives this screen, which is the point: the colleague is
   /// chosen two sections away, and reached from settings this screen is torn
-  /// down on the way there. The choice brings the person back to [origin],
+  /// down on the way there. The choice brings the person back to [widget.origin],
   /// where the message shows that it is being forwarded, and afterwards
   /// carries a mark if that did not go through. Refused where somebody is
   /// already choosing for a call in hand - then the person stays where they
@@ -408,7 +433,7 @@ class VoicemailListView extends StatelessWidget {
         announcement: l10n.voicemail_Label_forwardChoosing,
         pickLabel: l10n.voicemail_SemanticsLabel_forwardTo,
         messageId: voicemail.id,
-        origin: origin,
+        origin: widget.origin,
         onPicked: (recipient) => forwarding.send(voicemail, recipient),
       ),
     );

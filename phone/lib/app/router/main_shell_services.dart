@@ -69,6 +69,11 @@ class MainShellServices extends StatelessWidget {
         if (featureAccess.bottomMenuConfig.getTabEnabled<RecentsBottomMenuTab>()?.supportsCallHistory == true)
           Provider<CdrsSync>(create: _createCdrsSync, dispose: (context, sync) => sync.dispose(), lazy: false),
         Provider<CdrsHistoryWalk>(create: _createCdrsHistoryWalk),
+        // One player for the session: one clip at a time across every screen
+        // that plays audio, released with the session.
+        ChangeNotifierProvider<AudioPlaybackService>(
+          create: (context) => AudioPlaybackService(appLifecycle: context.read<AppLifecycle>()),
+        ),
         if (featureAccess.voicemailAvailable)
           Provider<VoicemailSync>(
             create: _createVoicemailSync,

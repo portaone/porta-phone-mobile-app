@@ -83,7 +83,7 @@ class _NumberCdrsScreenState extends State<NumberCdrsScreen> {
     final theme = Theme.of(context);
     final outlinedButtonStyles = theme.extension<OutlinedButtonStyles>();
     final style = theme.extension<NumberCdrsScreenStyles>()?.primary;
-    final topPadding = MediaQuery.paddingOf(context).top;
+    final topPadding = SessionAppBar.titleRowContentTop(context, toolbarHeight: style?.appBarTheme?.toolbarHeight);
 
     final RenderBox? headerBox = headerKey.currentContext?.findRenderObject() as RenderBox?;
     final headerHeight = headerBox?.size.height ?? 260;

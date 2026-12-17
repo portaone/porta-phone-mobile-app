@@ -71,6 +71,20 @@ abstract class SessionAppBar extends StatelessWidget implements PreferredSizeWid
   /// The room every bar keeps under its rows for the session's strip.
   static const stripHeight = 60.0;
 
+  /// Where content drawn into the title row of a bar without rows starts, on
+  /// a screen whose body runs under its bar: under the status bar while the
+  /// session's strip is closed, so it sits beside the back button, and under
+  /// the whole bar once the strip is open, so the strip does not cover it; in
+  /// between it moves with the strip.
+  ///
+  /// [toolbarHeight] is the height of the title row when the screen's own bar
+  /// theme sets one that [context], above the screen's scaffold, does not see.
+  static double titleRowContentTop(BuildContext context, {double? toolbarHeight}) {
+    final extent = context.select<SessionAppBarStrip?, double>((strip) => strip?.extent ?? 0);
+    final titleRow = toolbarHeight ?? AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
+    return MediaQuery.paddingOf(context).top + extent * (titleRow + stripHeight);
+  }
+
   /// The size [AppBar] itself reports, with the whole strip. Scaffold reads a
   /// height the theme sets for the title row only from that size, so a
   /// computed one would drop it.
@@ -96,7 +110,11 @@ abstract class SessionAppBar extends StatelessWidget implements PreferredSizeWid
       leadingWidth: leadingWidthOf(context),
       titleSpacing: titleSpacingOf(context),
       actions: buildActions(context),
-      bottom: rows.isEmpty && stripExtent == 0 ? null : _Bottom(rows: rows, stripExtent: stripExtent, strip: strip),
+      // Under a strip the bar keeps its bottom while the strip is closed too:
+      // AppBar lays the title row out differently with and without one, and
+      // switching would build the title and the actions again each time the
+      // strip opens or closes, taking a screen reader's focus off them.
+      bottom: rows.isEmpty && strip == null ? null : _Bottom(rows: rows, stripExtent: stripExtent, strip: strip),
       flexibleSpace: flexibleSpace,
       backgroundColor: backgroundColor,
       elevation: elevation,

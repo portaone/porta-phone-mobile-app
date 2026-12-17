@@ -194,7 +194,9 @@ void main() {
       expect(find.byType(VoicemailTile), findsNWidgets(2));
     });
 
-    testWidgets('a message marked heard that nobody listened to takes its player with it', (tester) async {
+    // The other list - the tab or the one in settings - started it: heard by
+    // listening there, it is not kept here, and still in the mailbox.
+    testWidgets('a message heard on the other list plays on, out of these rows', (tester) async {
       whenListen(
         cubit,
         const Stream<VoicemailState>.empty(),
@@ -214,8 +216,9 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
 
-      expect(controller.activeId, isNull);
-      verify(() => player.stop()).called(1);
+      expect(controller.activeId, 'vm-1');
+      verifyNever(() => player.stop());
+      expect(find.byType(VoicemailTile), findsNothing);
     });
 
     testWidgets('playback stops when the messages heard by listening are let go of', (tester) async {
