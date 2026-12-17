@@ -50,6 +50,16 @@ class RecentCdrsScreenPage extends StatelessWidget {
             historyWalk: historyWalk,
           )..init(),
         ),
+        if (featureAccess.recordingsAvailable)
+          BlocProvider(
+            create: (context) => RecordedRecentCdrsCubit(
+              context.read<CdrsLocalRepository>(),
+              context.read<CdrsRemoteRepository>(),
+              cdrsSync,
+              cdrsSync,
+              historyWalk: historyWalk,
+            )..init(),
+          ),
       ],
       child: RecentCdrsScreen(
         title: Text(EnvironmentConfig.APP_NAME),
@@ -61,6 +71,7 @@ class RecentCdrsScreenPage extends StatelessWidget {
         videoEnabled: featureAccess.callConfig.capabilities.isVideoCallEnabled,
         chatsEnabled: featureAccess.messagingConfig.chatsPresent,
         smssEnabled: featureAccess.messagingConfig.smsPresent,
+        recordingsEnabled: featureAccess.recordingsAvailable,
       ),
     );
   }

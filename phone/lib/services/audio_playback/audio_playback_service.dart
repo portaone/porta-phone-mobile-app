@@ -147,6 +147,10 @@ class AudioPlaybackService extends ChangeNotifier {
 
   bool _lastPlaying = false;
   bool _isLoading = false;
+
+  /// Whether the active clip's source is still being fetched or loaded: a
+  /// press on it then is not a resume of what the player held before.
+  bool _sourcePending = false;
   bool _playedOut = false;
   Object? _error;
   final _loadingDebounce = Debounce(const Duration(milliseconds: 200));
@@ -182,9 +186,15 @@ class AudioPlaybackService extends ChangeNotifier {
   /// Reads the peaks kept for clip [id] by an earlier play, once, so a row
   /// that is not playing shows its waveform too; listeners hear when they
   /// arrive. Nothing is read without a [cacheBasePath], where they are kept.
-  void loadPeaks({required String id, required Uri uri, String? cacheBasePath, String? cacheKey}) {
+  void loadPeaks({required String id, required Uri uri, String? cacheBasePath, String? cacheKey}) =>
+      _loadKeptPeaks(id, _peaksFileFor(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey));
+
+  /// [loadPeaks] for a clip played with [playFetched], from the [peaksFile]
+  /// it was given.
+  void loadKeptPeaks({required String id, required File peaksFile}) => _loadKeptPeaks(id, peaksFile);
+
+  void _loadKeptPeaks(String id, File? file) {
     if (_peaks.containsKey(id) || !_peaksAsked.add(id)) return;
-    final file = _peaksFileFor(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey);
     if (file == null) return;
     unawaited(
       audio_peaks.readPeaks(file).then((peaks) {
@@ -250,10 +260,15 @@ class AudioPlaybackService extends ChangeNotifier {
   bool get isMidMessage => _activeId != null && _error == null && !_playedOut;
 
   void _onAppLifecycleStateChanged() {
-    if (_appLifecycleState.value == AppLifecycleState.paused) {
-      _player.stop();
-      _releaseRoute();
+    if (_appLifecycleState.value != AppLifecycleState.paused) return;
+    // A clip still on its way would start playing in the background once it
+    // arrives: it is dropped instead, and played again from its row.
+    if (_sourcePending) {
+      unawaited(stop());
+      return;
     }
+    _player.stop();
+    _releaseRoute();
   }
 
   /// Hears clips on [route] from now on, the one playing included.
@@ -318,14 +333,40 @@ class AudioPlaybackService extends ChangeNotifier {
     String? cacheKey,
     bool isLocal = false,
     AudioClipCaption? caption,
+  }) => _play(
+    id: id,
+    caption: caption,
+    load: () =>
+        _buildSource(uri: uri, headers: headers, cacheBasePath: cacheBasePath, cacheKey: cacheKey, isLocal: isLocal),
+    keepPeaksIn: _peaksFileFor(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey),
+  );
+
+  /// Plays the clip [id] from the file [fetch] brings to the phone, or
+  /// resumes it if it is the active one. The clip is loading while the file
+  /// comes - a recording the server sends whole rather than streams - and its
+  /// waveform is kept in [peaksFile] once read.
+  Future<void> playFetched({
+    required String id,
+    required Future<File> Function() fetch,
+    required File peaksFile,
+    AudioClipCaption? caption,
+  }) =>
+      _play(id: id, caption: caption, load: () async => AudioSource.file((await fetch()).path), keepPeaksIn: peaksFile);
+
+  Future<void> _play({
+    required String id,
+    required AudioClipCaption? caption,
+    required Future<AudioSource> Function() load,
+    required File? keepPeaksIn,
   }) async {
     _activeCaption = caption;
     // Resume same track -- but fall through if previous attempt left an error.
     if (_activeId == id && _error == null) {
-      if (!_player.playing && !_isLoading) await resume();
+      if (!_player.playing && !_isLoading && !_sourcePending) await resume();
       return;
     }
 
+    final switching = _activeId != null && _activeId != id;
     final generation = ++_generation;
 
     _activeId = id;
@@ -340,31 +381,25 @@ class AudioPlaybackService extends ChangeNotifier {
         notifyListeners();
       }
     });
+    _sourcePending = true;
     notifyListeners();
 
     try {
+      // The clip held before goes silent at once: its row no longer shows it,
+      // and the new one may take a download before it plays.
+      if (switching) await _player.stop();
+      if (_generation != generation) return;
+
       await _takeRoute(_route);
       if (_generation != generation) return;
 
-      final source = await _buildSource(
-        uri: uri,
-        headers: headers,
-        cacheBasePath: cacheBasePath,
-        cacheKey: cacheKey,
-        isLocal: isLocal,
-      );
+      final source = await load();
       if (_generation != generation) return;
 
       await _player.setAudioSource(source);
       if (_generation != generation) return;
-      unawaited(
-        _collectPeaks(
-          id,
-          source,
-          _peaksFileFor(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey),
-          length: _player.duration,
-        ),
-      );
+      _sourcePending = false;
+      unawaited(_collectPeaks(id, source, keepPeaksIn, length: _player.duration));
 
       _loadingDebounce.cancel();
       if (_isLoading) {
@@ -374,9 +409,10 @@ class AudioPlaybackService extends ChangeNotifier {
       await _player.play();
     } catch (e, s) {
       if (_generation != generation) return;
-      _logger.warning('Playback error for $uri', e, s);
+      _logger.warning('Playback error for $id', e, s);
       _loadingDebounce.cancel();
       _isLoading = false;
+      _sourcePending = false;
       _error = e;
       _player.stop();
       notifyListeners();
@@ -393,6 +429,7 @@ class AudioPlaybackService extends ChangeNotifier {
     _activeCaption = null;
     _error = null;
     _isLoading = false;
+    _sourcePending = false;
     notifyListeners();
     await _player.stop();
     await _releaseRoute();

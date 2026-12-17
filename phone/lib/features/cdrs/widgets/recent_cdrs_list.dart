@@ -25,6 +25,7 @@ class RecentCdrsList<C extends CdrsListCubit> extends StatefulWidget {
     required this.videoEnabled,
     required this.chatsEnabled,
     required this.smssEnabled,
+    this.recordingsEnabled = false,
     super.key,
   });
 
@@ -36,6 +37,10 @@ class RecentCdrsList<C extends CdrsListCubit> extends StatefulWidget {
   final bool chatsEnabled;
   final bool smssEnabled;
 
+  /// Whether recorded calls show that they were, with their player in the
+  /// opened row.
+  final bool recordingsEnabled;
+
   final Widget? title;
 
   @override
@@ -45,7 +50,7 @@ class RecentCdrsList<C extends CdrsListCubit> extends StatefulWidget {
 class _RecentCdrsListState<C extends CdrsListCubit> extends State<RecentCdrsList<C>> {
   late final cubit = context.read<C>();
   late final _callController = CallControllerScope.of(context);
-  late final scrollController = ScrollController();
+  late final scrollController = StripAnchoredScrollController();
 
   bool scrolledAway = false;
   String? _expandedCallId;
@@ -119,6 +124,14 @@ class _RecentCdrsListState<C extends CdrsListCubit> extends State<RecentCdrsList
 
   @override
   Widget build(BuildContext context) {
+    final list = _list(context);
+    if (!widget.recordingsEnabled) return list;
+    // The mini player opens above the list when a recording starts: the row
+    // that was pressed stays under the finger.
+    return StripScrollAnchor(controller: scrollController, child: list);
+  }
+
+  Widget _list(BuildContext context) {
     final timeOrDateFormat = context.read<AppTime>().timeOrDateFormat(Localizations.localeOf(context));
     return BlocBuilder<C, CdrsListState>(
       builder: (context, state) {
@@ -185,6 +198,7 @@ class _RecentCdrsListState<C extends CdrsListCubit> extends State<RecentCdrsList
                                   pick: pick,
                                   onTap: pick != null ? pick.onPressed : () => _toggleExpanded(cdr.callId),
                                   expanded: pick == null && _expandedCallId == cdr.callId,
+                                  recordingsEnabled: widget.recordingsEnabled,
                                   onDialPressed: pick == null && participantNumber != null
                                       ? () => _callController.createCall(
                                           destination: participantNumber,

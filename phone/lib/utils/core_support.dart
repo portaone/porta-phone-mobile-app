@@ -55,6 +55,9 @@ abstract class CoreSupport {
   /// Check if the call history (CDR) feature is supported by the remote system.
   bool get supportsCallHistory;
 
+  /// Whether the recordings of calls in the history can be played.
+  bool get supportsRecordings;
+
   /// Check if the external (server/PBX) contacts directory is supported by the remote system.
   bool get supportsExtensions;
 
@@ -117,6 +120,9 @@ class CoreSupportImpl extends Equatable implements CoreSupport {
 
   @override
   bool get supportsCallHistory => _has(kCallHistoryFeatureFlag);
+
+  @override
+  bool get supportsRecordings => _has(kRecordingsFeatureFlag);
 
   @override
   bool get supportsExtensions => _has(kExtensionsFeatureFlag);

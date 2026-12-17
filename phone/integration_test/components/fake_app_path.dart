@@ -37,6 +37,9 @@ class FakeAppPath implements AppPath {
   @override
   String get mediaCacheBasePath => '$temporaryPath/media_cache';
 
+  @override
+  String get callRecordingsCacheBasePath => '$temporaryPath/call_recordings';
+
   /// Deletes the temporary directory and all its contents.
   void cleanup() {
     if (_root.existsSync()) {

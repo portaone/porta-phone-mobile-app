@@ -94,6 +94,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get audioClip_SemanticsLabel_speed => 'ความเร็วในการเล่น';
 
   @override
+  String get audioClip_Label_playbackError => 'เล่นไม่สำเร็จ';
+
+  @override
+  String get audioClip_Label_retry => 'ลองอีกครั้ง';
+
+  @override
+  String get audioClip_SemanticsLabel_loading => 'กำลังโหลด';
+
+  @override
   String get audioClip_SemanticsLabel_pause => 'หยุดชั่วคราว';
 
   @override
@@ -714,6 +723,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callPullBadge_pickupButtonTitle => 'รับสาย';
 
   @override
+  String get callRecordings_Cache_description =>
+      'การเล่นการบันทึกการโทรจะเก็บสำเนาไว้ในเครื่องเพื่อเล่นซ้ำได้ทันที การล้างจะคืนพื้นที่ และการบันทึกจะถูกดาวน์โหลดใหม่เมื่อเล่นครั้งถัดไป';
+
+  @override
+  String get callRecordings_Cache_title => 'การบันทึกการโทร';
+
+  @override
   String get call_settings_additional_options => 'ตัวเลือกเพิ่มเติม';
 
   @override
@@ -779,6 +795,15 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cdrs_noRecentCalls_message => 'ไม่มีการโทรล่าสุด';
+
+  @override
+  String get cdrs_noRecordedCalls_message => 'ไม่มีสายที่บันทึกไว้';
+
+  @override
+  String get cdrs_SemanticsLabel_recorded => 'บันทึกไว้';
+
+  @override
+  String get cdrs_Text_recording => 'การบันทึกการโทร';
 
   @override
   String get cdrs_refreshFailed_message => 'ไม่สามารถรีเฟรชประวัติการโทรได้ - โปรดลองอีกครั้ง';
@@ -2826,6 +2851,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get recentsVisibilityFilter_outgoing_preposit => 'โทรออก';
+
+  @override
+  String get recentsVisibilityFilter_recorded => 'ที่บันทึกไว้';
+
+  @override
+  String get recentsVisibilityFilter_recorded_preposit => 'ที่บันทึกไว้';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {
