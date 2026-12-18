@@ -364,11 +364,7 @@ Future<FakeConnectivityService> _pumpShell(
   when(() => systemInfoRepository.getLocalSystemInfo()).thenReturn(systemInfo);
   // The services bind the session to the install's push tokens; without Firebase
   // no token is asked for, so nothing is sent to the repository.
-  final pushTokens = PushTokensServiceImpl(
-    appPreferences: _AppPreferences(),
-    callkeep: _Callkeep(),
-    pushEnvironment: _PushEnvironment(),
-  );
+  final pushTokens = PushTokensServiceImpl(callkeep: _Callkeep(), pushEnvironment: _PushEnvironment());
   addTearDown(pushTokens.dispose);
   await tester.pumpWidget(
     MultiProvider(

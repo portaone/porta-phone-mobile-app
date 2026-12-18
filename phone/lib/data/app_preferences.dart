@@ -7,10 +7,6 @@ abstract class AppPreferences {
 
   Future<void> removeSystemInfo();
 
-  String? getFcmPushToken();
-
-  Future<void> setFcmPushToken(String value);
-
   /// What the backend last said about [userId] being a call center agent.
   ///
   /// Null where it has never answered for this account. The bottom-menu
@@ -46,7 +42,6 @@ class AppPreferencesImpl implements AppPreferences {
   }
 
   static const _systemInfoKey = 'system-info';
-  static const _fcmPushTokenKey = 'fcm-push-token';
 
   @override
   String? getSystemInfo() => getString(_systemInfoKey);
@@ -56,12 +51,6 @@ class AppPreferencesImpl implements AppPreferences {
 
   @override
   Future<void> removeSystemInfo() => remove(_systemInfoKey);
-
-  @override
-  String? getFcmPushToken() => getString(_fcmPushTokenKey);
-
-  @override
-  Future<void> setFcmPushToken(String value) => setString(_fcmPushTokenKey, value);
 
   @override
   bool? getCallCenterAgent(String userId) => getBool(_callCenterAgentKey(userId));

@@ -52,6 +52,9 @@ yet. It is read through the `PushTokensService` interface (`state`, `stream`,
 `refreshAvailability`) by `SessionStatusCubit`, `DiagnosticCubit` and `PushDeliveryCubit`
 ([push-delivery-check.md](../features/push-delivery-check.md)).
 
+The About screen shows the FCM token `PushTokensService` holds (`fcmToken`): the token last
+obtained, none after a sign-out deleted it. No copy of it is kept in the preferences.
+
 `refreshAvailability` asks the push service again. A service that was unusable and is usable now,
 with no token held, makes `PushTokensService` ask for the FCM token it gave up on at `bind`.
 
