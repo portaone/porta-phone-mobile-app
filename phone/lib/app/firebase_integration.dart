@@ -1,3 +1,5 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
+
 import 'package:webtrit_phone/common/common.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
@@ -25,6 +27,10 @@ abstract interface class FirebaseIntegration {
 
   /// Analytics repository (navigator observer source).
   AppAnalyticsRepository get analytics;
+
+  /// The messaging client of the push tokens; null without Firebase, where no
+  /// FCM token is retrieved, refreshed or deleted. Read after [initPlatform].
+  FirebaseMessaging? get messaging;
 }
 
 /// Firebase-free integration: no platform init, the device id provider, the local
@@ -43,4 +49,7 @@ class FirebaseIntegrationDisabled implements FirebaseIntegration {
 
   @override
   AppAnalyticsRepository get analytics => const NoopAppAnalyticsRepository();
+
+  @override
+  FirebaseMessaging? get messaging => null;
 }

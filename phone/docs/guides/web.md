@@ -22,10 +22,11 @@ and the icon tree-shaker rejects the runtime `IconData` built by `String.toIconD
 only after the full Dart compile (~4 min), so leaving it out costs a whole build cycle - see
 [Verifying a Change Compiles](build_verification.md).
 
-The web runs without Firebase: there are no web Firebase options (they are not generated for
-the brands), so `main.dart` starts it on `FirebaseIntegrationDisabled`, and the push tokens bloc,
-the permission request and the WebRTC initialize skip the web. No pipeline builds the web
-version, so `web/index.html` and `web/manifest.json` carry plain values rather than placeholders.
+The web runs without Firebase: there are no web Firebase options (they are not generated for the
+brands), so `main.dart` starts it on `FirebaseIntegrationDisabled`, which gives `PushTokensService`
+no messaging client; the permission request and the WebRTC initialize skip the web. No pipeline
+builds the web version, so `web/index.html` and `web/manifest.json` carry plain values rather than
+placeholders.
 
 Against a backend (the local stand, for one):
 

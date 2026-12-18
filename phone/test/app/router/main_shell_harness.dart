@@ -322,6 +322,15 @@ class MainShellHarness {
   final secureStorage = MockSecureStorage();
   final appDatabase = AppDatabase(NativeDatabase.memory());
 
+  /// The install's push token owner, as bootstrap shares it above the shell.
+  late final pushTokensService = PushTokensServiceImpl(
+    appPreferences: appPreferences,
+    secureStorage: secureStorage,
+    callkeep: callkeep,
+    pushEnvironment: pushEnvironment,
+    firebaseMessaging: firebaseMessaging,
+  );
+
   late final AppRouter appRouter = AppRouter(
     appBloc,
     appPermissions,
@@ -371,7 +380,7 @@ class MainShellHarness {
         Provider<ScreenCapturer>.value(value: FakeScreenCapturer()),
         Provider<SignalingServiceFactory>.value(value: signalingFactory),
         Provider<StartupFeatureAccessCheck>.value(value: startupFeatureAccessCheck),
-        Provider<FirebaseMessaging>.value(value: firebaseMessaging),
+        Provider<PushTokensService>.value(value: pushTokensService),
         Provider<DiagnosticService>.value(value: diagnosticService),
         Provider<AppAnalyticsRepository>.value(value: const NoopAppAnalyticsRepository()),
         Provider<AppTime>.value(value: appTime),
@@ -427,6 +436,7 @@ class MainShellHarness {
   }
 
   Future<void> dispose() async {
+    await pushTokensService.dispose();
     await systemInfoController.close();
     await featureAccessController.close();
     await appDatabase.close();
