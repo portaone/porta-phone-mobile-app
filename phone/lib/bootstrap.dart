@@ -317,12 +317,7 @@ Future<AppDependencies> _bootstrap({
   // The push tokens belong to the install, so their owner lives as long as the
   // process does; each signed-in session only borrows them (see MainShellServices).
   deps.share<PushTokensService>(
-    PushTokensServiceImpl(
-      appPreferences: appPreferences,
-      callkeep: callkeep,
-      pushEnvironment: pushEnvironment,
-      firebaseMessaging: firebase.messaging,
-    ),
+    PushTokensServiceImpl(callkeep: callkeep, pushEnvironment: pushEnvironment, firebaseMessaging: firebase.messaging),
   );
   // The screen capture of a call: one for the process, as callkeep reports the end of a capture
   // to one delegate; every call bloc of the shell shares it. On iOS it shares only in a build that
