@@ -37,6 +37,7 @@ export 'link_preview/link_preview_builder.dart';
 export 'link_preview/link_preview_image.dart';
 export 'link_preview/link_preview_reveal.dart';
 export 'logos.dart';
+export 'app_bar_leading_slot.dart';
 export 'main_app_bar.dart';
 export 'no_data_placeholder.dart';
 export 'number_choice_sheet.dart';

@@ -68,6 +68,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       contentThemeOverride: effectiveStyle?.contentThemeOverride ?? ThemeMode.system,
       applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
       appBarTheme: effectiveStyle?.appBarTheme,
+      appBarLeading: effectiveStyle?.appBarLeading,
       extendBodyBehindAppBar: true,
       appBar: MainAppBar(
         title: widget.title,

@@ -147,6 +147,7 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
       contentThemeOverride: effectiveStyle?.contentThemeOverride ?? ThemeMode.system,
       applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
       appBarTheme: effectiveStyle?.appBarTheme,
+      appBarLeading: effectiveStyle?.appBarLeading,
       extendBodyBehindAppBar: true,
       appBar: appBar,
       // The tabbed header has no room for the actions; the unified one carries

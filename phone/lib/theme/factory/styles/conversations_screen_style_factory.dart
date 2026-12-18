@@ -6,15 +6,17 @@ import 'package:webtrit_phone/features/messaging/features/conversations/view/con
 import 'package:webtrit_phone/features/messaging/features/conversations/view/conversations_screen_styles.dart';
 
 import 'package:webtrit_phone/theme/extension/extension.dart';
+import 'package:webtrit_phone/theme/styles/styles.dart';
 
 import '../theme_style_factory.dart';
 
 class ConversationsScreenStyleFactory implements ThemeStyleFactory<ConversationsScreenStyles> {
-  ConversationsScreenStyleFactory(this.colors, this.config, {this.appBarTheme});
+  ConversationsScreenStyleFactory(this.colors, this.config, {this.appBarTheme, this.appBarLeading});
 
   final ColorScheme colors;
   final ConversationsPageConfig config;
   final AppBarTheme? appBarTheme;
+  final AppBarLeadingStyle? appBarLeading;
 
   @override
   ConversationsScreenStyles create() {
@@ -27,6 +29,7 @@ class ConversationsScreenStyleFactory implements ThemeStyleFactory<Conversations
         contentThemeOverride: config.themeOverride.mode.toThemeMode(),
         applyToAppBar: config.themeOverride.applyToAppBar,
         appBarTheme: appBarTheme,
+        appBarLeading: appBarLeading,
       ),
     );
   }

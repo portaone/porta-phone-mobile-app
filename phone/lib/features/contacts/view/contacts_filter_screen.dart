@@ -149,6 +149,7 @@ class _ContactsFilterScreenState extends State<ContactsFilterScreen> {
             contentThemeOverride: effectiveStyle?.contentThemeOverride ?? ThemeMode.system,
             applyToAppBar: effectiveStyle?.applyToAppBar ?? true,
             appBarTheme: effectiveStyle?.appBarTheme,
+            appBarLeading: effectiveStyle?.appBarLeading,
             extendBodyBehindAppBar: true,
             // Asked against the list SHOWN rather than against the pick - a
             // section left with nothing but favourites shows them without

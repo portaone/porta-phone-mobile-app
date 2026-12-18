@@ -68,3 +68,19 @@ Map<String, dynamic> _$VisualDensityConfigToJson(
   'horizontal': instance.horizontal,
   'vertical': instance.vertical,
 };
+
+BorderRadiusConfig _$BorderRadiusConfigFromJson(Map<String, dynamic> json) =>
+    BorderRadiusConfig(
+      topLeft: (json['topLeft'] as num?)?.toDouble() ?? 0.0,
+      topRight: (json['topRight'] as num?)?.toDouble() ?? 0.0,
+      bottomLeft: (json['bottomLeft'] as num?)?.toDouble() ?? 0.0,
+      bottomRight: (json['bottomRight'] as num?)?.toDouble() ?? 0.0,
+    );
+
+Map<String, dynamic> _$BorderRadiusConfigToJson(BorderRadiusConfig instance) =>
+    <String, dynamic>{
+      'topLeft': instance.topLeft,
+      'topRight': instance.topRight,
+      'bottomLeft': instance.bottomLeft,
+      'bottomRight': instance.bottomRight,
+    };

@@ -9,6 +9,7 @@ class RecentsScreenStyle extends BaseScreenStyle with Diagnosticable {
     super.background,
     super.appBarBlurredSurface,
     super.appBarTheme,
+    super.appBarLeading,
     this.contentThemeOverride,
     this.applyToAppBar,
   });
@@ -20,6 +21,7 @@ class RecentsScreenStyle extends BaseScreenStyle with Diagnosticable {
     BackgroundStyle? background,
     BlurredSurfaceStyle? appBarBlurredSurface,
     AppBarTheme? appBarTheme,
+    AppBarLeadingStyle? appBarLeading,
     ThemeMode? contentThemeOverride,
     bool? applyToAppBar,
   }) {
@@ -27,6 +29,7 @@ class RecentsScreenStyle extends BaseScreenStyle with Diagnosticable {
       background: background ?? this.background,
       appBarBlurredSurface: appBarBlurredSurface ?? this.appBarBlurredSurface,
       appBarTheme: appBarTheme ?? this.appBarTheme,
+      appBarLeading: appBarLeading ?? this.appBarLeading,
       contentThemeOverride: contentThemeOverride ?? this.contentThemeOverride,
       applyToAppBar: applyToAppBar ?? this.applyToAppBar,
     );
@@ -40,6 +43,7 @@ class RecentsScreenStyle extends BaseScreenStyle with Diagnosticable {
       background: b.background ?? a.background,
       appBarBlurredSurface: BlurredSurfaceStyle.merge(a.appBarBlurredSurface, b.appBarBlurredSurface),
       appBarTheme: b.appBarTheme ?? a.appBarTheme,
+      appBarLeading: b.appBarLeading ?? a.appBarLeading,
       contentThemeOverride: b.contentThemeOverride ?? a.contentThemeOverride,
       applyToAppBar: b.applyToAppBar ?? a.applyToAppBar,
     );
@@ -50,6 +54,7 @@ class RecentsScreenStyle extends BaseScreenStyle with Diagnosticable {
       background: BaseScreenStyle.lerp(a?.background, b?.background, t),
       appBarBlurredSurface: BlurredSurfaceStyle.lerp(a?.appBarBlurredSurface, b?.appBarBlurredSurface, t),
       appBarTheme: AppBarTheme.lerp(a?.appBarTheme, b?.appBarTheme, t),
+      appBarLeading: t < 0.5 ? a?.appBarLeading : b?.appBarLeading,
       contentThemeOverride: t < 0.5 ? a?.contentThemeOverride : b?.contentThemeOverride,
       applyToAppBar: t < 0.5 ? a?.applyToAppBar : b?.applyToAppBar,
     );

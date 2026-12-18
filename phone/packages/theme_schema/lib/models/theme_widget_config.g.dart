@@ -628,6 +628,9 @@ AppBarConfig _$AppBarConfigFromJson(Map<String, dynamic> json) => AppBarConfig(
       : OverlayStyleModel.fromJson(
           json['systemOverlayStyle'] as Map<String, dynamic>,
         ),
+  leading: json['leading'] == null
+      ? null
+      : AppBarLeadingConfig.fromJson(json['leading'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AppBarConfigToJson(AppBarConfig instance) =>
@@ -649,4 +652,76 @@ Map<String, dynamic> _$AppBarConfigToJson(AppBarConfig instance) =>
       'titleTextStyle': instance.titleTextStyle?.toJson(),
       'toolbarTextStyle': instance.toolbarTextStyle?.toJson(),
       'systemOverlayStyle': instance.systemOverlayStyle?.toJson(),
+      'leading': instance.leading?.toJson(),
     };
+
+AppBarLeadingConfig _$AppBarLeadingConfigFromJson(Map<String, dynamic> json) =>
+    AppBarLeadingConfig(
+      hidden: json['hidden'] as bool?,
+      image: json['image'] == null
+          ? null
+          : ImageSource.fromJson(json['image'] as Map<String, dynamic>),
+      width: (json['width'] as num?)?.toDouble(),
+      height: (json['height'] as num?)?.toDouble(),
+      fit: $enumDecodeNullable(
+        _$BoxFitConfigEnumMap,
+        json['fit'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      alignment: $enumDecodeNullable(
+        _$AlignmentConfigEnumMap,
+        json['alignment'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      ),
+      padding: json['padding'] == null
+          ? null
+          : PaddingConfig.fromJson(json['padding'] as Map<String, dynamic>),
+      margin: json['margin'] == null
+          ? null
+          : PaddingConfig.fromJson(json['margin'] as Map<String, dynamic>),
+      borderRadius: json['borderRadius'] == null
+          ? null
+          : BorderRadiusConfig.fromJson(
+              json['borderRadius'] as Map<String, dynamic>,
+            ),
+      backgroundColor: json['backgroundColor'] as String?,
+      showTitle: json['showTitle'] as bool?,
+    );
+
+Map<String, dynamic> _$AppBarLeadingConfigToJson(
+  AppBarLeadingConfig instance,
+) => <String, dynamic>{
+  'hidden': instance.hidden,
+  'image': instance.image?.toJson(),
+  'width': instance.width,
+  'height': instance.height,
+  'fit': _$BoxFitConfigEnumMap[instance.fit],
+  'alignment': _$AlignmentConfigEnumMap[instance.alignment],
+  'padding': instance.padding?.toJson(),
+  'margin': instance.margin?.toJson(),
+  'borderRadius': instance.borderRadius?.toJson(),
+  'backgroundColor': instance.backgroundColor,
+  'showTitle': instance.showTitle,
+};
+
+const _$BoxFitConfigEnumMap = {
+  BoxFitConfig.fill: 'fill',
+  BoxFitConfig.contain: 'contain',
+  BoxFitConfig.cover: 'cover',
+  BoxFitConfig.fitWidth: 'fitWidth',
+  BoxFitConfig.fitHeight: 'fitHeight',
+  BoxFitConfig.none: 'none',
+  BoxFitConfig.scaleDown: 'scaleDown',
+};
+
+const _$AlignmentConfigEnumMap = {
+  AlignmentConfig.topLeft: 'topLeft',
+  AlignmentConfig.topCenter: 'topCenter',
+  AlignmentConfig.topRight: 'topRight',
+  AlignmentConfig.centerLeft: 'centerLeft',
+  AlignmentConfig.center: 'center',
+  AlignmentConfig.centerRight: 'centerRight',
+  AlignmentConfig.bottomLeft: 'bottomLeft',
+  AlignmentConfig.bottomCenter: 'bottomCenter',
+  AlignmentConfig.bottomRight: 'bottomRight',
+};

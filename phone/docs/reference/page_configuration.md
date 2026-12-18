@@ -668,6 +668,42 @@ or
 }
 ```
 
+### Leading picture (`leading`)
+
+A field of the app bar config, both global (`bar.appBarConfig.leading` in the widget config) and
+per page (`appBarStyle.leading`). Drawn by the main tabs' bar only; how it behaves:
+[../features/app_bar_picture.md](../features/app_bar_picture.md).
+
+```json
+{
+  "hidden": false,
+  "image": { "uri": "asset://assets/images/logo.svg" },
+  "width": 32,
+  "height": 32,
+  "fit": "contain",
+  "alignment": "centerLeft",
+  "padding": { "left": 0, "top": 0, "right": 0, "bottom": 0 },
+  "margin": { "left": 16, "top": 0, "right": 8, "bottom": 0 },
+  "borderRadius": { "topLeft": 16, "topRight": 16, "bottomLeft": 16, "bottomRight": 16 },
+  "backgroundColor": "#AARRGGBB",
+  "showTitle": true
+}
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `hidden` | bool | `false` | No picture in this bar; a page uses it to drop the global one. |
+| `image` | `ImageSource` | none | The picture, a vector image. Its `render` is not read. |
+| `width` | number | `height` | Width of the picture in dp. |
+| `height` | number | bar height less `margin` and `padding` | Height of the picture in dp. |
+| `fit` | `BoxFit` name | `contain` | How the picture fills its box. |
+| `alignment` | `Alignment` name | `centerLeft` | Where the picture sits in its box. |
+| `padding` | `PaddingConfig` | 0 | Between the box's edges and the picture. |
+| `margin` | `PaddingConfig` | left 16, right 8 | Around the box; `right` is the gap to the app name. |
+| `borderRadius` | `BorderRadiusConfig` | 0 | Radius of each corner of the box. |
+| `backgroundColor` | hex | none | Fill of the box. |
+| `showTitle` | bool | `true` | Whether the app name follows the picture. |
+
 ### Text style (`TextStyleConfig` shape)
 
 ```json

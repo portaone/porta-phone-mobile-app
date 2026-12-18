@@ -8,6 +8,7 @@ under "Writing docs".
 
 | Feature                            | Docs                                            | Status                                           |
 |------------------------------------|-------------------------------------------------|--------------------------------------------------|
+| App bar picture                    | [Overview](app_bar_picture.md)                  | Active - vector pictures only                    |
 | App update / version compatibility | [Overview](app-update.md)                       | Active - iOS soft update pending                 |
 | Call                               | [UX](call_ux.md) / [Architecture](call_arch.md) | Active - forked-call ringback open               |
 | Call history                       | [Overview](call_history.md)                     | Active - reached by walking back in date slices  |
