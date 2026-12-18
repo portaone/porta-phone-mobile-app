@@ -1045,16 +1045,28 @@ class ConferenceRoom {
       }
     }
     if (restored.isEmpty) return restored;
-    // One of them carries on, the rest go on hold. Which one is the focused
-    // call when that is one of these, and otherwise the first: the calls
-    // leave the room all active on the server, so a client that only ever
-    // added holds would leave every one of them held and the user in
-    // silence. A leg merged while it was held is resumed the same way.
-    final live = keepLegsParked ? null : (restored.contains(focused) ? focused! : restored.first);
+    // One of them carries on, the rest go on hold: the calls leave the room
+    // all active on the server, so a client that only ever added holds would
+    // leave every one of them held and the user in silence.
+    final live = keepLegsParked ? null : _callCarryingOn(restored, focused);
     for (final callId in restored) {
       _onCommand(SetCallHeldCommand(callId, callId != live));
     }
     return restored;
+  }
+
+  /// The call that stays live among those a room has handed back.
+  String _callCarryingOn(List<String> restored, String? focused) {
+    // A room that never got its offer still has the holds of before the merge
+    // on its legs: the one call not held is the one the user was talking on.
+    final notHeld = restored.where((callId) => !(_calls.call(callId)?.held ?? false)).toList();
+    if (notHeld.length == 1) return notHeld.single;
+
+    // A room that was up has cleared them all, and there the focused call
+    // carries on - the room's first leg.
+    if (focused != null && restored.contains(focused)) return focused;
+
+    return restored.first;
   }
 
   // video
