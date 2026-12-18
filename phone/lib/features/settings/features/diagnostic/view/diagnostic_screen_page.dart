@@ -21,7 +21,7 @@ class DiagnosticScreenPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pushTokensBloc = context.read<PushTokensBloc>();
+    final pushTokens = context.read<PushTokensService>();
     final featureAccess = context.read<FeatureAccess>();
     final appPermissions = context.read<AppPermissions>();
     final deviceInfo = context.read<DeviceInfo>();
@@ -36,7 +36,7 @@ class DiagnosticScreenPage extends StatelessWidget {
       providers: [
         BlocProvider<DiagnosticCubit>(
           create: (context) =>
-              DiagnosticCubit(pushTokensBloc: pushTokensBloc, appPermissions: appPermissions, deviceInfo: deviceInfo),
+              DiagnosticCubit(pushTokens: pushTokens, appPermissions: appPermissions, deviceInfo: deviceInfo),
         ),
         BlocProvider<NetworkTesterCubit>(
           create: (context) => NetworkTesterCubit(

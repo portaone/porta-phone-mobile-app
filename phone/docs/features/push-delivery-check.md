@@ -45,7 +45,7 @@ goes on to step 4.
 
 | # | Step | Checks that | Needs |
 |---|---|---|---|
-| 1 | Google Play services | the push service of the device is usable (asked through `PushTokensBloc.refreshAvailability`) | nothing |
+| 1 | Google Play services | the push service of the device is usable (asked through `PushTokensService.refreshAvailability`) | nothing |
 | 2 | Push registration | a push token is held (`PushTokensState.pushToken`) | nothing |
 | 3 | Connection to the push server | a TCP connection to `mtalk.google.com` opens, port 5228, then 443 | nothing |
 | 4 | Test push | an invisible push asked from Core arrives within 15 s | Core with the endpoint, see "Test push" |
@@ -80,12 +80,13 @@ every trigger and decides whether a test push is worth spending.
 The check owns only steps 3 and 4, the verdict and the per-network records.
 Everything else it is told:
 
-- **The registration** (steps 1 and 2) is `PushTokensBloc`'s. Its state says
+- **The registration** (steps 1 and 2) is `PushTokensService`'s
+  ([push_tokens.md](../architecture/push_tokens.md)). Its state says
   whether a token is held and what the push service of the device last
   answered (`PushTokensState.availability`, `isServiceUnavailable`,
   `registrationError`); the Diagnostic screen and the session status read the
-  same state. Step 1 asks the bloc to look again, and a service found usable
-  again makes the bloc ask for the token it gave up on at start.
+  same state. Step 1 asks `PushTokensService` to look again, and a service found usable
+  again makes it ask for the token it gave up on at sign-in.
 - **The network** is the app's one `ConnectivityService`
   (`currentConnectivityResults`, `connectivityResultsStream`); the check only
   names what it reports.

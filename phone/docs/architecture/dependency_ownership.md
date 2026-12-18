@@ -75,6 +75,7 @@ Two consequences worth spelling out:
 | `AppLogger` | the remote logging service behind it | - | the application |
 | `AppLifecycle` (`PlatformAppLifecycle.forProcess`) | one `PlatformAppLifecycle` per process, the app's one `WidgetsBindingObserver` of the lifecycle; the tree gets a view of it that is not `Disposable` | `PollingService`, `SignalingReconnectController`, `CallBloc`, the database holder, screens through `context.read` | never released: the lifecycle is the process's, and a host that hands a mounted root new dependencies would otherwise leave the old run's listeners on a released source |
 | `Callkeep` | native singleton; the shell installs and removes its own listeners | `MainShell` | the shell, for its own listeners |
+| `PushTokensService` | token refresh subscription, the callkeep push registry delegate, a broadcast controller; the push tokens are the install's, not a session's ([push_tokens.md](push_tokens.md)) | the main shell of a session | the application |
 | `FeatureAccessStreamFactory` | none itself; each `create()` call opens a stream over system info and remote config | `RootApp` | the `StreamProvider` cancels the subscription |
 | `AppInfo` | app-id change subscription; also releases a disposable app-id provider | metadata, auth and compatibility consumers | the application (or startup wave before registration) |
 | storages, device and package info, themes, certificates, permissions, metadata, api client factory, auth and session repositories | none - plain data or thin wrappers | many | nothing to release |
@@ -85,7 +86,6 @@ Two consequences worth spelling out:
 |---|---|---|
 | the preference-backed repositories | `RootApp.build` | nothing to release |
 | `AppCompatibilityResolver`, `SignalingServiceFactory` | `RootApp.build`, both const | nothing to release |
-| `FirebaseMessaging` | `RootApp.build`, plugin singleton | nothing to release |
 | `AppDatabaseLifecycleHolder` and `AppDatabase` | `RootApp.build` | itself - it owns the client connection and its listener on `AppLifecycle`; drift's database server, shared with the background isolates, shuts down after its last client |
 | `PollingService`, `CdrsSync`, `ExternalContactsSync`, session services | `main_shell_services.dart` | the same provider; each sync owner releases its worker and task |
 | `PrivateGatewayRepository` | `main_shell_repositories.dart` | the same provider |
