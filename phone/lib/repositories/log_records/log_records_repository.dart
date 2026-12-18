@@ -95,8 +95,22 @@ class LogRecordsFileRepositoryImpl implements LogRecordsRepository {
 
   final ReadableRotatingFileAppender appender;
 
+  /// The UI isolate's records merged with those of the background isolates, which
+  /// write files of their own.
   @override
-  Future<List<String>> getLogRecords() async => appender.readAllLogs();
+  Future<List<String>> getLogRecords() async {
+    final main = await appender.readAllLogs();
+    final files = LogFiles(appender.baseFilePath);
+    final background = <List<String>>[];
+    for (final path in await files.backgroundPaths()) {
+      try {
+        background.add(await LogFiles.readLines(File(path)));
+      } catch (_) {
+        // A background log that cannot be read leaves the rest of the log readable.
+      }
+    }
+    return LogFiles.merge(main, background);
+  }
 
   @override
   Future<void> attachToLogger(Logger logger) async => appender.attachToLogger(logger);
@@ -149,24 +163,12 @@ class ReadableRotatingFileAppender extends RotatingFileAppender {
 
     for (final file in files) {
       try {
-        // Use readAsLines for simplicity, which is fine for moderately sized logs.
-        // For extremely large logs, a streaming approach (using file.openRead)
-        // would be necessary but is significantly more complex to implement
-        // while respecting the 'newest first' order.
-        final lines = await file.readAsLines();
-
-        // Iterate through lines in reverse (newest line in file first)
-        for (final line in lines.reversed) {
+        // Read whole, which is fine for files rotated at their size; newest line first.
+        for (final line in (await LogFiles.readLines(file)).reversed) {
           if (limit != null && records.length >= limit) {
             return records; // Stop reading once limit is reached
           }
-
-          final trimmedLine = line.trim();
-          if (trimmedLine.isEmpty) continue;
-
-          // Note: The inner try-catch from the original was removed as
-          // adding a String to a List<String> does not throw an error.
-          records.add(trimmedLine);
+          records.add(line);
         }
       } catch (e, st) {
         // Log the file access error itself without adding it to the log records list
@@ -230,10 +232,9 @@ class ReadableRotatingFileAppender extends RotatingFileAppender {
       }
     }
 
-    // Delete the native callkeep log, its single rotated backup, and the cross-process lock file.
-    await LogFiles(baseFilePath).deleteNative(
+    await LogFiles(baseFilePath).deleteExtra(
       onError: (path, e) {
-        if (kDebugMode) print('Error deleting native log file $path: $e');
+        if (kDebugMode) print('Error deleting log file $path: $e');
       },
     );
   }

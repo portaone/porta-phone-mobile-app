@@ -21,7 +21,7 @@ void main() {
     });
   });
 
-  FilteredLogzIoAppender appender({int batchSize = 100}) => FilteredLogzIoAppender(
+  RemoteLogAppender appender({int batchSize = 100}) => RemoteLogAppender(
     formatter: AnonymizingFormatter(wrappedFormatter: const RemoteFormatter()),
     url: 'https://core.example.com/tenant/t1/mobile-logs',
     minLevel: Level.INFO,
@@ -30,7 +30,7 @@ void main() {
     httpClient: client,
   );
 
-  void logBurst(FilteredLogzIoAppender appender, int count) {
+  void logBurst(RemoteLogAppender appender, int count) {
     for (var i = 0; i < count; i++) {
       appender.handle(LogRecord(Level.INFO, 'm$i', 'test'));
     }
@@ -47,7 +47,7 @@ void main() {
 
       expect(requests.map(linesOf), [100, 100]);
 
-      async.elapse(FilteredLogzIoAppender.defaultBatchDelay);
+      async.elapse(RemoteLogAppender.defaultBatchDelay);
 
       expect(requests.map(linesOf), [100, 100, 50]);
     });
@@ -106,7 +106,7 @@ void main() {
   });
 
   group('identity', () {
-    FilteredLogzIoAppender withIdentity(Map<String, String> Function() read) => FilteredLogzIoAppender(
+    RemoteLogAppender withIdentity(Map<String, String> Function() read) => RemoteLogAppender(
       formatter: AnonymizingFormatter(wrappedFormatter: const RemoteFormatter()),
       url: 'https://core.example.com/tenant/t1/mobile-logs',
       minLevel: Level.INFO,

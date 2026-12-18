@@ -69,6 +69,9 @@ class WebtritCallkeepPlugin :
         messenger = flutterPluginBinding.binaryMessenger
         context = flutterPluginBinding.applicationContext
 
+        // A process started by a push has run no service yet, so the log has no file:
+        // read the stored path now, or the push's first lines reach logcat only.
+        Log.initFromContext(context)
         ContextHolder.init(context)
 
         // Bootstrap isolate APIs
