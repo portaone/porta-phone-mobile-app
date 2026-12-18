@@ -16,6 +16,24 @@
       "message": "`FirebaseMessaging.onBackgroundMessage` is registered on iOS too (line 560), and on Apple platforms firebase_messaging calls the background handler in the main isolate (`Messaging#onBackgroundMessage` on the main channel, \"Apple only\" in method_channel_messaging.dart), not in a separate one. So on iOS `IsolateContext.init(role: \u0027fcm\u0027)` attaches a `BackgroundLogFile` to the UI isolate\u0027s `Logger.root`: from the first background push on, every UI record goes both to app_logs.log and, prefixed [fcm], to the fcm file, and `LogFiles.merge` shows each record twice on the Logs screen and in the export. (The `AppLogger.init` it runs also releases the UI\u0027s console/remote logging - that part predates this change.) Attach the file and set up the isolate logger only when the handler really runs in a background isolate, e.g. only on Android.",
       "revId": "00b229b5465c03a33c44f2cb63100fc58fa9a6f1",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "40e0c096_1d55cc7f",
+        "filename": "phone/lib/bootstrap.dart",
+        "patchSetId": 2
+      },
+      "lineNbr": 52,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-18T08:51:52Z",
+      "side": 1,
+      "message": "Right, thanks. Besides the duplicates, IsolateContext.init failed there anyway: NativeLogForwarder.start calls File.watch, which iOS does not support, so the push was left unhandled. That is the same on master, where such a push also stopped app_logs.log, since AppLogger.init called clearListeners.\n\nFixed: the handler now sets up the isolate context on Android only; on iOS and macOS it takes only AppPath, since the UI isolate is set up already. With that a content-available push on iOS writes no [fcm] file, the handler\u0027s lines go to the normal log, and the MessagePush is written to the DB.",
+      "parentUuid": "c41c3ecb_9bb17ef3",
+      "revId": "00b229b5465c03a33c44f2cb63100fc58fa9a6f1",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
