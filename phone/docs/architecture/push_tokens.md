@@ -36,7 +36,9 @@ The main shell of a signed-in session calls `bind` with the way to its Core
   did;
 - the VoIP token delivered before this session is sent at once; the FCM token is asked for again
   (`getToken` gives the token Firebase holds, also one refreshed while no session was bound);
-- every token obtained or refreshed is sent, retried with backoff until it goes through.
+- every token obtained or refreshed is sent, retried with backoff until it goes through; a value
+  the session has already sent (or is sending) is not sent again - Firebase announces a new token
+  through `onTokenRefresh` right after `getToken` handed it out.
 
 Ending the session cancels its retries; an upload still in flight when it ends changes nothing
 afterwards. Binding a new session lets the previous one go first, and ending a session that a
