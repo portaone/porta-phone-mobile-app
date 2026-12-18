@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e33da53f_5d9faae2",
+        "filename": "phone/lib/features/call/conference/conference_video_session.dart",
+        "patchSetId": 4
+      },
+      "lineNbr": 760,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-18T07:17:21Z",
+      "side": 1,
+      "message": "handleFailed cannot tell which subscriber connection a failure is about (only pc/code/reason). If a subscription_rejected arrives after Core has already sent a new offer and this client answered it on a fresh connection, `_closeSide(_subscriber)` above closes the good connection. Before this change the client would subscribe again; now it waits for the next change of the room\u0027s video, which may not come for a while, so the phone shows no video until then. Please confirm with Core that the failure can never overtake the next offer, or have the event carry the subscriber session so a stale failure can be ignored.",
+      "revId": "0dccb1678ba1dec7236fef02ab76881ec3a8d9bb",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
