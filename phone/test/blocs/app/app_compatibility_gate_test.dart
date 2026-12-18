@@ -91,6 +91,7 @@ void main() {
       userSessionCleanupResolver: userSessionCleanupResolver,
       appInfo: appInfo,
       appCompatibilityResolver: const DefaultAppCompatibilityResolver(),
+      deleteFcmToken: () async {},
     );
   }
 
