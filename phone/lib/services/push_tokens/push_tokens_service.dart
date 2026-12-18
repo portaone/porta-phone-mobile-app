@@ -283,6 +283,10 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
 
   Future<void> _upload(_Binding binding, AppPushTokenType type, String value) async {
     if (!binding.active) return;
+    // A new FCM token comes twice - from getToken and from the onTokenRefresh
+    // that follows it - and Core needs it once per session.
+    if (binding.sent[type] == value) return;
+    binding.sent[type] = value;
     try {
       await binding.retries.execute<void>(
         (attempt) async {
@@ -304,6 +308,7 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
 
       _logger.fine('Push token inserted or updated: $type $value');
     } catch (e, stackTrace) {
+      if (binding.sent[type] == value) binding.sent.remove(type);
       _logger.warning('_upload', e, stackTrace);
     }
   }
@@ -363,6 +368,9 @@ class _Binding {
   /// in cases where services are disabled by the user (e.g., Google Play Services
   /// on Android). Cancelled when the session lets the tokens go.
   final BackoffRetries retries = BackoffRetries();
+
+  /// The token of each type sent to this session's Core, or being sent.
+  final sent = <AppPushTokenType, String>{};
 
   bool active = true;
 }

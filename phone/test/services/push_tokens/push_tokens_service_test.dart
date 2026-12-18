@@ -78,6 +78,36 @@ void main() {
     expect(appPreferences.getFcmPushToken(), 'fcm-1');
   });
 
+  test('a token the session already sent is not sent again', () async {
+    final service = build();
+    final core = _Core();
+    service.bind(core.upload);
+    // Firebase announces a token it has just handed out through getToken.
+    tokenRefresh.add('fcm-1');
+    await pumpEventQueue();
+    tokenRefresh.add('fcm-1');
+    await pumpEventQueue();
+
+    expect(core.uploads, [(AppPushTokenType.fcm, 'fcm-1')]);
+  });
+
+  test('a changed token is sent again, and every session gets the token once', () async {
+    final service = build();
+    final first = _Core();
+    final session = service.bind(first.upload);
+    await pumpEventQueue();
+    tokenRefresh.add('fcm-2');
+    await pumpEventQueue();
+    expect(first.uploads, [(AppPushTokenType.fcm, 'fcm-1'), (AppPushTokenType.fcm, 'fcm-2')]);
+    await session.end();
+
+    when(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).thenAnswer((_) async => 'fcm-2');
+    final second = _Core();
+    service.bind(second.upload);
+    await pumpEventQueue();
+    expect(second.uploads, [(AppPushTokenType.fcm, 'fcm-2')]);
+  });
+
   test('a token refreshed while no session is bound goes to the next session', () async {
     final service = build();
     final first = _Core();
