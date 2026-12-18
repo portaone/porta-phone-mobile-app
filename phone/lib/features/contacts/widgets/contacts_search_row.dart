@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -25,8 +24,7 @@ class ContactsSearchRow extends StatelessWidget {
   const ContactsSearchRow({
     super.key,
     this.leading,
-    this.inset = kMainAppBarBottomPaddingGap,
-    this.gapAbove = 0,
+    this.inset = SessionAppBar.rowGap,
     this.searching = true,
     this.searchable = true,
     this.onSearchOpened,
@@ -62,28 +60,10 @@ class ContactsSearchRow extends StatelessWidget {
   /// the bar on a screen whose sides are eaten by a cutout.
   final double inset;
 
-  /// How much of the row's gap is left above the controls; the rest is left
-  /// below. The row takes [height] either way.
-  ///
-  /// None of it, by default: a row that sits under another one is already
-  /// given room by the gap that one leaves. A row that is the whole header
-  /// has nothing above it but the title, and controls pressed against the
-  /// title read as part of it.
-  final double gapAbove;
-
-  /// What this row asks of the app bar, so a caller sizing the bar does not
-  /// have to know how the row is built.
-  static const height = kMainAppBarBottomSearchHeight;
-
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(
-        left: inset,
-        right: inset,
-        top: gapAbove,
-        bottom: kMainAppBarBottomPaddingGap - gapAbove,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: inset),
       // Shrink-wrapped, so the row is as tall as its controls rather than as
       // tall as the space the bar reserves.
       child: Align(
@@ -111,8 +91,8 @@ class ContactsSearchRow extends StatelessWidget {
                 // cross that took it away would leave the line empty.
                 onDismissed: pinned ? null : onSearchClosed,
                 iconConstraints: const BoxConstraints.expand(
-                  width: kMainAppBarBottomControlHeight,
-                  height: kMainAppBarBottomControlHeight,
+                  width: SessionAppBar.rowHeight,
+                  height: SessionAppBar.rowHeight,
                 ),
               );
 
@@ -190,7 +170,7 @@ class ContactsRoundButton extends StatelessWidget {
       label: label,
       identifier: identifier,
       child: SizedBox.square(
-        dimension: kMainAppBarBottomControlHeight,
+        dimension: SessionAppBar.rowHeight,
         child: Material(
           color: colors.surfaceContainer,
           shape: const CircleBorder(),

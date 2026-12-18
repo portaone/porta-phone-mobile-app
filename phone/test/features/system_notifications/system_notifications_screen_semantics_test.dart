@@ -70,9 +70,11 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: BlocProvider(
-            create: (_) => SystemNotificationsScreenCubit(local, remote, outbox: idleOutbox())..init(),
-            child: const SystemNotificationsScreen(),
+          home: withRootStackRouter(
+            BlocProvider(
+              create: (_) => SystemNotificationsScreenCubit(local, remote, outbox: idleOutbox())..init(),
+              child: const SystemNotificationsScreen(),
+            ),
           ),
         ),
       ),

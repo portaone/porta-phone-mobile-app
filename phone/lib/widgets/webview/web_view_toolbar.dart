@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:webtrit_phone/widgets/back_button.dart';
+import 'package:webtrit_phone/widgets/page_app_bar.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:adaptive_kit/adaptive_kit.dart';
@@ -13,9 +13,8 @@ class WebViewToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
+    return PageAppBar(
       title: title,
-      leading: const ExtBackButton(),
       actions: [
         SemanticAction(
           label: context.l10n.common_SemanticsLabel_refresh,

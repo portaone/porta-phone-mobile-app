@@ -114,8 +114,8 @@ class MainHub extends StatelessWidget {
             // The name and the id of the phone's account button, which opens
             // the same place.
             semanticLabel: context.l10n.settings_AppBarTitle_myAccount,
-            identifier: mainAppBarId,
-            buttonKey: mainAppBarKey,
+            identifier: accountButtonId,
+            buttonKey: accountButtonKey,
             emphasis: WatchRoundEmphasis.outlined,
             onPressed: onChosen == null ? null : () => context.router.navigate(const SettingsRouterPageRoute()),
           ),

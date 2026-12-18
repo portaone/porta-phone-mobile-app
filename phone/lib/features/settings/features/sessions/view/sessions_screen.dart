@@ -55,7 +55,7 @@ class SessionsScreen extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sessions_AppBar_title), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(l10n.sessions_AppBar_title)),
       body: BlocBuilder<SessionsCubit, SessionsState>(
         builder: (context, state) {
           if (state.loading && state.sessions.isEmpty) {

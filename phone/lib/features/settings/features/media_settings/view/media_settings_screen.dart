@@ -35,23 +35,14 @@ class _MediaSettingsScreenState extends State<MediaSettingsScreen> {
     final localStyle = theme.extension<AboutScreenStyles>()?.primary;
     final mediaQuery = MediaQuery.of(context);
 
-    final topPadding = mediaQuery.padding.top;
     final bottomPadding = mediaQuery.padding.bottom;
-
-    final contentPadding = EdgeInsets.only(
-      left: 16.0,
-      right: 16.0,
-      top: kToolbarHeight + topPadding + 8.0,
-      bottom: bottomPadding + 8.0,
-    );
     final sectionPadding = const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0);
     final borderRadius = BorderRadius.circular(12.0);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(l10n.settings_ListViewTileTitle_mediaSettings),
-        leading: const ExtBackButton(),
         flexibleSpace: BlurredSurface.fromStyle(localStyle?.appBarBlurredSurface),
         actions: [
           IconButton(
@@ -61,117 +52,126 @@ class _MediaSettingsScreenState extends State<MediaSettingsScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: contentPadding,
-        child: ClipRRect(
-          borderRadius: borderRadius,
-          child: ExpansionPanelList.radio(
-            elevation: 0,
-            initialOpenPanelValue: widget.initialOpenSection,
-            children: [
-              ExpansionPanelRadio(
-                value: 0,
-                canTapOnHeader: true,
-                headerBuilder: (_, isExpanded) => HeadingSection(
-                  title: l10n.settings_encoding_Section_preset_title,
-                  tooltip: l10n.settings_encoding_Section_preset_tooltip,
-                  icon: const Icon(Icons.segment_outlined),
-                  selected: isExpanded,
-                ),
-                body: Padding(
-                  padding: sectionPadding,
-                  child: Column(
-                    children: [
-                      const EncodingPresetContent(),
-                      BlocBuilder<MediaSettingsCubit, MediaSettingsState>(
-                        buildWhen: (p, c) => p.encodingPreset != c.encodingPreset,
-                        builder: (context, state) {
-                          if (state.encodingPreset == EncodingPreset.custom) {
-                            return const Column(children: [Divider(height: 24), EncodingCustomContent()]);
-                          }
-                          return const SizedBox();
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              ExpansionPanelRadio(
-                value: 1,
-                canTapOnHeader: true,
-                headerBuilder: (_, isExpanded) => SemanticIdOfAncestor(
-                  identifier: mediaSettingsAudioProcessingSectionId,
-                  child: HeadingSection(
-                    title: l10n.settings_audioProcessing_Section_title,
-                    tooltip: l10n.settings_audioProcessing_Section_tooltip,
-                    icon: const Icon(Icons.multitrack_audio),
-                    selected: isExpanded,
-                  ),
-                ),
-                body: Padding(padding: sectionPadding, child: AudioProcessingContent()),
-              ),
-              ExpansionPanelRadio(
-                value: 2,
-                canTapOnHeader: true,
-                headerBuilder: (_, isExpanded) => HeadingSection(
-                  title: l10n.settings_videoCapturing_Section_title,
-                  tooltip: l10n.settings_videoCapturing_Section_tooltip,
-                  icon: const Icon(Icons.video_settings_rounded),
-                  selected: isExpanded,
-                ),
-                body: Padding(padding: sectionPadding, child: VideoCapturingContent()),
-              ),
-              ExpansionPanelRadio(
-                value: 3,
-                canTapOnHeader: true,
-                headerBuilder: (_, isExpanded) => HeadingSection(
-                  title: l10n.settings_iceSettings_Section_title,
-                  tooltip: l10n.settings_iceSettings_Section_tooltip,
-                  icon: const Icon(Icons.bubble_chart),
-                  selected: isExpanded,
-                ),
-                body: Padding(padding: sectionPadding, child: IceSettingsContent()),
-              ),
-              ExpansionPanelRadio(
-                value: 4,
-                canTapOnHeader: true,
-                headerBuilder: (_, isExpanded) => HeadingSection(
-                  title: l10n.settings_connectionSection_title,
-                  tooltip: l10n.settings_connectionSection_tooltip,
-                  icon: const Icon(Icons.sync_alt),
-                  selected: isExpanded,
-                ),
-                body: Padding(padding: sectionPadding, child: PeerConnectionSettingsContent()),
-              ),
-              // Read from the state rather than from the widget tree so the
-              // panel values stay stable: 5 exists only where the deployment
-              // asked for it, and `initialOpenSection` is an index into this
-              // list.
-              if (cubit.state.certificateVerificationConfigurable)
+      // Under the translucent bar: Scaffold hands the body the height the bar
+      // takes as its top padding.
+      body: Builder(
+        builder: (context) => SingleChildScrollView(
+          padding: EdgeInsets.only(
+            left: 16.0,
+            right: 16.0,
+            top: MediaQuery.paddingOf(context).top + 8.0,
+            bottom: bottomPadding + 8.0,
+          ),
+          child: ClipRRect(
+            borderRadius: borderRadius,
+            child: ExpansionPanelList.radio(
+              elevation: 0,
+              initialOpenPanelValue: widget.initialOpenSection,
+              children: [
                 ExpansionPanelRadio(
-                  value: 5,
+                  value: 0,
                   canTapOnHeader: true,
                   headerBuilder: (_, isExpanded) => HeadingSection(
-                    title: l10n.settings_certificateVerification_Section_title,
-                    tooltip: l10n.settings_certificateVerification_Section_tooltip,
-                    icon: const Icon(Icons.verified_user_outlined),
+                    title: l10n.settings_encoding_Section_preset_title,
+                    tooltip: l10n.settings_encoding_Section_preset_tooltip,
+                    icon: const Icon(Icons.segment_outlined),
                     selected: isExpanded,
                   ),
-                  body: Padding(padding: sectionPadding, child: const CertificateVerificationContent()),
+                  body: Padding(
+                    padding: sectionPadding,
+                    child: Column(
+                      children: [
+                        const EncodingPresetContent(),
+                        BlocBuilder<MediaSettingsCubit, MediaSettingsState>(
+                          buildWhen: (p, c) => p.encodingPreset != c.encodingPreset,
+                          builder: (context, state) {
+                            if (state.encodingPreset == EncodingPreset.custom) {
+                              return const Column(children: [Divider(height: 24), EncodingCustomContent()]);
+                            }
+                            return const SizedBox();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              if (cubit.state.speakerOnMinimizeConfigurable)
                 ExpansionPanelRadio(
-                  value: 6,
+                  value: 1,
+                  canTapOnHeader: true,
+                  headerBuilder: (_, isExpanded) => SemanticIdOfAncestor(
+                    identifier: mediaSettingsAudioProcessingSectionId,
+                    child: HeadingSection(
+                      title: l10n.settings_audioProcessing_Section_title,
+                      tooltip: l10n.settings_audioProcessing_Section_tooltip,
+                      icon: const Icon(Icons.multitrack_audio),
+                      selected: isExpanded,
+                    ),
+                  ),
+                  body: Padding(padding: sectionPadding, child: AudioProcessingContent()),
+                ),
+                ExpansionPanelRadio(
+                  value: 2,
                   canTapOnHeader: true,
                   headerBuilder: (_, isExpanded) => HeadingSection(
-                    title: l10n.settings_speakerOnMinimize_Section_title,
-                    tooltip: l10n.settings_speakerOnMinimize_Section_tooltip,
-                    icon: const Icon(Icons.volume_up_outlined),
+                    title: l10n.settings_videoCapturing_Section_title,
+                    tooltip: l10n.settings_videoCapturing_Section_tooltip,
+                    icon: const Icon(Icons.video_settings_rounded),
                     selected: isExpanded,
                   ),
-                  body: Padding(padding: sectionPadding, child: const SpeakerOnMinimizeContent()),
+                  body: Padding(padding: sectionPadding, child: VideoCapturingContent()),
                 ),
-            ],
+                ExpansionPanelRadio(
+                  value: 3,
+                  canTapOnHeader: true,
+                  headerBuilder: (_, isExpanded) => HeadingSection(
+                    title: l10n.settings_iceSettings_Section_title,
+                    tooltip: l10n.settings_iceSettings_Section_tooltip,
+                    icon: const Icon(Icons.bubble_chart),
+                    selected: isExpanded,
+                  ),
+                  body: Padding(padding: sectionPadding, child: IceSettingsContent()),
+                ),
+                ExpansionPanelRadio(
+                  value: 4,
+                  canTapOnHeader: true,
+                  headerBuilder: (_, isExpanded) => HeadingSection(
+                    title: l10n.settings_connectionSection_title,
+                    tooltip: l10n.settings_connectionSection_tooltip,
+                    icon: const Icon(Icons.sync_alt),
+                    selected: isExpanded,
+                  ),
+                  body: Padding(padding: sectionPadding, child: PeerConnectionSettingsContent()),
+                ),
+                // Read from the state rather than from the widget tree so the
+                // panel values stay stable: 5 exists only where the deployment
+                // asked for it, and `initialOpenSection` is an index into this
+                // list.
+                if (cubit.state.certificateVerificationConfigurable)
+                  ExpansionPanelRadio(
+                    value: 5,
+                    canTapOnHeader: true,
+                    headerBuilder: (_, isExpanded) => HeadingSection(
+                      title: l10n.settings_certificateVerification_Section_title,
+                      tooltip: l10n.settings_certificateVerification_Section_tooltip,
+                      icon: const Icon(Icons.verified_user_outlined),
+                      selected: isExpanded,
+                    ),
+                    body: Padding(padding: sectionPadding, child: const CertificateVerificationContent()),
+                  ),
+                if (cubit.state.speakerOnMinimizeConfigurable)
+                  ExpansionPanelRadio(
+                    value: 6,
+                    canTapOnHeader: true,
+                    headerBuilder: (_, isExpanded) => HeadingSection(
+                      title: l10n.settings_speakerOnMinimize_Section_title,
+                      tooltip: l10n.settings_speakerOnMinimize_Section_tooltip,
+                      icon: const Icon(Icons.volume_up_outlined),
+                      selected: isExpanded,
+                    ),
+                    body: Padding(padding: sectionPadding, child: const SpeakerOnMinimizeContent()),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

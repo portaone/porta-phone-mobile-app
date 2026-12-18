@@ -35,7 +35,7 @@ class LanguageScreen extends StatelessWidget {
     final locales = _locales;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settings_ListViewTileTitle_language), leading: const ExtBackButton()),
+      appBar: PageAppBar(title: Text(context.l10n.settings_ListViewTileTitle_language)),
       body: BlocBuilder<AppBloc, AppState>(
         builder: (context, state) {
           return RadioGroup<Locale?>(

@@ -60,7 +60,7 @@ class _SystemNotificationsScreenState extends State<SystemNotificationsScreen> {
     final timeOrDateFormat = context.read<AppTime>().timeOrDateFormat(Localizations.localeOf(context));
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
+      appBar: PageAppBar(
         title: Text(context.l10n.system_notifications_screen_title),
         flexibleSpace: BlurredSurface.fromStyle(
           Theme.of(context).extension<SystemNotificationsScreenStyles>()?.primary?.appBarBlurredSurface,

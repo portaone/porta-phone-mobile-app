@@ -366,9 +366,12 @@ A third way is not Material's at all: a parent that hands its child a fixed
 height. An `AppBar.bottom` reserves a row through `PreferredSize`, and whatever
 the row spends on padding comes out of the control inside it - so a strip
 declared 42 with a 6 gap leaves tabs of 36, and the button inside a search
-field declared the same way ends up 42. Pass the control its own height
-(`kMainAppBarBottomControlHeight`) and let the row be that plus the gap, rather
-than the other way round.
+field declared the same way ends up 42. The bars of the session's screens
+take the rows as `rows` instead: `SessionAppBar` gives each one
+`SessionAppBar.rowHeight` and keeps the gap around it, so a row is only its
+controls, sized to that height. A plain `AppBar` (sign-in, the call screen,
+dialogs) still takes `bottom`: there, pass the control its own height and let
+the row be that plus the gap, rather than the other way round.
 
 Shrinking is fine when something larger around the control answers the same
 tap - a merged row, a `ListTile` - and only then. When the control is the only

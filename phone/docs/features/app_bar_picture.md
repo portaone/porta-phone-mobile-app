@@ -52,5 +52,5 @@ The app keeps the picture inside the bar whatever the config says:
 | Page over global | `lib/theme/extension/app_bar_config_merge.dart` |
 | Config to style | `lib/theme/factory/theme_data/app_bar_leading_style_factory.dart` |
 | Style | `AppBarLeadingStyle` (`lib/theme/styles/`), a theme extension; per page `BaseScreenStyle.appBarLeading`, layered by `ThemedScaffold` |
-| Drawing | `AppBarLeadingSlot` in `MainAppBar` (`lib/widgets/`) |
-| Tests | `test/theme/app_bar_leading_style_factory_test.dart`, `test/theme/app_bar_config_merge_test.dart`, `test/widgets/main_app_bar_test.dart`; pictures: `LOOK=1 fvm flutter test test/look/app_bar_leading_look_test.dart --update-goldens` |
+| Drawing | `AppBarLeadingSlot` in `TabAppBar` (`lib/widgets/`) |
+| Tests | `test/theme/app_bar_leading_style_factory_test.dart`, `test/theme/app_bar_config_merge_test.dart`, `test/widgets/tab_app_bar_test.dart`; pictures: `LOOK=1 fvm flutter test test/look/app_bar_leading_look_test.dart --update-goldens` |

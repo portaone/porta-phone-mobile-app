@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:webtrit_phone/app/constants.dart';
-
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/recents/view/recents_screen_style.dart';
 import 'package:webtrit_phone/features/recents/view/recents_screen_styles.dart';
@@ -108,14 +106,12 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
 
     // The bar states its own height; deriving the inset from anything else is
     // how the body ends up sitting eight points below where the bar ends.
-    final appBar = MainAppBar(
+    final appBar = TabAppBar(
       title: widget.title,
-      context: context,
       flexibleSpace: BlurredSurface.fromStyle(effectiveStyle?.appBarBlurredSurface),
-      bottom: unified
-          ? PreferredSize(
-              preferredSize: const Size.fromHeight(RecentsUnifiedHeader.height),
-              child: _CdrsActionsBuilder(
+      rows: [
+        unified
+            ? _CdrsActionsBuilder(
                 builder: (context, actions) => RecentsUnifiedHeader(
                   filters: _filters,
                   selected: _filters[_tabController.index],
@@ -123,23 +119,17 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
                   actions: actions,
                   inset: themeData.appBarTheme.titleSpacing ?? NavigationToolbar.kMiddleSpacing,
                 ),
+              )
+            : ExtTabBar(
+                width: mediaQueryData.size.width * 0.75,
+                height: SessionAppBar.rowHeight,
+                tabs: [
+                  for (final filter in _filters)
+                    ExtTab(key: filter.tabKey, identifier: filter.tabId, text: filter.l10n(context)),
+                ],
+                controller: _tabController,
               ),
-            )
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(kMainAppBarBottomTabHeight),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: kMainAppBarBottomPaddingGap),
-                child: ExtTabBar(
-                  width: mediaQueryData.size.width * 0.75,
-                  height: kMainAppBarBottomControlHeight,
-                  tabs: [
-                    for (final filter in _filters)
-                      ExtTab(key: filter.tabKey, identifier: filter.tabId, text: filter.l10n(context)),
-                  ],
-                  controller: _tabController,
-                ),
-              ),
-            ),
+      ],
     );
 
     return ThemedScaffold(
@@ -162,7 +152,7 @@ class _RecentCdrsScreenState extends State<RecentCdrsScreen> with TickerProvider
       // already hands it a MediaQuery whose top padding is the bar plus the
       // status bar. A list with no padding of its own takes that figure, and
       // so does the refresh indicator. Computing it here a second time is
-      // what let the two disagree - it read kToolbarHeight where MainAppBar
+      // what let the two disagree - it read kToolbarHeight where TabAppBar
       // is built from kMinInteractiveDimension, eight points apart.
       // Without tabs there is nothing to say that a swipe changes the filter,
       // so the unified arrangement changes it from the chooser only.

@@ -11,6 +11,8 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 
 import '../../mocks/fake_app_lifecycle.dart';
 
+import '../../helpers/stack_router.dart';
+
 /// A web view that writes down every JavaScript mode it is set to.
 class _WebView extends PlatformWebViewController {
   _WebView(super.params, this.javaScriptModes) : super.implementation();
@@ -95,7 +97,7 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: CallToActionsWebScreen(initialUrl: Uri.parse('https://example.com/actions')),
+          home: withRootStackRouter(CallToActionsWebScreen(initialUrl: Uri.parse('https://example.com/actions'))),
         ),
       ),
     );
