@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/message_attachment.dart';
 import '../outbox_thread.dart';
 
 class ChatMessage extends Equatable implements ThreadMessage {
@@ -18,6 +19,9 @@ class ChatMessage extends Equatable implements ThreadMessage {
   final DateTime? editedAt;
   final DateTime? deletedAt;
 
+  /// Its files, in their order; empty for a text and for a deleted message.
+  final List<MessageAttachment> attachments;
+
   const ChatMessage({
     required this.id,
     required this.idKey,
@@ -31,6 +35,7 @@ class ChatMessage extends Equatable implements ThreadMessage {
     required this.updatedAt,
     required this.editedAt,
     required this.deletedAt,
+    this.attachments = const [],
   });
 
   @override
@@ -47,11 +52,12 @@ class ChatMessage extends Equatable implements ThreadMessage {
     updatedAt,
     editedAt,
     deletedAt,
+    attachments,
   ];
 
   @override
   String toString() {
-    return 'ChatMessage(id: $id, idKey: $idKey, senderId: $senderId, chatId: $chatId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, editedAt: $editedAt, deletedAt: $deletedAt)';
+    return 'ChatMessage(id: $id, idKey: $idKey, senderId: $senderId, chatId: $chatId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, editedAt: $editedAt, deletedAt: $deletedAt, attachments: $attachments)';
   }
 }
 

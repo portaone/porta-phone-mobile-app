@@ -1,5 +1,6 @@
 import 'package:webtrit_phone/models/models.dart';
 
+import 'message_attachment_mapper.dart';
 import 'sending_mapper.dart';
 
 class SmsMessagePhxMapper {
@@ -17,6 +18,7 @@ class SmsMessagePhxMapper {
       createdAt: DateTime.parse(map['inserted_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
       deletedAt: map['deleted_at'] != null ? DateTime.parse(map['deleted_at'] as String) : null,
+      attachments: MessageAttachmentPhxMapper.listFromMap(map['attachments']),
     );
   }
 }

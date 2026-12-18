@@ -355,6 +355,52 @@ String conversationsGroupMmsId(int id) => '$conversationsGroupMmsIdPrefix-$id';
 // is the message it quotes.
 const String messageInputId = 'messageInput';
 const String messageSendId = 'messageSend';
+// The control that attaches files, the strip of files picked for the message
+// being written, and the control on each that takes it off again.
+const String messageAttachId = 'messageAttach';
+const String messagePickedFilesId = 'messagePickedFiles';
+const String messagePickedFileRemoveId = 'messagePickedFileRemove';
+// The menu of the attach control and the sources it offers.
+const String messageAttachMenuId = 'messageAttachMenu';
+const String messageAttachGalleryId = 'messageAttachGallery';
+const String messageAttachCameraPhotoId = 'messageAttachCameraPhoto';
+const String messageAttachCameraVideoId = 'messageAttachCameraVideo';
+const String messageAttachFileId = 'messageAttachFile';
+const String messageAttachContactId = 'messageAttachContact';
+// The control that starts recording a voice message, the panel the recording
+// runs in, and its two controls.
+const String messageVoiceRecordId = 'messageVoiceRecord';
+const String messageVoicePanelId = 'messageVoicePanel';
+const String messageVoiceCancelId = 'messageVoiceCancel';
+const String messageVoiceSendId = 'messageVoiceSend';
+// A file in a bubble: of a stored message, and of one still being sent; and
+// the full-screen viewer a picture opens in.
+const String messageAttachmentTileId = 'messageAttachmentTile';
+const String messageOutboxAttachmentTileId = 'messageOutboxAttachmentTile';
+// A file shown as a row, a contact's card and the control that calls one of
+// its numbers.
+const String messageAttachmentRowId = 'messageAttachmentRow';
+const String messageOutboxAttachmentRowId = 'messageOutboxAttachmentRow';
+const String messageAttachmentContactId = 'messageAttachmentContact';
+const String messageAttachmentContactCallId = 'messageAttachmentContactCall';
+// A voice message and an audio file in a bubble; the control that plays
+// either is [audioPlaybackId].
+const String messageAttachmentVoiceId = 'messageAttachmentVoice';
+const String messageAttachmentAudioId = 'messageAttachmentAudio';
+const String attachmentViewerId = 'attachmentViewer';
+const String attachmentViewerCloseId = 'attachmentViewerClose';
+const String attachmentViewerRetryId = 'attachmentViewerRetry';
+// The viewer's page of a video, and its menu of what is done with the file
+// on the page. The play control of a video is [audioPlaybackId], as of any
+// other recording.
+const String attachmentViewerVideoId = 'attachmentViewerVideo';
+// What the page of a video shows in place of the picture when the file turns
+// out to be a sound alone.
+const String attachmentViewerSoundId = 'attachmentViewerSound';
+const String attachmentViewerMenuId = 'attachmentViewerMenu';
+const String attachmentViewerDownloadId = 'attachmentViewerDownload';
+const String attachmentViewerSaveToGalleryId = 'attachmentViewerSaveToGallery';
+const String attachmentViewerShareId = 'attachmentViewerShare';
 const String messageEditBarId = 'messageEditBar';
 const String messageForwardBarId = 'messageForwardBar';
 const String messageReplyBarId = 'messageReplyBar';
@@ -378,6 +424,7 @@ const String chatMessageMenuCopyId = 'chatMessageMenuCopy';
 const String chatMessageMenuReplyId = 'chatMessageMenuReply';
 const String chatMessageMenuForwardId = 'chatMessageMenuForward';
 const String chatMessageMenuEditId = 'chatMessageMenuEdit';
+const String chatMessageMenuShareId = 'chatMessageMenuShare';
 const String chatMessageMenuRetryId = 'chatMessageMenuRetry';
 const String chatMessageMenuDiscardId = 'chatMessageMenuDiscard';
 const String chatMessageMenuDeleteId = 'chatMessageMenuDelete';
@@ -533,6 +580,9 @@ const String mediaSettingsAudioProcessingSectionId = 'mediaSettingsAudioProcessi
 /// the identifier of this app's session.
 const String aboutCoreUrlId = 'aboutCoreUrl';
 const String aboutAppSessionIdentifierId = 'aboutAppSessionIdentifier';
+// The play / pause control of an audio message, wherever one is played: a
+// voicemail, a voice message or an audio file of a conversation.
+const String audioPlaybackId = 'audioPlayback';
 
 /// The edge button of the watch page that sends a page it cannot show to the
 /// paired phone: Open on phone, and its Try again once no phone took it.
@@ -561,7 +611,6 @@ const String voicemailForwardingId = 'voicemailForwarding';
 const voicemailForwardingKey = Key(voicemailForwardingId);
 const voicemailForwardFailedBadgeKey = Key('voicemailForwardFailedBadge');
 const String voicemailMenuId = 'voicemailMenu';
-const String voicemailPlaybackId = 'voicemailPlayback';
 const String voicemailRetryId = 'voicemailRetry';
 
 /// The voicemail list on a watch: the filter pill, the Try again of a failed

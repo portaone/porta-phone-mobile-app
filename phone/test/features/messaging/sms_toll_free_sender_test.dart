@@ -91,7 +91,7 @@ void main() {
                 readCursors: const [],
                 fetchingHistory: false,
                 historyEndReached: true,
-                onSendMessage: (_) {},
+                onSendMessage: (_, _) {},
                 onDelete: (_) {},
                 onRetryFailed: (_) {},
                 onDiscardFailed: (_) {},

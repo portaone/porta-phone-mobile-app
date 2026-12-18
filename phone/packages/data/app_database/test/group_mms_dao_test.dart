@@ -68,7 +68,7 @@ void main() {
 
       final stored = await dao().upsertMessages([message(1, 100), message(2, 200), message(3, 300)]);
 
-      expect(stored.map((m) => m.id), [3]);
+      expect(stored.stored.map((m) => m.id), [3]);
       expect(await storedIds(), [3]);
     });
   });

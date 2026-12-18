@@ -35,7 +35,17 @@ class AppShell extends StatelessWidget {
     // The watch's text page lies over every other route, so whatever opened it
     // stops counting as active while the person is reading.
     NotificationScope.login: [LoginRouterPageRoute.name, WatchTextScreenPageRoute.name],
-    NotificationScope.main: [MainScreenPageRoute.name, SettingsRouterPageRoute.name, WatchTextScreenPageRoute.name],
+    // A conversation is opened over the main screen, beside it in the stack,
+    // and has its own things to say: a file that was not taken, a mute that
+    // did not go through.
+    NotificationScope.main: [
+      MainScreenPageRoute.name,
+      SettingsRouterPageRoute.name,
+      ChatConversationScreenPageRoute.name,
+      SmsConversationScreenPageRoute.name,
+      GroupMmsConversationScreenPageRoute.name,
+      WatchTextScreenPageRoute.name,
+    ],
     NotificationScope.call: [CallScreenPageRoute.name],
   };
 

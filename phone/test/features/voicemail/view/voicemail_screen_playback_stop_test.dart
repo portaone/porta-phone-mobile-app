@@ -23,6 +23,7 @@ import 'package:webtrit_phone/features/voicemail/widgets/voicemail_tile.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/voicemail/user_voicemail.dart';
 import 'package:webtrit_phone/models/voicemail/voicemail_filter.dart';
+import 'package:webtrit_phone/services/audio_playback_controller.dart';
 import 'package:webtrit_phone/utils/view_params/presence_view_params.dart';
 
 import '../../../mocks/fake_app_lifecycle.dart';
@@ -61,7 +62,7 @@ void main() {
   late _MockVoicemailSessionCubit session;
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
-  late VoicemailPlaybackController controller;
+  late AudioPlaybackController controller;
   late FakeAppLifecycle appLifecycle;
 
   setUp(() {
@@ -80,11 +81,7 @@ void main() {
     when(() => player.duration).thenReturn(const Duration(seconds: 10));
 
     appLifecycle = FakeAppLifecycle();
-    controller = VoicemailPlaybackController(
-      appLifecycle: appLifecycle,
-      player: player,
-      setupAudioSession: () async {},
-    );
+    controller = AudioPlaybackController(appLifecycle: appLifecycle, player: player, setupAudioSession: () async {});
   });
 
   tearDown(() async {
@@ -108,7 +105,7 @@ void main() {
             ),
           ),
           Provider<AppLifecycle>.value(value: appLifecycle),
-          ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+          ChangeNotifierProvider<AudioPlaybackController>.value(value: controller),
         ],
         child: PresenceViewParams(
           hybridPresenceSupport: false,

@@ -2095,6 +2095,170 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_MessageView_notSentGroupMmsNotSupported => 'Group messages are not available';
 
   @override
+  String get messaging_MessageView_notSentAttachmentFailed => 'A file could not be sent';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentGone => 'The attachment is no longer available';
+
+  @override
+  String get messaging_MessageView_notSentMmsMediaTooLarge => 'The files are too large for one message';
+
+  @override
+  String get messaging_MessageView_notSentMmsNotSupported => 'Files cannot be sent in this conversation';
+
+  @override
+  String get messaging_MessageView_notSentTooManyAttachments => 'Too many files for one message';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentKindNotAllowed => 'A file of this kind cannot be sent here';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentTooLarge => 'A file is too large to send';
+
+  @override
+  String get messaging_MessageView_share => 'Share';
+
+  @override
+  String get messaging_MessageListView_attachmentKindNotAllowed => 'This kind of file cannot be sent here';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLarge => 'The file is too large to send';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLong => 'The recording is too long to send';
+
+  @override
+  String get messaging_MessageListView_attachmentFormatNotSupported => 'This audio format is not supported here';
+
+  @override
+  String messaging_MessageListView_splitConfirmTitle(int count) {
+    return 'Send as $count messages?';
+  }
+
+  @override
+  String get messaging_MessageListView_splitConfirmContent => 'These files do not fit in one message.';
+
+  @override
+  String get messaging_MessageListView_splitConfirmSend => 'Send';
+
+  @override
+  String get messaging_MessageListView_attachmentUnreadable => 'The file could not be read';
+
+  @override
+  String get messaging_AttachMenu_gallery => 'Photos and videos';
+
+  @override
+  String get messaging_AttachMenu_cameraPhoto => 'Take a photo';
+
+  @override
+  String get messaging_AttachMenu_cameraVideo => 'Record a video';
+
+  @override
+  String get messaging_AttachMenu_file => 'File';
+
+  @override
+  String get messaging_AttachMenu_contact => 'Contact';
+
+  @override
+  String get messaging_Attachment_photo => 'Photo';
+
+  @override
+  String get messaging_Attachment_video => 'Video';
+
+  @override
+  String get messaging_Attachment_voice => 'Voice message';
+
+  @override
+  String get messaging_Attachment_audio => 'Audio';
+
+  @override
+  String get messaging_Attachment_document => 'Document';
+
+  @override
+  String get messaging_Attachment_contact => 'Contact';
+
+  @override
+  String get messaging_Attachment_file => 'File';
+
+  @override
+  String messaging_Attachment_several(int count) {
+    return '$count attachments';
+  }
+
+  @override
+  String get messaging_Attachment_noAppToOpen => 'No app can open this file';
+
+  @override
+  String get messaging_Attachment_downloadFailed => 'The file could not be downloaded';
+
+  @override
+  String get messaging_Attachment_importing => 'Getting the attachment';
+
+  @override
+  String get messaging_Attachment_importFailed => 'The attachment was not received';
+
+  @override
+  String get messaging_Attachment_notSent => 'Could not be sent';
+
+  @override
+  String get messaging_MessageListView_microphoneDenied => 'Allow the microphone to record a voice message';
+
+  @override
+  String get messaging_MessageListView_cameraDenied => 'Allow the camera to take a photo or record a video';
+
+  @override
+  String get messaging_MessageListView_voiceFailed => 'The voice message could not be recorded';
+
+  @override
+  String get messaging_VoicePanel_cancel => 'Cancel the recording';
+
+  @override
+  String get messaging_VoicePanel_send => 'Send the voice message';
+
+  @override
+  String messaging_VoicePanel_recording(String duration) {
+    return 'Recording, $duration';
+  }
+
+  @override
+  String messaging_VoicePanel_recorded(String duration) {
+    return 'Recorded, $duration';
+  }
+
+  @override
+  String get messaging_Attachment_playFailed => 'The recording could not be played';
+
+  @override
+  String get messaging_AttachmentViewer_close => 'Close';
+
+  @override
+  String get messaging_AttachmentViewer_failure => 'The picture could not be loaded';
+
+  @override
+  String get messaging_AttachmentViewer_videoFailure => 'The video could not be played';
+
+  @override
+  String get messaging_AttachmentViewer_menu => 'File actions';
+
+  @override
+  String get messaging_AttachmentViewer_download => 'Download';
+
+  @override
+  String get messaging_AttachmentViewer_saveToGallery => 'Save to gallery';
+
+  @override
+  String get messaging_AttachmentViewer_share => 'Share';
+
+  @override
+  String get messaging_AttachmentViewer_downloaded => 'Downloaded';
+
+  @override
+  String get messaging_AttachmentViewer_savedToGallery => 'Saved to gallery';
+
+  @override
+  String get messaging_AttachmentViewer_actionFailed => 'That could not be done. Try again';
+
+  @override
   String get messaging_MessageView_notSentGroupMmsTollFree => 'This number cannot send group messages';
 
   @override
@@ -4350,7 +4514,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String voicemail_SemanticsValue_playbackPosition(String position, String duration) {
+  String common_SemanticsValue_playbackPosition(String position, String duration) {
     return '$position of $duration';
   }
 
@@ -4381,10 +4545,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voicemail_SemanticsLabel_moreActions => 'More';
 
   @override
-  String get voicemail_SemanticsLabel_pause => 'Pause';
+  String get common_SemanticsLabel_pause => 'Pause';
 
   @override
-  String get voicemail_SemanticsLabel_play => 'Play';
+  String get common_SemanticsLabel_play => 'Play';
 
   @override
   String get voicemail_SemanticsLabel_saved => 'Saved';
@@ -4886,6 +5050,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_send => 'Send';
+
+  @override
+  String get messaging_SemanticsLabel_attach => 'Attach a file';
+
+  @override
+  String messaging_SemanticsLabel_removeAttachment(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentOpen(String name) {
+    return 'Open $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentCall(String number) {
+    return 'Call $number';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_recordVoice => 'Record a voice message';
+
+  @override
+  String messaging_SemanticsLabel_attachmentVoice(String duration) {
+    return 'Voice message, $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentUnavailable => 'The attachment is not available yet';
+
+  @override
+  String messaging_SemanticsLabel_attachmentSending(String kind) {
+    return '$kind, being sent';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentFailed(String kind) {
+    return '$kind, could not be sent';
+  }
 
   @override
   String get messaging_SemanticsLabel_conversationDetails => 'Conversation details';

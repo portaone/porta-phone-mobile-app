@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/data/data.dart';
@@ -163,8 +164,23 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 readCursors: state.readCursors,
                 fetchingHistory: state.fetchingHistory,
                 historyEndReached: state.historyEndReached,
-                onSendMessage: (content) => conversationCubit.sendMessage(content),
-                onSendReply: (content, refMessage) => conversationCubit.sendReply(content, refMessage),
+                onSendMessage: (content, files) => conversationCubit.sendMessage(
+                  content,
+                  files: files,
+                  limits: messagingBloc.state.messagingConfig.chatAttachments,
+                ),
+                onSendReply: (content, refMessage, files) => conversationCubit.sendReply(
+                  content,
+                  refMessage,
+                  files: files,
+                  limits: messagingBloc.state.messagingConfig.chatAttachments,
+                ),
+                onResendChanged: (entry, content, files) => conversationCubit.resendChanged(
+                  entry,
+                  content,
+                  files: files,
+                  limits: messagingBloc.state.messagingConfig.chatAttachments,
+                ),
                 onSendForward: (content, refMessage) => conversationCubit.sendForward(refMessage),
                 onSendEdit: (content, refMessage) => conversationCubit.sendEdit(content, refMessage),
                 onDelete: (refMessage) => conversationCubit.deleteMessage(refMessage),
@@ -172,6 +188,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 onDiscardFailed: conversationCubit.discardFailed,
                 userReadedUntilUpdate: (until) => conversationCubit.userReadedUntilUpdate(until),
                 onFetchHistory: conversationCubit.fetchHistory,
+                onDiscardUnsent: conversationCubit.discardMessage,
+                attachments: messagingBloc.state.messagingConfig.chatAttachments,
+                onNotify: (notification) => context.read<NotificationsBloc>().add(NotificationsSubmitted(notification)),
               );
             }
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:logging/logging.dart';
 
@@ -35,6 +36,7 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
     required this.themeModeRepository,
     required this.userLocalDatasource,
     required this.appDatabase,
+    this.attachmentFolders = const [],
   });
 
   final SystemInfoRepository systemInfoRepository;
@@ -56,6 +58,10 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
   final ThemeModeRepository themeModeRepository;
   final UserLocalDatasource userLocalDatasource;
   final AppDatabase appDatabase;
+
+  /// The folders of the files of messages - those not sent yet and those
+  /// downloaded - which belong to the user signing out as the rows do.
+  final List<String> attachmentFolders;
 
   @override
   Future<void> resolve() async {
@@ -92,6 +98,15 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
     } catch (e, st) {
       _logger.severe('Failed to clear AppDatabase', e, st);
     }
+
+    for (final path in attachmentFolders) {
+      await _deleteFolder(path).suppressError('attachments folder');
+    }
+  }
+
+  Future<void> _deleteFolder(String path) async {
+    final folder = Directory(path);
+    if (await folder.exists()) await folder.delete(recursive: true);
   }
 }
 

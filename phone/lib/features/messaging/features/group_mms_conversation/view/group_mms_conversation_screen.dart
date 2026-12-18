@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
@@ -182,11 +183,26 @@ class _Body extends StatelessWidget {
           readCursors: state.readCursors,
           fetchingHistory: state.fetchingHistory,
           historyEndReached: state.historyEndReached,
-          onSendMessage: cubit.sendMessage,
+          onSendMessage: (content, fromNumber, files) => cubit.sendMessage(
+            content,
+            fromNumber,
+            files: files,
+            limits: context.read<MessagingBloc>().state.messagingConfig.groupMmsAttachments?.forSender(fromNumber),
+          ),
           userReadUntilUpdate: cubit.userReadUntilUpdate,
           onFetchHistory: cubit.fetchHistory,
           onRetry: cubit.retryFailed,
           onDiscard: cubit.discardFailed,
+          onResendChanged: (entry, content, files) => cubit.resendChanged(
+            entry,
+            content,
+            files: files,
+            limits: context.read<MessagingBloc>().state.messagingConfig.groupMmsAttachments?.forSender(
+              entry.fromPhoneNumber,
+            ),
+          ),
+          attachments: context.read<MessagingBloc>().state.messagingConfig.groupMmsAttachments?.forSender(userNumber),
+          onNotify: (notification) => context.read<NotificationsBloc>().add(NotificationsSubmitted(notification)),
         );
       case GroupMmsConversationStatus.error:
         return NoDataPlaceholder(

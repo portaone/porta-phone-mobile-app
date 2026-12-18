@@ -54,7 +54,9 @@ class ChatDraftTile extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      draft.failed ? l10n.messaging_MessageView_notSent : draft.entry.content,
+                      draft.failed
+                          ? l10n.messaging_MessageView_notSent
+                          : draft.entry.attachments.textOr(l10n, draft.entry.content),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: draft.failed ? colorScheme.error : null),

@@ -228,6 +228,29 @@ class MainShellRepositories extends StatelessWidget {
         RepositoryProvider<ChatsOutboxRepository>(
           create: (context) => ChatsOutboxRepository(appDatabase: context.read<AppDatabase>()),
         ),
+        // The attachments of messages: those of stored messages, and those
+        // waiting to be sent.
+        RepositoryProvider<AttachmentsRepository>(
+          create: (context) => AttachmentsRepository(
+            apiClient: context.read<WebtritApiClient>(),
+            token: context.read<AppBloc>().state.session.token!,
+            root: context.read<AppPath>().attachmentsCachePath,
+          ),
+          dispose: (repository) => repository.dispose(),
+        ),
+        RepositoryProvider<AttachmentsOutboxRepository>(
+          create: (context) => AttachmentsOutboxRepository(
+            appDatabase: context.read<AppDatabase>(),
+            apiClient: context.read<WebtritApiClient>(),
+            token: context.read<AppBloc>().state.session.token!,
+            filesPath: context.read<AppPath>().outboxAttachmentsPath,
+            attachments: context.read<AttachmentsRepository>(),
+          ),
+        ),
+        RepositoryProvider<AttachmentPicker>(create: (context) => AttachmentPicker()),
+        RepositoryProvider<VoiceRecorder>(create: (context) => VoiceRecorder()),
+        RepositoryProvider<AttachmentPreparer>(create: (context) => const AttachmentPreparer()),
+        RepositoryProvider<AttachmentActions>(create: (context) => const AttachmentActions()),
         RepositoryProvider<SmsRepository>(create: (context) => SmsRepository(appDatabase: context.read<AppDatabase>())),
         RepositoryProvider<SmsOutboxRepository>(
           create: (context) => SmsOutboxRepository(appDatabase: context.read<AppDatabase>()),

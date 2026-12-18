@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/messaging/extensions/sending_status.dart';
 import 'package:webtrit_phone/features/messaging/extensions/theme.dart';
+import 'package:webtrit_phone/features/messaging/models/outbox_attempts.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/messaging/messaging.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -42,6 +43,14 @@ String? sendingFailureText(AppLocalizations l10n, SendingFailure? failure, {requ
       'sms_toll_free' => l10n.messaging_MessageView_notSentSmsTollFree,
       'group_mms_too_large' => l10n.messaging_MessageListView_groupMmsReadOnly,
       'group_mms_not_supported' => l10n.messaging_MessageView_notSentGroupMmsNotSupported,
+      kAttachmentFailedCode => l10n.messaging_MessageView_notSentAttachmentFailed,
+      kAttachmentNotFoundCode => l10n.messaging_MessageView_notSentAttachmentGone,
+      // Refusals of the files of a message that an Edit can put right.
+      kFilesTooLargeCode => l10n.messaging_MessageView_notSentMmsMediaTooLarge,
+      'mms_not_supported' => l10n.messaging_MessageView_notSentMmsNotSupported,
+      'too_many_attachments' => l10n.messaging_MessageView_notSentTooManyAttachments,
+      'attachment_kind_not_allowed' => l10n.messaging_MessageView_notSentAttachmentKindNotAllowed,
+      'attachment_too_large' => l10n.messaging_MessageView_notSentAttachmentTooLarge,
       _ => null,
     },
     DeliveryFailure(:final reason) => switch (reason) {

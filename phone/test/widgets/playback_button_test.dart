@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:webtrit_phone/features/voicemail/widgets/playback_button.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/widgets/playback_button.dart';
 
 void main() {
   Widget wrap(Widget child) {

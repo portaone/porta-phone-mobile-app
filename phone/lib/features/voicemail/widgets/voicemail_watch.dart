@@ -12,13 +12,14 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/keypad/keypad.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
+import 'package:webtrit_phone/utils/utils.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../bloc/bloc.dart';
 import '../cubits/cubits.dart';
 import '../extensions/extensions.dart';
 import '../models/models.dart';
-import '../utils/utils.dart';
 import 'circle_indicator.dart';
 import 'empty_mailbox_view.dart';
 import 'voicemail_body.dart';
@@ -186,7 +187,7 @@ class VoicemailWatchTile extends StatelessWidget {
 void openVoicemailWatchPage(BuildContext context, Voicemail voicemail) {
   final cubit = context.read<VoicemailCubit>();
   final session = context.read<VoicemailSessionCubit>();
-  final controller = context.read<VoicemailPlaybackController>();
+  final controller = context.read<AudioPlaybackController>();
   final screenContext = context.read<VoicemailScreenContext>();
   final appTime = context.read<AppTime>();
 
@@ -197,7 +198,7 @@ void openVoicemailWatchPage(BuildContext context, Voicemail voicemail) {
           providers: [
             BlocProvider<VoicemailCubit>.value(value: cubit),
             BlocProvider<VoicemailSessionCubit>.value(value: session),
-            ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+            ChangeNotifierProvider<AudioPlaybackController>.value(value: controller),
             Provider<VoicemailScreenContext>.value(value: screenContext),
             Provider<AppTime>.value(value: appTime),
           ],
@@ -225,7 +226,7 @@ class VoicemailWatchPage extends StatefulWidget {
 }
 
 class _VoicemailWatchPageState extends State<VoicemailWatchPage> {
-  late final _controller = context.read<VoicemailPlaybackController>();
+  late final _controller = context.read<AudioPlaybackController>();
   var _closing = false;
 
   /// Closes this page and nothing else. The delete confirm opens on the same
@@ -375,7 +376,7 @@ class VoicemailWatchPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final controller = context.watch<VoicemailPlaybackController>();
+    final controller = context.watch<AudioPlaybackController>();
     final active = controller.activeId == voicemail.id;
     final listed = voicemail.length;
     final start = voicemail.url == null ? null : () => _start(context);
@@ -399,7 +400,7 @@ class VoicemailWatchPlayer extends StatelessWidget {
         buttonKey: voicemailWatchPlayKey,
         identifier: voicemailWatchPlayId,
         playing: false,
-        label: l10n.voicemail_SemanticsLabel_play,
+        label: l10n.common_SemanticsLabel_play,
         time: listed == null ? null : drawnDuration(listed),
         value: listed == null ? null : spokenDuration(l10n, listed),
         onPressed: start,
@@ -421,11 +422,11 @@ class VoicemailWatchPlayer extends StatelessWidget {
           playing: playing,
           loading: controller.isLoading,
           progress: length == null || length == Duration.zero ? 0 : position.inMilliseconds / length.inMilliseconds,
-          label: playing ? l10n.voicemail_SemanticsLabel_pause : l10n.voicemail_SemanticsLabel_play,
+          label: playing ? l10n.common_SemanticsLabel_pause : l10n.common_SemanticsLabel_play,
           time: length == null ? drawnDuration(position) : '${drawnDuration(position)} / ${drawnDuration(length)}',
           value: length == null
               ? null
-              : l10n.voicemail_SemanticsValue_playbackPosition(
+              : l10n.common_SemanticsValue_playbackPosition(
                   spokenDuration(l10n, position),
                   spokenDuration(l10n, length),
                 ),
@@ -436,7 +437,7 @@ class VoicemailWatchPlayer extends StatelessWidget {
   }
 
   void _start(BuildContext context) {
-    final controller = context.read<VoicemailPlaybackController>();
+    final controller = context.read<AudioPlaybackController>();
     final screenContext = context.read<VoicemailScreenContext>();
     final url = voicemail.url!;
     unawaited(context.read<VoicemailCubit>().markHeardByListening(voicemail));
@@ -452,7 +453,7 @@ class VoicemailWatchPlayer extends StatelessWidget {
     );
   }
 
-  void _toggle(BuildContext context, VoicemailPlaybackController controller) {
+  void _toggle(BuildContext context, AudioPlaybackController controller) {
     // The controller plays the recording once it has loaded, so a press in
     // the meantime has nothing to start, and a pause would be undone by it.
     if (controller.isLoading) return;

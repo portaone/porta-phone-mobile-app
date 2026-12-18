@@ -126,6 +126,10 @@ class _AppState extends State<App> {
         themeModeRepository: context.read<ThemeModeRepository>(),
         userLocalDatasource: context.read<UserLocalDatasource>(),
         appDatabase: context.read<AppDatabase>(),
+        attachmentFolders: [
+          context.read<AppPath>().outboxAttachmentsPath,
+          context.read<AppPath>().attachmentsCachePath,
+        ],
       ),
     );
 

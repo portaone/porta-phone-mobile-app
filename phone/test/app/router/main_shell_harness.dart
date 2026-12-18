@@ -266,6 +266,9 @@ class MainShellHarness {
 
     when(() => appLogger.updateRemoteLabels()).thenReturn(null);
     when(() => appPath.nativeLogFilePath).thenReturn('/tmp/webtrit-test-native.log');
+    // The folders of attachments are only named here: nothing writes to them.
+    when(() => appPath.outboxAttachmentsPath).thenReturn('/tmp/webtrit-test-outbox');
+    when(() => appPath.attachmentsCachePath).thenReturn('/tmp/webtrit-test-attachments');
     when(() => appCertificates.trustedCertificates).thenReturn(TrustedCertificates.empty);
     when(() => appMetadataProvider.userAgent).thenReturn('webtrit-test');
     when(() => contactsAgreementStatusRepository.getContactsAgreementStatus()).thenReturn(AgreementStatus.accepted);

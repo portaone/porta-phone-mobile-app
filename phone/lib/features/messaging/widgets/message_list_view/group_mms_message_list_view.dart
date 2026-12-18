@@ -6,12 +6,17 @@ import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
+import 'package:webtrit_phone/features/messaging/models/notifications.dart';
+import 'package:webtrit_phone/features/messaging/utils/attachment_actions.dart';
+import 'package:webtrit_phone/features/messaging/widgets/attachments/attachment_kind_view.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/compose_bar.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/compose_controller.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/conversation_layout.dart';
+import 'package:webtrit_phone/features/messaging/widgets/message_list_view/exchange_bar.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/read_only_notice.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 import 'package:webtrit_phone/features/messaging/widgets/message_view/group_mms_message_view.dart';
@@ -36,6 +41,9 @@ class GroupMmsMessageListView extends StatefulWidget {
     required this.onFetchHistory,
     required this.onRetry,
     required this.onDiscard,
+    this.onResendChanged,
+    this.attachments,
+    this.onNotify,
     super.key,
   });
 
@@ -63,12 +71,26 @@ class GroupMmsMessageListView extends StatefulWidget {
   final bool historyEndReached;
 
   /// Answers whether the message was kept for sending; the field keeps the
-  /// text until it was.
-  final Future<bool> Function(String content, String fromNumber) onSendMessage;
+  /// text and the picked files until it was.
+  final Future<bool> Function(String content, String fromNumber, List<ComposeAttachment> files) onSendMessage;
   final void Function(DateTime until) userReadUntilUpdate;
   final Future<void> Function() onFetchHistory;
   final ValueChanged<GroupMmsOutboxMessageEntry> onRetry;
+
+  /// Throws away a message not sent: one that failed, or one whose files are
+  /// still on their way.
   final ValueChanged<GroupMmsOutboxMessageEntry> onDiscard;
+
+  /// Sends a failed message again as the user changed it: with this text and
+  /// these files, which are those it kept and files picked since.
+  final void Function(GroupMmsOutboxMessageEntry entry, String content, List<ComposeAttachment> files)? onResendChanged;
+
+  /// What a group message may carry and its limits; null when it carries no
+  /// files, and the attach control is then not there.
+  final AttachmentsInfo? attachments;
+
+  /// Says to the user why picked files were not taken.
+  final ValueChanged<MessagingNotification>? onNotify;
 
   @override
   State<GroupMmsMessageListView> createState() => _GroupMmsMessageListViewState();
@@ -77,6 +99,10 @@ class GroupMmsMessageListView extends StatefulWidget {
 class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
   late final compose = ComposeController();
   late final scrollController = ScrollController();
+
+  /// The failed message of the user's own that is back in the bar, as it was
+  /// when it was written, to be changed and sent again.
+  GroupMmsOutboxMessageEntry? changingUnsent;
 
   bool scrolledAway = false;
 
@@ -108,15 +134,100 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
 
   Future<void> _send() async {
     final text = compose.input.text;
-    final content = compose.content;
     final userNumber = widget.userNumber;
-    if (content == null || userNumber == null) return;
+    // A text, files, or both; one message whatever the number of files.
+    if (!compose.hasSomething || userNumber == null) return;
+    final content = compose.content ?? '';
 
-    final kept = await widget.onSendMessage(content, userNumber);
+    final changing = changingUnsent;
+    if (changing != null) {
+      widget.onResendChanged?.call(changing, content, compose.takeAttachments());
+      setState(() => changingUnsent = null);
+      compose.clearText();
+      _scrollToBottom();
+      return;
+    }
+
+    final files = compose.attachments;
+    final kept = await widget.onSendMessage(content, userNumber, files);
+    if (!kept || !mounted) return;
+    // The files are the message's rows now; files picked meanwhile stay.
+    for (final file in files) {
+      compose.removeAttachment(file.id);
+    }
     // Typed on meanwhile, the field is the user's again and is left alone.
-    if (!kept || !mounted || compose.input.text != text) return;
+    if (compose.input.text != text) return;
     compose.clearText();
     _scrollToBottom();
+  }
+
+  void _sendVoice(ComposeAttachment voice) {
+    final userNumber = widget.userNumber;
+    if (userNumber == null) return;
+    widget.onSendMessage('', userNumber, [voice]);
+    _scrollToBottom();
+  }
+
+  /// Puts the failed message [entry] back into the bar as it was when it was
+  /// written, as the chat's view does: its text in the field and its files
+  /// above it, the one it failed for marked.
+  void _setForChangeUnsent(GroupMmsOutboxMessageEntry entry) {
+    final storage = context.read<AttachmentsOutboxRepository>();
+    final files = [
+      for (final file in entry.attachments)
+        if (file.sourcePath case final sourcePath?)
+          ComposeAttachment.stored(file, sourcePath, storage.file(sourcePath)),
+    ];
+    _removePicked(compose.replaceAttachments(files));
+    setState(() => changingUnsent = entry);
+    compose.input.text = entry.content;
+  }
+
+  /// Leaves the failed message being changed as it was, and the bar empty.
+  void _stopChangingUnsent() {
+    if (changingUnsent == null) return;
+    _removePicked(compose.replaceAttachments(const []));
+    compose.clearText();
+    setState(() => changingUnsent = null);
+  }
+
+  /// Removes from the device those of [files] that are no message's: picked
+  /// and not sent. A file of a failed message is its row's.
+  void _removePicked(List<ComposeAttachment> files) {
+    final storage = context.read<AttachmentsOutboxRepository>();
+    for (final file in files) {
+      if (!file.stored) storage.removeFiles(file.id);
+    }
+  }
+
+  /// Hands the files of [message] to another app through the share sheet,
+  /// downloading those not on the device yet.
+  Future<void> _share(GroupMmsMessage message) async {
+    final cache = context.read<AttachmentsRepository>();
+    final actions = context.read<AttachmentActions>();
+    try {
+      final files = [
+        for (final attachment in message.attachments)
+          if (attachment.status == AttachmentStatus.ready) (await cache.fetchFile(attachment.id), attachment),
+      ];
+      if (files.isNotEmpty) await actions.shareAll(files);
+    } catch (_) {
+      widget.onNotify?.call(const AttachmentDownloadFailedNotification());
+    }
+  }
+
+  /// The bar above the field while a failed message is being changed.
+  Widget? _exchange() {
+    final changing = changingUnsent;
+    if (changing == null) return null;
+    return ExchangeBar(
+      kind: ExchangeKind.edit,
+      text: changing.attachments.textOr(context.l10n, changing.content),
+      onCancel: () {
+        _stopChangingUnsent();
+        FocusScope.of(context).unfocus();
+      },
+    );
   }
 
   bool _isMine(String number) => widget.userNumbers.contains(number);
@@ -149,6 +260,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
           outboxEntry: entry,
           onRetry: widget.onRetry,
           onDiscard: widget.onDiscard,
+          onChange: widget.onResendChanged != null ? _setForChangeUnsent : null,
           senderAllowed: widget.senderAllowed,
         ),
       for (var i = 0; i < rows.length; i++) ...[
@@ -162,6 +274,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
             message: message,
             isViewedByUser: readUntil != null && !message.createdAt.isAfter(readUntil),
             onRendered: () => _onRendered(message),
+            onShare: _share,
           )
         else
           GroupMmsMessageView(
@@ -172,6 +285,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
             outboxEntry: rows[i].outbox,
             onRetry: widget.onRetry,
             onDiscard: widget.onDiscard,
+            onChange: widget.onResendChanged != null ? _setForChangeUnsent : null,
             senderAllowed: widget.senderAllowed,
           ),
         if (i == rows.length - 1 || !rows[i + 1].time.toLocal().isSameDay(rows[i].time.toLocal()))
@@ -196,6 +310,10 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
         senderAllowed: widget.senderAllowed,
         compose: compose,
         onSend: _send,
+        exchange: _exchange(),
+        attachments: widget.attachments,
+        onSendVoice: _sendVoice,
+        onNotify: widget.onNotify,
       ),
       scrolledAway: scrolledAway,
       onScrollToBottom: _scrollToBottom,
@@ -212,6 +330,10 @@ class _GroupMmsBar extends StatelessWidget {
     required this.senderAllowed,
     required this.compose,
     required this.onSend,
+    required this.exchange,
+    required this.attachments,
+    required this.onSendVoice,
+    required this.onNotify,
   });
 
   final bool readOnly;
@@ -224,6 +346,10 @@ class _GroupMmsBar extends StatelessWidget {
 
   final ComposeController compose;
   final VoidCallback onSend;
+  final Widget? exchange;
+  final AttachmentsInfo? attachments;
+  final ValueChanged<ComposeAttachment> onSendVoice;
+  final ValueChanged<MessagingNotification>? onNotify;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +358,17 @@ class _GroupMmsBar extends StatelessWidget {
     if (readOnly) return notice(l10n.messaging_MessageListView_groupMmsReadOnly);
     if (!member) return notice(l10n.messaging_MessageListView_groupMmsNotMember);
     if (!senderAllowed) return notice(l10n.messaging_MessageListView_groupMmsTollFree);
-    return ComposeBar(compose: compose, onSend: onSend, maxLength: kSmsMessagingMaxLength);
+    return ComposeBar(
+      compose: compose,
+      onSend: onSend,
+      maxLength: kSmsMessagingMaxLength,
+      exchange: exchange,
+      attachments: attachments,
+      onSendVoice: onSendVoice,
+      onNotify: onNotify,
+      // A group goes outside the office, where an extension is of no use.
+      contactExtensions: false,
+    );
   }
 }
 

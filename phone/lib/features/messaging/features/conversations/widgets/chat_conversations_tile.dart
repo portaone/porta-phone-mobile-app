@@ -223,7 +223,7 @@ class _ChatConversationsTileState extends State<ChatConversationsTile> {
                 else
                   Flexible(
                     child: FormattedText(
-                      text: lastMessage.content,
+                      text: lastMessage.attachments.textOr(context.l10n, lastMessage.content),
                       style: textStyle,
                       quoteDecoration: theme.strongQuoteDecoration(true),
                       // A preview of the conversation: a tap opens the conversation, not a link in it.

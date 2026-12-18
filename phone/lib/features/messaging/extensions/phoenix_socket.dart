@@ -432,6 +432,10 @@ extension PhoenixChannelExt on PhoenixChannel {
         'reply_to_id': outboxEntry.replyToId,
         'forwarded_from_id': outboxEntry.forwardFromId,
         'author_id': outboxEntry.authorId,
+        // The core's ids of its files, in their order; left out for a text,
+        // which a core that knows no attachments then takes as before.
+        if (outboxEntry.attachments.isNotEmpty)
+          'attachment_ids': [for (final file in outboxEntry.attachments) ?file.attachmentId],
       };
       final req = await push('message:new', payload).future;
       final response = req.response;
@@ -540,6 +544,10 @@ extension PhoenixChannelExt on PhoenixChannel {
         'from_phone_number': outboxEntry.fromPhoneNumber,
         'to_phone_number': outboxEntry.toPhoneNumber,
         'recepient_id': outboxEntry.recepientId,
+        // As for a chat message: the core's ids of its files, in their order,
+        // left out for a text.
+        if (outboxEntry.attachments.isNotEmpty)
+          'attachment_ids': [for (final file in outboxEntry.attachments) ?file.attachmentId],
       };
       final req = await push('sms:message:new', payload).future;
       final response = req.response;
@@ -1006,6 +1014,10 @@ extension PhoenixChannelExt on PhoenixChannel {
         'to_phone_numbers': outboxEntry.toPhoneNumbers,
         'content': outboxEntry.content,
         'idempotency_key': outboxEntry.idKey,
+        // As for a chat message: the core's ids of its files, in their order,
+        // left out for a text.
+        if (outboxEntry.attachments.isNotEmpty)
+          'attachment_ids': [for (final file in outboxEntry.attachments) ?file.attachmentId],
       };
       final req = await push('group_mms:message:new', payload).future;
       final response = req.response;

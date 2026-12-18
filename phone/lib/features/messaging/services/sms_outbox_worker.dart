@@ -9,8 +9,14 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 /// Sends the SMS messages, deletes and read cursors written while they could
 /// not be sent, by the loop and the rule of [MessageOutboxWorker].
 class SmsOutboxWorker extends MessageOutboxWorker<SmsOutboxMessageEntry, (SmsMessage, SmsConversation?)> {
-  SmsOutboxWorker(super.client, this._smsRepository, this._outboxRepository, {super.attempts, super.pause})
-    : super(name: 'SmsOutboxWorker');
+  SmsOutboxWorker(
+    super.client,
+    this._smsRepository,
+    this._outboxRepository, {
+    super.attempts,
+    super.attachmentsOutbox,
+    super.pause,
+  }) : super(name: 'SmsOutboxWorker');
 
   final SmsRepository _smsRepository;
   final SmsOutboxRepository _outboxRepository;
@@ -46,6 +52,9 @@ class SmsOutboxWorker extends MessageOutboxWorker<SmsOutboxMessageEntry, (SmsMes
 
   @override
   Future<Object?> removeMessage(SmsOutboxMessageEntry entry) => _outboxRepository.deleteOutboxMessage(entry.idKey);
+
+  @override
+  Future<int> forgetUploads(SmsOutboxMessageEntry entry) => _outboxRepository.forgetOutboxMessageUploads(entry);
 
   @override
   Future<Object?> countMessageFailure(SmsOutboxMessageEntry entry) =>

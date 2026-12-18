@@ -31,8 +31,10 @@ class GroupMmsConversationCubit extends Cubit<GroupMmsConversationState> {
     this._conversationOutbox, {
     int? conversationId,
     List<String> numbers = const [],
+    AttachmentsOutboxRepository? attachmentsOutboxRepository,
     void Function(Notification notification)? submitNotification,
-  }) : _submitNotification = submitNotification,
+  }) : _attachmentsOutboxRepository = attachmentsOutboxRepository,
+       _submitNotification = submitNotification,
        assert(conversationId != null || numbers.length > 2, 'a group is opened by its id or by its numbers'),
        _conversationId = conversationId,
        super(GroupMmsConversationState(numbers: numbers.toSet().toList()..sort())) {
@@ -44,6 +46,10 @@ class GroupMmsConversationCubit extends Cubit<GroupMmsConversationState> {
   final GroupMmsOutboxRepository _outboxRepository;
   final ConversationOutboxRepository _conversationOutbox;
   final int? _conversationId;
+
+  /// Removes the files of a message the user throws away; absent where
+  /// messages carry no files.
+  final AttachmentsOutboxRepository? _attachmentsOutboxRepository;
 
   /// Where the user is told of a request that did not go through.
   final void Function(Notification notification)? _submitNotification;
@@ -146,7 +152,7 @@ class GroupMmsConversationCubit extends Cubit<GroupMmsConversationState> {
         if (message.conversationId == conversation?.id) {
           emit(state.copyWith(messages: state.messages.mergeUpdateWith(message)));
         }
-      case GroupMmsReadCursorUpdate():
+      case GroupMmsReadCursorUpdate() || GroupMmsAttachmentsRemove():
         break;
     }
   }
@@ -158,19 +164,41 @@ class GroupMmsConversationCubit extends Cubit<GroupMmsConversationState> {
     emit(state.copyWith(outboxMessages: mine));
   }
 
-  /// Queues [content] from the user's [fromNumber], which must be a number of the group.
-  /// Answers whether the message was kept for sending, so the field is
+  /// Queues [content] and the picked [files] from the user's [fromNumber],
+  /// which must be a number of the group. Files that do not fit one message
+  /// by [limits] go as several, in the order picked and the text with the
+  /// first, as in an SMS: the bar asked the user before it came to this.
+  /// Answers whether everything was kept for sending, so the field is
   /// emptied only then.
-  Future<bool> sendMessage(String content, String fromNumber) async {
+  Future<bool> sendMessage(
+    String content,
+    String fromNumber, {
+    List<ComposeAttachment> files = const [],
+    AttachmentsInfo? limits,
+  }) async {
     if (state.readOnly || !state.numbers.contains(fromNumber)) return false;
+    final messages = limits != null ? AttachmentChecks(limits).messagesOf(files) : [files];
 
+    final started = DateTime.now();
+    for (final (index, filesOfMessage) in messages.indexed) {
+      // A second apart, the least the outbox tells times by: the files of
+      // the messages are then made in the order of the messages, and so the
+      // messages go in it.
+      final now = started.add(Duration(seconds: index));
+      if (!await _queue(index == 0 ? content : '', fromNumber, filesOfMessage, now)) return false;
+    }
+    return true;
+  }
+
+  Future<bool> _queue(String content, String fromNumber, List<ComposeAttachment> files, DateTime now) async {
     final entry = GroupMmsOutboxMessageEntry(
       idKey: const Uuid().v4(),
       fromPhoneNumber: fromNumber,
       toPhoneNumbers: state.numbers.where((n) => n != fromNumber).toList(),
       content: content,
       conversationId: state.conversation?.id,
-      createdAt: DateTime.now(),
+      createdAt: now,
+      attachments: [for (final (position, file) in files.indexed) file.toOutbox(position, now)],
     );
     try {
       await _outboxRepository.upsertOutboxMessage(entry);
@@ -189,6 +217,7 @@ class GroupMmsConversationCubit extends Cubit<GroupMmsConversationState> {
           toPhoneNumbers: entry.toPhoneNumbers,
           content: entry.content,
           createdAt: entry.createdAt,
+          attachments: entry.attachments,
         ),
       );
       return true;
@@ -199,11 +228,40 @@ class GroupMmsConversationCubit extends Cubit<GroupMmsConversationState> {
     }
   }
 
-  /// Sends a message the outbox gave up on, or the core refused, once more.
   Future<void> retryFailed(GroupMmsOutboxMessageEntry entry) => _outboxRepository.retryOutboxMessage(entry);
 
-  /// Throws away a message that was not sent.
-  Future<void> discardFailed(GroupMmsOutboxMessageEntry entry) => _outboxRepository.deleteOutboxMessage(entry.idKey);
+  /// Throws away a message not sent yet, with its files: one the outbox gave
+  /// up on, or one whose files are still on their way.
+  Future<void> discardFailed(GroupMmsOutboxMessageEntry entry) async {
+    await _outboxRepository.deleteOutboxMessage(entry.idKey);
+    await _attachmentsOutboxRepository?.discardFiles(entry.attachments);
+  }
+
+  /// Sends the failed [entry] again as the user changed it: with [content]
+  /// and [files], those of its files the user kept and files picked since,
+  /// as [ConversationCubit.resendChanged] does for a chat. It stays the same
+  /// message; files over what one message carries by [limits] go as further
+  /// messages from the same number.
+  Future<void> resendChanged(
+    GroupMmsOutboxMessageEntry entry,
+    String content, {
+    List<ComposeAttachment> files = const [],
+    AttachmentsInfo? limits,
+  }) async {
+    final messages = limits != null ? AttachmentChecks(limits).messagesOf(files) : [files];
+    final now = DateTime.now();
+    final storedById = {for (final file in entry.attachments) file.id: file};
+    final kept = [
+      for (final (position, file) in messages.first.indexed)
+        storedById[file.id]?.copyWithPosition(position) ?? file.toOutbox(position, now),
+    ];
+    final removed = await _outboxRepository.replaceOutboxMessage(entry.copyWith(content: content), kept);
+    await _attachmentsOutboxRepository?.discardFiles(removed);
+
+    for (final further in messages.skip(1)) {
+      await sendMessage('', entry.fromPhoneNumber, files: further);
+    }
+  }
 
   Future<void> userReadUntilUpdate(DateTime time) async {
     final conversationId = state.conversation?.id;

@@ -9,4 +9,5 @@ export 'features/sms_conversation/sms_conversation.dart';
 export 'features/sms_conversation_builder/sms_conversation_builder.dart';
 export 'cubits/cubits.dart';
 export 'services/services.dart';
+export 'utils/utils.dart';
 export 'widgets/widgets.dart';

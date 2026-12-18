@@ -9,13 +9,15 @@ Last reviewed: 2026-10-06.
 
 ```
 lib/features/voicemail/
-  bloc/        VoicemailCubit + VoicemailState (one screen), VoicemailPlaybackController
+  bloc/        VoicemailCubit + VoicemailState (one screen)
   cubits/      VoicemailSessionCubit (what the whole session shares)
   models/      ForwardVoicemailPurpose, VoicemailForward, VoicemailForwardOutcome, VoicemailScreenContext
   utils/       VoicemailForwarding (saying how a forward went), media headers
   view/        the router page, the two hosts, the screen
   widgets/     the list body, a tile, playback, filters, header actions
 lib/repositories/voicemail/   VoicemailRepository - the only thing that talks to the backend and the database
+lib/services/audio_playback_controller.dart   AudioPlaybackController - the player, not the voicemail's alone
+lib/widgets/                  AudioPlayerInterface, AudioSlider, PlaybackButton - the player's controls
 ```
 
 ## Two hosts, one screen
@@ -170,7 +172,7 @@ shown. Which place the list is in is asked of the router - the bottom menu's
 in is its current one - so a host has nothing to pass and nothing to forget.
 
 A message that was started and has not played to the end holds the rows
-(`VoicemailPlaybackController.isMidMessage`): playing from another section,
+(`AudioPlaybackController.isMidMessage`): playing from another section,
 paused for a look at the keypad, or cut short by the screen locking - the app
 stops the sound in the background. The person comes back to it where they left
 it. The rows go when it has played out, and a message left paused keeps them
@@ -181,7 +183,7 @@ it is stopped, as before, when its message is not in the list on screen.
 
 | Action | Where | Note |
 |---|---|---|
-| Play | `VoicemailPlaybackController` + `widgets/audio_view.dart` | one player for the whole list; the file is cached under `mediaCacheBasePath` |
+| Play | `AudioPlaybackController` (`lib/services/`) + `widgets/audio_view.dart` | one player for the whole list; the file is cached under `mediaCacheBasePath` |
 | Mark heard / new | `toggleSeenStatus` | the patch is awaited and reverted if the backend refuses |
 | Keep / stop keeping | `toggleSavedStatus` | `voicemailSave` only |
 | Call back | `startCall` | dials the number that left the message |
@@ -249,7 +251,7 @@ reads zero as "not known". The player then draws no time at all, neither
 
 A screen reader is told the length in words. `0:10` read aloud is a time of
 day, so the drawn times are hidden from it (`AudioSlider`) and two things speak
-instead, both through `spokenDuration` (`utils/spoken_duration.dart`):
+instead, both through `spokenDuration` (`lib/utils/spoken_duration.dart`):
 
 - the message's row says the length - "10 seconds" - whatever the player is
   doing (`Semantics` around the player in `AudioView`);

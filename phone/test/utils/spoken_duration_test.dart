@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:webtrit_phone/features/voicemail/utils/utils.dart';
 import 'package:webtrit_phone/l10n/app_localizations_en.g.dart';
 import 'package:webtrit_phone/l10n/app_localizations_uk.g.dart';
+import 'package:webtrit_phone/utils/spoken_duration.dart';
 
 // What a screen reader is given instead of the drawn `m:ss`.
 void main() {
@@ -26,7 +26,7 @@ void main() {
     });
 
     test('a position is said of a length', () {
-      expect(l10n.voicemail_SemanticsValue_playbackPosition('5 seconds', '10 seconds'), '5 seconds of 10 seconds');
+      expect(l10n.common_SemanticsValue_playbackPosition('5 seconds', '10 seconds'), '5 seconds of 10 seconds');
     });
   });
 

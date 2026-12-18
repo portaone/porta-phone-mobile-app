@@ -9,6 +9,17 @@ extension MsgViewExt on ThemeData {
 
   Color get contentColor => colorScheme.onPrimaryFixed;
 
+  /// What is drawn over a picture or a video does not follow the theme's
+  /// light or dark: the picture under it is the same in both. One pair for
+  /// the play mark, the length of a video, the ring of a file on its way and
+  /// the controls of the viewer.
+  Color get overMediaScrim => const Color(0x8C000000);
+
+  Color get overMediaContent => const Color(0xFFFFFFFF);
+
+  /// The page of the viewer, black in both themes.
+  Color get viewerBackground => const Color(0xFF000000);
+
   BoxDecoration messageDecoration(bool isMine, bool isViewedByUser) {
     return BoxDecoration(
       color: isMine

@@ -1,29 +1,94 @@
 import 'dart:async';
 
+import 'package:rxdart/rxdart.dart';
+
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/mappers/mappers.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-class ChatsOutboxRepository with ChatsOutboxDriftMapper {
+class ChatsOutboxRepository with AttachmentsDriftMapper, ChatsOutboxDriftMapper {
   ChatsOutboxRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
 
   final AppDatabase _appDatabase;
   ChatsDao get _chatsDao => _appDatabase.chatsDao;
+  AttachmentsDao get _attachmentsDao => _appDatabase.attachmentsDao;
 
+  /// The messages waiting to be sent, each with its files as their rows say
+  /// they stand. The files are read by a query of their own over the entries.
   Future<List<ChatOutboxMessageEntry>> getChatOutboxMessages() async {
     final entriesData = await _chatsDao.getChatOutboxMessages();
-    return entriesData.map(outboxMessageEntryFromDrift).toList();
+    final files = await _attachmentsDao.getOutboxOfEntries(ConversationKindEnum.chat, entriesData.map((e) => e.idKey));
+    final byEntry = outboxAttachmentsByEntry(ConversationKind.chat, files);
+    return [
+      for (final data in entriesData)
+        outboxMessageEntryFromDrift(data).copyWith(attachments: byEntry[data.idKey] ?? const []),
+    ];
   }
 
+  /// [getChatOutboxMessages], again on every change of an entry or of a file
+  /// of one: the progress of a file is a change of its row, and the screen
+  /// reads it from here as it reads the rest of an unsent message.
   Stream<List<ChatOutboxMessageEntry>> watchChatOutboxMessages() {
-    return _chatsDao.watchChatOutboxMessages().map((entriesData) {
-      return entriesData.map(outboxMessageEntryFromDrift).toList();
+    return Rx.merge<void>([_chatsDao.watchChatOutboxMessages(), _attachmentsDao.watchOutboxChanges()])
+        .asyncMap((_) => getChatOutboxMessages());
+  }
+
+  /// Writes [entry]; its files are written only when they are new. A file's
+  /// row belongs to the attachments outbox worker from then on, which writes it one row
+  /// at a time: writing an entry again never takes a row back.
+  Future<void> upsertOutboxMessage(ChatOutboxMessageEntry entry) {
+    return _chatsDao.transaction(() async {
+      await _chatsDao.upsertChatOutboxMessage(outboxMessageEntryToDrift(entry));
+      await _attachmentsDao.insertOutboxRows([
+        for (final file in entry.attachments) outboxAttachmentToDrift(ConversationKind.chat, entry.idKey, file),
+      ]);
     });
   }
 
-  Future<int> upsertOutboxMessage(ChatOutboxMessageEntry entry) {
-    final entryData = outboxMessageEntryToDrift(entry);
-    return _chatsDao.upsertChatOutboxMessage(entryData);
+  /// Sends a failed [entry] again: a fresh set of attempts for the message
+  /// and for its files, which go on from their last finished steps.
+  Future<void> retryOutboxMessage(ChatOutboxMessageEntry entry) {
+    return _chatsDao.transaction(() async {
+      await _chatsDao.upsertChatOutboxMessage(outboxMessageEntryToDrift(entry.retry()));
+      await _attachmentsDao.retryOutboxOfEntry(ConversationKindEnum.chat, entry.idKey);
+    });
+  }
+
+  /// Sends a failed [entry] again as the user changed it: with the text it
+  /// has now and with [files], which are those of its files the user kept, in
+  /// their new order, and files picked since. A kept file goes on from its
+  /// last finished step, so what is on the core already is not uploaded
+  /// again; the rows of the files taken off are removed. Answers those, for
+  /// their folders to be removed.
+  Future<List<OutboxAttachment>> replaceOutboxMessage(ChatOutboxMessageEntry entry, List<OutboxAttachment> files) {
+    final keptIds = {for (final file in files) file.id};
+    final removed = [
+      for (final file in entry.attachments)
+        if (!keptIds.contains(file.id)) file,
+    ];
+    final storedIds = {for (final file in entry.attachments) file.id};
+
+    return _chatsDao.transaction(() async {
+      await _chatsDao.upsertChatOutboxMessage(outboxMessageEntryToDrift(entry.retry()));
+      await _attachmentsDao.deleteOutboxRows(removed.map((file) => file.id));
+      await _attachmentsDao.insertOutboxRows([
+        for (final file in files)
+          if (!storedIds.contains(file.id)) outboxAttachmentToDrift(ConversationKind.chat, entry.idKey, file),
+      ]);
+      for (final file in files) {
+        if (!storedIds.contains(file.id)) continue;
+        await _attachmentsDao.updateOutboxRow(file.id, OutboxAttachmentDataCompanion(position: Value(file.position)));
+      }
+      await _attachmentsDao.retryOutboxOfEntry(ConversationKindEnum.chat, entry.idKey);
+      return removed;
+    });
+  }
+
+  /// The uploads of [entry] go again: the core no longer has them. Answers
+  /// how many there were: none for a message that only passes on the files
+  /// of another.
+  Future<int> forgetOutboxMessageUploads(ChatOutboxMessageEntry entry) {
+    return _attachmentsDao.forgetUploadsOfEntry(ConversationKindEnum.chat, entry.idKey);
   }
 
   /// Writes [entry]'s failed sends and state to the outbox message of its key,
