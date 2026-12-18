@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6ffc696b_2fd41e2b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-18T07:20:15Z",
+      "side": 1,
+      "message": "Looks good. Nit: the doc comment of `captureTimeout` in remote_frame_probe.dart still says a capture that runs out of time counts as failed; it now counts as no news.",
+      "revId": "68871eb7017cca6350a6ade89a20aa6dd6f3bbc9",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
