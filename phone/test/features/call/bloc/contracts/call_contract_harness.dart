@@ -33,12 +33,17 @@ import '../call_bloc_harness.dart';
 /// are the ones the contract does not talk about, so they are the defaults of
 /// the harness and never named by a test.
 class CallContractHarness {
-  CallContractHarness._({required int lines, required bool sendPresenceSettings, required bool conference})
-    : _lines = lines,
-      _harness = CallBlocHarness(
-        sendPresenceSettings: sendPresenceSettings,
-        capabilities: CallCapabilitiesConfig(isConferenceEnabled: conference),
-      ) {
+  CallContractHarness._({
+    required int lines,
+    required bool sendPresenceSettings,
+    required bool conference,
+    ContactResolver? contactResolver,
+  }) : _lines = lines,
+       _harness = CallBlocHarness(
+         sendPresenceSettings: sendPresenceSettings,
+         capabilities: CallCapabilitiesConfig(isConferenceEnabled: conference),
+         contactResolver: contactResolver,
+       ) {
     // The platform answers a hold the way it answers it in production: it
     // calls the delegate back, and the bloc learns of the change that way.
     _harness.callkeep.relayHeldToDelegate = true;
@@ -57,11 +62,13 @@ class CallContractHarness {
     bool sendPresenceSettings = false,
     bool conference = false,
     bool sessionReady = true,
+    ContactResolver? contactResolver,
   }) async {
     final harness = CallContractHarness._(
       lines: lines,
       sendPresenceSettings: sendPresenceSettings,
       conference: conference,
+      contactResolver: contactResolver,
     );
     if (sessionReady) await harness.sessionBecomesReady();
     return harness;

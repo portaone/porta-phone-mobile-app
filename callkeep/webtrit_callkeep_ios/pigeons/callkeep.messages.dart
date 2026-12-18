@@ -60,6 +60,7 @@ enum PIncomingCallErrorEnum {
   filteredByDoNotDisturb,
   filteredByBlockList,
   internal,
+  callUuidAlreadyExistsAndAnswered,
 }
 
 // TODO: See https://github.com/flutter/flutter/issues/87307

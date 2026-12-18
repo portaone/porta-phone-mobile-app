@@ -1314,31 +1314,6 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
 
     final handle = CallkeepHandle.number(event.caller);
 
-    if (event.jsep != null) {
-      final waitingCall = state.retrieveActiveCall(event.callId);
-      if (waitingCall != null && waitingCall.incomingOffer == null) {
-        final s = waitingCall.processingStatus;
-        if (s == CallProcessingStatus.incomingFromPush ||
-            s == CallProcessingStatus.incomingSubmittedAnswer ||
-            s == CallProcessingStatus.incomingPerformingStarted) {
-          _logger.info(
-            '__onCallSignalingEventIncoming: fast-pathing offer to awaiting push call — '
-            'callId=${event.callId} status=$s',
-          );
-          // The offer wakes an answer that may already be waiting for it, and
-          // the answer reads the media flags the moment it wakes - so the
-          // call is applied here exactly as the incoming mutation queued
-          // behind that answer will apply it, camera state included.
-          emit(
-            state.copyWithMappedActiveCall(
-              event.callId,
-              (call) => call.withIncomingOffer(event.jsep, line: event.line, remoteVideo: event.remoteVideo),
-            ),
-          );
-        }
-      }
-    }
-
     final contactName = (await contactResolver.resolve(handle.value))?.maybeName;
     final displayName = contactName ?? (event.callerDisplayName?.isEmpty == true ? null : event.callerDisplayName);
 
@@ -1397,6 +1372,34 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
           '(callId: ${nonConnectedCallWithSameCaller.callId}), letting incoming (${event.callId}) proceed',
         );
         add(CallControlEvent.ended(nonConnectedCallWithSameCaller.callId));
+      }
+    }
+
+    if (event.jsep != null) {
+      final waitingCall = state.retrieveActiveCall(event.callId);
+      if (waitingCall != null && waitingCall.incomingOffer == null) {
+        final s = waitingCall.processingStatus;
+        if (s == CallProcessingStatus.incomingFromPush ||
+            s == CallProcessingStatus.incomingSubmittedAnswer ||
+            s == CallProcessingStatus.incomingPerformingStarted) {
+          _logger.info(
+            '__onCallSignalingEventIncoming: fast-pathing offer to awaiting push call — '
+            'callId=${event.callId} status=$s',
+          );
+          // The offer wakes an answer that may already be waiting for it, and
+          // the answer reads the media flags the moment it wakes - so the
+          // call is applied here exactly as the incoming mutation queued
+          // behind that answer will apply it, camera state included.
+          // Taken after the last await of this handler: a push call added
+          // while the contact was being resolved is a waiting call too, and an
+          // answer to it already in the mutation queue waits for this offer.
+          emit(
+            state.copyWithMappedActiveCall(
+              event.callId,
+              (call) => call.withIncomingOffer(event.jsep, line: event.line, remoteVideo: event.remoteVideo),
+            ),
+          );
+        }
       }
     }
 
@@ -2558,26 +2561,13 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final call = state.retrieveActiveCall(event.callId);
     if (call == null) return;
 
-    // Prevent performing double answer and race conditions
-    //
-    // Main case happens when the call is answered from background(ios) or from the lock screen using navite controls
-    // In such case performAnswered called emidiately and after signaling initialized via
-    // [IncomingEvent] + (callAlreadyAnswered == true) > [callControlAnswered] > [performAnswered] called again
-    //
-    final canPerformAnswer = switch (call.processingStatus) {
-      CallProcessingStatus.incomingFromPush => true,
-      CallProcessingStatus.incomingFromOffer => true,
-      CallProcessingStatus.incomingSubmittedAnswer => true,
-      _ => false,
-    };
-
     _logger.info(
       '__onCallPerformEventAnswered: callId=${event.callId} status=${call.processingStatus} '
       'hasOffer=${call.incomingOffer != null} signalingConnected=${_callSignaling.isConnected} '
       'appLifecycle=${state.currentAppLifecycleState}',
     );
 
-    if (!canPerformAnswer) {
+    if (!call.processingStatus.takesPerformedAnswer) {
       _logger.info('__onCallPerformEventAnswered: skipping due to stale status: ${call.processingStatus}');
       return;
     }
@@ -4298,7 +4288,10 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     );
 
     await Future.delayed(Duration.zero);
-    if (callAlreadyAnswered) add(CallControlEvent.answered(event.callId));
+    // The platform answered the call before this registration, and its answer action came while
+    // the call was not held here yet. That answer is taken up now; asking the platform once more
+    // would be refused on iOS, where CallKit performs an answer once.
+    if (callAlreadyAnswered) unawaited(performAnswerCall(event.callId));
     if (callAlreadyTerminated) add(CallControlEvent.ended(event.callId));
   }
 
