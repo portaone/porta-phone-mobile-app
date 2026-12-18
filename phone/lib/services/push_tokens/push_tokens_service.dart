@@ -40,6 +40,10 @@ abstract interface class PushTokensService implements Disposable {
   /// Every change of [state].
   Stream<PushTokensState> get stream;
 
+  /// The FCM token of this install as last obtained; null before the first
+  /// session asked for it and after a sign-out deleted it.
+  String? get fcmToken;
+
   /// Lends the tokens to a signed-in session: every token known or obtained
   /// from now on goes to [upload], until the returned session is ended. A
   /// session bound before is let go first.
@@ -61,16 +65,11 @@ abstract interface class PushTokensService implements Disposable {
 /// [PushTokensService] on Firebase (the FCM and APNs tokens) and callkeep
 /// (the iOS VoIP token).
 class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
-  PushTokensServiceImpl({
-    required this.appPreferences,
-    required this.callkeep,
-    required this.pushEnvironment,
-    FirebaseMessaging? firebaseMessaging,
-  }) : _messaging = firebaseMessaging;
+  PushTokensServiceImpl({required this.callkeep, required this.pushEnvironment, FirebaseMessaging? firebaseMessaging})
+    : _messaging = firebaseMessaging;
 
   final Callkeep callkeep;
   final PushEnvironment pushEnvironment;
-  final AppPreferences appPreferences;
 
   /// Null where the app runs without Firebase (the web, a host's preview): no
   /// FCM token is then retrieved, refreshed or deleted.
@@ -97,6 +96,9 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
 
   @override
   Stream<PushTokensState> get stream => _changes.stream;
+
+  @override
+  String? get fcmToken => _tokens[AppPushTokenType.fcm];
 
   @override
   PushTokenSession bind(PushTokenUpload upload) {
@@ -301,10 +303,6 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
       if (!binding.active) return;
 
       _emit(_state.copyWith(pushToken: value));
-
-      if (type == AppPushTokenType.fcm) {
-        await appPreferences.setFcmPushToken(value);
-      }
 
       _logger.fine('Push token inserted or updated: $type $value');
     } catch (e, stackTrace) {

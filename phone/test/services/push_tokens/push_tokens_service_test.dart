@@ -13,8 +13,6 @@ import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/services/services.dart';
 
-import '../../mocks/mock_app_preferences.dart';
-
 class _MockFirebaseMessaging extends Mock implements FirebaseMessaging {}
 
 class _MockCallkeep extends Mock implements Callkeep {}
@@ -30,7 +28,6 @@ class _Core {
 
 void main() {
   late _MockFirebaseMessaging firebaseMessaging;
-  late MockAppPreferences appPreferences;
   late _MockCallkeep callkeep;
   late _MockPushEnvironment pushEnvironment;
   late StreamController<String> tokenRefresh;
@@ -38,7 +35,6 @@ void main() {
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     firebaseMessaging = _MockFirebaseMessaging();
-    appPreferences = MockAppPreferences();
     callkeep = _MockCallkeep();
     pushEnvironment = _MockPushEnvironment();
     tokenRefresh = StreamController<String>.broadcast();
@@ -57,7 +53,6 @@ void main() {
 
   PushTokensServiceImpl build() {
     final service = PushTokensServiceImpl(
-      appPreferences: appPreferences,
       callkeep: callkeep,
       pushEnvironment: pushEnvironment,
       firebaseMessaging: firebaseMessaging,
@@ -75,7 +70,7 @@ void main() {
 
     expect(core.uploads, [(AppPushTokenType.fcm, 'fcm-1')]);
     expect(service.state.pushToken, 'fcm-1');
-    expect(appPreferences.getFcmPushToken(), 'fcm-1');
+    expect(service.fcmToken, 'fcm-1');
   });
 
   test('a token the session already sent is not sent again', () async {
@@ -224,7 +219,6 @@ void main() {
 
     expect(core.uploads, isEmpty);
     expect(service.state.isRegistered, isFalse);
-    expect(appPreferences.getFcmPushToken(), isNull);
   });
 
   test('a refresh after dispose breaks nothing', () async {
@@ -275,6 +269,20 @@ void main() {
       await deleting;
       await pumpEventQueue();
       expect(core.uploads, [(AppPushTokenType.fcm, 'fcm-new')]);
+    });
+
+    test('a sign-out forgets the FCM token it deletes', () async {
+      final service = build();
+      final session = service.bind((_, _) async {});
+      await pumpEventQueue();
+      expect(service.fcmToken, 'fcm-old');
+      await session.end();
+
+      final deleting = service.deleteFcmToken();
+      deletion.complete();
+      await deleting;
+
+      expect(service.fcmToken, isNull);
     });
 
     test('a sign-out with no session ever bound leaves Firebase alone', () async {

@@ -324,7 +324,6 @@ class MainShellHarness {
 
   /// The install's push token owner, as bootstrap shares it above the shell.
   late final pushTokensService = PushTokensServiceImpl(
-    appPreferences: appPreferences,
     callkeep: callkeep,
     pushEnvironment: pushEnvironment,
     firebaseMessaging: firebaseMessaging,
