@@ -164,7 +164,10 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
   @override
   void didUpdatePushTokenForPushTypeVoIP(String? token) {
     if (token == null) {
-      // TODO: null mean that the system invalidated the push token for VoIP type
+      // The system invalidated the VoIP token (callkeep's tearDown does it at
+      // every sign-out): it is not kept for the next session, which gets the
+      // token the system delivers again when callkeep sets up.
+      _tokens.remove(AppPushTokenType.apkvoip);
       return;
     }
     _tokens[AppPushTokenType.apkvoip] = token;

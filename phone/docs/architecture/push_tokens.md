@@ -17,7 +17,8 @@ every process-long dependency and released by the application. It alone:
 
 - listens to `FirebaseMessaging.onTokenRefresh`;
 - is the callkeep `PushRegistryDelegate`, so the VoIP token the system delivers at any time
-  reaches it whether a session is signed in or not;
+  reaches it whether a session is signed in or not; a null token (the system invalidated it, as
+  callkeep's tearDown does at every sign-out) makes it forget the held one;
 - asks Firebase for the FCM and APNs tokens, with backoff;
 - asks the push service of the device whether it is usable (`PushEnvironment`).
 

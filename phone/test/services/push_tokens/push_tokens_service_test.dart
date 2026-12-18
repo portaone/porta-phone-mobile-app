@@ -111,6 +111,19 @@ void main() {
     expect(core.uploads, contains((AppPushTokenType.apkvoip, 'voip-1')));
   });
 
+  test('a VoIP token the system invalidated is not sent to the next session', () async {
+    final service = build();
+    service.bind((_, _) async {});
+    service.didUpdatePushTokenForPushTypeVoIP('voip-1');
+    service.didUpdatePushTokenForPushTypeVoIP(null);
+    await pumpEventQueue();
+
+    final core = _Core();
+    service.bind(core.upload);
+    await pumpEventQueue();
+    expect(core.uploads.where((u) => u.$1 == AppPushTokenType.apkvoip), isEmpty);
+  });
+
   test('an upload that ends after its session ended does not mark the next session registered', () async {
     final service = build();
     final gate = Completer<void>();
