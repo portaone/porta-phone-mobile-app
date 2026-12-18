@@ -420,7 +420,7 @@ void main() {
     });
 
     test('discard removes the entry from the outbox and from the screen', () async {
-      await cubit.discardFailed(cubit.state.outboxMessages.single);
+      await cubit.discardMessage(cubit.state.outboxMessages.single);
       await pumpEventQueue();
 
       expect(await outbox.getOutboxMessages(), isEmpty);

@@ -28,9 +28,10 @@ class SmsConversationScreenPage extends StatelessWidget {
         context.read<SmsRepository>(),
         context.read<SmsOutboxRepository>(),
         context.read<ConversationOutboxRepository>(),
+        attachmentsOutboxRepository: context.read<AttachmentsOutboxRepository>(),
         submitNotification: (n) => context.read<NotificationsBloc>().add(NotificationsSubmitted(n)),
       ),
-      child: const SmsConversationScreen(),
+      child: const AttachmentPlaybackScope(child: SmsConversationScreen()),
     );
 
     return screen;

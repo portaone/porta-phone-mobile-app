@@ -17,6 +17,7 @@ under "Writing docs".
 | Conversation mute                  | [Overview](conversation_mute.md)                | Active - per capability, expiry derived locally  |
 | Feature access / runtime config    | [Overview](feature_access.md)                   | Active - session pin semantics                   |
 | Group MMS                          | [Overview](group_mms.md)                        | Active - in the SMS tab, offered per `core.messaging.group_mms` |
+| Message attachments                | [Overview](message_attachments.md)              | In progress - chats, SMS and groups, per `attachments` of each kind in `core.messaging` |
 | Presence                           | [Overview](presence.md)                         | Active                                           |
 | Push delivery check                | [Overview](push-delivery-check.md)              | Active - Android; the test push needs Core with its endpoint |
 | Remote logging                     | [Overview](remote_logging.md)                   | Active - switched by WebTrit Core system info    |

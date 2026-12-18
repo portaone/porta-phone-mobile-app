@@ -26,7 +26,10 @@ if [[ -z "$DART_DEFINES" ]]; then
   exit 0
 fi
 
-#  Decode each base64 entry individually and look for the target key
+#  Decode each base64 entry individually and look for the target key.
+#  The last entry wins: flutter puts the values of --dart-define-from-file first and a
+#  --dart-define of the command line after them, and the Dart compiler and the Android
+#  Gradle build both keep the last value, so a command-line value must win here as well.
 IFS=',' read -ra DEFINES_ARR <<< "$DART_DEFINES"
 
 DOMAINS=""
@@ -34,7 +37,6 @@ for encoded in "${DEFINES_ARR[@]}"; do
   decoded=$(echo "$encoded" | base64 --decode 2>/dev/null || true)
   if [[ "$decoded" == "$DEFINE_KEY="* ]]; then
     DOMAINS="${decoded#*=}"
-    break
   fi
 done
 

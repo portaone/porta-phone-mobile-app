@@ -35,6 +35,10 @@ class ScrollToBottomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The disc and its mark both come from the theme: a white disc under the
+    // theme's own icon colour is a blank white circle in the dark theme.
+    final colorScheme = Theme.of(context).colorScheme;
+
     return SizedBox(
       width: 64,
       height: 64,
@@ -54,7 +58,7 @@ class ScrollToBottomButton extends StatelessWidget {
         child: scrolledAway
             ? Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4, offset: const Offset(0, 4)),
@@ -67,7 +71,7 @@ class ScrollToBottomButton extends StatelessWidget {
                   child: IconButton(
                     key: scrollToBottomKey,
                     onPressed: onTap,
-                    icon: const Icon(Icons.expand_circle_down_outlined),
+                    icon: Icon(Icons.expand_circle_down_outlined, color: colorScheme.onSurface),
                     padding: const EdgeInsets.all(0),
                   ),
                 ),

@@ -1,0 +1,365 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/features/messaging/extensions/theme.dart';
+import 'package:webtrit_phone/features/messaging/utils/thumbhash.dart';
+import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
+
+import 'attachment_kind_view.dart';
+
+/// A picture or a video of a stored message, as a tile of the album: its
+/// thumbnail, for a video with the play mark and its length, and a tap opens
+/// it. It fills the place the album gives it. An attachment that is not
+/// ready is a placeholder with nothing to act on.
+///
+/// The thumbnail is always read from the cache by one path: the core's own,
+/// fetched, or for one that came with none - the pictures of an incoming
+/// MMS - one made on the device ([AttachmentsRepository.ownThumbnail]): of a
+/// picture once its file is here, fetched ahead or opened, of a video from a
+/// frame cut from the head of its file. A tile on screen asks at once for
+/// what costs little - the core's thumbnail, a thumbnail of a picture whose
+/// file is here - whatever waits to be fetched ahead. The thumbnail of a
+/// video that came with none costs a megabyte of its file: the tile waits
+/// for it to be made ([AttachmentsRepository.thumbnails]), which what is
+/// fetched ahead does once the tile has stayed on screen.
+class AttachmentTile extends StatefulWidget {
+  const AttachmentTile({required this.attachment, required this.onOpen, super.key});
+
+  final MessageAttachment attachment;
+  final ValueChanged<MessageAttachment> onOpen;
+
+  @override
+  State<AttachmentTile> createState() => _AttachmentTileState();
+}
+
+class _AttachmentTileState extends State<AttachmentTile> {
+  late final AttachmentsRepository _cache = context.read<AttachmentsRepository>();
+  File? _thumbnail;
+
+  /// Waits for the file of a picture with no thumbnail to come, to make one of it.
+  StreamSubscription<String>? _fetched;
+
+  /// Waits for the thumbnail of a video with none to be made for it.
+  StreamSubscription<String>? _made;
+
+  /// The blur drawn until the thumbnail is in, made once of the preview the
+  /// message carries.
+  ImageProvider? _preview;
+  String? _previewOf;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThumbnail();
+  }
+
+  @override
+  void dispose() {
+    _made?.cancel();
+    _fetched?.cancel();
+    super.dispose();
+  }
+
+  ImageProvider? get _previewImage {
+    final preview = widget.attachment.preview;
+    if (preview != _previewOf) {
+      _previewOf = preview;
+      _preview = AttachmentPreview.imageOf(preview);
+    }
+    return _preview;
+  }
+
+  @override
+  void didUpdateWidget(AttachmentTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.attachment.id != widget.attachment.id) {
+      _fetched?.cancel();
+      _fetched = null;
+      _made?.cancel();
+      _made = null;
+      _thumbnail = null;
+    }
+    // A message update may bring the thumbnail or make the attachment ready.
+    if (oldWidget.attachment != widget.attachment && _thumbnail == null) _loadThumbnail();
+  }
+
+  bool get _ready => widget.attachment.status == AttachmentStatus.ready;
+
+  Future<void> _loadThumbnail() async {
+    final attachment = widget.attachment;
+    if (!_ready) return;
+
+    final cached = _cache.thumbnail(attachment.id);
+    if (cached != null) {
+      _thumbnail = cached;
+      return;
+    }
+    if (!attachment.hasThumbnail && attachment.kind == AttachmentKind.video) {
+      // The thumbnail of a video that came with none costs the head of its
+      // file, a megabyte of it. A tile does not ask for that itself: a scroll
+      // builds every tile it passes, and each would start its fetch. What is
+      // fetched ahead does it once the tile has stayed on screen, and the
+      // tile shows the thumbnail when it is there.
+      _made ??= _cache.thumbnails.where((id) => id == attachment.id).listen(_onFetched);
+      return;
+    }
+    try {
+      final loaded = attachment.hasThumbnail
+          ? await _cache.fetchThumbnail(attachment.id)
+          : await _ownThumbnail(attachment);
+      if (loaded != null && mounted) setState(() => _thumbnail = loaded);
+    } catch (_) {
+      // The placeholder stays; the tile asks again when it is built anew.
+    }
+  }
+
+  Future<File?> _ownThumbnail(MessageAttachment attachment) async {
+    final made = await _cache.ownThumbnail(attachment.id, attachment.kind);
+    if (made == null && attachment.kind == AttachmentKind.image && _fetched == null && mounted) {
+      // Its file is not here: the thumbnail is made once it comes, fetched
+      // ahead or opened by the user.
+      _fetched = _cache.fetched.where((id) => id == attachment.id).listen(_onFetched);
+    }
+    return made;
+  }
+
+  void _onFetched(String _) {
+    if (_thumbnail != null) return;
+    // Told after the build: a thumbnail that is on the device by now is
+    // shown at once, where a first build would only take it.
+    final made = _cache.thumbnail(widget.attachment.id);
+    if (made != null) {
+      setState(() => _thumbnail = made);
+      return;
+    }
+    _loadThumbnail();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+    final attachment = widget.attachment;
+    final thumbnail = _thumbnail;
+    final preview = _ready && thumbnail == null ? _previewImage : null;
+    final durationMs = attachment.durationMs;
+
+    final tile = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (thumbnail != null)
+            Image.file(thumbnail, fit: BoxFit.cover, excludeFromSemantics: true)
+          else if (preview != null)
+            Image(image: preview, fit: BoxFit.cover, excludeFromSemantics: true)
+          else
+            ColoredBox(
+              color: colorScheme.surfaceContainerHighest,
+              // Not ready, or a status this build does not know: nothing to act on.
+              child: Icon(_ready ? attachment.kind.icon : Icons.hourglass_empty),
+            ),
+          if (_ready && attachment.kind == AttachmentKind.video) ...[
+            const Center(child: AttachmentPlayMark()),
+            if (durationMs != null)
+              Align(
+                alignment: Alignment.bottomLeft,
+                child: AttachmentDurationChip(durationMs: durationMs),
+              ),
+          ],
+        ],
+      ),
+    );
+
+    if (!_ready) {
+      return Semantics(
+        label: l10n.messaging_SemanticsLabel_attachmentUnavailable,
+        identifier: messageAttachmentTileId,
+        child: ExcludeSemantics(child: tile),
+      );
+    }
+    return SemanticAction.button(
+      label: attachment.kind.label(l10n),
+      identifier: messageAttachmentTileId,
+      // The name says what it is; the length drawn on a video is not a
+      // second thing to read.
+      child: GestureDetector(
+        onTap: () => widget.onOpen(attachment),
+        child: ExcludeSemantics(child: tile),
+      ),
+    );
+  }
+}
+
+/// The mark of something that plays, over its picture.
+class AttachmentPlayMark extends StatelessWidget {
+  const AttachmentPlayMark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(color: theme.overMediaScrim, shape: BoxShape.circle),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Icon(Icons.play_arrow, color: theme.overMediaContent, size: 28),
+      ),
+    );
+  }
+}
+
+/// How long a video lasts, in a corner of its tile.
+class AttachmentDurationChip extends StatelessWidget {
+  const AttachmentDurationChip({required this.durationMs, super.key});
+
+  final int durationMs;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: theme.overMediaScrim, borderRadius: BorderRadius.circular(8)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Text(
+            formatAttachmentDuration(durationMs),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.overMediaContent,
+              // The figures of one width: the chip does not change its size
+              // from one video to the next.
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A picture or a video of a message still being sent, as a tile of the
+/// album. A ring says the stage that runs on it and how far that stage is,
+/// read from the file's row; a file that failed for good is marked in the
+/// error colour, so the user sees which one holds the message.
+class OutboxAttachmentTile extends StatelessWidget {
+  const OutboxAttachmentTile({required this.file, super.key});
+
+  final OutboxAttachment file;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final storage = context.read<AttachmentsOutboxRepository>();
+    // A picture is shown from the app's copy until its thumbnail is made; a
+    // video has no picture before that.
+    final path = file.thumbnailPath ?? (file.kind == AttachmentKind.image ? file.sourcePath : null);
+    // The icon of the kind stands where nothing else is drawn in the middle:
+    // while a file is on its way the ring is there, and after a failure its mark.
+    final plain = file.isUploaded && !file.isFailed;
+    final placeholder = ColoredBox(
+      color: colorScheme.surfaceContainerHighest,
+      child: plain ? Icon(file.kind.icon) : null,
+    );
+
+    return Semantics(
+      label: file.isFailed
+          ? l10n.messaging_SemanticsLabel_attachmentFailed(file.kind.label(l10n))
+          : l10n.messaging_SemanticsLabel_attachmentSending(file.kind.label(l10n)),
+      identifier: messageOutboxAttachmentTileId,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (path != null)
+              Image.file(
+                storage.file(path),
+                fit: BoxFit.cover,
+                // Decoded near the size it is shown: a photo of a phone is
+                // tens of megabytes decoded whole.
+                cacheWidth: (280 * MediaQuery.devicePixelRatioOf(context)).round(),
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stack) => placeholder,
+              )
+            else
+              placeholder,
+            // The picture stays in sight under either mark, dimmed.
+            if (file.isFailed)
+              ColoredBox(
+                color: theme.overMediaScrim,
+                child: Icon(Icons.error_outline, color: colorScheme.errorContainer, size: 32),
+              )
+            else if (!file.isUploaded)
+              ColoredBox(
+                color: theme.overMediaScrim,
+                child: Center(
+                  child: AttachmentStageRing(stage: file.stage, progress: file.progress),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The ring of the stage that runs on a file, with the stage's icon in its
+/// centre: one pass while the file is prepared, another while it is uploaded.
+/// The row is written seldom, so the ring moves between two writes by itself.
+class AttachmentStageRing extends StatelessWidget {
+  const AttachmentStageRing({required this.stage, required this.progress, this.dimension = 44, this.color, super.key});
+
+  final OutboxAttachmentStage? stage;
+  final double? progress;
+  final double dimension;
+
+  /// Of the ring and its icon; by default what reads over a picture.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = this.color ?? Theme.of(context).overMediaContent;
+    final icon = switch (stage) {
+      OutboxAttachmentStage.preparing => Icons.tune,
+      OutboxAttachmentStage.uploading => Icons.arrow_upward,
+      // Its turn has not come yet.
+      null => Icons.schedule,
+    };
+
+    return SizedBox.square(
+      dimension: dimension,
+      child: Stack(
+        fit: StackFit.expand,
+        alignment: Alignment.center,
+        children: [
+          if (stage != null)
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: progress ?? 0),
+              duration: const Duration(milliseconds: 500),
+              builder: (context, value, _) => CircularProgressIndicator(
+                // A stage that cannot say how far it is turns without an end.
+                value: progress == null ? null : value,
+                strokeWidth: 3,
+                color: color,
+                backgroundColor: color.withValues(alpha: 0.3),
+              ),
+            ),
+          Icon(icon, color: color, size: dimension * 0.45),
+        ],
+      ),
+    );
+  }
+}

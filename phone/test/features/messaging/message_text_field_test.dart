@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_list_view/message_text_field.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
 
 void main() {
   Future<TextEditingController> pump(WidgetTester tester, {VoidCallback? onSend}) async {
@@ -60,6 +62,53 @@ void main() {
     await settle(tester);
 
     expect(sendIcon(), findsNothing);
+  });
+
+  testWidgets('while the microphone and the arrow swap, only the one coming can be pressed or found', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final controller = TextEditingController();
+    var recorded = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: MessageTextField(
+            controller: controller,
+            onSend: () {},
+            trailing: SemanticAction(
+              label: 'Record a voice message',
+              identifier: messageVoiceRecordId,
+              child: IconButton(onPressed: () => recorded++, icon: const Icon(Icons.mic_none)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+
+    for (final (text, coming) in [('hello', messageSendId), ('', messageVoiceRecordId)]) {
+      controller.text = text;
+      await tester.pump();
+      // Halfway through the swap both are on screen, one fading out.
+      await tester.pump(const Duration(milliseconds: 70));
+
+      final found = [
+        for (final id in [messageVoiceRecordId, messageSendId])
+          if (find.bySemanticsIdentifier(id).evaluate().isNotEmpty) id,
+      ];
+      expect(found, [coming]);
+      await settle(tester);
+    }
+
+    controller.text = 'hello';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 70));
+    expect(find.byIcon(Icons.mic_none), findsOneWidget);
+    expect(find.byIcon(Icons.mic_none).hitTestable(), findsNothing);
+    await settle(tester);
+    expect(recorded, 0);
+    semantics.dispose();
   });
 
   testWidgets('the bar stays the same height when the arrow arrives', (tester) async {

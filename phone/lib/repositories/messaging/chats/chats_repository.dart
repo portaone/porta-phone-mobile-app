@@ -4,12 +4,14 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/mappers/mappers.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-class ChatsRepository with ChatsDriftMapper {
+class ChatsRepository with AttachmentsDriftMapper, ChatsDriftMapper {
   ChatsRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
 
   final AppDatabase _appDatabase;
 
   ChatsDao get _chatsDao => _appDatabase.chatsDao;
+
+  AttachmentsDao get _attachmentsDao => _appDatabase.attachmentsDao;
 
   final StreamController<ChatsEvent> _eventBus = StreamController.broadcast();
 
@@ -29,11 +31,22 @@ class ChatsRepository with ChatsDriftMapper {
   }
 
   /// Every stored chat with its members and its newest message not deleted,
-  /// again on every change to any of them.
+  /// again on every change to any of them. The message comes with its
+  /// attachments: one of files alone is shown by them.
   Stream<List<(Chat, ChatMessage?)>> watchChatsWithLastMessages() {
-    return _chatsDao.watchChatsWithMembersAndLastMessage().map(
-      (rows) => rows.map(chatWithLastMessageFromDrift).toList(),
-    );
+    return _chatsDao.watchChatsWithMembersAndLastMessage().asyncMap((rows) async {
+      final attachments = await _attachmentsDao.getOfMessages(ConversationKindEnum.chat, [
+        for (final (_, message) in rows) ?message?.id,
+      ]);
+      final byMessage = messageAttachmentsByMessage(ConversationKind.chat, attachments);
+      return [
+        for (final (chat, message) in rows)
+          (
+            chatFromDrift(chat),
+            message != null ? messageFromDrift(message, attachments: byMessage[message.id] ?? const []) : null,
+          ),
+      ];
+    });
   }
 
   Future<List<int>> getChatIds() async {
@@ -115,26 +128,72 @@ class ChatsRepository with ChatsDriftMapper {
 
   Future<ChatMessage?> getMessageById(int messageId) async {
     final messageData = await _chatsDao.getMessageById(messageId);
-    return messageData != null ? messageFromDrift(messageData) : null;
+    if (messageData == null) return null;
+    return (await _withAttachments([messageData])).single;
   }
 
   Future<List<ChatMessage>> getMessageHistory(int chatId, {DateTime? from, DateTime? to, int limit = 100}) async {
     final messagesData = await _chatsDao.getMessageHistory(chatId, from: from, to: to, limit: limit);
-    return messagesData.map(messageFromDrift).toList();
+    return _withAttachments(messagesData);
+  }
+
+  /// The messages with their attachments, which are read by a query of their
+  /// own over the ids of the page: joined to the messages they would return a
+  /// row per attachment and break the page's limit.
+  Future<List<ChatMessage>> _withAttachments(List<ChatMessageData> messagesData) async {
+    final attachments = await _attachmentsDao.getOfMessages(ConversationKindEnum.chat, messagesData.map((m) => m.id));
+    final byMessage = messageAttachmentsByMessage(ConversationKind.chat, attachments);
+    return [for (final data in messagesData) messageFromDrift(data, attachments: byMessage[data.id] ?? const [])];
   }
 
   Future<void> upsertMessage(ChatMessage message, {bool silent = false}) async {
-    await _chatsDao.upsertChatMessage(messageToDrift(message));
-    if (!silent) _addEvent(ChatMessageUpdate(message));
+    final removed = await _chatsDao.upsertChatMessage(
+      messageToDrift(message),
+      attachments: messageAttachmentsToDrift(message),
+    );
+    // Not silenced with the message: the files a deleted message leaves on
+    // the device have to go however the message was stored.
+    if (removed.isNotEmpty) _addEvent(ChatAttachmentsRemove(message.chatId, removed));
+    if (!silent) _addEvent(ChatMessageUpdate((await _asStored([message])).single));
   }
 
-  Future<void> upsertMessages(Iterable<ChatMessage> messages, {bool silent = false}) async {
-    await _chatsDao.upsertChatMessages(messages.map(messageToDrift));
+  /// Stores [messages] with their attachments and answers them as stored: one
+  /// the core said nothing of files about comes back with the files stored
+  /// for it.
+  Future<List<ChatMessage>> upsertMessages(Iterable<ChatMessage> messages, {bool silent = false}) async {
+    if (messages.isEmpty) return const [];
+    final removed = await _chatsDao.upsertChatMessages(
+      messages.map(messageToDrift),
+      attachments: {for (final message in messages) message.id: ?messageAttachmentsToDrift(message)},
+    );
+    if (removed.isNotEmpty) _addEvent(ChatAttachmentsRemove(messages.first.chatId, removed));
+    final stored = await _asStored(messages);
     if (!silent) {
-      for (final message in messages) {
+      for (final message in stored) {
         _addEvent(ChatMessageUpdate(message));
       }
     }
+    return stored;
+  }
+
+  /// [messages] as they are now stored: one the core said nothing of files
+  /// about is given the files stored for it, so what a conversation shows and
+  /// what the events tell do not lose files the store kept.
+  Future<List<ChatMessage>> _asStored(Iterable<ChatMessage> messages) async {
+    final unknown = [
+      for (final message in messages)
+        if (message.knownAttachments == null) message.id,
+    ];
+    if (unknown.isEmpty) return messages.toList();
+    final rows = await _attachmentsDao.getOfMessages(ConversationKindEnum.chat, unknown);
+    final byMessage = messageAttachmentsByMessage(ConversationKind.chat, rows);
+    return [
+      for (final message in messages)
+        if (message.knownAttachments != null)
+          message
+        else
+          messageFromDrift(messageToDrift(message), attachments: byMessage[message.id] ?? const []),
+    ];
   }
 
   Future<ChatMessageSyncCursor?> getChatMessageSyncCursor(int chatId, MessageSyncCursorType cursorType) async {

@@ -1,3 +1,5 @@
+import 'attachments/outbox_attachment.dart';
+
 /// A stored message of a conversation, as [OutboxThread] places it.
 abstract interface class ThreadMessage {
   /// The idempotency key it was sent with, when the user sent it.
@@ -15,12 +17,34 @@ abstract interface class ThreadOutboxEntry {
   /// How many of its sends have failed so far.
   int get sendAttempts;
 
+  /// The files it carries, in their order; empty for a text.
+  List<OutboxAttachment> get attachments;
+
   /// The core's code of the refusal of a failed entry, which says why; null
   /// while it is sent and for one the outbox gave up on after its attempts.
   String? get failureCode;
 
   /// When the user sent it; null for an entry stored before the time was kept.
   DateTime? get createdAt;
+}
+
+/// What the files of an entry say to the worker that sends it, read from the
+/// entry alone: the worker keeps no state about files.
+extension ThreadOutboxEntryFiles on ThreadOutboxEntry {
+  /// A file failed for good: the message cannot go as the user made it.
+  bool get filesFailed => attachments.anyFailed;
+
+  /// A file could not be made to fit: the files are too large for one message.
+  bool get filesTooLarge => attachments.anyTooLarge;
+
+  /// The core took no more uploads from this user for now.
+  bool get filesOverPendingUploads => attachments.anyOverPendingUploads;
+
+  /// A stage still runs on one of its files.
+  bool get filesInWork => attachments.anyInWork;
+
+  /// Every file is on the core, or it has none: the message can be sent.
+  bool get filesReady => attachments.allUploaded;
 }
 
 /// A conversation - a chat, SMS or a group - as the user reads it, newest

@@ -85,6 +85,92 @@ class AppLocalizationsUk extends AppLocalizations {
   String get alertDialogActions_yes => 'Так';
 
   @override
+  String get attachmentsSettings_CachePart_audio => 'Аудіо';
+
+  @override
+  String get attachmentsSettings_CachePart_files => 'Файли';
+
+  @override
+  String get attachmentsSettings_CachePart_other => 'Інше';
+
+  @override
+  String get attachmentsSettings_CachePart_partlyDownloaded => 'Завантажено частково';
+
+  @override
+  String get attachmentsSettings_CachePart_photos => 'Фото';
+
+  @override
+  String get attachmentsSettings_CachePart_videos => 'Відео';
+
+  @override
+  String get attachmentsSettings_Cache_description =>
+      'Зображення, відео та файли повідомлень, збережені на цьому пристрої, разом із мініатюрами. Очищення звільняє місце; файл завантажиться знову, коли його буде показано або відкрито.';
+
+  @override
+  String get attachmentsSettings_Cache_title => 'Файли на цьому пристрої';
+
+  @override
+  String get attachmentsSettings_Heading_autoDownload => 'Автоматичне завантаження';
+
+  @override
+  String get attachmentsSettings_Heading_storage => 'Сховище';
+
+  @override
+  String get attachmentsSettings_Tile_keepDays => 'Зберігати невідкриті файли';
+
+  @override
+  String get attachmentsSettings_Tile_mobileLimit => 'Автоматично завантажувати через мобільні дані';
+
+  @override
+  String get attachmentsSettings_Tile_sizeLimit => 'Обмеження розміру кешу';
+
+  @override
+  String get attachmentsSettings_Tile_wifiLimit => 'Автоматично завантажувати через Wi-Fi';
+
+  @override
+  String attachmentsSettings_Value_days(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days дня',
+      many: '$days днів',
+      few: '$days дні',
+      one: '$days день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String attachmentsSettings_Value_months(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months місяця',
+      many: '$months місяців',
+      few: '$months місяці',
+      one: '$months місяць',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentsSettings_Value_noLimit => 'Без обмежень';
+
+  @override
+  String get attachmentsSettings_Value_off => 'Вимкнено';
+
+  @override
+  String attachmentsSettings_Value_upTo(String size) {
+    return 'Файли до $size';
+  }
+
+  @override
+  String get attachmentsSettings_Value_week => '1 тиждень';
+
+  @override
+  String get attachmentsSettings_Value_year => '1 рік';
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'Облікові дані для автоконфігурації відхилено сервером. Запросіть нове посилання для конфігурації.';
 
@@ -1987,6 +2073,28 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ConversationBuilders_title_new => 'Новий чат';
 
   @override
+  String get messaging_ConversationMedia_title => 'Медіа та файли';
+
+  @override
+  String get messaging_ConversationMedia_tabMedia => 'Медіа';
+
+  @override
+  String get messaging_ConversationMedia_tabFiles => 'Файли';
+
+  @override
+  String get messaging_ConversationMedia_emptyMedia => 'У цій розмові ще немає фото чи відео';
+
+  @override
+  String get messaging_ConversationMedia_emptyFiles => 'У цій розмові ще немає файлів';
+
+  @override
+  String get messaging_ConversationMedia_failure =>
+      'Не вдалося завантажити вкладення. Перевірте з\'єднання і спробуйте ще раз.';
+
+  @override
+  String get messaging_ConversationMedia_moreFailed => 'Не вдалося завантажити більше';
+
+  @override
   String get messaging_Conversation_failure => 'Помилка завантаження розмови';
 
   @override
@@ -2125,6 +2233,195 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messaging_MessageView_notSentGroupMmsNotSupported => 'Групові повідомлення недоступні';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentFailed => 'Не вдалося надіслати файл';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentGone => 'Вкладення більше недоступне';
+
+  @override
+  String get messaging_MessageView_notSentMmsMediaTooLarge => 'Файли завеликі для одного повідомлення';
+
+  @override
+  String get messaging_MessageView_notSentMmsNotSupported => 'У цій розмові не можна надсилати файли';
+
+  @override
+  String get messaging_MessageView_notSentTooManyAttachments => 'Забагато файлів для одного повідомлення';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentKindNotAllowed => 'Файл такого типу тут надсилати не можна';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentTooLarge => 'Файл завеликий для надсилання';
+
+  @override
+  String get messaging_MessageView_notSentPendingUploadsTooLarge =>
+      'Файли, що очікують надсилання, разом завеликі, спробуйте пізніше';
+
+  @override
+  String get messaging_MessageView_share => 'Поділитися';
+
+  @override
+  String get messaging_MessageListView_attachmentKindNotAllowed => 'Файли цього типу тут надсилати не можна';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLarge => 'Файл завеликий для надсилання';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLong => 'Запис задовгий для надсилання';
+
+  @override
+  String get messaging_MessageListView_attachmentFileTooLong => 'Файл задовгий для надсилання';
+
+  @override
+  String get messaging_MessageListView_attachmentFormatNotSupported => 'Цей формат аудіо тут не підтримується';
+
+  @override
+  String messaging_MessageListView_splitConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Надіслати $count повідомленнями?',
+      many: 'Надіслати $count повідомленнями?',
+      few: 'Надіслати $count повідомленнями?',
+      one: 'Надіслати $count повідомленням?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messaging_MessageListView_splitConfirmContent => 'Ці файли не вміщуються в одне повідомлення.';
+
+  @override
+  String get messaging_MessageListView_splitConfirmSend => 'Надіслати';
+
+  @override
+  String get messaging_MessageListView_splitConfirmCancel => 'Скасувати';
+
+  @override
+  String get messaging_MessageListView_attachmentUnreadable => 'Не вдалося прочитати файл';
+
+  @override
+  String get messaging_AttachMenu_gallery => 'Фото та відео';
+
+  @override
+  String get messaging_AttachMenu_cameraPhoto => 'Зробити фото';
+
+  @override
+  String get messaging_AttachMenu_cameraVideo => 'Записати відео';
+
+  @override
+  String get messaging_AttachMenu_file => 'Файл';
+
+  @override
+  String get messaging_AttachMenu_contact => 'Контакт';
+
+  @override
+  String get messaging_Attachment_photo => 'Фото';
+
+  @override
+  String get messaging_Attachment_video => 'Відео';
+
+  @override
+  String get messaging_Attachment_voice => 'Голосове повідомлення';
+
+  @override
+  String get messaging_Attachment_audio => 'Аудіо';
+
+  @override
+  String get messaging_Attachment_document => 'Документ';
+
+  @override
+  String get messaging_Attachment_contact => 'Контакт';
+
+  @override
+  String get messaging_Attachment_file => 'Файл';
+
+  @override
+  String messaging_Attachment_several(int count) {
+    return 'Вкладень: $count';
+  }
+
+  @override
+  String get messaging_Attachment_noAppToOpen => 'Немає застосунку, щоб відкрити цей файл';
+
+  @override
+  String get messaging_Attachment_downloadFailed => 'Не вдалося завантажити файл';
+
+  @override
+  String get messaging_Attachment_importing => 'Отримання вкладення';
+
+  @override
+  String get messaging_Attachment_importFailed => 'Вкладення не отримано';
+
+  @override
+  String get messaging_Attachment_notSent => 'Не вдалося надіслати';
+
+  @override
+  String get messaging_MessageListView_microphoneDenied =>
+      'Дозвольте доступ до мікрофона, щоб записати голосове повідомлення';
+
+  @override
+  String get messaging_MessageListView_cameraDenied =>
+      'Дозвольте доступ до камери, щоб зробити фото або записати відео';
+
+  @override
+  String get messaging_MessageListView_voiceFailed => 'Не вдалося записати голосове повідомлення';
+
+  @override
+  String get messaging_VoicePanel_cancel => 'Скасувати запис';
+
+  @override
+  String get messaging_VoicePanel_send => 'Надіслати голосове повідомлення';
+
+  @override
+  String messaging_VoicePanel_recording(String duration) {
+    return 'Запис, $duration';
+  }
+
+  @override
+  String messaging_VoicePanel_recorded(String duration) {
+    return 'Записано, $duration';
+  }
+
+  @override
+  String get messaging_Attachment_playFailed => 'Не вдалося відтворити запис';
+
+  @override
+  String get messaging_AttachmentViewer_close => 'Закрити';
+
+  @override
+  String messaging_AttachmentViewer_position(int position, int count) {
+    return '$position із $count';
+  }
+
+  @override
+  String get messaging_AttachmentViewer_failure => 'Не вдалося завантажити зображення';
+
+  @override
+  String get messaging_AttachmentViewer_videoFailure => 'Не вдалося відтворити відео';
+
+  @override
+  String get messaging_AttachmentViewer_menu => 'Дії з файлом';
+
+  @override
+  String get messaging_AttachmentViewer_download => 'Завантажити';
+
+  @override
+  String get messaging_AttachmentViewer_saveToGallery => 'Зберегти в галерею';
+
+  @override
+  String get messaging_AttachmentViewer_share => 'Поділитися';
+
+  @override
+  String get messaging_AttachmentViewer_downloaded => 'Завантажено';
+
+  @override
+  String get messaging_AttachmentViewer_savedToGallery => 'Збережено в галерею';
+
+  @override
+  String get messaging_AttachmentViewer_actionFailed => 'Не вдалося виконати. Спробуйте ще раз';
 
   @override
   String get messaging_MessageView_notSentGroupMmsTollFree => 'З цього номера не можна надсилати групові повідомлення';
@@ -3754,6 +4051,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_ListViewTileTitle_accountDelete => 'Видалити обліковий запис';
 
   @override
+  String get settings_ListViewTileTitle_attachments => 'Вкладення повідомлень';
+
+  @override
   String get settings_ListViewTileTitle_call_codecs => 'Кодеки дзвінка';
 
   @override
@@ -4970,6 +5270,56 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_send => 'Надіслати';
+
+  @override
+  String get messaging_SemanticsLabel_attach => 'Додати файл';
+
+  @override
+  String messaging_SemanticsLabel_removeAttachment(String name) {
+    return 'Прибрати $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentOpen(String name) {
+    return 'Відкрити $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentCall(String number) {
+    return 'Зателефонувати на $number';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_recordVoice => 'Записати голосове повідомлення';
+
+  @override
+  String messaging_SemanticsLabel_attachmentVoice(String duration) {
+    return 'Голосове повідомлення, $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentPlay => 'Відтворити';
+
+  @override
+  String get messaging_SemanticsLabel_attachmentPause => 'Пауза';
+
+  @override
+  String messaging_SemanticsValue_attachmentPlaybackPosition(String position, String duration) {
+    return '$position із $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentUnavailable => 'Вкладення ще недоступне';
+
+  @override
+  String messaging_SemanticsLabel_attachmentSending(String kind) {
+    return '$kind, надсилається';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentFailed(String kind) {
+    return '$kind, не вдалося надіслати';
+  }
 
   @override
   String get messaging_SemanticsLabel_conversationDetails => 'Деталі розмови';

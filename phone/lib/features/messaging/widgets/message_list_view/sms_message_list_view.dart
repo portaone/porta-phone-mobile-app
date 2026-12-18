@@ -9,12 +9,14 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
 import 'compose_bar.dart';
 import 'compose_controller.dart';
 import 'conversation_layout.dart';
+import 'exchange_bar.dart';
 import 'typing_indicator.dart';
 import '../message_view/sms_message_view.dart';
 
@@ -35,6 +37,10 @@ class SmsMessageListView extends StatefulWidget {
     required this.onDiscardFailed,
     required this.userReadedUntilUpdate,
     required this.onFetchHistory,
+    this.onDiscardUnsent,
+    this.onResendChanged,
+    this.attachments,
+    this.onNotify,
     super.key,
   });
   final String userId;
@@ -51,7 +57,7 @@ class SmsMessageListView extends StatefulWidget {
   final List<SmsMessageReadCursor> readCursors;
   final bool fetchingHistory;
   final bool historyEndReached;
-  final Function(String content) onSendMessage;
+  final Function(String content, List<ComposeAttachment> files) onSendMessage;
   final Function(SmsMessage refMessage) onDelete;
 
   /// A send the outbox gave up on, sent again or thrown away.
@@ -59,6 +65,21 @@ class SmsMessageListView extends StatefulWidget {
   final Function(SmsOutboxFailure failure) onDiscardFailed;
   final Function(DateTime until) userReadedUntilUpdate;
   final Future Function() onFetchHistory;
+
+  /// Throws away a message not sent yet whose files are still on their way.
+  final Function(SmsOutboxMessageEntry entry)? onDiscardUnsent;
+
+  /// Sends a failed message again as the user changed it: with this text and
+  /// these files, which are those it kept and files picked since. The only
+  /// change of a message an SMS has, and only of one not sent.
+  final Function(SmsOutboxMessageEntry entry, String content, List<ComposeAttachment> files)? onResendChanged;
+
+  /// What an SMS may carry and its limits; null when it carries no files, and
+  /// the attach control is then not there.
+  final AttachmentsInfo? attachments;
+
+  /// Says to the user why picked files were not taken.
+  final ValueChanged<MessagingNotification>? onNotify;
 
   @override
   State<SmsMessageListView> createState() => _SmsMessageListViewState();
@@ -70,6 +91,10 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
 
   List<_SmsMessageListViewEntry> viewEntries = [];
   DateTime? computeTime;
+
+  /// The failed message of the user's own that is back in the bar, as it was
+  /// when it was written, to be changed and sent again.
+  SmsOutboxMessageEntry? changingUnsent;
 
   bool scrolledAway = false;
 
@@ -132,13 +157,47 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   }
 
   void handleSend() {
-    final content = compose.content;
-    if (content == null) return;
+    // A text, files, or both; one message whatever the number of files.
+    if (!compose.hasSomething) return;
+    final content = compose.content ?? '';
+    final changing = changingUnsent;
 
-    widget.onSendMessage(content);
+    if (changing != null) {
+      widget.onResendChanged?.call(changing, content, compose.takeAttachments());
+      setState(() => changingUnsent = null);
+    } else {
+      widget.onSendMessage(content, compose.takeAttachments());
+    }
 
     compose.clearText();
     scrollToBottom();
+  }
+
+  /// Puts the failed message [entry] back into the bar as it was when it was
+  /// written, as the chat's view does: its text in the field and its files
+  /// above it, the one it failed for marked.
+  void handleSetForChangeUnsent(SmsOutboxMessageEntry entry) {
+    final storage = context.read<AttachmentsOutboxRepository>();
+    storage.discardPicked(compose.takeBack(text: entry.content, files: storage.composeFilesOf(entry.attachments)));
+    setState(() => changingUnsent = entry);
+  }
+
+  /// Leaves the failed message being changed as it was, and the bar empty.
+  void stopChangingUnsent() {
+    if (changingUnsent == null) return;
+    context.read<AttachmentsOutboxRepository>().discardPicked(compose.clearAll());
+    setState(() => changingUnsent = null);
+  }
+
+  /// Hands the files of [message] to another app through the share sheet,
+  /// downloading those not on the device yet.
+  Future<void> handleShare(SmsMessage message) async {
+    final cache = context.read<AttachmentsRepository>();
+    try {
+      await context.read<AttachmentActions>().shareReady(message.attachments, cache.fetchFile);
+    } catch (_) {
+      widget.onNotify?.call(const AttachmentDownloadFailedNotification());
+    }
   }
 
   void handleDelete(SmsMessage message) {
@@ -155,6 +214,14 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
               onSend: handleSend,
               onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
               maxLength: kSmsMessagingMaxLength,
+              exchange: exchange(),
+              attachments: widget.attachments,
+              onSendVoice: (voice) {
+                widget.onSendMessage('', [voice]);
+                scrollToBottom();
+              },
+              onNotify: widget.onNotify,
+              contactExtensions: false,
             )
           : ConversationReadOnlyNotice(
               text: context.l10n.messaging_MessageListView_smsTollFree,
@@ -162,6 +229,20 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
             ),
       scrolledAway: scrolledAway,
       onScrollToBottom: scrollToBottom,
+    );
+  }
+
+  /// The bar above the field while a failed message is being changed.
+  Widget? exchange() {
+    final changing = changingUnsent;
+    if (changing == null) return null;
+    return ExchangeBar(
+      kind: ExchangeKind.edit,
+      text: changing.attachments.textOr(context.l10n, changing.content),
+      onCancel: () {
+        stopChangingUnsent();
+        FocusScope.of(context).unfocus();
+      },
     );
   }
 
@@ -204,6 +285,9 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
                   handleDelete: handleDelete,
                   handleRetryFailed: widget.onRetryFailed,
                   handleDiscardFailed: widget.onDiscardFailed,
+                  handleShare: handleShare,
+                  handleDiscardUnsent: widget.onDiscardUnsent,
+                  handleChangeUnsent: widget.onResendChanged != null ? handleSetForChangeUnsent : null,
                   senderAllowed: widget.senderAllowed,
                   onRendered: () {
                     final message = entry.message;

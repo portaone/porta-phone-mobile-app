@@ -20,6 +20,7 @@ import 'package:app_database/src/migrations/generated/schema_v27.dart' as v27;
 import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
 import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
 import 'package:app_database/src/migrations/generated/schema_v30.dart' as v30;
+import 'package:app_database/src/migrations/generated/schema_v31.dart' as v31;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -758,5 +759,117 @@ void main() {
         schema.close();
       }
     });
+  });
+
+  group('migration v31 data integrity', () {
+    test(
+      'moves each newest sync cursor back to just before the oldest stored message, so that it is read again',
+      () async {
+        final schema = await verifier.schemaAt(30);
+        try {
+          final oldDb = v30.DatabaseAtV30(schema.newConnection());
+          await oldDb.customStatement("""
+          INSERT INTO chats (id, type, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', 1756684800, 1756684800), (8, 'direct', 1756684800, 1756684800)
+        """);
+          // Chat 7 has both cursors; chat 8 was never read back, so it has only a newest one.
+          await oldDb.customStatement("""
+          INSERT INTO chat_message_sync_cursors (chat_id, cursor_type, timestamp_usec)
+          VALUES (7, 'oldest', 1000), (7, 'newest', 9000), (8, 'newest', 5000)
+        """);
+          await oldDb.close();
+
+          final appDatabase = AppDatabase(schema.newConnection());
+          await verifier.migrateAndValidate(appDatabase, 31);
+          await appDatabase.close();
+
+          final checkDb = v31.DatabaseAtV31(schema.newConnection());
+          final cursors = await checkDb
+              .customSelect('SELECT chat_id, cursor_type, timestamp_usec FROM chat_message_sync_cursors ORDER BY 1, 2')
+              .get();
+          expect(
+            [
+              for (final row in cursors)
+                (row.read<int>('chat_id'), row.read<String>('cursor_type'), row.read<int>('timestamp_usec')),
+            ],
+            [(7, 'newest', 999), (7, 'oldest', 1000), (8, 'newest', 5000)],
+          );
+          await checkDb.close();
+        } finally {
+          schema.close();
+        }
+      },
+    );
+
+    test(
+      'keeps stored chat messages and queued sends, and adds the two empty tables of files with their indexes',
+      () async {
+        final schema = await verifier.schemaAt(30);
+        try {
+          final oldDb = v30.DatabaseAtV30(schema.newConnection());
+          await oldDb.customStatement("""
+          INSERT INTO chats (id, type, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', 1756684800, 1756684800)
+        """);
+          await oldDb.customStatement("""
+          INSERT INTO chat_messages (id, id_key, sender_id, chat_id, content,
+            created_at_remote_usec, updated_at_remote_usec)
+          VALUES (1, 'k1', 'me', 7, 'hello', 100, 100)
+        """);
+          await oldDb.customStatement("""
+          INSERT INTO chat_outbox_messages (id_key, chat_id, content, send_attempts)
+          VALUES ('out-1', 7, 'queued', 2)
+        """);
+          await oldDb.close();
+
+          final appDatabase = AppDatabase(schema.newConnection());
+          await verifier.migrateAndValidate(appDatabase, 31);
+          await appDatabase.close();
+
+          final checkDb = v31.DatabaseAtV31(schema.newConnection());
+
+          final messages = await checkDb.customSelect('SELECT content FROM chat_messages').get();
+          expect(messages.single.read<String>('content'), 'hello');
+          final queued = await checkDb.customSelect('SELECT content, send_attempts FROM chat_outbox_messages').get();
+          expect(queued.single.read<String>('content'), 'queued');
+          expect(queued.single.read<int>('send_attempts'), 2);
+
+          expect(await checkDb.customSelect('SELECT id FROM message_attachments').get(), isEmpty);
+          expect(await checkDb.customSelect('SELECT id FROM outbox_attachments').get(), isEmpty);
+
+          final indexes = await checkDb
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%attachments_%' AND sql IS NOT NULL",
+              )
+              .get();
+          expect(indexes.map((row) => row.read<String>('name')).toSet(), {
+            'message_attachments_chat_message',
+            'message_attachments_sms_message',
+            'message_attachments_group_mms_message',
+            'outbox_attachments_chat_outbox',
+            'outbox_attachments_sms_outbox',
+            'outbox_attachments_group_mms_outbox',
+          });
+
+          // The files of a message go with it, and those of a queued send with its entry.
+          await checkDb.customStatement('PRAGMA foreign_keys = ON');
+          await checkDb.customStatement("""
+          INSERT INTO message_attachments (id, chat_message_id, position, kind, status)
+          VALUES ('a1', 1, 0, 'image', 'ready')
+        """);
+          await checkDb.customStatement("""
+          INSERT INTO outbox_attachments (id, chat_outbox_id_key, position, kind, created_at)
+          VALUES ('o1', 'out-1', 0, 'image', 1756684800)
+        """);
+          await checkDb.customStatement('DELETE FROM chat_messages');
+          await checkDb.customStatement('DELETE FROM chat_outbox_messages');
+          expect(await checkDb.customSelect('SELECT id FROM message_attachments').get(), isEmpty);
+          expect(await checkDb.customSelect('SELECT id FROM outbox_attachments').get(), isEmpty);
+          await checkDb.close();
+        } finally {
+          schema.close();
+        }
+      },
+    );
   });
 }
