@@ -16,6 +16,24 @@
       "message": "After subscription_rejected the subscriber is already closed (peerConnection \u003d\u003d null), so the `_roomStreams \u003d const []` reset above is skipped for the next offer. Here the new answer\u0027s declined mids are reported (`_reportFeeds()`, `undecodableFeeds`) against the old subscription\u0027s mid -\u003e feed list. A new subscription numbers its mids anew, so \"Video not supported\" can briefly land on the wrong participants until Core\u0027s new list arrives - and this is exactly the reject -\u003e next offer path this chain adds. Suggest clearing `_roomStreams` for a new subscription even when the side was already closed (e.g. when the side was closed by a rejection, or the offer\u0027s session differs from the refused one).",
       "revId": "50aa575481ee124d87a6399e0b238b23f5215f1c",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ea5231da_4de0246b",
+        "filename": "phone/lib/features/call/conference/conference_video_session.dart",
+        "patchSetId": 4
+      },
+      "lineNbr": 416,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-18T14:09:54Z",
+      "side": 1,
+      "message": "Confirmed on the stand: after a rejection Core offers the next\nsubscription at once when a stream was added while the refusing answer\nwas on its way, and for about 0.4 s, until the new list came, the\nphone showed the tracks and the \"Video not supported\" marks under the\nold mid -\u003e feed list (2 of 2 runs).\n\nFixed in ps5 in this change: handleFailed clears _roomStreams on\nsubscription_rejected, right after the refused streams are marked, so\nthe next offer starts with an empty list whether or not the side is\nstill open. A unit test covers reject -\u003e new offer -\u003e tracks before\nthe new list. With the fix the stand showed nothing reported under the\nold list (2 of 2 runs).",
+      "parentUuid": "3541b49f_8fe9d483",
+      "revId": "50aa575481ee124d87a6399e0b238b23f5215f1c",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
