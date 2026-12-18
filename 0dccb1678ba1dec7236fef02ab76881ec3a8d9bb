@@ -16,6 +16,24 @@
       "message": "handleFailed cannot tell which subscriber connection a failure is about (only pc/code/reason). If a subscription_rejected arrives after Core has already sent a new offer and this client answered it on a fresh connection, `_closeSide(_subscriber)` above closes the good connection. Before this change the client would subscribe again; now it waits for the next change of the room\u0027s video, which may not come for a while, so the phone shows no video until then. Please confirm with Core that the failure can never overtake the next offer, or have the event carry the subscriber session so a stale failure can be ignored.",
       "revId": "0dccb1678ba1dec7236fef02ab76881ec3a8d9bb",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0c9ceace_01f6f45e",
+        "filename": "phone/lib/features/call/conference/conference_video_session.dart",
+        "patchSetId": 4
+      },
+      "lineNbr": 760,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-18T14:12:15Z",
+      "side": 1,
+      "message": "Checked on the stand (Core b9ea21ef). The case is real, but the cause\nis in Core, and there the failure is really about the new subscription,\nnot a stale one.\n\nHow it was reproduced: the phone held its refusing answer for 20 s;\nmeanwhile its subscriber was hung up through the Janus Admin API and\nanother participant turned on a camera the phone decodes. Core made a\nnew subscription and sent its offer. Then the old answer arrived, Core\njudged it against the new subscription, took it for a refusal of that\none and dropped it (subscription_rejected); the phone\u0027s answer to the\nnew offer got not_subscribed.\n\nResult: master stayed without video to the end of the run (2 of 2\nruns). With this chain the phone showed the camera again within\n0.3-0.6 s, because not_subscribed on the answer subscribes again (2 of\n2 runs), so in this case it does not wait for the next change of the\nroom\u0027s video.\n\nThe failure itself cannot overtake the next offer: Core sends the\nevents to the phone in order over one socket, and a failure after\nwhich Core offers again always comes before that offer.\n\nFixed at the cause:\n- Core, backend 378954: conference_video_answer takes an optional\n  offer_session (the session id of the o\u003d line of the offer answered).\n  Core ignores an answer to any offer but its last one, so a stale\n  answer no longer drops the new subscription.\n- App, ps6 of this change: sends offer_session.\n\nWithout the field Core behaves as before, and an older Core ignores\nthe field.",
+      "parentUuid": "e33da53f_5d9faae2",
+      "revId": "0dccb1678ba1dec7236fef02ab76881ec3a8d9bb",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
