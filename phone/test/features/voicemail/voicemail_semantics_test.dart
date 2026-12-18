@@ -6,14 +6,14 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
-import 'package:webtrit_phone/features/voicemail/bloc/voicemail_playback_controller.dart';
 import 'package:webtrit_phone/features/voicemail/models/voicemail_screen_context.dart';
 import 'package:webtrit_phone/features/voicemail/widgets/audio_view.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/services/audio_playback_controller.dart';
 
 import '../../helpers/helpers.dart';
 
-class _MockPlaybackController extends Mock implements VoicemailPlaybackController {}
+class _MockPlaybackController extends Mock implements AudioPlaybackController {}
 
 class _MockScreenContext extends Mock implements VoicemailScreenContext {}
 
@@ -49,7 +49,7 @@ void main() {
       home: Scaffold(
         body: MultiProvider(
           providers: [
-            ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+            ChangeNotifierProvider<AudioPlaybackController>.value(value: controller),
             Provider<VoicemailScreenContext>.value(value: screenContext),
           ],
           child: AudioView(path: path, length: length),
@@ -83,8 +83,8 @@ void main() {
     ).thenAnswer((_) async {});
     await tester.pumpWidget(wrap());
 
-    final finder = find.bySemanticsIdentifier(voicemailPlaybackId);
-    expectTapTargetSemantics(tester, finder, label: 'Play', identifier: voicemailPlaybackId, isButton: true);
+    final finder = find.bySemanticsIdentifier(audioPlaybackId);
+    expectTapTargetSemantics(tester, finder, label: 'Play', identifier: audioPlaybackId, isButton: true);
 
     await tapViaSemantics(tester, finder);
     verify(
@@ -114,8 +114,8 @@ void main() {
     when(() => controller.pause()).thenAnswer((_) async {});
     await tester.pumpWidget(wrap());
 
-    final finder = find.bySemanticsIdentifier(voicemailPlaybackId);
-    expectTapTargetSemantics(tester, finder, label: 'Pause', identifier: voicemailPlaybackId, isButton: true);
+    final finder = find.bySemanticsIdentifier(audioPlaybackId);
+    expectTapTargetSemantics(tester, finder, label: 'Pause', identifier: audioPlaybackId, isButton: true);
 
     await tapViaSemantics(tester, finder);
     verify(() => controller.pause()).called(1);
@@ -133,8 +133,8 @@ void main() {
     when(() => controller.resume()).thenAnswer((_) async {});
     await tester.pumpWidget(wrap());
 
-    final finder = find.bySemanticsIdentifier(voicemailPlaybackId);
-    expectTapTargetSemantics(tester, finder, label: 'Play', identifier: voicemailPlaybackId, isButton: true);
+    final finder = find.bySemanticsIdentifier(audioPlaybackId);
+    expectTapTargetSemantics(tester, finder, label: 'Play', identifier: audioPlaybackId, isButton: true);
 
     await tapViaSemantics(tester, finder);
     verify(() => controller.resume()).called(1);

@@ -101,7 +101,15 @@ class GroupMmsDao extends DatabaseAccessor<AppDatabase> with _$GroupMmsDaoMixin 
   /// the conversation's clear mark - and returns the ones stored. The core
   /// keeps cleared messages from the user, but a page or an update already on
   /// its way when the user cleared would bring them back.
-  Future<List<GroupMmsMessageData>> upsertMessages(Iterable<GroupMmsMessageData> messages) {
+  ///
+  /// A stored message gets its [attachments] (by message id; one with no
+  /// entry there has none) in the same transaction, as
+  /// [ChatsDao.upsertChatMessages], and the ids of the attachments the stored
+  /// messages no longer have are answered with them.
+  Future<({List<GroupMmsMessageData> stored, List<String> removedAttachments})> upsertMessages(
+    Iterable<GroupMmsMessageData> messages, {
+    Map<int, List<MessageAttachmentData>> attachments = const {},
+  }) {
     return transaction(() async {
       final conversationIds = messages.map((m) => m.conversationId).toSet();
       final settings = await (select(
@@ -114,6 +122,16 @@ class GroupMmsDao extends DatabaseAccessor<AppDatabase> with _$GroupMmsDaoMixin 
         return mark == null || m.createdAtRemoteUsec > mark;
       }).toList();
       await batch((batch) => batch.insertAllOnConflictUpdate(groupMmsMessagesTable, kept));
+      final removedAttachments = <String>[];
+      for (final message in kept) {
+        removedAttachments.addAll(
+          await attachedDatabase.attachmentsDao.replaceOfMessage(
+            ConversationKindEnum.groupMms,
+            message.id,
+            attachments[message.id] ?? const [],
+          ),
+        );
+      }
 
       // A stored message is the outbox entry it was sent as, carried out -
       // whichever way it arrived, a failed entry whose send did reach the core
@@ -122,7 +140,7 @@ class GroupMmsDao extends DatabaseAccessor<AppDatabase> with _$GroupMmsDaoMixin 
       if (settled.isNotEmpty) {
         await (delete(groupMmsOutboxMessagesTable)..where((t) => t.idKey.isIn(settled))).go();
       }
-      return kept;
+      return (stored: kept, removedAttachments: removedAttachments);
     });
   }
 

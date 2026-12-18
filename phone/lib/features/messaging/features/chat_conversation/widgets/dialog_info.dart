@@ -19,6 +19,7 @@ class DialogChatInfo extends StatefulWidget {
     required this.isAudioCallEnabled,
     required this.isVideoCallEnabled,
     required this.isMuteEnabled,
+    this.isMediaEnabled = false,
     super.key,
   });
 
@@ -31,6 +32,10 @@ class DialogChatInfo extends StatefulWidget {
   /// opens this sheet, like the call buttons: the sheet sits on its own route,
   /// above where the feature access lives.
   final bool isMuteEnabled;
+
+  /// Whether files are offered in chats, and so the row of the chat's media;
+  /// decided by the screen for the same reason as [isMuteEnabled].
+  final bool isMediaEnabled;
 
   @override
   State<DialogChatInfo> createState() => _DialogChatInfoState();
@@ -140,6 +145,12 @@ class _DialogChatInfoState extends State<DialogChatInfo> {
                               onChoice: onMuteChoice,
                               timeFormat: appTime.hourMinuteFormat(locale),
                               dateFormat: appTime.dayMonthFormat(locale),
+                            ),
+                          ],
+                          if (widget.isMediaEnabled && chatId != null) ...[
+                            const Divider(),
+                            ConversationMediaTile(
+                              onTap: () => openConversationMedia(context, ConversationKind.chat, chatId),
                             ),
                           ],
                           if (contact != null && contact.kind == ContactKind.visible) ...[

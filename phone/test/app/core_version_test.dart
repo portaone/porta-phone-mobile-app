@@ -31,13 +31,13 @@ void main() {
     expect(
       CoreInfo(version: Version(0, 1, 0)).toString(),
       equals(
-        'CoreInfo(0.1.0, false, null, null, false, false, MessagingInfo(SmsInfo(true), GroupMmsInfo(false, null, true)))',
+        'CoreInfo(0.1.0, false, null, null, false, false, MessagingInfo(ChatMessagingInfo(null), SmsInfo(true, null), GroupMmsInfo(false, null, true, null)))',
       ),
     );
     expect(
       CoreInfo(version: Version(0, 1, 0), iceServersConfigured: true).toString(),
       equals(
-        'CoreInfo(0.1.0, true, null, null, false, false, MessagingInfo(SmsInfo(true), GroupMmsInfo(false, null, true)))',
+        'CoreInfo(0.1.0, true, null, null, false, false, MessagingInfo(ChatMessagingInfo(null), SmsInfo(true, null), GroupMmsInfo(false, null, true, null)))',
       ),
     );
   });

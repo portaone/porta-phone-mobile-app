@@ -705,6 +705,9 @@ abstract final class MessagingMapper {
       coreGroupMmsAvailable: groupMms.available,
       groupMmsMaxRecipients: groupMms.maxRecipients ?? 0,
       senderRules: SmsSenderRules(smsTollFree: sms.tollFreeSenders, groupMmsTollFree: groupMms.tollFreeSenders),
+      chatAttachments: messaging.chat.attachments,
+      smsAttachments: sms.attachments,
+      groupMmsAttachments: groupMms.attachments,
     );
   }
 }

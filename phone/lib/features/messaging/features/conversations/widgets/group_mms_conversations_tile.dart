@@ -97,7 +97,7 @@ class GroupMmsConversationsTile extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        lastMessage != null ? _preview(lastMessage, numbers) : '',
+                        lastMessage != null ? _preview(context.l10n, lastMessage, numbers) : '',
                         maxLines: 1,
                         style: subtitleStyle,
                       ),
@@ -137,8 +137,10 @@ class GroupMmsConversationsTile extends StatelessWidget {
 
   /// The last message with its sender, the way the core's push shows it: in a
   /// group the text alone does not say who wrote it. The user's own are bare.
-  static String _preview(GroupMmsMessage message, List<String> userNumbers) {
-    if (userNumbers.contains(message.fromPhoneNumber)) return message.content;
-    return '${message.fromPhoneNumber}: ${message.content}';
+  /// A message of files alone is said by its files.
+  static String _preview(AppLocalizations l10n, GroupMmsMessage message, List<String> userNumbers) {
+    final text = message.attachments.textOr(l10n, message.content);
+    if (userNumbers.contains(message.fromPhoneNumber)) return text;
+    return '${message.fromPhoneNumber}: $text';
   }
 }

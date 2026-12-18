@@ -8,6 +8,7 @@ import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
+import 'package:webtrit_phone/services/services.dart';
 
 import '../bloc/bloc.dart';
 import '../cubits/cubits.dart';
@@ -69,7 +70,7 @@ class VoicemailScreenHost extends StatelessWidget {
         // the dates follow the app language.
         Provider<VoicemailScreenContext>.value(value: screenContext),
         ChangeNotifierProvider(
-          create: (context) => VoicemailPlaybackController(appLifecycle: context.read<AppLifecycle>()),
+          create: (context) => AudioPlaybackController(appLifecycle: context.read<AppLifecycle>()),
         ),
       ],
       child: child,

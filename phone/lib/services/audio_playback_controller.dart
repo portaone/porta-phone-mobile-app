@@ -13,10 +13,14 @@ import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
-final _logger = Logger('VoicemailPlaybackController');
+final _logger = Logger('AudioPlaybackController');
 
-class VoicemailPlaybackController extends ChangeNotifier {
-  VoicemailPlaybackController({
+/// The one player of audio messages on a screen: which message is active,
+/// whether it loads, plays or failed, and the stop when the app leaves the
+/// front. Whoever shows a list of audio messages provides one and plays
+/// through it, so two messages never sound at once.
+class AudioPlaybackController extends ChangeNotifier {
+  AudioPlaybackController({
     required AppLifecycle appLifecycle,
     AudioPlayer? player,
     Future<void> Function()? setupAudioSession,
@@ -127,7 +131,7 @@ class VoicemailPlaybackController extends ChangeNotifier {
   }
 
   /// Stops playback and clears the active track. Used when the active
-  /// voicemail disappears from the list (deleted locally or remotely) --
+  /// message disappears from the list (deleted locally or remotely) --
   /// the player is screen-scoped, so nothing else would stop it.
   Future<void> stop() async {
     _generation++;

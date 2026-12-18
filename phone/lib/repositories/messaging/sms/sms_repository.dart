@@ -4,11 +4,12 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/mappers/mappers.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-class SmsRepository with SmsDriftMapper {
+class SmsRepository with AttachmentsDriftMapper, SmsDriftMapper {
   SmsRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
 
   final AppDatabase _appDatabase;
   SmsDao get _smsDao => _appDatabase.smsDao;
+  AttachmentsDao get _attachmentsDao => _appDatabase.attachmentsDao;
 
   final StreamController<SmsEvent> _eventBus = StreamController.broadcast();
   Stream<SmsEvent> get eventBus => _eventBus.stream;
@@ -26,11 +27,22 @@ class SmsRepository with SmsDriftMapper {
   }
 
   /// Every stored conversation with its newest message not deleted, again on
-  /// every change to either.
+  /// every change to either. The message comes with its attachments: one of
+  /// files alone is shown by them.
   Stream<List<(SmsConversation, SmsMessage?)>> watchConversationsWithLastMessages() {
-    return _smsDao.watchConversationsWithLastMessage().map(
-      (rows) => rows.map(conversationWithLastMessageFromDrift).toList(),
-    );
+    return _smsDao.watchConversationsWithLastMessage().asyncMap((rows) async {
+      final attachments = await _attachmentsDao.getOfMessages(ConversationKindEnum.sms, [
+        for (final (_, message) in rows) ?message?.id,
+      ]);
+      final byMessage = messageAttachmentsByMessage(ConversationKind.sms, attachments);
+      return [
+        for (final (conversation, message) in rows)
+          (
+            conversationFromDrift(conversation),
+            message != null ? messageFromDrift(message, attachments: byMessage[message.id] ?? const []) : null,
+          ),
+      ];
+    });
   }
 
   Future<List<int>> getConversationIds() async {
@@ -91,7 +103,8 @@ class SmsRepository with SmsDriftMapper {
 
   Future<SmsMessage?> getMessageById(int messageId) async {
     final messageData = await _smsDao.getMessageById(messageId);
-    return messageData != null ? messageFromDrift(messageData) : null;
+    if (messageData == null) return null;
+    return (await _withAttachments([messageData])).single;
   }
 
   Future<List<SmsMessage>> getMessageHistory(
@@ -101,16 +114,35 @@ class SmsRepository with SmsDriftMapper {
     int limit = 100,
   }) async {
     final messagesData = await _smsDao.getMessageHistory(conversationId, from: from, to: to, limit: limit);
-    return messagesData.map(messageFromDrift).toList();
+    return _withAttachments(messagesData);
+  }
+
+  /// The messages with their attachments, read by a query of their own over
+  /// the ids of the page, as [ChatsRepository] reads them.
+  Future<List<SmsMessage>> _withAttachments(List<SmsMessageData> messagesData) async {
+    final attachments = await _attachmentsDao.getOfMessages(ConversationKindEnum.sms, messagesData.map((m) => m.id));
+    final byMessage = messageAttachmentsByMessage(ConversationKind.sms, attachments);
+    return [for (final data in messagesData) messageFromDrift(data, attachments: byMessage[data.id] ?? const [])];
   }
 
   Future<void> upsertMessage(SmsMessage message, {bool silent = false}) async {
-    await _smsDao.upsertMessage(messageToDrift(message));
+    final removed = await _smsDao.upsertMessage(
+      messageToDrift(message),
+      attachments: messageAttachmentsToDrift(message),
+    );
+    // Not silenced with the message: the files a deleted message leaves on
+    // the device have to go however the message was stored.
+    if (removed.isNotEmpty) _addEvent(SmsAttachmentsRemove(message.conversationId, removed));
     if (!silent) _addEvent(SmsMessageUpdate(message));
   }
 
   Future<void> upsertMessages(Iterable<SmsMessage> messages, {bool silent = false}) async {
-    await _smsDao.upsertMessages(messages.map(messageToDrift));
+    if (messages.isEmpty) return;
+    final removed = await _smsDao.upsertMessages(
+      messages.map(messageToDrift),
+      attachments: {for (final message in messages) message.id: messageAttachmentsToDrift(message)},
+    );
+    if (removed.isNotEmpty) _addEvent(SmsAttachmentsRemove(messages.first.conversationId, removed));
     if (!silent) {
       for (final message in messages) {
         _addEvent(SmsMessageUpdate(message));

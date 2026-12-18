@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:webtrit_phone/features/voicemail/bloc/voicemail_playback_controller.dart';
+import 'package:webtrit_phone/services/audio_playback_controller.dart';
 
-import '../../../mocks/fake_app_lifecycle.dart';
+import '../mocks/fake_app_lifecycle.dart';
 
 class _MockAudioPlayer extends Mock implements AudioPlayer {}
 
@@ -22,7 +22,7 @@ void main() {
 
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
-  late VoicemailPlaybackController controller;
+  late AudioPlaybackController controller;
   late FakeAppLifecycle lifecycle;
 
   setUp(() {
@@ -36,7 +36,7 @@ void main() {
     when(() => player.dispose()).thenAnswer((_) async {});
     when(() => player.seek(any())).thenAnswer((_) async {});
 
-    controller = VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
+    controller = AudioPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
   });
 
   tearDown(() async {
@@ -46,10 +46,10 @@ void main() {
 
   final uri = Uri.parse('file:///test/audio.mp3');
 
-  VoicemailPlaybackController build() =>
-      VoicemailPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
+  AudioPlaybackController build() =>
+      AudioPlaybackController(appLifecycle: lifecycle, player: player, setupAudioSession: () async {});
 
-  group('VoicemailPlaybackController', () {
+  group('AudioPlaybackController', () {
     group('initial state', () {
       test('activeId is null, isLoading is false, error is null', () {
         expect(controller.activeId, isNull);

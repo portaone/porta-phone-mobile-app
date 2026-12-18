@@ -47,6 +47,8 @@ dependencies:
     sdk: flutter
 
   async: ^2.13.1
+  # Pinned: the m4a settings, progress and cancel the app relies on are new in it.
+  audio_decoder: 0.9.4
   audio_session: ^0.2.3
   auto_route: ^11.2.0
   bloc: ^9.2.1
@@ -67,6 +69,8 @@ dependencies:
   drift_flutter: ^0.3.1
   emoji_picker_flutter: ^4.4.0
   equatable: ^3.0.0
+  fast_thumbhash: ^1.2.1
+  file_picker: ^13.6.3
   firebase_analytics: ^13.1.0
   firebase_app_installations: ^0.5.2
   firebase_core: ^5.2.0
@@ -75,16 +79,22 @@ dependencies:
   firebase_remote_config: ^7.1.0
   flutter_bloc: ^9.1.1
   flutter_contacts: ^2.5.0
+  flutter_image_compress: ^2.5.1
   flutter_local_notifications: ^23.0.4
   flutter_secure_storage: ^10.3.1
   flutter_svg: ^2.3.0
   formz: ^0.8.0
   freezed_annotation: ^3.1.0
+  gal: ^3.0.2
   google_api_availability: ^5.0.1
   google_fonts: ^9.0.0
   gravatar_utils: ^1.0.0
   http: ^1.6.0
   image: ^4.0.0
+  image_picker: ^1.2.4
+  # Named to switch the Android implementation to the system photo picker (AttachmentPicker).
+  image_picker_android: ^0.8.13
+  image_picker_platform_interface: ^2.11.2
   in_app_update: ^5.0.0
   intl: any
   json_annotation: ^4.12.0
@@ -99,7 +109,9 @@ dependencies:
   material_color_utilities: any
   material_ui: ^1.5.0
   meta: any
+  mime: ^2.1.0
   mobile_scanner: ^7.2.0
+  open_filex: ^5.0.0
   package_info_plus: ^10.1.0
   path: ^1.9.1
   path_provider: ^2.1.5
@@ -115,6 +127,7 @@ dependencies:
   provider: ^6.1.5+1
   pub_semver: ^2.2.0
   quiver: ^3.2.2
+  record: ^7.2.0
   rxdart: ^0.28.0
   # 0.4.0 is the first release with the lossless numeric-coercion guard for ICE
   # ufrags; nothing older may be resolved.
@@ -126,7 +139,10 @@ dependencies:
   stream_transform: ^2.1.1
   url_launcher: ^6.3.2
   uuid: ^4.5.3
+  # The API the app is written for; what is built is the fork under dependency_overrides below.
+  v_video_compressor: ^4.0.0
   validators: ^3.0.0
+  video_player: ^2.14.1
   web: ^1.1.1
   webview_flutter: ^4.13.1
   # Exact: frame messages read the plugin's iframe, which it exposes only as a
@@ -233,6 +249,9 @@ dependency_overrides:
     git:
       url: https://github.com/portaone/flutter-webrtc.git
       ref: po/1.6.3-3
+  # Android fixes (no header reserve on request, audio settings applied); a local clone for now.
+  v_video_compressor:
+    path: ../../v_video_compressor
 
 flutter:
   generate: true

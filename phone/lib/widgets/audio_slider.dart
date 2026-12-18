@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:webtrit_phone/l10n/l10n.dart';
-
-import '../utils/utils.dart';
+import 'package:webtrit_phone/utils/spoken_duration.dart';
 
 class AudioSlider extends StatelessWidget {
   const AudioSlider({super.key, required this.position, required this.duration, required this.onSeek});
 
   final Duration position;
 
-  /// How long the recording is; null while nobody knows - the mailbox did not
+  /// How long the recording is; null while nobody knows - its source did not
   /// say and the recording has not been loaded. No time is drawn then: a
   /// `0:00` would be a length the message does not have.
   final Duration? duration;
@@ -42,7 +41,7 @@ class AudioSlider extends StatelessWidget {
           // which tells nobody how far into the message they are.
           semanticFormatterCallback: duration == null
               ? null
-              : (value) => l10n.voicemail_SemanticsValue_playbackPosition(
+              : (value) => l10n.common_SemanticsValue_playbackPosition(
                   spokenDuration(l10n, Duration(milliseconds: value.toInt())),
                   spokenDuration(l10n, duration),
                 ),

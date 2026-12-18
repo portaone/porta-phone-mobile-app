@@ -39,6 +39,20 @@ void main() {
     expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue);
   });
 
+  test('and so does a conversation, opened over the main screen and beside it in the stack', () {
+    // What a conversation says - a picked file that was not taken, a mute
+    // that did not go through - was dropped without a word.
+    for (final conversation in [
+      ChatConversationScreenPageRoute.name,
+      SmsConversationScreenPageRoute.name,
+      GroupMmsConversationScreenPageRoute.name,
+    ]) {
+      final active = activeRoutes({MainShellRoute.name, conversation});
+
+      expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue, reason: conversation);
+    }
+  });
+
   test('the text page a watch opens over any screen counts too', () {
     final active = activeRoutes({WatchTextScreenPageRoute.name});
 

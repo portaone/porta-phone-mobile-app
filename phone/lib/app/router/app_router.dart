@@ -308,6 +308,7 @@ class AppRouter extends RootStackRouter {
             AutoRoute(page: ChatConversationScreenPageRoute.page, path: 'chat_conversation'),
             AutoRoute(page: SmsConversationScreenPageRoute.page, path: 'sms_conversation'),
             AutoRoute(page: GroupMmsConversationScreenPageRoute.page, path: 'group_mms_conversation'),
+            AutoRoute(page: ConversationMediaScreenPageRoute.page, path: 'conversation_media'),
             AutoRoute(page: CallToActionsWebPageRoute.page, path: 'demo'),
             CustomRoute(
               page: CallScreenPageRoute.page,

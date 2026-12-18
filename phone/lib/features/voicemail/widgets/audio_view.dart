@@ -7,14 +7,11 @@ import 'package:provider/provider.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/services/services.dart';
+import 'package:webtrit_phone/utils/utils.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
-import '../bloc/bloc.dart';
 import '../models/models.dart';
-import '../utils/utils.dart';
-import 'audio_player_interface.dart';
-import 'audio_slider.dart';
-import 'playback_button.dart';
 
 class AudioView extends StatelessWidget {
   const AudioView({required this.path, super.key, this.cacheKey, this.length, this.onPlaybackStarted});
@@ -33,7 +30,7 @@ class AudioView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.watch<VoicemailPlaybackController>();
+    final controller = context.watch<AudioPlaybackController>();
     final isActive = controller.activeId == _id;
 
     final Widget view;
@@ -63,7 +60,7 @@ class AudioView extends StatelessWidget {
   }
 
   void _startPlayback(BuildContext context) {
-    final controller = context.read<VoicemailPlaybackController>();
+    final controller = context.read<AudioPlaybackController>();
     final vmContext = context.read<VoicemailScreenContext>();
     onPlaybackStarted?.call();
     unawaited(
@@ -78,7 +75,7 @@ class AudioView extends StatelessWidget {
     );
   }
 
-  void _handleToggle(BuildContext context, VoicemailPlaybackController controller) {
+  void _handleToggle(BuildContext context, AudioPlaybackController controller) {
     if (controller.isPlaying) {
       unawaited(controller.pause());
     } else {

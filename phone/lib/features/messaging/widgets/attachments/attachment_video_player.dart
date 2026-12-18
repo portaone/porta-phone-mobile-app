@@ -1,0 +1,292 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import 'package:logging/logging.dart';
+import 'package:video_player/video_player.dart';
+
+import 'package:webtrit_phone/environment_config.dart';
+import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
+
+final _logger = Logger('AttachmentVideoPlayer');
+
+/// Makes the player of the video [attachment] whose files [files] gives.
+typedef AttachmentVideoPlayerFactory = AttachmentVideoPlayer Function(
+  MessageAttachment attachment,
+  AttachmentsRepository files,
+);
+
+/// Plays the video of one attachment: the one class a screen plays a video
+/// attachment through, so how the video reaches the screen - from its file,
+/// from its link, or one day through the player's own cache, which plays and
+/// keeps in one download - is decided here and nowhere else.
+///
+/// It tells its listeners of every change of what a screen shows: whether it
+/// is ready, playing or waiting for data, where it is and how long the video
+/// lasts, and the failure it ended in.
+abstract class AttachmentVideoPlayer extends ChangeNotifier {
+  AttachmentVideoPlayer();
+
+  /// The player the build is set to use ([EnvironmentConfig.ATTACHMENT_VIDEO_PLAYBACK]).
+  factory AttachmentVideoPlayer.of(MessageAttachment attachment, AttachmentsRepository files) {
+    return switch (EnvironmentConfig.ATTACHMENT_VIDEO_PLAYBACK) {
+      'caching' => CachingAttachmentVideoPlayer(attachment, files),
+      _ => StreamingAttachmentVideoPlayer(attachment, files),
+    };
+  }
+
+  /// The video can be shown and played.
+  bool get isReady;
+  bool get isPlaying;
+
+  /// It waits for data to go on.
+  bool get isBuffering;
+  Duration get position;
+
+  /// How long the video lasts; null until it is ready.
+  Duration? get duration;
+
+  /// Width over height of the picture; null until it is ready.
+  double? get aspectRatio;
+
+  /// Whether what is played has a picture. A sound alone may come in the
+  /// container of a video - the sound of an MMS in a 3GP or MP4 file, which
+  /// the core cannot tell from a video by its first bytes - and is then an
+  /// attachment of the video kind with nothing to show. True until it is
+  /// ready: only the open file tells.
+  bool get hasPicture;
+
+  /// Why the video cannot be played; null while it can.
+  Object? get error;
+
+  /// Gets the video ready, and plays it when [autoPlay]. Called again after a
+  /// failure, it tries anew.
+  Future<void> open({bool autoPlay = true});
+
+  Future<void> play();
+
+  Future<void> pause();
+
+  Future<void> seek(Duration position);
+
+  /// The picture of the video, to be placed by the screen; an empty box
+  /// until it is ready.
+  Widget buildView(BuildContext context);
+}
+
+/// Plays the video from its file when the device has it, else from its link
+/// as it comes, keeping nothing: a video played so is downloaded again the
+/// next time, until the user saves it.
+///
+/// A link lives an hour. When the source fails while it is played from a
+/// link - the link ran out in the middle of a long video, or access changed -
+/// a new link is asked for once and the video goes on from where it was.
+class StreamingAttachmentVideoPlayer extends AttachmentVideoPlayer {
+  StreamingAttachmentVideoPlayer(this._attachment, this._files);
+
+  final MessageAttachment _attachment;
+  final AttachmentsRepository _files;
+
+  VideoPlayerController? _controller;
+  Object? _error;
+  bool _fromLink = false;
+
+  /// Where the player was when a new link was last asked for: another one
+  /// is asked for only after the video has gone on from there, so a source
+  /// that fails for another reason does not turn into a loop of requests.
+  Duration? _reopenedAt;
+  bool _opening = false;
+  bool _disposed = false;
+
+  VideoPlayerValue? get _value => _controller?.value;
+
+  @override
+  bool get isReady => _value?.isInitialized ?? false;
+
+  @override
+  bool get isPlaying => _value?.isPlaying ?? false;
+
+  @override
+  bool get isBuffering => _opening || (_value?.isBuffering ?? false);
+
+  @override
+  Duration get position => _value?.position ?? Duration.zero;
+
+  @override
+  Duration? get duration => isReady ? _value!.duration : null;
+
+  @override
+  double? get aspectRatio => isReady ? _value!.aspectRatio : null;
+
+  @override
+  bool get hasPicture => !isReady || !_value!.size.isEmpty;
+
+  @override
+  Object? get error => _error;
+
+  @override
+  Future<void> open({bool autoPlay = true}) {
+    _reopenedAt = null;
+    return _open(at: Duration.zero, play: autoPlay, freshLink: false);
+  }
+
+  Future<void> _open({required Duration at, required bool play, required bool freshLink}) async {
+    if (_opening || _disposed) return;
+    _opening = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      // A link the source refuses is asked for anew once: it may have run
+      // out on the way, or the access may have changed since it was given.
+      for (var fresh = freshLink; ; fresh = true) {
+        await _close();
+        try {
+          await _start(at: at, play: play, freshLink: fresh);
+          return;
+        } catch (e) {
+          // Never the link itself: its query is the access to the file.
+          _logger.warning('The video of an attachment did not open: ${e.runtimeType}');
+          if (_disposed) return;
+          if (!_fromLink || fresh) {
+            _error = e;
+            return;
+          }
+        }
+      }
+    } finally {
+      _opening = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> _start({required Duration at, required bool play, required bool freshLink}) async {
+    final file = _files.file(_attachment.id);
+    final VideoPlayerController controller;
+    if (file != null) {
+      _fromLink = false;
+      controller = VideoPlayerController.file(file);
+    } else {
+      _fromLink = true;
+      final link = await _files.linkOf(_attachment.id, fresh: freshLink);
+      if (link == null) throw StateError('The attachment has no file to play');
+      controller = VideoPlayerController.networkUrl(link);
+    }
+    if (_disposed) {
+      await controller.dispose();
+      return;
+    }
+    _controller = controller;
+    await controller.initialize();
+    if (_disposed) return;
+    controller.addListener(_onValue);
+    if (at > Duration.zero) await controller.seekTo(at);
+    if (play) await controller.play();
+  }
+
+  Future<void> _close() async {
+    final controller = _controller;
+    _controller = null;
+    controller?.removeListener(_onValue);
+    await controller?.dispose();
+  }
+
+  void _onValue() {
+    final value = _value;
+    if (value == null || _disposed) return;
+    if (value.hasError && _error == null && !_opening) {
+      final at = value.position;
+      final wentOn = _reopenedAt == null || at > _reopenedAt!;
+      if (_fromLink && wentOn) {
+        _reopenedAt = at;
+        unawaited(_open(at: at, play: true, freshLink: true));
+        return;
+      }
+      _error = StateError('The video stopped playing');
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<void> play() async {
+    final controller = _controller;
+    if (controller == null || !isReady) return;
+    // Played to its end, it starts over.
+    if (controller.value.isCompleted) await controller.seekTo(Duration.zero);
+    await controller.play();
+  }
+
+  @override
+  Future<void> pause() async => _controller?.pause();
+
+  @override
+  Future<void> seek(Duration position) async => _controller?.seekTo(position);
+
+  @override
+  Widget buildView(BuildContext context) {
+    final controller = _controller;
+    if (controller == null || !isReady) return const SizedBox.shrink();
+    return VideoPlayer(controller);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    final controller = _controller;
+    _controller = null;
+    controller?.removeListener(_onValue);
+    unawaited(controller?.dispose());
+    super.dispose();
+  }
+}
+
+/// To play a video and keep it in one download, through the player's own
+/// cache on each platform. A stand-in: it is declared, so that the code
+/// around it is laid out for it, and can be selected, but is not written -
+/// selected, it fails with "not implemented".
+class CachingAttachmentVideoPlayer extends AttachmentVideoPlayer {
+  // The parameters are those of the real one, which this one will need.
+  CachingAttachmentVideoPlayer(MessageAttachment attachment, AttachmentsRepository files);
+
+  static Never _notImplemented() => throw UnimplementedError('Playing a video through the player\'s cache');
+
+  @override
+  bool get isReady => false;
+
+  @override
+  bool get isPlaying => false;
+
+  @override
+  bool get isBuffering => false;
+
+  @override
+  Duration get position => Duration.zero;
+
+  @override
+  Duration? get duration => null;
+
+  @override
+  double? get aspectRatio => null;
+
+  @override
+  bool get hasPicture => true;
+
+  @override
+  Object? get error => null;
+
+  @override
+  Future<void> open({bool autoPlay = true}) async => _notImplemented();
+
+  @override
+  Future<void> play() async => _notImplemented();
+
+  @override
+  Future<void> pause() async => _notImplemented();
+
+  @override
+  Future<void> seek(Duration position) async => _notImplemented();
+
+  @override
+  Widget buildView(BuildContext context) => _notImplemented();
+}

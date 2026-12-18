@@ -7,11 +7,12 @@ import 'package:webtrit_phone/models/models.dart';
 /// The stored group MMS conversations, and the bus that tells who shows them
 /// what changed. Separate from [SmsRepository] as the two are on the core:
 /// different tables, topics and events; only the list on screen is shared.
-class GroupMmsRepository with GroupMmsDriftMapper {
+class GroupMmsRepository with AttachmentsDriftMapper, GroupMmsDriftMapper {
   GroupMmsRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
 
   final AppDatabase _appDatabase;
   GroupMmsDao get _dao => _appDatabase.groupMmsDao;
+  AttachmentsDao get _attachmentsDao => _appDatabase.attachmentsDao;
 
   final StreamController<GroupMmsEvent> _eventBus = StreamController.broadcast();
   Stream<GroupMmsEvent> get eventBus => _eventBus.stream;
@@ -23,17 +24,24 @@ class GroupMmsRepository with GroupMmsDriftMapper {
   }
 
   /// Every stored conversation with its newest message left, again on every
-  /// change to either.
+  /// change to either. The message comes with its attachments: one of files
+  /// alone is shown by them.
   Stream<List<(GroupMmsConversation, GroupMmsMessage?)>> watchConversationsWithLastMessages() {
-    return _dao.watchConversationsWithLastMessage().map(
-      (rows) => [
+    return _dao.watchConversationsWithLastMessage().asyncMap((rows) async {
+      final attachments = await _attachmentsDao.getOfMessages(ConversationKindEnum.groupMms, [
+        for (final (_, lastMessage) in rows) ?lastMessage?.id,
+      ]);
+      final byMessage = messageAttachmentsByMessage(ConversationKind.groupMms, attachments);
+      return [
         for (final (conversation, lastMessage) in rows)
           (
             groupMmsConversationFromDrift(conversation),
-            lastMessage != null ? groupMmsMessageFromDrift(lastMessage) : null,
+            lastMessage != null
+                ? groupMmsMessageFromDrift(lastMessage, attachments: byMessage[lastMessage.id] ?? const [])
+                : null,
           ),
-      ],
-    );
+      ];
+    });
   }
 
   Future<List<int>> getConversationIds() => _dao.getConversationIds();
@@ -73,7 +81,7 @@ class GroupMmsRepository with GroupMmsDriftMapper {
   /// The newest message of the conversation still stored, if any.
   Future<GroupMmsMessage?> getLastMessage(int conversationId) async {
     final rows = await _dao.getMessageHistory(conversationId, limit: 1, skipDeleted: true);
-    return rows.isEmpty ? null : groupMmsMessageFromDrift(rows.first);
+    return rows.isEmpty ? null : (await _withAttachments(rows)).single;
   }
 
   Future<ConversationUserSettings> getConversationUserSettings(int conversationId) async {
@@ -108,15 +116,34 @@ class GroupMmsRepository with GroupMmsDriftMapper {
     int limit = 100,
   }) async {
     final rows = await _dao.getMessageHistory(conversationId, from: from, to: to, limit: limit);
-    return rows.map(groupMmsMessageFromDrift).toList();
+    return _withAttachments(rows);
+  }
+
+  /// The messages with their attachments, read by a query of their own over
+  /// the ids of the page, as [ChatsRepository] reads them.
+  Future<List<GroupMmsMessage>> _withAttachments(List<GroupMmsMessageData> rows) async {
+    final attachments = await _attachmentsDao.getOfMessages(ConversationKindEnum.groupMms, rows.map((m) => m.id));
+    final byMessage = messageAttachmentsByMessage(ConversationKind.groupMms, attachments);
+    return [for (final row in rows) groupMmsMessageFromDrift(row, attachments: byMessage[row.id] ?? const [])];
   }
 
   Future<void> upsertMessage(GroupMmsMessage message) => upsertMessages([message]);
 
-  /// Stores [messages] but those the user cleared away, and tells of the ones stored.
+  /// Stores [messages] but those the user cleared away, with their
+  /// attachments, and tells of the ones stored. The files of the attachments
+  /// the stored messages no longer have are told of too, however the messages
+  /// were stored.
   Future<List<GroupMmsMessage>> upsertMessages(Iterable<GroupMmsMessage> messages, {bool silent = false}) async {
-    final stored = (await _dao.upsertMessages(messages.map(groupMmsMessageToDrift))).map((m) => m.id).toSet();
-    final kept = messages.where((m) => stored.contains(m.id)).toList();
+    if (messages.isEmpty) return const [];
+    final (:stored, :removedAttachments) = await _dao.upsertMessages(
+      messages.map(groupMmsMessageToDrift),
+      attachments: {for (final message in messages) message.id: groupMmsMessageAttachmentsToDrift(message)},
+    );
+    final storedIds = stored.map((m) => m.id).toSet();
+    final kept = messages.where((m) => storedIds.contains(m.id)).toList();
+    if (removedAttachments.isNotEmpty) {
+      _addEvent(GroupMmsAttachmentsRemove(messages.first.conversationId, removedAttachments));
+    }
     if (!silent) {
       for (final message in kept) {
         _addEvent(GroupMmsMessageUpdate(message));

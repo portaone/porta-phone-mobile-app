@@ -1,9 +1,10 @@
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import 'attachments_drift_mapper.dart';
 import 'sending_drift_mapper.dart';
 
-mixin GroupMmsDriftMapper {
+mixin GroupMmsDriftMapper on AttachmentsDriftMapper {
   GroupMmsConversation groupMmsConversationFromDrift(GroupMmsConversationData data) {
     return GroupMmsConversation(
       id: data.id,
@@ -24,9 +25,13 @@ mixin GroupMmsDriftMapper {
     );
   }
 
-  GroupMmsMessage groupMmsMessageFromDrift(GroupMmsMessageData data) {
+  GroupMmsMessage groupMmsMessageFromDrift(
+    GroupMmsMessageData data, {
+    List<MessageAttachmentData> attachments = const [],
+  }) {
     final deletedAtUsec = data.deletedAtRemoteUsec;
     return GroupMmsMessage(
+      attachments: attachments.map(messageAttachmentFromDrift).toList(),
       id: data.id,
       idKey: data.idKey,
       externalId: data.externalId,
@@ -46,6 +51,15 @@ mixin GroupMmsDriftMapper {
       updatedAt: DateTime.fromMicrosecondsSinceEpoch(data.updatedAtRemoteUsec),
       deletedAt: deletedAtUsec != null ? DateTime.fromMicrosecondsSinceEpoch(deletedAtUsec) : null,
     );
+  }
+
+  /// The attachments of [message] as rows, for the write that replaces them
+  /// in the transaction of the message.
+  List<MessageAttachmentData> groupMmsMessageAttachmentsToDrift(GroupMmsMessage message) {
+    return [
+      for (final attachment in message.attachments)
+        messageAttachmentToDrift(ConversationKind.groupMms, message.id, attachment),
+    ];
   }
 
   GroupMmsMessageData groupMmsMessageToDrift(GroupMmsMessage message) {

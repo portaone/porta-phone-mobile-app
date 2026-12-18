@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:webtrit_phone/app/notifications/models/notification.dart';
 import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
+import 'package:webtrit_phone/features/messaging/models/attachment_checks.dart';
 import 'package:webtrit_phone/features/messaging/models/notifications.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -26,14 +27,20 @@ class ConversationCubit extends Cubit<ConversationState> {
     this._chatsRepository,
     this._outboxRepository,
     this._conversationOutbox, {
+    AttachmentsOutboxRepository? attachmentsOutboxRepository,
     void Function(Notification notification)? submitNotification,
-  }) : _submitNotification = submitNotification,
+  }) : _attachmentsOutboxRepository = attachmentsOutboxRepository,
+       _submitNotification = submitNotification,
        super(ConversationState.init(credentials));
 
   final PhoenixSocket _client;
   final ChatsRepository _chatsRepository;
   final ChatsOutboxRepository _outboxRepository;
   final ConversationOutboxRepository _conversationOutbox;
+
+  /// Removes the files of a message the user throws away; absent where
+  /// messages carry no files.
+  final AttachmentsOutboxRepository? _attachmentsOutboxRepository;
 
   /// Says to the user what did not go through; absent where nothing shows it.
   final void Function(Notification notification)? _submitNotification;
@@ -46,46 +53,124 @@ class ConversationCubit extends Cubit<ConversationState> {
   StreamSubscription? _outboxMessageDeletesSub;
   StreamSubscription? _readCursorsSub;
 
-  Future sendMessage(String content) async {
+  /// Queues a message of [content] and the picked [files], either of which
+  /// may be absent. The files are the attachments outbox worker's from here: it prepares
+  /// and uploads them, and the message goes once they are all on the core.
+  ///
+  /// More files than one message carries by [limits] go as several messages,
+  /// in the order picked and the text with the first; each stands alone, so
+  /// a file that fails holds back only its own message.
+  Future<void> sendMessage(
+    String content, {
+    List<ComposeAttachment> files = const [],
+    AttachmentsInfo? limits,
+    ChatMessage? replyTo,
+  }) async {
     final (:chatId, :participantId) = state.credentials;
+    final messages = limits != null ? AttachmentChecks(limits).messagesOf(files) : [files];
 
-    final outboxEntry = ChatOutboxMessageEntry(
-      idKey: (const Uuid()).v4(),
-      chatId: chatId,
-      participantId: participantId,
-      createdAt: DateTime.now(),
-      content: content,
-    );
-    _outboxRepository.upsertOutboxMessage(outboxEntry);
+    final started = DateTime.now();
+    for (final (index, filesOfMessage) in messages.indexed) {
+      // A second apart, the least the outbox tells times by: the files of
+      // the messages are then made in the order of the messages, and so the
+      // messages go in it.
+      final now = started.add(Duration(seconds: index));
+      await _outboxRepository.upsertOutboxMessage(
+        ChatOutboxMessageEntry(
+          idKey: (const Uuid()).v4(),
+          chatId: chatId,
+          participantId: participantId,
+          createdAt: now,
+          // The text and the message answered go with the first.
+          replyToId: index == 0 ? replyTo?.id : null,
+          content: index == 0 ? content : '',
+          attachments: _outboxFilesOf(filesOfMessage, now),
+        ),
+      );
+    }
   }
 
-  Future sendReply(String content, ChatMessage refMessage) async {
-    final (:chatId, :participantId) = state.credentials;
-
-    final outboxEntry = ChatOutboxMessageEntry(
-      idKey: (const Uuid()).v4(),
-      chatId: chatId,
-      participantId: participantId,
-      createdAt: DateTime.now(),
-      replyToId: refMessage.id,
-      content: content,
-    );
-    _outboxRepository.upsertOutboxMessage(outboxEntry);
+  /// The rows the picked [files] become, in their order.
+  List<OutboxAttachment> _outboxFilesOf(List<ComposeAttachment> files, DateTime now) {
+    return [for (final (position, file) in files.indexed) file.toOutbox(position, now)];
   }
 
+  Future<void> sendReply(
+    String content,
+    ChatMessage refMessage, {
+    List<ComposeAttachment> files = const [],
+    AttachmentsInfo? limits,
+  }) {
+    return sendMessage(content, files: files, limits: limits, replyTo: refMessage);
+  }
+
+  /// Passes [refMessage] on, with its files. A file is not uploaded again:
+  /// the message names the attachments of the one passed on, and the core
+  /// gives it attachments of its own over the same stored files.
   Future sendForward(ChatMessage refMessage) async {
     final (:chatId, :participantId) = state.credentials;
+    final now = DateTime.now();
 
     final outboxEntry = ChatOutboxMessageEntry(
       idKey: (const Uuid()).v4(),
       chatId: chatId,
       participantId: participantId,
-      createdAt: DateTime.now(),
+      createdAt: now,
       forwardFromId: refMessage.chatId,
       authorId: refMessage.senderId,
       content: refMessage.content,
+      attachments: [
+        for (final (position, attachment) in refMessage.attachments.indexed)
+          OutboxAttachment(
+            // A row of this message; the core's id of the file it passes on
+            // is what it is sent by.
+            id: (const Uuid()).v4(),
+            position: position,
+            kind: attachment.kind,
+            fileName: attachment.fileName,
+            contentType: attachment.contentType,
+            size: attachment.size,
+            width: attachment.width,
+            height: attachment.height,
+            durationMs: attachment.durationMs,
+            preview: attachment.preview,
+            waveform: attachment.waveform,
+            thumbnailWidth: attachment.thumbnailWidth,
+            thumbnailHeight: attachment.thumbnailHeight,
+            attachmentId: attachment.id,
+            createdAt: now,
+          ),
+      ],
     );
     _outboxRepository.upsertOutboxMessage(outboxEntry);
+  }
+
+  /// Sends the failed [entry] again as the user changed it: with [content]
+  /// and [files], which are those of its files the user kept and files picked
+  /// since. It stays the same message, under the same idempotency key; a kept
+  /// file goes on from its last finished step, and the files taken off are
+  /// removed from the device. Files over what one message carries by [limits]
+  /// go as further messages.
+  Future<void> resendChanged(
+    ChatOutboxMessageEntry entry,
+    String content, {
+    List<ComposeAttachment> files = const [],
+    AttachmentsInfo? limits,
+  }) async {
+    final messages = limits != null ? AttachmentChecks(limits).messagesOf(files) : [files];
+    final now = DateTime.now();
+    final storedById = {for (final file in entry.attachments) file.id: file};
+
+    final kept = [
+      for (final (position, file) in messages.first.indexed)
+        storedById[file.id]?.copyWithPosition(position) ?? file.toOutbox(position, now),
+    ];
+    final removed = await _outboxRepository.replaceOutboxMessage(entry.copyWith(content: content), kept);
+    await _attachmentsOutboxRepository?.discardFiles(removed);
+
+    for (final further in messages.skip(1)) {
+      await sendMessage('', files: further);
+    }
   }
 
   Future sendEdit(String content, ChatMessage refMessage) async {
@@ -114,7 +199,7 @@ class ConversationCubit extends Cubit<ConversationState> {
   /// already stored is answered back instead of stored twice.
   Future retryFailed(ChatOutboxFailure failure) {
     return switch (failure) {
-      ChatOutboxMessageFailure(:final entry) => _outboxRepository.upsertOutboxMessage(entry.retry()),
+      ChatOutboxMessageFailure(:final entry) => _outboxRepository.retryOutboxMessage(entry),
       ChatOutboxEditFailure(:final entry) => _outboxRepository.upsertOutboxMessageEdit(entry.retry()),
       ChatOutboxDeleteFailure(:final entry) => _outboxRepository.upsertOutboxMessageDelete(entry.retry()),
     };
@@ -124,10 +209,18 @@ class ConversationCubit extends Cubit<ConversationState> {
   /// delete leaves the message as the server has it.
   Future discardFailed(ChatOutboxFailure failure) {
     return switch (failure) {
-      ChatOutboxMessageFailure(:final entry) => _outboxRepository.deleteOutboxMessage(entry.idKey),
+      ChatOutboxMessageFailure(:final entry) => discardMessage(entry),
       ChatOutboxEditFailure(:final entry) => _outboxRepository.deleteOutboxMessageEdit(entry.id),
       ChatOutboxDeleteFailure(:final entry) => _outboxRepository.deleteOutboxMessageDelete(entry.id),
     };
+  }
+
+  /// Throws away a message not sent yet, with its files: one the outbox gave
+  /// up on, or one whose files are still on their way. A step running on a
+  /// file finds its row gone and stops.
+  Future<void> discardMessage(ChatOutboxMessageEntry entry) async {
+    await _outboxRepository.deleteOutboxMessage(entry.idKey);
+    await _attachmentsOutboxRepository?.discardFiles(entry.attachments);
   }
 
   Future userReadedUntilUpdate(DateTime time) async {

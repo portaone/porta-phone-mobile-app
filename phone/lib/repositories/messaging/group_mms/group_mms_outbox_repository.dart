@@ -1,32 +1,93 @@
+import 'package:rxdart/rxdart.dart';
+
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/mappers/mappers.dart';
 import 'package:webtrit_phone/models/models.dart';
 
 /// Group messages and read cursors written while offline, until the outbox
 /// worker sends them.
-class GroupMmsOutboxRepository with GroupMmsOutboxDriftMapper {
+class GroupMmsOutboxRepository with AttachmentsDriftMapper, GroupMmsOutboxDriftMapper {
   GroupMmsOutboxRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
 
   final AppDatabase _appDatabase;
   GroupMmsDao get _dao => _appDatabase.groupMmsDao;
+  AttachmentsDao get _attachmentsDao => _appDatabase.attachmentsDao;
 
+  /// The messages waiting to be sent, each with its files as their rows say
+  /// they stand, read by a query of their own over the entries, as
+  /// [ChatsOutboxRepository.getChatOutboxMessages] reads them.
   Future<List<GroupMmsOutboxMessageEntry>> getOutboxMessages() async {
     final rows = await _dao.getOutboxMessages();
-    return rows.map(groupMmsOutboxMessageFromDrift).toList();
+    final files = await _attachmentsDao.getOutboxOfEntries(ConversationKindEnum.groupMms, rows.map((e) => e.idKey));
+    final byEntry = outboxAttachmentsByEntry(ConversationKind.groupMms, files);
+    return [
+      for (final row in rows) groupMmsOutboxMessageFromDrift(row).copyWith(attachments: byEntry[row.idKey] ?? const []),
+    ];
   }
 
+  /// [getOutboxMessages], again on every change of an entry or of a file of
+  /// one: the screen reads the progress of a file from here.
   Stream<List<GroupMmsOutboxMessageEntry>> watchOutboxMessages() {
-    return _dao.watchOutboxMessages().map((rows) => rows.map(groupMmsOutboxMessageFromDrift).toList());
+    return Rx.merge<void>([_dao.watchOutboxMessages(), _attachmentsDao.watchOutboxChanges()])
+        .asyncMap((_) => getOutboxMessages());
   }
 
-  Future<int> upsertOutboxMessage(GroupMmsOutboxMessageEntry entry) {
-    return _dao.upsertOutboxMessage(groupMmsOutboxMessageToDrift(entry));
+  /// Writes [entry]; its files are written only when they are new, and are
+  /// the attachments outbox worker's from then on, as
+  /// [ChatsOutboxRepository.upsertOutboxMessage] says.
+  Future<void> upsertOutboxMessage(GroupMmsOutboxMessageEntry entry) {
+    return _dao.transaction(() async {
+      await _dao.upsertOutboxMessage(groupMmsOutboxMessageToDrift(entry));
+      await _attachmentsDao.insertOutboxRows([
+        for (final file in entry.attachments) outboxAttachmentToDrift(ConversationKind.groupMms, entry.idKey, file),
+      ]);
+    });
   }
 
   Future<int> deleteOutboxMessage(String idKey) => _dao.deleteOutboxMessage(idKey);
 
-  /// Sends a failed message again.
-  Future<int> retryOutboxMessage(GroupMmsOutboxMessageEntry entry) => upsertOutboxMessage(entry.retry());
+  /// Sends a failed message again: a fresh set of attempts for the message
+  /// and for its files, which go on from their last finished steps.
+  Future<void> retryOutboxMessage(GroupMmsOutboxMessageEntry entry) {
+    return _dao.transaction(() async {
+      await _dao.upsertOutboxMessage(groupMmsOutboxMessageToDrift(entry.retry()));
+      await _attachmentsDao.retryOutboxOfEntry(ConversationKindEnum.groupMms, entry.idKey);
+    });
+  }
+
+  /// Sends a failed [entry] again as the user changed it, with [files], as
+  /// [ChatsOutboxRepository.replaceOutboxMessage] does: kept files go on from
+  /// their last finished steps, the rows of the files taken off are removed
+  /// and answered, for their folders to be removed.
+  Future<List<OutboxAttachment>> replaceOutboxMessage(GroupMmsOutboxMessageEntry entry, List<OutboxAttachment> files) {
+    final keptIds = {for (final file in files) file.id};
+    final removed = [
+      for (final file in entry.attachments)
+        if (!keptIds.contains(file.id)) file,
+    ];
+    final storedIds = {for (final file in entry.attachments) file.id};
+
+    return _dao.transaction(() async {
+      await _dao.upsertOutboxMessage(groupMmsOutboxMessageToDrift(entry.retry()));
+      await _attachmentsDao.deleteOutboxRows(removed.map((file) => file.id));
+      await _attachmentsDao.insertOutboxRows([
+        for (final file in files)
+          if (!storedIds.contains(file.id)) outboxAttachmentToDrift(ConversationKind.groupMms, entry.idKey, file),
+      ]);
+      for (final file in files) {
+        if (!storedIds.contains(file.id)) continue;
+        await _attachmentsDao.updateOutboxRow(file.id, OutboxAttachmentDataCompanion(position: Value(file.position)));
+      }
+      await _attachmentsDao.retryOutboxOfEntry(ConversationKindEnum.groupMms, entry.idKey);
+      return removed;
+    });
+  }
+
+  /// The uploads of [entry] go again: the core no longer has them. Answers
+  /// how many there were.
+  Future<int> forgetOutboxMessageUploads(GroupMmsOutboxMessageEntry entry) {
+    return _attachmentsDao.forgetUploadsOfEntry(ConversationKindEnum.groupMms, entry.idKey);
+  }
 
   /// Writes the count of sends, the state and the failure code of [entry], if
   /// it is still in the outbox, as [SmsOutboxRepository.updateOutboxMessageSending].

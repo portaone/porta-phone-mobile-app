@@ -1983,6 +1983,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messaging_ConversationBuilders_title_new => 'Nouvelle discussion';
 
   @override
+  String get messaging_ConversationMedia_title => 'Médias et fichiers';
+
+  @override
+  String get messaging_ConversationMedia_tabMedia => 'Médias';
+
+  @override
+  String get messaging_ConversationMedia_tabFiles => 'Fichiers';
+
+  @override
+  String get messaging_ConversationMedia_emptyMedia => 'Aucune photo ni vidéo dans cette conversation pour l\'instant';
+
+  @override
+  String get messaging_ConversationMedia_emptyFiles => 'Aucun fichier dans cette conversation pour l\'instant';
+
+  @override
+  String get messaging_ConversationMedia_failure =>
+      'Impossible de charger les pièces jointes. Vérifiez la connexion et réessayez.';
+
+  @override
+  String get messaging_ConversationMedia_moreFailed => 'Impossible d\'en charger davantage';
+
+  @override
   String get messaging_Conversation_failure => 'Erreur de chargement de la conversation';
 
   @override
@@ -2120,6 +2142,173 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messaging_MessageView_notSentGroupMmsNotSupported => 'Les messages de groupe ne sont pas disponibles';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentFailed => 'Un fichier n\'a pas pu être envoyé';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentGone => 'La pièce jointe n\'est plus disponible';
+
+  @override
+  String get messaging_MessageView_notSentMmsMediaTooLarge => 'Les fichiers sont trop volumineux pour un seul message';
+
+  @override
+  String get messaging_MessageView_notSentMmsNotSupported =>
+      'Impossible d\'envoyer des fichiers dans cette conversation';
+
+  @override
+  String get messaging_MessageView_notSentTooManyAttachments => 'Trop de fichiers pour un seul message';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentKindNotAllowed =>
+      'Un fichier de ce type ne peut pas être envoyé ici';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentTooLarge => 'Un fichier est trop volumineux pour être envoyé';
+
+  @override
+  String get messaging_MessageView_share => 'Partager';
+
+  @override
+  String get messaging_MessageListView_attachmentKindNotAllowed => 'Ce type de fichier ne peut pas être envoyé ici';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLarge => 'Le fichier est trop volumineux pour être envoyé';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLong => 'L\'enregistrement est trop long pour être envoyé';
+
+  @override
+  String get messaging_MessageListView_attachmentFormatNotSupported => 'Ce format audio n\'est pas pris en charge ici';
+
+  @override
+  String messaging_MessageListView_splitConfirmTitle(int count) {
+    return 'Envoyer en $count messages ?';
+  }
+
+  @override
+  String get messaging_MessageListView_splitConfirmContent => 'Ces fichiers ne tiennent pas dans un seul message.';
+
+  @override
+  String get messaging_MessageListView_splitConfirmSend => 'Envoyer';
+
+  @override
+  String get messaging_MessageListView_attachmentUnreadable => 'Impossible de lire le fichier';
+
+  @override
+  String get messaging_AttachMenu_gallery => 'Photos et vidéos';
+
+  @override
+  String get messaging_AttachMenu_cameraPhoto => 'Prendre une photo';
+
+  @override
+  String get messaging_AttachMenu_cameraVideo => 'Enregistrer une vidéo';
+
+  @override
+  String get messaging_AttachMenu_file => 'Fichier';
+
+  @override
+  String get messaging_AttachMenu_contact => 'Contact';
+
+  @override
+  String get messaging_Attachment_photo => 'Photo';
+
+  @override
+  String get messaging_Attachment_video => 'Vidéo';
+
+  @override
+  String get messaging_Attachment_voice => 'Message vocal';
+
+  @override
+  String get messaging_Attachment_audio => 'Audio';
+
+  @override
+  String get messaging_Attachment_document => 'Document';
+
+  @override
+  String get messaging_Attachment_contact => 'Contact';
+
+  @override
+  String get messaging_Attachment_file => 'Fichier';
+
+  @override
+  String messaging_Attachment_several(int count) {
+    return '$count pièces jointes';
+  }
+
+  @override
+  String get messaging_Attachment_noAppToOpen => 'Aucune application ne peut ouvrir ce fichier';
+
+  @override
+  String get messaging_Attachment_downloadFailed => 'Impossible de télécharger le fichier';
+
+  @override
+  String get messaging_Attachment_importing => 'Réception de la pièce jointe';
+
+  @override
+  String get messaging_Attachment_importFailed => 'La pièce jointe n\'a pas été reçue';
+
+  @override
+  String get messaging_Attachment_notSent => 'Échec de l\'envoi';
+
+  @override
+  String get messaging_MessageListView_microphoneDenied => 'Autorisez le microphone pour enregistrer un message vocal';
+
+  @override
+  String get messaging_MessageListView_cameraDenied =>
+      'Autorisez l\'appareil photo pour prendre une photo ou enregistrer une vidéo';
+
+  @override
+  String get messaging_MessageListView_voiceFailed => 'Impossible d\'enregistrer le message vocal';
+
+  @override
+  String get messaging_VoicePanel_cancel => 'Annuler l\'enregistrement';
+
+  @override
+  String get messaging_VoicePanel_send => 'Envoyer le message vocal';
+
+  @override
+  String messaging_VoicePanel_recording(String duration) {
+    return 'Enregistrement en cours, $duration';
+  }
+
+  @override
+  String messaging_VoicePanel_recorded(String duration) {
+    return 'Enregistré, $duration';
+  }
+
+  @override
+  String get messaging_Attachment_playFailed => 'Impossible de lire l\'enregistrement';
+
+  @override
+  String get messaging_AttachmentViewer_close => 'Fermer';
+
+  @override
+  String get messaging_AttachmentViewer_failure => 'Impossible de charger l\'image';
+
+  @override
+  String get messaging_AttachmentViewer_videoFailure => 'Impossible de lire la vidéo';
+
+  @override
+  String get messaging_AttachmentViewer_menu => 'Actions sur le fichier';
+
+  @override
+  String get messaging_AttachmentViewer_download => 'Télécharger';
+
+  @override
+  String get messaging_AttachmentViewer_saveToGallery => 'Enregistrer dans la galerie';
+
+  @override
+  String get messaging_AttachmentViewer_share => 'Partager';
+
+  @override
+  String get messaging_AttachmentViewer_downloaded => 'Téléchargé';
+
+  @override
+  String get messaging_AttachmentViewer_savedToGallery => 'Enregistré dans la galerie';
+
+  @override
+  String get messaging_AttachmentViewer_actionFailed => 'Action impossible. Réessayez';
 
   @override
   String get messaging_MessageView_notSentGroupMmsTollFree => 'Ce numéro ne peut pas envoyer de messages de groupe';
@@ -4405,7 +4594,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String voicemail_SemanticsValue_playbackPosition(String position, String duration) {
+  String common_SemanticsValue_playbackPosition(String position, String duration) {
     return '$position sur $duration';
   }
 
@@ -4436,10 +4625,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get voicemail_SemanticsLabel_moreActions => 'Plus';
 
   @override
-  String get voicemail_SemanticsLabel_pause => 'Pause';
+  String get common_SemanticsLabel_pause => 'Pause';
 
   @override
-  String get voicemail_SemanticsLabel_play => 'Lecture';
+  String get common_SemanticsLabel_play => 'Lecture';
 
   @override
   String get voicemail_SemanticsLabel_saved => 'Enregistré';
@@ -4948,6 +5137,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_send => 'Envoyer';
+
+  @override
+  String get messaging_SemanticsLabel_attach => 'Joindre un fichier';
+
+  @override
+  String messaging_SemanticsLabel_removeAttachment(String name) {
+    return 'Retirer $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentOpen(String name) {
+    return 'Ouvrir $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentCall(String number) {
+    return 'Appeler $number';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_recordVoice => 'Enregistrer un message vocal';
+
+  @override
+  String messaging_SemanticsLabel_attachmentVoice(String duration) {
+    return 'Message vocal, $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentUnavailable => 'La pièce jointe n\'est pas encore disponible';
+
+  @override
+  String messaging_SemanticsLabel_attachmentSending(String kind) {
+    return '$kind, envoi en cours';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentFailed(String kind) {
+    return '$kind, échec de l\'envoi';
+  }
 
   @override
   String get messaging_SemanticsLabel_conversationDetails => 'Détails de la discussion';

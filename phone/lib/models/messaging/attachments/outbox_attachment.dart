@@ -1,0 +1,178 @@
+import 'package:equatable/equatable.dart';
+
+import 'attachment_kind.dart';
+
+/// The step the attachments outbox worker runs on a file right now.
+enum OutboxAttachmentStage {
+  preparing,
+  uploading;
+
+  static OutboxAttachmentStage? of(String? name) => name == null ? null : values.asNameMap()[name];
+}
+
+/// A file of a message not sent yet, with how far it has come: picked,
+/// prepared (compressed, with its thumbnail), uploaded, or failed for good.
+///
+/// Its state is what its row says and nothing else: no prepared file, it
+/// waits to be prepared; no [attachmentId], to be uploaded; a [failure], it
+/// has failed. [stage] and [progress] are what is being done to it right now.
+class OutboxAttachment extends Equatable {
+  const OutboxAttachment({
+    required this.id,
+    required this.position,
+    required this.kind,
+    this.fileName,
+    this.sourcePath,
+    this.preparedPath,
+    this.thumbnailPath,
+    this.contentType,
+    this.size,
+    this.width,
+    this.height,
+    this.durationMs,
+    this.preview,
+    this.waveform,
+    this.thumbnailWidth,
+    this.thumbnailHeight,
+    this.attachmentId,
+    this.failure,
+    this.stage,
+    this.progress,
+    this.attempts = 0,
+    required this.createdAt,
+  });
+
+  /// The [failure] of a file that could not be made small enough for the
+  /// part of its message it may take: the message is over the size one
+  /// message may have.
+  static const tooLargeFailure = 'too_large';
+
+  /// Made when the file is picked; also the name of the file's folder.
+  final String id;
+  final int position;
+  final AttachmentKind kind;
+  final String? fileName;
+
+  /// The app's own copy of what was picked, relative to the application
+  /// support directory, as every path here.
+  final String? sourcePath;
+
+  /// The file to upload, once made; the source itself for what is not converted.
+  final String? preparedPath;
+  final String? thumbnailPath;
+
+  /// Of the prepared file.
+  final String? contentType;
+  final int? size;
+  final int? width;
+  final int? height;
+  final int? durationMs;
+  final String? preview;
+  final String? waveform;
+  final int? thumbnailWidth;
+  final int? thumbnailHeight;
+
+  /// The core's id once uploaded.
+  final String? attachmentId;
+
+  /// Why the file failed for good; null while it has not.
+  final String? failure;
+
+  final OutboxAttachmentStage? stage;
+
+  /// The share of the running step done, 0 to 1.
+  final double? progress;
+
+  /// Steps that failed for a passing reason.
+  final int attempts;
+  final DateTime createdAt;
+
+  bool get isFailed => failure != null;
+
+  bool get isPrepared => preparedPath != null;
+
+  bool get isUploaded => attachmentId != null;
+
+  /// A step runs on it right now.
+  bool get inWork => stage != null;
+
+  double? get aspectRatio {
+    final width = this.width ?? thumbnailWidth;
+    final height = this.height ?? thumbnailHeight;
+    if (width == null || height == null || width <= 0 || height <= 0) return null;
+    return width / height;
+  }
+
+  /// The same file at another place among the files of its message.
+  OutboxAttachment copyWithPosition(int position) {
+    return OutboxAttachment(
+      id: id,
+      position: position,
+      kind: kind,
+      fileName: fileName,
+      sourcePath: sourcePath,
+      preparedPath: preparedPath,
+      thumbnailPath: thumbnailPath,
+      contentType: contentType,
+      size: size,
+      width: width,
+      height: height,
+      durationMs: durationMs,
+      preview: preview,
+      waveform: waveform,
+      thumbnailWidth: thumbnailWidth,
+      thumbnailHeight: thumbnailHeight,
+      attachmentId: attachmentId,
+      failure: failure,
+      stage: stage,
+      progress: progress,
+      attempts: attempts,
+      createdAt: createdAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    position,
+    kind,
+    fileName,
+    sourcePath,
+    preparedPath,
+    thumbnailPath,
+    contentType,
+    size,
+    width,
+    height,
+    durationMs,
+    preview,
+    waveform,
+    thumbnailWidth,
+    thumbnailHeight,
+    attachmentId,
+    failure,
+    stage,
+    progress,
+    attempts,
+    createdAt,
+  ];
+
+  @override
+  bool get stringify => true;
+}
+
+/// What the files of an unsent message, taken together, say to the worker
+/// that sends it. A message without files is ready at once.
+extension OutboxAttachmentsState on List<OutboxAttachment> {
+  /// A file failed for good: the message cannot go as the user made it.
+  bool get anyFailed => any((file) => file.isFailed);
+
+  /// A file failed for not fitting its message.
+  bool get anyTooLarge => any((file) => file.failure == OutboxAttachment.tooLargeFailure);
+
+  /// A step still runs on one of the files.
+  bool get anyInWork => any((file) => file.inWork);
+
+  /// Every file is on the core: the message can be sent.
+  bool get allUploaded => every((file) => file.isUploaded);
+}

@@ -748,6 +748,63 @@ class ContactsScreenPageRouteArgs {
 }
 
 /// generated route for
+/// [ConversationMediaScreenPage]
+class ConversationMediaScreenPageRoute
+    extends PageRouteInfo<ConversationMediaScreenPageRouteArgs> {
+  ConversationMediaScreenPageRoute({
+    required ConversationKind kind,
+    required int conversationId,
+    List<PageRouteInfo>? children,
+  }) : super(
+         ConversationMediaScreenPageRoute.name,
+         args: ConversationMediaScreenPageRouteArgs(
+           kind: kind,
+           conversationId: conversationId,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'ConversationMediaScreenPageRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ConversationMediaScreenPageRouteArgs>();
+      return ConversationMediaScreenPage(
+        kind: args.kind,
+        conversationId: args.conversationId,
+      );
+    },
+  );
+}
+
+class ConversationMediaScreenPageRouteArgs {
+  const ConversationMediaScreenPageRouteArgs({
+    required this.kind,
+    required this.conversationId,
+  });
+
+  final ConversationKind kind;
+
+  final int conversationId;
+
+  @override
+  String toString() {
+    return 'ConversationMediaScreenPageRouteArgs{kind: $kind, conversationId: $conversationId}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ConversationMediaScreenPageRouteArgs) return false;
+    return kind == other.kind && conversationId == other.conversationId;
+  }
+
+  @override
+  int get hashCode => kind.hashCode ^ conversationId.hashCode;
+}
+
+/// generated route for
 /// [ConversationsScreenPage]
 class ConversationsScreenPageRoute extends PageRouteInfo<void> {
   const ConversationsScreenPageRoute({List<PageRouteInfo>? children})

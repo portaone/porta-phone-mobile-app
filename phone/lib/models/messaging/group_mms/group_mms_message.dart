@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/message_attachment.dart';
 import '../outbox_thread.dart';
 
 import '../sending.dart';
@@ -35,6 +36,7 @@ class GroupMmsMessage extends Equatable implements ThreadMessage {
     required this.updatedAt,
     required this.deletedAt,
     this.recipients = const [],
+    this.attachments = const [],
   });
 
   final int id;
@@ -57,6 +59,9 @@ class GroupMmsMessage extends Equatable implements ThreadMessage {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
+  /// Its files, in their order; empty for a text and for a deleted message.
+  final List<MessageAttachment> attachments;
+
   @override
   List<Object?> get props => [
     id,
@@ -70,6 +75,7 @@ class GroupMmsMessage extends Equatable implements ThreadMessage {
     createdAt,
     updatedAt,
     deletedAt,
+    attachments,
   ];
 
   @override

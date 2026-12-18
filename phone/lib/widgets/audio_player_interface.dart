@@ -18,8 +18,8 @@ class AudioPlayerInterface extends StatelessWidget {
   final VoidCallback onToggle;
   final ValueChanged<Duration> onSeek;
 
-  /// The length the mailbox listed, shown until the player has measured the
-  /// recording itself; the measured one then stands.
+  /// The length the message was listed with, shown until the player has
+  /// measured the recording itself; the measured one then stands.
   final Duration? listedLength;
 
   @override

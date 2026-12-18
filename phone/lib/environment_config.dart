@@ -169,6 +169,16 @@ class EnvironmentConfig {
     const String.fromEnvironment(WEBRTC_NATIVE_LOG_SEVERITY__NAME, defaultValue: 'info'),
   );
 
+  // How a video attached to a message is played when it is not on the device:
+  // 'streaming' (default) plays it from its link and keeps nothing; 'caching' is
+  // to play and keep it in one download through the player's own cache, and is
+  // not written yet - selected, it fails with "not implemented".
+  static const ATTACHMENT_VIDEO_PLAYBACK__NAME = 'WEBTRIT_APP_ATTACHMENT_VIDEO_PLAYBACK';
+  static String get ATTACHMENT_VIDEO_PLAYBACK => _env.string(
+    ATTACHMENT_VIDEO_PLAYBACK__NAME,
+    const String.fromEnvironment(ATTACHMENT_VIDEO_PLAYBACK__NAME, defaultValue: 'streaming'),
+  );
+
   // Remote logging to WebTrit Core: how many records one request carries at
   // most. A batch is sent once it holds that many records, or 10 seconds after
   // its first record, whichever comes first; 0 or less means the default.

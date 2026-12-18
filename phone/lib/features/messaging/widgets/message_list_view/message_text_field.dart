@@ -9,12 +9,33 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 /// The arrow follows what is in the field, whoever put it there: typing shows
 /// it, choosing to edit a message shows it, sending takes it away.
 class MessageTextField extends StatefulWidget {
-  const MessageTextField({required this.controller, required this.onSend, this.onChanged, this.maxLength, super.key});
+  const MessageTextField({
+    required this.controller,
+    required this.onSend,
+    this.onChanged,
+    this.maxLength,
+    this.sendableEmpty = false,
+    this.leading,
+    this.trailing,
+    super.key,
+  });
 
   final TextEditingController controller;
   final Function() onSend;
   final void Function(String)? onChanged;
   final int? maxLength;
+
+  /// Whether the message can go with no text: it carries files.
+  final bool sendableEmpty;
+
+  /// What stands before the field: the control that attaches files.
+  final Widget? leading;
+
+  /// What stands after the field while there is nothing to send, in the place
+  /// the send arrow takes once there is: the control that records a voice
+  /// message. The two are never there together. As wide and as tall as the
+  /// arrow with its gap, so the bar does not jump between them.
+  final Widget? trailing;
 
   @override
   State<MessageTextField> createState() => _MessageTextFieldState();
@@ -40,6 +61,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
       widget.controller.addListener(_syncSendArrow);
       _syncSendArrow();
     }
+    if (oldWidget.sendableEmpty != widget.sendableEmpty) _syncSendArrow();
   }
 
   @override
@@ -50,7 +72,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
 
   /// Whitespace alone is nothing to send - the conversation trims it away
   /// before it goes out, so the arrow must not promise otherwise.
-  bool get _fieldHasMessage => widget.controller.text.trim().isNotEmpty;
+  bool get _fieldHasMessage => widget.sendableEmpty || widget.controller.text.trim().isNotEmpty;
 
   void _syncSendArrow() {
     if (_hasMessage == _fieldHasMessage) return;
@@ -72,6 +94,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
         color: colorScheme.surface.withAlpha(200),
         child: Row(
           children: [
+            ?widget.leading,
             Expanded(
               // The hint is the only name the field has, and it is gone as
               // soon as there is something to read out. Merged, so the name
@@ -115,7 +138,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
               // The empty side keeps the height of the arrow, so the bar does
               // not jump on the first letter typed and back down when the
               // message goes out - only the width changes.
-              firstChild: const SizedBox(width: 8, height: _sendSide),
+              firstChild: widget.trailing ?? const SizedBox(width: 8, height: _sendSide),
               secondChild: Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: SemanticAction(

@@ -10,8 +10,14 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 /// sent, by the loop and the rule of [MessageOutboxWorker].
 class GroupMmsOutboxWorker
     extends MessageOutboxWorker<GroupMmsOutboxMessageEntry, (GroupMmsMessage, GroupMmsConversation?)> {
-  GroupMmsOutboxWorker(super.client, this._repository, this._outboxRepository, {super.attempts, super.pause})
-    : super(name: 'GroupMmsOutboxWorker');
+  GroupMmsOutboxWorker(
+    super.client,
+    this._repository,
+    this._outboxRepository, {
+    super.attempts,
+    super.attachmentsOutbox,
+    super.pause,
+  }) : super(name: 'GroupMmsOutboxWorker');
 
   final GroupMmsRepository _repository;
   final GroupMmsOutboxRepository _outboxRepository;
@@ -46,6 +52,9 @@ class GroupMmsOutboxWorker
 
   @override
   Future<Object?> removeMessage(GroupMmsOutboxMessageEntry entry) => _outboxRepository.deleteOutboxMessage(entry.idKey);
+
+  @override
+  Future<int> forgetUploads(GroupMmsOutboxMessageEntry entry) => _outboxRepository.forgetOutboxMessageUploads(entry);
 
   @override
   Future<Object?> countMessageFailure(GroupMmsOutboxMessageEntry entry) =>

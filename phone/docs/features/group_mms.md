@@ -2,7 +2,7 @@
 
 Group MMS conversations - one thread with several outside numbers where everyone sees every
 reply - shown with the SMS conversations, synced over the messaging socket on topics of their own.
-Last reviewed: 2026-12-15.
+Last reviewed: 2026-12-17.
 
 The client protocol is Core's
 [group MMS client API](../../../../backend/core/docs/WT-2521-GROUP-MMS-CLIENT-API.md) (in the
@@ -104,7 +104,8 @@ group's topic. The loop over the outbox and the sending of one entry are those o
 its sends and its queues. Failures follow the rule of every outbox (`OutboxAttempts`, see "Not sent"
 above); the group refusals are `group_mms_toll_free`, `group_mms_too_large`,
 `group_mms_too_small`, `group_mms_not_supported`, `invalid_phone_number`, `empty_content`,
-`idempotency_key_reused`, and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
+`idempotency_key_reused`, the refusals of files (`mms_not_supported`, `mms_media_too_large` and
+those chats have), and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
 "This number cannot send group messages" / "This number cannot send texts". An entry whose group is removed from this device keeps its text and
 is sent by its numbers.
 
@@ -148,6 +149,16 @@ SMS sheet and the conversation screens read.
   notice shows only when none of them may. On the watch such an SMS conversation has no Reply: the
   same text sits under the newest message, where Reply would be, or under "No messages yet", with
   the same id.
+
+## Files
+
+A group message and a one-to-one SMS carry files the way a chat message does: picked in the
+same compose bar, prepared and uploaded by the same files worker, sent with `attachment_ids`,
+shown in the bubble by the same views, with Share, Edit of a failed message and Delete of one
+still on its way. What differs is the limit: the files of a message go as one MMS, bound by the
+size of the whole message, so a message is never split and what does not fit is refused at the
+pick, and a contact carries full numbers only. Everything about them is in
+[message_attachments.md](message_attachments.md).
 
 ## Delivery
 
@@ -198,5 +209,4 @@ SMS's and a group's of the same id never dismiss or replace each other.
 
 ## Redesign / in progress
 
-- Media in groups (attachments) is a later stage.
 - The list and unread counts read per conversation (N+1 queries), as SMS does.
