@@ -80,8 +80,10 @@ void main() {
     await infoStreamController.close();
   });
 
-  AppBloc buildBloc() {
+  AppBloc buildBloc({Future<void> Function()? deleteFcmToken}) {
     return AppBloc(
+      deleteFcmToken: deleteFcmToken ?? () async {},
+      deleteFcmTokenTimeout: const Duration(milliseconds: 50),
       userAgreementStatusRepository: userAgreementStatusRepository,
       contactsAgreementStatusRepository: contactsAgreementStatusRepository,
       sessionRepository: sessionRepository,
@@ -169,5 +171,35 @@ void main() {
 
     expect(bloc.state.status, AppLifecycleStatus.teardown);
     expect(bloc.state.logoutReason, AppLogoutReason.userRequest);
+  });
+
+  test('the app shows itself signed out only after the push tokens are let go', () async {
+    final deletion = Completer<void>();
+    final bloc = buildBloc(deleteFcmToken: () => deletion.future);
+    addTearDown(bloc.close);
+
+    bloc.add(const AppLogoutRequested());
+    await pumpEventQueue();
+    bloc.add(const AppCleanupRequested());
+    await pumpEventQueue();
+    // Signing in again is offered from the unauthenticated state: until the token
+    // is deleted, a new session would register the token being deleted.
+    expect(bloc.state.status, AppLifecycleStatus.teardown);
+
+    deletion.complete();
+    await pumpEventQueue();
+    expect(bloc.state.status, AppLifecycleStatus.unauthenticated);
+  });
+
+  test('a push token sign-out that never answers does not hold the sign-out', () async {
+    final bloc = buildBloc(deleteFcmToken: () => Completer<void>().future);
+    addTearDown(bloc.close);
+
+    bloc.add(const AppLogoutRequested());
+    await pumpEventQueue();
+    bloc.add(const AppCleanupRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(bloc.state.status, AppLifecycleStatus.unauthenticated);
   });
 }

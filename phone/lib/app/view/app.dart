@@ -106,6 +106,7 @@ class _AppState extends State<App> {
       appCompatibilityResolver: context.read<AppCompatibilityResolver>(),
       appInfo: context.read<AppInfo>(),
       supportedLocales: AppLocalizations.supportedLocales,
+      deleteFcmToken: context.read<PushTokensService>().deleteFcmToken,
       userSessionCleanupResolver: RepositoryUserSessionCleanupResolver(
         systemInfoRepository: context.read<SystemInfoRepository>(),
         registerStatusRepository: context.read<RegisterStatusRepository>(),

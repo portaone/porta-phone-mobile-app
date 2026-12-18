@@ -54,5 +54,19 @@ with no token held, makes `PushTokensService` ask for the FCM token it gave up o
 
 ## Sign-out
 
-When a session ends and no user token is left in the secure storage (a sign-out rather than a
-remount of the same sign-in), the FCM token is deleted, so the next account gets a fresh one.
+When the account signs out, `AppBloc`'s cleanup calls `PushTokensService.deleteFcmToken` and waits
+for it, at most 5 s, before the app shows itself signed out. Firebase then issues a new token, so
+the account that signs in next gets a token of its own. Ending a session deletes nothing: a remount
+of the same sign-in ([session_remount.md](session_remount.md)) keeps its token.
+
+The FCM calls go one at a time. A session bound while the deletion runs - a relogin, an
+auto-provisioning link - asks for its token only after Firebase has answered the deletion, so it
+registers the new token, not the one being deleted. Before this order was kept, the closing
+session's deletion and the new session's `getToken` ran side by side: `getToken` answered with
+the cached old token, the new session sent it to Core, the deletion then made it invalid, and
+Core's pushes to that session failed as `unregistered` - a killed app did not ring.
+
+A token the ended session asked for and got only after the sign-out is sent nowhere: that session's
+binding is over, and the next session asks Firebase itself. If Firebase does not answer the deletion
+within the 5 s (offline), the sign-out goes on; the deletion still holds the queue, so a session
+bound meanwhile waits for it the same way.

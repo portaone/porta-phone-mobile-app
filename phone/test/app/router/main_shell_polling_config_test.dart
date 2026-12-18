@@ -37,8 +37,6 @@ class _SipSubscriptionsRepository extends Fake implements SipSubscriptionsReposi
 
 class _IceServersRepository extends Fake implements IceServersRepository {}
 
-class _SecureStorage extends Mock implements SecureStorage {}
-
 class _Callkeep extends Mock implements Callkeep {}
 
 class _PushEnvironment extends Mock implements PushEnvironment {}
@@ -368,7 +366,6 @@ Future<FakeConnectivityService> _pumpShell(
   // no token is asked for, so nothing is sent to the repository.
   final pushTokens = PushTokensServiceImpl(
     appPreferences: _AppPreferences(),
-    secureStorage: _SecureStorage(),
     callkeep: _Callkeep(),
     pushEnvironment: _PushEnvironment(),
   );

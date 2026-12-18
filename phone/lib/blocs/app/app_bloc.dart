@@ -39,6 +39,8 @@ class AppBloc extends Bloc<AppEvent, AppState> {
     required this.appCompatibilityResolver,
     List<Locale> supportedLocales = const <Locale>[],
     this.crashlyticsContext = const AppSessionCrashlyticsContext(),
+    required this.deleteFcmToken,
+    this.deleteFcmTokenTimeout = const Duration(seconds: 5),
   }) : super(
          AppState(
            session: sessionRepository.getCurrent(),
@@ -89,6 +91,15 @@ class AppBloc extends Bloc<AppEvent, AppState> {
   final SystemInfoRepository systemInfoRepository;
   final AppCompatibilityResolver appCompatibilityResolver;
   final AppSessionCrashlyticsContext crashlyticsContext;
+
+  /// Deletes the install's FCM token when the account signs out
+  /// ([PushTokensService.deleteFcmToken]); waited for before the app shows itself
+  /// signed out, so the next sign-in registers a token the server can use.
+  final Future<void> Function() deleteFcmToken;
+
+  /// How long the sign-out waits for [deleteFcmToken]: Firebase may not answer
+  /// at all offline. A session signed in after that still gets a new token, only later.
+  final Duration deleteFcmTokenTimeout;
 
   StreamSubscription<WebtritSystemInfo>? _systemInfoSubscription;
 
@@ -247,10 +258,22 @@ class AppBloc extends Bloc<AppEvent, AppState> {
       _logger.info('Skipping remote revoke. Reason: $reason');
     }
 
+    await _deleteFcmToken();
+
     // Always perform local cleanup
     await sessionRepository.clean();
 
     emit(state.copyWith(status: AppLifecycleStatus.unauthenticated, session: const Session(), logoutReason: null));
+  }
+
+  Future<void> _deleteFcmToken() async {
+    try {
+      await deleteFcmToken().timeout(deleteFcmTokenTimeout);
+    } on TimeoutException {
+      _logger.warning('FCM token deletion still running after $deleteFcmTokenTimeout; going on');
+    } catch (e, st) {
+      _logger.warning('FCM token deletion failed', e, st);
+    }
   }
 
   void _onThemeModeChanged(AppThemeModeChanged event, Emitter<AppState> emit) async {

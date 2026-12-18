@@ -47,6 +47,15 @@ abstract interface class PushTokensService implements Disposable {
 
   /// Asks the push service of the device anew and records the answer in [state].
   Future<PushSystemAvailability> refreshAvailability();
+
+  /// The signed-in account is gone: the FCM token is deleted, so the account
+  /// that signs in next gets a token of its own rather than one the server of
+  /// the previous account still sends to.
+  ///
+  /// A session bound while this runs asks for its token only after the
+  /// deletion. Completes when Firebase has answered; nothing is done when no
+  /// session was ever bound in this process.
+  Future<void> deleteFcmToken();
 }
 
 /// [PushTokensService] on Firebase (the FCM and APNs tokens) and callkeep
@@ -54,7 +63,6 @@ abstract interface class PushTokensService implements Disposable {
 class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
   PushTokensServiceImpl({
     required this.appPreferences,
-    required this.secureStorage,
     required this.callkeep,
     required this.pushEnvironment,
     FirebaseMessaging? firebaseMessaging,
@@ -63,7 +71,6 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
   final Callkeep callkeep;
   final PushEnvironment pushEnvironment;
   final AppPreferences appPreferences;
-  final SecureStorage secureStorage;
 
   /// Null where the app runs without Firebase (the web, a host's preview): no
   /// FCM token is then retrieved, refreshed or deleted.
@@ -75,6 +82,11 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
   final _tokens = <AppPushTokenType, String>{};
 
   PushTokensState _state = PushTokensState.initial();
+
+  /// The FCM token calls in order: a token asked for while the previous one is
+  /// being deleted waits for the deletion, so it is a new token, not the deleted one.
+  Future<void> _fcmQueue = Future<void>.value();
+
   StreamSubscription<String>? _onTokenRefreshSubscription;
   _Binding? _binding;
   bool _started = false;
@@ -85,9 +97,6 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
 
   @override
   Stream<PushTokensState> get stream => _changes.stream;
-
-  // TODO: Move to repository when repository is ready
-  bool get _isSignedIn => secureStorage.readToken() != null;
 
   @override
   PushTokenSession bind(PushTokenUpload upload) {
@@ -136,6 +145,23 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
   }
 
   @override
+  Future<void> deleteFcmToken() async {
+    if (!_started || _disposed) return;
+    final firebaseMessaging = _messaging;
+    if (firebaseMessaging == null) return;
+    _tokens.remove(AppPushTokenType.fcm);
+    await _serialFcm(() async {
+      try {
+        // ignore: deprecated_member_use
+        await firebaseMessaging.deleteToken();
+        _logger.fine('FCM token deleted successfully.');
+      } catch (e, stackTrace) {
+        _logger.warning('Failed to delete FCM token', e, stackTrace);
+      }
+    });
+  }
+
+  @override
   void didUpdatePushTokenForPushTypeVoIP(String? token) {
     if (token == null) {
       // TODO: null mean that the system invalidated the push token for VoIP type
@@ -181,7 +207,6 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
     _endBinding(binding);
     _binding = null;
     _emit(PushTokensState.initial());
-    await _deleteFcmTokenIfSignedOut();
   }
 
   void _endBinding(_Binding binding) {
@@ -199,24 +224,6 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
     if (binding != null) unawaited(_upload(binding, AppPushTokenType.fcm, fcmToken));
   }
 
-  Future<void> _deleteFcmTokenIfSignedOut() async {
-    final firebaseMessaging = _messaging;
-    if (firebaseMessaging == null) return;
-    if (_isSignedIn) {
-      _logger.finest('Skipping FCM token deletion because a user token is still present.');
-      return;
-    }
-
-    try {
-      // ignore: deprecated_member_use
-      await firebaseMessaging.deleteToken();
-      _tokens.remove(AppPushTokenType.fcm);
-      _logger.fine('FCM token deleted successfully.');
-    } catch (e, stackTrace) {
-      _logger.warning('Failed to delete FCM token', e, stackTrace);
-    }
-  }
-
   // If PushSystemAvailability status is unknown then it will retry in case if google_api_availability package could not get status because of vendor.
   // In other statuses except of updating an success it will stop retrying.
   Future<void> _retrieveFcmToken(_Binding binding) async {
@@ -231,7 +238,7 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
 
     final fcmToken = await binding.retries.execute<String?>(
       // ignore: deprecated_member_use
-      (_) => _messaging!.getToken(vapidKey: vapidKey),
+      (_) => _serialFcm(() => _messaging!.getToken(vapidKey: vapidKey)),
       shouldRetry: (e, attempt) async {
         _logger.warning('Attempt $attempt failed: $e');
 
@@ -314,6 +321,18 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
     if (_disposed || next == _state) return;
     _state = next;
     _changes.add(next);
+  }
+
+  Future<T> _serialFcm<T>(Future<T> Function() call) async {
+    final previous = _fcmQueue;
+    final done = Completer<void>();
+    _fcmQueue = done.future;
+    try {
+      await previous;
+      return await call();
+    } finally {
+      done.complete();
+    }
   }
 
   /// Runs a task nobody awaits. Its failure (Firebase refusing the token once
