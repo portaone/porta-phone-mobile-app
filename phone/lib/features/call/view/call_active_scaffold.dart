@@ -210,6 +210,13 @@ class CallActiveScaffoldState extends State<CallActiveScaffold> {
     // The probe follows the current call; a new stream forgets the picture of
     // the old one before the controls below decide anything on it.
     _remoteFrameProbe.stream = widget.activeCalls.current.remoteStream;
+    // The far side says its picture is back after it sent none (it held the
+    // call, or handed it over to somebody else): the frames it sent before say
+    // nothing of what comes now, and until one comes the avatar stays.
+    final (was, now) = (oldWidget.activeCalls.current, widget.activeCalls.current);
+    if (was.callId == now.callId && was.remoteCameraEnabled == false && now.remoteCameraEnabled != false) {
+      _remoteFrameProbe.forget();
+    }
     // Covers a change of the call itself, of its picture just above, and of
     // the demand to keep the controls, which arrives as a new value from above.
     _syncAutoHide(reason: 'didUpdateWidget');

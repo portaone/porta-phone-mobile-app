@@ -30,6 +30,15 @@ final _logger = Logger('RemoteFrameProbe');
 /// capture that failed is treated the same - it is most often the old stream
 /// closing after the call moved on.
 ///
+/// A capture that times out tells nothing new: no frame came, so the verdict
+/// stays what it was - a track that has shown nothing yet stays off, one that
+/// showed a picture keeps it. A capture that fails otherwise counts as a
+/// picture: the probe exists to catch black, not to second-guess errors.
+///
+/// [forget] drops the verdict while the track stays: when the far side says
+/// its picture is back after it sent none, what was judged before says nothing
+/// about what comes now, and the picture waits for a frame of its own.
+///
 /// Where frames cannot be analysed (see [FrameAnalysisWorker.isSupported])
 /// nothing is ever probed and [renderable] stays true: the video is shown
 /// rather than hidden for the whole call.
@@ -40,14 +49,16 @@ class RemoteFrameProbe extends ChangeNotifier {
     this.captureTimeout = const Duration(seconds: 10),
   }) : _worker = worker ?? FrameAnalysisWorker();
 
-  /// What [renderable] is before any frame has been probed, and whenever the
-  /// track changes: nothing to show, unless nothing can be analysed.
+  /// What [renderable] is before any frame has been probed, whenever the
+  /// track changes and after [forget]: nothing to show, unless nothing can be
+  /// analysed.
   static const bool showsUnprobed = !FrameAnalysisWorker.isSupported;
 
   /// How long after a verdict the next frame is looked at.
   final Duration interval;
 
-  /// How long one capture may take before it counts as failed.
+  /// How long one capture may wait for a frame. Past it the capture tells
+  /// nothing new: the verdict stays and the next one follows after [interval].
   final Duration captureTimeout;
 
   final FrameAnalysisWorker _worker;
@@ -58,7 +69,13 @@ class RemoteFrameProbe extends ChangeNotifier {
   Timer? _timer;
   bool _disposed = false;
 
-  /// Whether the probed frame of the current track had something in it.
+  /// Counts the [forget]s: an answer to a capture started before the last one is dropped.
+  int _generation = 0;
+
+  /// Whether a capture is being taken or judged now.
+  bool _probing = false;
+
+  /// Whether the last frame judged on the current track had something in it.
   bool get renderable => _renderable;
 
   /// The track the current verdict was taken on, if any.
@@ -77,6 +94,16 @@ class RemoteFrameProbe extends ChangeNotifier {
   void start() {
     _worker.start();
     _schedule(Duration.zero);
+  }
+
+  /// Drops the verdict on the current track: the picture is off until a frame
+  /// taken from now on shows something. A capture in flight is dropped when it
+  /// answers and the track probed again at once; otherwise it is probed now.
+  void forget() {
+    _generation++;
+    _probedTrack = null;
+    _setRenderable(showsUnprobed, reason: 'forgotten');
+    if (!_probing) _schedule(Duration.zero);
   }
 
   @override
@@ -124,20 +151,32 @@ class RemoteFrameProbe extends ChangeNotifier {
     }
 
     final startTime = DateTime.now();
-    bool renderable;
+    final generation = _generation;
+    bool? renderable;
+    _probing = true;
     try {
       renderable = !await _isFrameBlackOrEmpty(track).timeout(captureTimeout);
+    } on TimeoutException {
+      // No frame came: nothing new to judge, the verdict stays.
+      renderable = null;
     } catch (_) {
       // A frame that could not be captured or analysed is shown rather than
       // hidden: the probe exists to catch black, not to second-guess errors.
       renderable = true;
+    } finally {
+      _probing = false;
     }
     final elapsed = DateTime.now().difference(startTime);
 
     if (_disposed) return;
-    if (_currentTrack != track) {
-      _logger.fine('probe done in ${elapsed.inMilliseconds}ms, dropped: the track is no longer current');
+    if (_currentTrack != track || _generation != generation) {
+      _logger.fine('probe done in ${elapsed.inMilliseconds}ms, dropped: the track or its verdict is no longer current');
       _schedule(Duration.zero);
+      return;
+    }
+    if (renderable == null) {
+      _logger.fine('probe timed out after ${elapsed.inMilliseconds}ms: no frame, renderable=$_renderable stays');
+      _schedule(interval);
       return;
     }
 

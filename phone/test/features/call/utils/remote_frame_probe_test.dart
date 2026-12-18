@@ -119,18 +119,76 @@ void main() {
       });
     });
 
-    test('a capture that never completes counts as a picture after the timeout', () {
-      fakeAsync((async) {
-        final track = _Track(immediate: false);
-        probe
-          ..stream = _Stream(track)
-          ..start();
-        // The first probe is a zero-delay timer; flushing microtasks does not fire it.
-        async.elapse(Duration.zero);
-        async.elapse(probe.captureTimeout - const Duration(seconds: 1));
-        expect(probe.renderable, isFalse);
-        async.elapse(const Duration(seconds: 1));
-        expect(probe.renderable, isTrue);
+    for (final shown in [false, true]) {
+      test('a capture that never completes leaves the verdict as it was: ${shown ? 'a picture' : 'nothing'}', () {
+        fakeAsync((async) {
+          final track = _Track(immediate: false);
+          probe
+            ..stream = _Stream(track)
+            ..start();
+          // The first probe is a zero-delay timer; flushing microtasks does not fire it.
+          async.elapse(Duration.zero);
+          if (shown) {
+            track.pending.single.complete(Uint8List(4).buffer);
+            async.flushMicrotasks();
+            async.elapse(probe.interval);
+          }
+          final before = notified;
+
+          async.elapse(probe.captureTimeout);
+          expect(probe.renderable, shown);
+          expect(notified, before);
+
+          async.elapse(probe.interval);
+          expect(track.captures, shown ? 3 : 2, reason: 'it keeps looking for a frame');
+          track.pending.last.complete(Uint8List(4).buffer);
+          async.flushMicrotasks();
+          expect(probe.renderable, isTrue);
+        });
+      });
+    }
+
+    group('forget', () {
+      test('drops the picture and probes the same track at once', () {
+        fakeAsync((async) {
+          final track = _Track();
+          probe
+            ..stream = _Stream(track)
+            ..start();
+          async.elapse(Duration.zero);
+          expect(probe.renderable, isTrue);
+
+          probe.forget();
+          expect(probe.renderable, isFalse);
+          expect(probe.probedTrack, isNull);
+
+          async.elapse(Duration.zero);
+          expect(track.captures, 2, reason: 'not after the usual pause');
+          expect(probe.renderable, isTrue);
+        });
+      });
+
+      test('drops the answer of a capture taken before it and probes again', () {
+        fakeAsync((async) {
+          final track = _Track(immediate: false);
+          probe
+            ..stream = _Stream(track)
+            ..start();
+          async.elapse(Duration.zero);
+          expect(track.captures, 1);
+
+          probe.forget();
+          expect(track.captures, 1, reason: 'no second capture beside the one in flight');
+          track.pending.single.complete(Uint8List(4).buffer);
+          async.flushMicrotasks();
+          expect(probe.renderable, isFalse);
+
+          async.elapse(Duration.zero);
+          expect(track.captures, 2);
+          track.pending.last.complete(Uint8List(4).buffer);
+          async.flushMicrotasks();
+          expect(probe.renderable, isTrue);
+        });
       });
     });
 
