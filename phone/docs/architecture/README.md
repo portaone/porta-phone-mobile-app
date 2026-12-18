@@ -20,6 +20,7 @@ Why the app is shaped this way: the mechanisms a feature is built on.
 | [incoming_call_scenarios.md](incoming_call_scenarios.md) | How an incoming call is delivered and handled per app state and mode |
 | [polling.md](polling.md) | PollingService: periodic, lifecycle and manual refreshes without overlap |
 | [polling_workers.md](polling_workers.md) | The polling worker pattern: one sync cycle apart from its scheduling |
+| [push_tokens.md](push_tokens.md) | Who owns the install's push tokens, how a session borrows them, what a sign-out does to them |
 | [session_remount.md](session_remount.md) | Replacing `MainShell` for the same sign-in: calls, teardown order, dropped notifications |
 | [signaling_architecture_target.md](signaling_architecture_target.md) | The three layers of the signaling stack |
 | [startup.md](startup.md) | Where cold start time goes, measured |

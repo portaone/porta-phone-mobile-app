@@ -22,7 +22,7 @@ class PushEnvironment {
 
   Future<PushSystemAvailability> getAvailability() async {
     // On iOS, we don't have GMS, but the Push Environment (APNs) is valid.
-    // We return 'success' so the Bloc proceeds to fetch the token.
+    // We return 'success' so the token is fetched.
     if (PlatformInfo.isIOS) {
       return PushSystemAvailability.success;
     }

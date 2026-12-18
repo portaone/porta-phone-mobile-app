@@ -9,7 +9,7 @@ import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
 import 'package:webtrit_phone/data/app_permissions.dart';
 import 'package:webtrit_phone/data/device_info.dart';
-import 'package:webtrit_phone/features/features.dart';
+import 'package:webtrit_phone/services/services.dart';
 
 import '../models/models.dart';
 
@@ -21,15 +21,15 @@ final _logger = Logger('DiagnosticCubit');
 
 class DiagnosticCubit extends Cubit<DiagnosticState> {
   DiagnosticCubit({
-    required PushTokensBloc pushTokensBloc,
+    required PushTokensService pushTokens,
     required AppPermissions appPermissions,
     required DeviceInfo deviceInfo,
   }) : _appPermissions = appPermissions,
        super(DiagnosticState(isXiaomiDevice: _isXiaomiDevice(deviceInfo))) {
     fetchStatuses();
-    _onPushTokensChanged(pushTokensBloc.state);
+    _onPushTokensChanged(pushTokens.state);
 
-    _pushTokensSubscription = pushTokensBloc.stream.listen(_onPushTokensChanged);
+    _pushTokensSubscription = pushTokens.stream.listen(_onPushTokensChanged);
   }
 
   final AppPermissions _appPermissions;

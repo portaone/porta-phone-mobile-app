@@ -1,4 +1,10 @@
-part of 'push_tokens_bloc.dart';
+import 'package:flutter/foundation.dart';
+
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import 'package:webtrit_phone/data/data.dart';
+
+part 'push_tokens_state.freezed.dart';
 
 /// What is known about the app's registration for pushes: the one place the
 /// rest of the app reads it from ([isRegistered], [registrationError],

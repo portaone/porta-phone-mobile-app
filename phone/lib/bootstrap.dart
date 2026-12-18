@@ -218,7 +218,7 @@ Future<AppDependencies> _bootstrap({
   );
 
   // Utilities - Capturing instances that were previously just `await Class.init()`
-  deps.share(await trace.measure('push-environment', PushEnvironment.init));
+  final pushEnvironment = deps.share(await trace.measure('push-environment', PushEnvironment.init));
   final appPath = deps.share(await trace.measure('app-path', AppPath.init));
 
   deps.share(
@@ -313,7 +313,18 @@ Future<AppDependencies> _bootstrap({
   // receive it from the composition root instead of constructing it inline
   // (widget tests substitute it by providing their own above the shell). It is
   // a process-wide singleton behind its factory constructor.
-  deps.share(Callkeep());
+  final callkeep = deps.share(Callkeep());
+  // The push tokens belong to the install, so their owner lives as long as the
+  // process does; each signed-in session only borrows them (see MainShellServices).
+  deps.share<PushTokensService>(
+    PushTokensServiceImpl(
+      appPreferences: appPreferences,
+      secureStorage: secureStorage,
+      callkeep: callkeep,
+      pushEnvironment: pushEnvironment,
+      firebaseMessaging: firebase.messaging,
+    ),
+  );
   // The screen capture of a call: one for the process, as callkeep reports the end of a capture
   // to one delegate; every call bloc of the shell shares it. On iOS it shares only in a build that
   // carries the screen share extension, which the native side is asked about here.
@@ -428,6 +439,9 @@ class FirebaseIntegrationEnabled implements FirebaseIntegration {
 
   @override
   AppAnalyticsRepository get analytics => FirebaseAppAnalyticsRepository();
+
+  @override
+  FirebaseMessaging? get messaging => FirebaseMessaging.instance;
 }
 
 /// Creates the platform [ConnectivityChecker] used by [ConnectivityService]

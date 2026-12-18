@@ -11,6 +11,7 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/call_status.dart';
 import 'package:webtrit_phone/features/features.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
 part 'session_status_state.dart';
@@ -21,7 +22,7 @@ final _logger = Logger('SessionStatusCubit');
 
 class SessionStatusCubit extends Cubit<SessionStatusState> {
   SessionStatusCubit({
-    required PushTokensBloc pushTokensBloc,
+    required PushTokensService pushTokens,
     required CallBloc callBloc,
     required AppPermissions appPermissions,
     PushDeliveryCubit? pushDeliveryCubit,
@@ -32,9 +33,9 @@ class SessionStatusCubit extends Cubit<SessionStatusState> {
       _pushDeliveryWarns = warns;
       _emitCombinedStatus();
     });
-    _lastPushTokensState = pushTokensBloc.state;
+    _lastPushTokensState = pushTokens.state;
     _lastCallState = callBloc.state;
-    _pushTokensSubscription = pushTokensBloc.stream.listen(_onPushTokensChanged);
+    _pushTokensSubscription = pushTokens.stream.listen(_onPushTokensChanged);
     _callSubscription = callBloc.stream.listen(_onCallChanged);
 
     _emitCombinedStatus();

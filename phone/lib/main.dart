@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:provider/provider.dart';
@@ -196,13 +195,6 @@ class _RootAppState extends State<RootApp> {
         // Const and stateless, so no bootstrap registration needed (the
         // AppCompatibilityResolver precedent above).
         Provider<SignalingServiceFactory>(create: (_) => const SignalingServiceFactory()),
-        // Not in the bootstrap registry: resolving the messaging singleton
-        // requires the default Firebase app, so it stays lazy and resolves on
-        // first read - the moment the direct call used to happen. Note the
-        // provider caches a throwing create for its lifetime, so this relies
-        // on both hosts initializing Firebase before the shell mounts (both
-        // do today).
-        Provider<FirebaseMessaging>(create: (_) => FirebaseMessaging.instance),
         // Provides a lifecycle-aware holder that follows AppLifecycle and owns the DB instance.
         // This provider may stay lazy; it will be created when `AppDatabase` is first requested.
         Provider<AppDatabaseLifecycleHolder>(

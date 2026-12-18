@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
@@ -10,7 +12,8 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
 /// Bridge layers for background/periodic tasks between repositories and Blocs
-/// (connectivity recovery, scheduled polling, auto-refresh on network restore).
+/// (connectivity recovery, scheduled polling, auto-refresh on network restore),
+/// and this session's share of the install's push tokens.
 ///
 /// Extracted from [MainShell] as a widget of its own so the layer reads as one
 /// unit and can be composed (or replaced) on its own in tests.
@@ -26,6 +29,14 @@ class MainShellServices extends StatelessWidget {
     final featureAccess = context.read<FeatureAccess>();
     return MultiProvider(
       providers: [
+        // This session borrows the install's push tokens for as long as it lasts:
+        // each token is sent to its Core, and nothing more once the shell goes.
+        Provider<PushTokenSession>(
+          create: (context) =>
+              context.read<PushTokensService>().bind(context.read<PushTokensRepository>().insertOrUpdatePushToken),
+          dispose: (context, session) => unawaited(session.end()),
+          lazy: false,
+        ),
         Provider(
           create: (context) => ConnectivityLifecycleService(
             connectivity: context.read<ConnectivityService>(),
