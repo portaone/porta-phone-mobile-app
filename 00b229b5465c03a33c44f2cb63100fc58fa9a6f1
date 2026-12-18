@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c41c3ecb_9bb17ef3",
+        "filename": "phone/lib/bootstrap.dart",
+        "patchSetId": 2
+      },
+      "lineNbr": 52,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-18T07:21:06Z",
+      "side": 1,
+      "message": "`FirebaseMessaging.onBackgroundMessage` is registered on iOS too (line 560), and on Apple platforms firebase_messaging calls the background handler in the main isolate (`Messaging#onBackgroundMessage` on the main channel, \"Apple only\" in method_channel_messaging.dart), not in a separate one. So on iOS `IsolateContext.init(role: \u0027fcm\u0027)` attaches a `BackgroundLogFile` to the UI isolate\u0027s `Logger.root`: from the first background push on, every UI record goes both to app_logs.log and, prefixed [fcm], to the fcm file, and `LogFiles.merge` shows each record twice on the Logs screen and in the export. (The `AppLogger.init` it runs also releases the UI\u0027s console/remote logging - that part predates this change.) Attach the file and set up the isolate logger only when the handler really runs in a background isolate, e.g. only on Android.",
+      "revId": "00b229b5465c03a33c44f2cb63100fc58fa9a6f1",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
