@@ -14,7 +14,6 @@ import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/services/services.dart';
 
 import '../../mocks/mock_app_preferences.dart';
-import '../../mocks/mock_secure_storage.dart';
 
 class _MockFirebaseMessaging extends Mock implements FirebaseMessaging {}
 
@@ -31,7 +30,6 @@ class _Core {
 
 void main() {
   late _MockFirebaseMessaging firebaseMessaging;
-  late MockSecureStorage secureStorage;
   late MockAppPreferences appPreferences;
   late _MockCallkeep callkeep;
   late _MockPushEnvironment pushEnvironment;
@@ -40,7 +38,6 @@ void main() {
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     firebaseMessaging = _MockFirebaseMessaging();
-    secureStorage = MockSecureStorage();
     appPreferences = MockAppPreferences();
     callkeep = _MockCallkeep();
     pushEnvironment = _MockPushEnvironment();
@@ -61,7 +58,6 @@ void main() {
   PushTokensServiceImpl build() {
     final service = PushTokensServiceImpl(
       appPreferences: appPreferences,
-      secureStorage: secureStorage,
       callkeep: callkeep,
       pushEnvironment: pushEnvironment,
       firebaseMessaging: firebaseMessaging,
@@ -193,6 +189,57 @@ void main() {
     await service.dispose();
 
     expect(await service.refreshAvailability(), PushSystemAvailability.success);
+  });
+
+  group('sign-out', () {
+    // Firebase caches the token: until deleteToken completes, getToken answers
+    // with the token being deleted.
+    late String cached;
+    late Completer<void> deletion;
+
+    setUp(() {
+      cached = 'fcm-old';
+      deletion = Completer<void>();
+      when(() => firebaseMessaging.getToken(vapidKey: any(named: 'vapidKey'))).thenAnswer((_) async => cached);
+      when(() => firebaseMessaging.deleteToken()).thenAnswer((_) async {
+        await deletion.future;
+        cached = 'fcm-new';
+      });
+    });
+
+    test('ending a session deletes nothing: a remount keeps the token', () async {
+      final service = build();
+      final session = service.bind((_, _) async {});
+      await pumpEventQueue();
+      await session.end();
+
+      verifyNever(() => firebaseMessaging.deleteToken());
+    });
+
+    test('a session bound while the token is being deleted registers the new token', () async {
+      final service = build();
+      final first = service.bind((_, _) async {});
+      await pumpEventQueue();
+      await first.end();
+
+      final deleting = service.deleteFcmToken();
+      final core = _Core();
+      service.bind(core.upload);
+      await pumpEventQueue();
+      expect(core.uploads, isEmpty, reason: 'the token is asked for only after the deletion');
+
+      deletion.complete();
+      await deleting;
+      await pumpEventQueue();
+      expect(core.uploads, [(AppPushTokenType.fcm, 'fcm-new')]);
+    });
+
+    test('a sign-out with no session ever bound leaves Firebase alone', () async {
+      final service = build();
+      await service.deleteFcmToken();
+
+      verifyNever(() => firebaseMessaging.deleteToken());
+    });
   });
 
   group('on iOS', () {

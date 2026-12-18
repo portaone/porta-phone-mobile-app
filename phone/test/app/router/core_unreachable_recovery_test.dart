@@ -127,6 +127,7 @@ void main() {
       userSessionCleanupResolver: cleanupResolver,
       appInfo: appInfo,
       appCompatibilityResolver: const DefaultAppCompatibilityResolver(),
+      deleteFcmToken: () async {},
     );
 
     resolver = _FakeNavigationResolver();

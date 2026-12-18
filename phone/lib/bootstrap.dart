@@ -319,7 +319,6 @@ Future<AppDependencies> _bootstrap({
   deps.share<PushTokensService>(
     PushTokensServiceImpl(
       appPreferences: appPreferences,
-      secureStorage: secureStorage,
       callkeep: callkeep,
       pushEnvironment: pushEnvironment,
       firebaseMessaging: firebase.messaging,
