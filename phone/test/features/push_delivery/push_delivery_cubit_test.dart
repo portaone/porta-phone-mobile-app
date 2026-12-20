@@ -9,6 +9,7 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/push_notification/push_notifications.dart';
 import 'package:webtrit_phone/repositories/push_delivery/push_delivery_records_repository.dart';
 import 'package:webtrit_phone/repositories/push_tokens/push_tokens_repository.dart';
+import 'package:webtrit_phone/services/push_tokens/push_tokens.dart';
 
 class _Probe extends PushDeliveryChannelProbe {
   _Probe(this.reachable, {this.held});
@@ -61,6 +62,24 @@ class _Records implements PushDeliveryRecordsRepository {
   Future<void> put(String network, PushDeliveryRecord record) async => map[network] = record;
 }
 
+/// PushTokensService as the cubit sees it: availability and token read from the test's variables at each look.
+class _PushTokens extends Fake implements PushTokensService {
+  _PushTokens(this._availability, this._token, this._tokens);
+
+  final PushSystemAvailability Function() _availability;
+  final String? Function() _token;
+  final Stream<String?> _tokens;
+
+  @override
+  PushTokensState get state => PushTokensState(pushToken: _token());
+
+  @override
+  Stream<PushTokensState> get stream => _tokens.map((token) => PushTokensState(pushToken: token));
+
+  @override
+  Future<PushSystemAvailability> refreshAvailability() async => _availability();
+}
+
 void main() {
   late StreamController<PushTestPush> pushes;
   late StreamController<String> networks;
@@ -72,6 +91,7 @@ void main() {
   late String? token;
   late IncomingCallType callType;
   late bool serverReachable;
+  late _PushTokens pushTokens;
 
   setUp(() {
     pushes = StreamController<PushTestPush>.broadcast();
@@ -84,6 +104,7 @@ void main() {
     token = 'token';
     callType = IncomingCallType.pushNotification;
     serverReachable = true;
+    pushTokens = _PushTokens(() => availability, () => token, tokens.stream);
   });
 
   tearDown(() async {
@@ -99,15 +120,13 @@ void main() {
   }) {
     return PushDeliveryCubit(
       supported: true,
-      pushServiceAvailability: () async => availability,
-      pushToken: () => token,
+      pushTokens: pushTokens,
       incomingCallType: () => callType,
       records: records,
       testPushes: pushes.stream,
       serverReachable: serverReachable,
       serverReachability: server.stream,
       networkChanges: networks.stream,
-      pushTokenChanges: tokens.stream,
       channelProbe: probe,
       requestTestPush: requestTestPush,
       now: now,
@@ -557,8 +576,7 @@ void main() {
         token = null;
         final cubit = PushDeliveryCubit(
           supported: true,
-          pushServiceAvailability: () async => availability,
-          pushToken: () => token,
+          pushTokens: pushTokens,
           incomingCallType: () => callType,
           records: records,
           testPushes: pushes.stream,
