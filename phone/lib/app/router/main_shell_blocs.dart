@@ -319,15 +319,13 @@ class MainShellBlocs extends StatelessWidget {
                   final pushTokens = context.read<PushTokensService>();
                   return PushDeliveryCubit(
                     supported: PlatformInfo.isAndroid,
-                    pushServiceAvailability: pushTokens.refreshAvailability,
-                    pushToken: () => pushTokens.state.pushToken,
+                    pushTokens: pushTokens,
                     incomingCallType: context.read<IncomingCallTypeRepository>().getIncomingCallType,
                     records: context.read<PushDeliveryRecordsRepository>(),
                     testPushes: RemotePushBroker.testForegroundPushs,
                     serverReachable: callBloc.state.status == CallStatus.ready,
                     serverReachability: callBloc.stream.map((state) => state.status == CallStatus.ready),
                     networkChanges: pushDeliveryNetworkNames(context.read<ConnectivityService>()),
-                    pushTokenChanges: pushTokens.stream.map((state) => state.pushToken),
                     channelProbe: PushDeliveryChannelProbe(host: EnvironmentConfig.PUSH_DELIVERY_PROBE_HOST),
                     requestTestPush: context.read<PushTokensRepository>().requestTestPush,
                   );

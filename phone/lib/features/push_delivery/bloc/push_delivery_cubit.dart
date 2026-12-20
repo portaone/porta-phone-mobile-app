@@ -10,6 +10,7 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/push_notification/push_notifications.dart';
 import 'package:webtrit_phone/repositories/push_delivery/push_delivery_records_repository.dart';
 import 'package:webtrit_phone/repositories/push_tokens/push_tokens_repository.dart';
+import 'package:webtrit_phone/services/push_tokens/push_tokens.dart';
 
 import '../services/services.dart';
 
@@ -48,15 +49,13 @@ final _logger = Logger('PushDeliveryCubit');
 class PushDeliveryCubit extends Cubit<PushDeliveryState> {
   PushDeliveryCubit({
     required bool supported,
-    required Future<PushSystemAvailability> Function() pushServiceAvailability,
-    required String? Function() pushToken,
+    required PushTokensService pushTokens,
     required IncomingCallType Function() incomingCallType,
     required PushDeliveryRecordsRepository records,
     required Stream<PushTestPush> testPushes,
     bool serverReachable = false,
     Stream<bool>? serverReachability,
     Stream<String>? networkChanges,
-    Stream<String?>? pushTokenChanges,
     PushDeliveryChannelProbe channelProbe = const PushDeliveryChannelProbe(),
     Future<void> Function(String nonce)? requestTestPush,
     this.testPushTimeout = const Duration(seconds: 15),
@@ -66,8 +65,7 @@ class PushDeliveryCubit extends Cubit<PushDeliveryState> {
     this.dismissFor = const Duration(days: 7),
     this.suspicionThreshold = 2,
     DateTime Function() now = DateTime.now,
-  }) : _pushServiceAvailability = pushServiceAvailability,
-       _pushToken = pushToken,
+  }) : _pushTokens = pushTokens,
        _incomingCallType = incomingCallType,
        _records = records,
        _serverReachable = serverReachable,
@@ -82,11 +80,13 @@ class PushDeliveryCubit extends Cubit<PushDeliveryState> {
     _serverSubscription = serverReachability?.distinct().listen(_onServerReachabilityChanged);
     // A bloc's stream carries changes only, so its first event is already one: a token that arrives after
     // the first check (a cold start uploads it a moment after the server answers) must start a new one.
-    _tokenSubscription = pushTokenChanges?.distinct().listen((_) => _onPushTokenChanged());
+    _tokenSubscription = pushTokens.stream
+        .map((state) => state.pushToken)
+        .distinct()
+        .listen((_) => _onPushTokenChanged());
   }
 
-  final Future<PushSystemAvailability> Function() _pushServiceAvailability;
-  final String? Function() _pushToken;
+  final PushTokensService _pushTokens;
   final IncomingCallType Function() _incomingCallType;
   final PushDeliveryRecordsRepository _records;
   final Stream<PushTestPush> _testPushes;
@@ -306,14 +306,14 @@ class PushDeliveryCubit extends Cubit<PushDeliveryState> {
 
     try {
       step(PushDeliveryStep.pushService, PushDeliveryStepStatus.running);
-      final availability = await _pushServiceAvailability();
+      final availability = await _pushTokens.refreshAvailability();
       if (availability.isTerminal) {
         step(PushDeliveryStep.pushService, PushDeliveryStepStatus.failed);
         return await finish(PushDeliveryVerdict.notDelivered);
       }
       step(PushDeliveryStep.pushService, PushDeliveryStepStatus.passed);
 
-      if (_pushToken() == null) {
+      if (_pushTokens.state.pushToken == null) {
         final misses = (_tokenMisses[network ?? ''] ?? 0) + 1;
         _tokenMisses[network ?? ''] = misses;
         if (!manual && misses < suspicionThreshold) {
