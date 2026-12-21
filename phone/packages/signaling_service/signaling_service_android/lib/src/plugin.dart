@@ -258,6 +258,11 @@ class WebtritSignalingServiceAndroid extends SignalingServicePlatform {
   }
 
   @override
+  Future<void> setNotificationTexts({required String title, required String description}) async {
+    await _hostApi.configureService(title, description);
+  }
+
+  @override
   Future<void> restoreService() async {
     _logger.info('restoreService');
     await _hostApi.connect();

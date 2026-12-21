@@ -44,6 +44,7 @@ Registered by `registerWith()` as `SignalingServicePlatform.instance`. Keeps its
 | `disconnect()` | The direct service in `pushBound`, the hub manager otherwise |
 | `stopService()` | `pushBound`: stops the direct service. `persistent`: the Pigeon `stopService()`, which also clears the stored credentials |
 | `restoreService()` / `simulateKill()` | The Pigeon `connect()` / `simulateKill()` |
+| `setNotificationTexts(title:, description:)` | The Pigeon `configureService`: the service's notification in the app's language, also when it starts without the app |
 | `dispose()` | Tears down the hub manager, disposes the direct service, resets the mode, clears the buffer. Leaves the events stream open and does not stop the Android service: Kotlin owns its lifecycle |
 
 `onServiceDead` from the hub manager restarts the service when the mode is `persistent` and
@@ -121,7 +122,7 @@ PSignalingServiceHostApi (Dart -> Kotlin)
   saveTrustedCertificates(certificatesJson?)
   saveCallEventHandler(callbackHandle)
   saveModuleFactory(callbackHandle)
-  configureService(notificationTitle, notificationDescription)
+  configureService(notificationTitle, notificationDescription)   stores the texts, refreshes a running service's notification
   startService()
   stopService()            cancels the restart worker, clears the credentials, stops the service
   notifyIsolateReady()     from the background isolate; Kotlin answers with synchronizeIsolate()
@@ -148,7 +149,7 @@ output paths are in `@ConfigurePigeon`).
 | `FlutterEngineHelper.kt` | Spawns the background `FlutterEngine` (`automaticallyRegisterPlugins=false`) and runs `signalingServiceCallbackDispatcher` |
 | `SignalingBootReceiver.kt` | Starts the service after a boot or an app update when connection settings are stored |
 | `SignalingRestartWorker.kt` | WorkManager worker that restarts the service; exponential backoff from 15 s |
-| `StorageDelegate.kt` | `SharedPreferences`: dispatcher and sync handles, connection config, trusted certificates, module factory and call-event handler handles |
+| `StorageDelegate.kt` | `SharedPreferences`: dispatcher and sync handles, connection config, trusted certificates, module factory and call-event handler handles, the notification's title and description (kept across logouts; English defaults until the app gives them) |
 
 Manifest: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `WAKE_LOCK`,
 `POST_NOTIFICATIONS`; the service is `foregroundServiceType="specialUse"` with the

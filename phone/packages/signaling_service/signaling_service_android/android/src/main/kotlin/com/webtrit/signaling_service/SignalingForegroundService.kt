@@ -50,8 +50,6 @@ import io.flutter.plugin.common.BinaryMessenger
 class SignalingForegroundService : Service() {
 
     private lateinit var flutterEngineHelper: FlutterEngineHelper
-    private var notificationTitle: String = "VoIP call service"
-    private var notificationDescription: String = "Waiting for incoming calls"
 
     private var _isolateFlutterApi: PSignalingServiceFlutterApi? = null
 
@@ -270,9 +268,9 @@ class SignalingForegroundService : Service() {
         }
     }
 
-    fun configure(title: String, description: String) {
-        notificationTitle = title
-        notificationDescription = description
+    /// Shows the notification again with the texts stored now, after the app gave new ones.
+    fun updateNotification() {
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
     }
 
     /// Stops the service immediately without signalling the background isolate,
@@ -291,14 +289,18 @@ class SignalingForegroundService : Service() {
     // Internal
     // ---------------------------------------------------------------------------
 
-    private fun startForeground() {
-        val channelId = createNotificationChannel()
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle(notificationTitle)
-            .setContentText(notificationDescription)
+    /// The texts come from the app's translations (configureService); until the app has given
+    /// them, for example on the first start after an update, the English defaults stand in.
+    private fun buildNotification() =
+        NotificationCompat.Builder(this, createNotificationChannel())
+            .setContentTitle(StorageDelegate.getNotificationTitle(this) ?: DEFAULT_NOTIFICATION_TITLE)
+            .setContentText(StorageDelegate.getNotificationDescription(this) ?: DEFAULT_NOTIFICATION_DESCRIPTION)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
+
+    private fun startForeground() {
+        val notification = buildNotification()
 
         // FOREGROUND_SERVICE_TYPE_SPECIAL_USE: this service keeps a WebSocket to the VoIP
         // signaling server open in the background so that incoming call invitations arrive
@@ -558,6 +560,8 @@ class SignalingForegroundService : Service() {
     companion object {
         private const val TAG = "SignalingForegroundService"
         private const val NOTIFICATION_ID = 20001
+        private const val DEFAULT_NOTIFICATION_TITLE = "VoIP call service"
+        private const val DEFAULT_NOTIFICATION_DESCRIPTION = "Waiting for incoming calls"
         private const val WAKE_LOCK_TAG = "com.webtrit.signaling_service:SignalingForegroundService.Lock"
 
         /// Maximum number of [synchronizeIsolate] timer-based attempts before giving up.

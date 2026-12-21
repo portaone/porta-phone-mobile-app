@@ -17,6 +17,8 @@ object StorageDelegate {
     private const val KEY_CALL_EVENT_HANDLER_LEGACY = "incoming_call_handler"
     private const val KEY_MODULE_FACTORY = "module_factory"
     private const val KEY_TRUSTED_CERTIFICATES = "trusted_certificates_json"
+    private const val KEY_NOTIFICATION_TITLE = "notification_title"
+    private const val KEY_NOTIFICATION_DESCRIPTION = "notification_description"
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -79,6 +81,20 @@ object StorageDelegate {
 
     fun getTrustedCertificatesJson(context: Context): String? =
         prefs(context).getString(KEY_TRUSTED_CERTIFICATES, null)
+
+    /// The texts of the service's notification in the language the app shows. Kept across
+    /// logouts: the service is also started without the app (boot, restart worker) and has to
+    /// say the same thing then.
+    fun saveNotificationTexts(context: Context, title: String, description: String) {
+        prefs(context).edit()
+            .putString(KEY_NOTIFICATION_TITLE, title)
+            .putString(KEY_NOTIFICATION_DESCRIPTION, description)
+            .apply()
+    }
+
+    fun getNotificationTitle(context: Context): String? = prefs(context).getString(KEY_NOTIFICATION_TITLE, null)
+    fun getNotificationDescription(context: Context): String? =
+        prefs(context).getString(KEY_NOTIFICATION_DESCRIPTION, null)
 
     /// Removes stored credentials so that a reboot after logout does not
     /// restart the service with stale tokens.

@@ -301,6 +301,10 @@ class WebtritSignalingService implements SignalingModule {
   /// No-op on iOS and when push mode is active or the service is already running.
   static Future<void> restoreService() => SignalingServicePlatform.instance.restoreService();
 
+  /// See [SignalingServicePlatform.setNotificationTexts].
+  static Future<void> setNotificationTexts({required String title, required String description}) =>
+      SignalingServicePlatform.instance.setNotificationTexts(title: title, description: description);
+
   /// Stops the foreground service immediately without a graceful WebSocket
   /// disconnect, simulating an abrupt OS kill.
   ///
