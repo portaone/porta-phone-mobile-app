@@ -157,6 +157,78 @@ abstract class AppLocalizations {
   /// **'Yes'**
   String get alertDialogActions_yes;
 
+  /// Toggle under the audio player that plays the clip on the loudspeaker; off plays it on the earpiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get audioClip_Label_speaker;
+
+  /// The playback speed shown on the speed button of the audio player, e.g. 1.5×.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}×'**
+  String audioClip_Label_speed(String speed);
+
+  /// Accessibility name of the bar under the toolbar that shows the clip that plays or is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get audioClip_SemanticsLabel_nowPlaying;
+
+  /// Accessibility name of the close button of that bar: stops the clip and hides the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and close'**
+  String get audioClip_SemanticsLabel_stopAndClose;
+
+  /// Accessibility name of the speed button of the audio player; its value is the speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get audioClip_SemanticsLabel_speed;
+
+  /// In place of the times of a clip that could not be played - a call recording that did not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback failed'**
+  String get audioClip_Label_playbackError;
+
+  /// What the button of a clip that failed does when pressed.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get audioClip_Label_retry;
+
+  /// What a screen reader says while a clip is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get audioClip_SemanticsLabel_loading;
+
+  /// What the button of a playing clip does when pressed, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get audioClip_SemanticsLabel_pause;
+
+  /// What the button of a clip that is not playing does when pressed, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get audioClip_SemanticsLabel_play;
+
+  /// What the button of a clip that played to its end does when pressed, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get audioClip_SemanticsLabel_playAgain;
+
+  /// What a screen reader says for the playback slider of a clip: how far into it, of how long. Both arrive already worded, e.g. '5 seconds' and '10 seconds'.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {duration}'**
+  String audioClip_SemanticsValue_position(String position, String duration);
+
   /// Shown when a user opens an autoprovisioning link that contains an invalid or expired token. The server rejects the credentials and the user must request a new configuration link.
   ///
   /// In en, this message translates to:
@@ -1231,6 +1303,18 @@ abstract class AppLocalizations {
   /// **'Pick up'**
   String get callPullBadge_pickupButtonTitle;
 
+  /// No description provided for @callRecordings_Cache_description.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing a call recording keeps a local copy of it for instant replays. Clearing frees up space; a recording is downloaded again the next time it is played.'**
+  String get callRecordings_Cache_description;
+
+  /// No description provided for @callRecordings_Cache_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Call recordings'**
+  String get callRecordings_Cache_title;
+
   /// No description provided for @call_settings_additional_options.
   ///
   /// In en, this message translates to:
@@ -1362,6 +1446,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recent calls'**
   String get cdrs_noRecentCalls_message;
+
+  /// What the Recorded filter of Recents says when none of the calls it has were recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded calls'**
+  String get cdrs_noRecordedCalls_message;
+
+  /// What a screen reader says for the mark beside the length of a call that was recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get cdrs_SemanticsLabel_recorded;
+
+  /// What a recording of a call is, under the other side's name in the mini player.
+  ///
+  /// In en, this message translates to:
+  /// **'Call recording'**
+  String get cdrs_Text_recording;
 
   /// No description provided for @cdrs_refreshFailed_message.
   ///
@@ -5121,6 +5223,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'outgoing'**
   String get recentsVisibilityFilter_outgoing_preposit;
+
+  /// The Recents filter that shows only the calls that were recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get recentsVisibilityFilter_recorded;
+
+  /// The recorded filter as it stands before 'calls' inside a sentence, e.g. 'no recorded recent calls'.
+  ///
+  /// In en, this message translates to:
+  /// **'recorded'**
+  String get recentsVisibilityFilter_recorded_preposit;
 
   /// No description provided for @recentTimeAfterMidnight.
   ///

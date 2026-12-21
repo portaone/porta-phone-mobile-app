@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:logging/logging.dart';
 
@@ -21,18 +23,42 @@ final class CdrsSync extends PollingWorkerOwner<CdrsSyncWorker> {
     required super.pollingService,
     required super.interval,
     this.postCallRefreshDelay = _postCallRefreshDelay,
+    this.lateRefreshDelay,
   });
 
   /// How long after a call ends the refresh is requested; the shell supplies
   /// the configured value, tests and direct construction keep the default.
   final Duration postCallRefreshDelay;
 
-  /// Requests one refresh after the backend has had time to publish the CDR.
+  /// When set, how long after a call ends a second refresh is requested.
+  ///
+  /// The switch adds a call's recording to its record some seconds after the
+  /// record itself appears - 18-24 s measured - so the first refresh
+  /// stores the call without it, and without a second one the recording would
+  /// show only at the next scheduled cycle.
+  final Duration? lateRefreshDelay;
+
+  Timer? _lateRefresh;
+
+  /// Requests one refresh after the backend has had time to publish the CDR,
+  /// and the late one when [lateRefreshDelay] is set.
   ///
   /// Repeated call-ended events use the task's trailing-edge debounce instead
-  /// of cancelling and recreating the polling schedule.
+  /// of cancelling and recreating the polling schedule; the late refresh is
+  /// debounced the same way, by restarting its timer.
   void requestPostCallRefresh() {
     invalidatePollingTask(after: postCallRefreshDelay);
+
+    final late = lateRefreshDelay;
+    if (late == null) return;
+    _lateRefresh?.cancel();
+    _lateRefresh = Timer(late, invalidatePollingTask);
+  }
+
+  @override
+  Future<void> dispose() async {
+    _lateRefresh?.cancel();
+    await super.dispose();
   }
 }
 
@@ -42,9 +68,14 @@ final class CdrsSync extends PollingWorkerOwner<CdrsSyncWorker> {
 /// scheduling, connectivity, lifecycle, single-flight, and backoff. Feature
 /// consumers request additional work through [CdrsSync].
 class CdrsSyncWorker implements PollingWorker {
-  CdrsSyncWorker(this.localRepo, this.remoteRepo, {this.pageSize = 50, HistoryWindows? historyWindows})
-    : historyWindows = historyWindows ?? configuredCdrsHistoryWindows(),
-      assert(pageSize > 0, 'pageSize must be greater than zero');
+  CdrsSyncWorker(
+    this.localRepo,
+    this.remoteRepo, {
+    this.pageSize = 50,
+    HistoryWindows? historyWindows,
+    this.revisit = Duration.zero,
+  }) : historyWindows = historyWindows ?? configuredCdrsHistoryWindows(),
+       assert(pageSize > 0, 'pageSize must be greater than zero');
 
   /// How far either side of the newest stored record the clear check asks.
   ///
@@ -68,6 +99,18 @@ class CdrsSyncWorker implements PollingWorker {
 
   /// The slices an empty store is filled from, the same ones the lists walk.
   final HistoryWindows historyWindows;
+
+  /// How far before the newest stored call an incremental cycle starts.
+  ///
+  /// A cycle asks only for what is newer than the newest stored call, so a
+  /// record that changes after it was stored is never read again once a newer
+  /// call exists. A call's recording is such a change: it is added seconds
+  /// after the call ends, and a call made in between would leave the earlier
+  /// one without it for good. Asking again for the calls of the last minutes
+  /// lets the upsert bring the recording in. The backend picks calls by
+  /// their start, so a call that ended in those minutes is asked for from
+  /// its start, however long it was.
+  final Duration revisit;
 
   @override
   bool get isActive => !_disposed;
@@ -163,11 +206,19 @@ class CdrsSyncWorker implements PollingWorker {
 
   Future<void> _refreshIncrementalHistory(DateTime lastUpdate) async {
     final newest = (await localRepo.getHistory(limit: 1)).firstOrNull;
+    var from = lastUpdate.subtract(revisit);
+    if (revisit > Duration.zero) {
+      // The backend picks calls by when they started, and a recording comes
+      // after the end: a long call that ended inside the window started
+      // before it, and is asked for from its start.
+      final endedInWindow = await localRepo.getEarliestStartOfCallsEndedSince(from);
+      if (endedInWindow != null && endedInWindow.isBefore(from)) from = endedInWindow;
+    }
     var page = 1;
     final fetchedCdrs = <CdrRecord>[];
 
     while (true) {
-      final newCdrs = (await remoteRepo.getHistory(timeFrom: lastUpdate, page: page, limit: pageSize)).records;
+      final newCdrs = (await remoteRepo.getHistory(timeFrom: from, page: page, limit: pageSize)).records;
       _logger.fine('New CDRs fetched from page $page: ${newCdrs.length}');
       fetchedCdrs.addAll(newCdrs);
 

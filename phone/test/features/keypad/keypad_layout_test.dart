@@ -38,5 +38,29 @@ void main() {
 
       await teardownKeypad(tester);
     });
+
+    testWidgets('the mini player in the bar still leaves the number room, the keys scaled down to fit', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = screen;
+      tester.view.padding = const FakeViewPadding(top: statusBar);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        harness.build(
+          appBar: AppBar(
+            toolbarHeight: toolbar,
+            bottom: const PreferredSize(preferredSize: Size.fromHeight(60), child: SizedBox(height: 60)),
+          ),
+          bottomNavigationBar: const SizedBox(height: tabs),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final appBar = tester.getRect(find.byType(AppBar));
+      final number = tester.getRect(find.byType(TextField));
+      expect(number.top, greaterThanOrEqualTo(appBar.bottom));
+
+      await teardownKeypad(tester);
+    });
   });
 }

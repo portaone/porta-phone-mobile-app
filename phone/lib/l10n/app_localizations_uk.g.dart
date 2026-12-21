@@ -85,6 +85,46 @@ class AppLocalizationsUk extends AppLocalizations {
   String get alertDialogActions_yes => 'Так';
 
   @override
+  String get audioClip_Label_speaker => 'Гучномовець';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'Зараз грає';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'Зупинити й закрити';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'Швидкість відтворення';
+
+  @override
+  String get audioClip_Label_playbackError => 'Помилка відтворення';
+
+  @override
+  String get audioClip_Label_retry => 'Спробувати ще раз';
+
+  @override
+  String get audioClip_SemanticsLabel_loading => 'Завантаження';
+
+  @override
+  String get audioClip_SemanticsLabel_pause => 'Пауза';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'Відтворити';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'Відтворити ще раз';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position із $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'Облікові дані для автоконфігурації відхилено сервером. Запросіть нове посилання для конфігурації.';
 
@@ -725,6 +765,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callPullBadge_pickupButtonTitle => 'Перехопити';
 
   @override
+  String get callRecordings_Cache_description =>
+      'Відтворення запису розмови зберігає його локальну копію для миттєвого повторного прослуховування. Очищення звільняє місце; запис завантажиться знову під час наступного відтворення.';
+
+  @override
+  String get callRecordings_Cache_title => 'Записи розмов';
+
+  @override
   String get call_settings_additional_options => 'Додаткові параметри';
 
   @override
@@ -790,6 +837,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get cdrs_noRecentCalls_message => 'Немає останніх дзвінків';
+
+  @override
+  String get cdrs_noRecordedCalls_message => 'Немає записаних дзвінків';
+
+  @override
+  String get cdrs_SemanticsLabel_recorded => 'Записано';
+
+  @override
+  String get cdrs_Text_recording => 'Запис розмови';
 
   @override
   String get cdrs_refreshFailed_message => 'Не вдалося оновити історію дзвінків - спробуйте ще раз';
@@ -2853,6 +2909,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get recentsVisibilityFilter_outgoing_preposit => 'вихідних';
+
+  @override
+  String get recentsVisibilityFilter_recorded => 'Записані';
+
+  @override
+  String get recentsVisibilityFilter_recorded_preposit => 'записаних';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {

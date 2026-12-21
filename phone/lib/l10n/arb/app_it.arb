@@ -51,6 +51,68 @@
   "@alertDialogActions_ok": {},
   "alertDialogActions_yes": "Si",
   "@alertDialogActions_yes": {},
+  "audioClip_Label_speaker": "Altoparlante",
+  "@audioClip_Label_speaker": {
+    "description": "Toggle under the audio player that plays the clip on the loudspeaker; off plays it on the earpiece."
+  },
+  "audioClip_Label_speed": "{speed}×",
+  "@audioClip_Label_speed": {
+    "description": "The playback speed shown on the speed button of the audio player, e.g. 1.5×.",
+    "placeholders": {
+      "speed": {
+        "type": "String",
+        "example": "1.5"
+      }
+    }
+  },
+  "audioClip_SemanticsLabel_nowPlaying": "In riproduzione",
+  "@audioClip_SemanticsLabel_nowPlaying": {
+    "description": "Accessibility name of the bar under the toolbar that shows the clip that plays or is paused."
+  },
+  "audioClip_SemanticsLabel_stopAndClose": "Interrompi e chiudi",
+  "@audioClip_SemanticsLabel_stopAndClose": {
+    "description": "Accessibility name of the close button of that bar: stops the clip and hides the bar."
+  },
+  "audioClip_SemanticsLabel_speed": "Velocità di riproduzione",
+  "@audioClip_SemanticsLabel_speed": {
+    "description": "Accessibility name of the speed button of the audio player; its value is the speed."
+  },
+  "audioClip_Label_playbackError": "Riproduzione non riuscita",
+  "@audioClip_Label_playbackError": {
+    "description": "In place of the times of a clip that could not be played - a call recording that did not load."
+  },
+  "audioClip_Label_retry": "Riprova",
+  "@audioClip_Label_retry": {
+    "description": "What the button of a clip that failed does when pressed."
+  },
+  "audioClip_SemanticsLabel_loading": "Caricamento",
+  "@audioClip_SemanticsLabel_loading": {
+    "description": "What a screen reader says while a clip is loading."
+  },
+  "audioClip_SemanticsLabel_pause": "Pausa",
+  "@audioClip_SemanticsLabel_pause": {
+    "description": "What the button of a playing clip does when pressed, for a screen reader."
+  },
+  "audioClip_SemanticsLabel_play": "Riproduci",
+  "@audioClip_SemanticsLabel_play": {
+    "description": "What the button of a clip that is not playing does when pressed, for a screen reader."
+  },
+  "audioClip_SemanticsLabel_playAgain": "Riproduci di nuovo",
+  "@audioClip_SemanticsLabel_playAgain": {
+    "description": "What the button of a clip that played to its end does when pressed, for a screen reader."
+  },
+  "audioClip_SemanticsValue_position": "{position} di {duration}",
+  "@audioClip_SemanticsValue_position": {
+    "description": "What a screen reader says for the playback slider of a clip: how far into it, of how long. Both arrive already worded, e.g. '5 seconds' and '10 seconds'.",
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "autoprovision_errorSnackBar_invalidToken": "Le credenziali di configurazione automatica sono state rifiutate dal server. Richiedi nuovamente le credenziali",
   "@autoprovision_errorSnackBar_invalidToken": {
     "description": "Shown when a user opens an autoprovisioning link that contains an invalid or expired token. The server rejects the credentials and the user must request a new configuration link."
@@ -653,6 +715,10 @@
   "@callPullBadge_dialogTitle": {},
   "callPullBadge_pickupButtonTitle": "Raccolta",
   "@callPullBadge_pickupButtonTitle": {},
+  "callRecordings_Cache_description": "La riproduzione di una registrazione di chiamata ne conserva una copia locale per riascolti immediati. Svuotare la cache libera spazio; la registrazione viene scaricata di nuovo alla prossima riproduzione.",
+  "@callRecordings_Cache_description": {},
+  "callRecordings_Cache_title": "Registrazioni delle chiamate",
+  "@callRecordings_Cache_title": {},
   "call_settings_additional_options": "Opzioni aggiuntive",
   "@call_settings_additional_options": {},
   "callStatus_appUnregistered": "Non registrato",
@@ -723,6 +789,18 @@
   "@cdrs_noMissedCalls_message": {},
   "cdrs_noRecentCalls_message": "Nessuna chiamata recente",
   "@cdrs_noRecentCalls_message": {},
+  "cdrs_noRecordedCalls_message": "Nessuna chiamata registrata",
+  "@cdrs_noRecordedCalls_message": {
+    "description": "What the Recorded filter of Recents says when none of the calls it has were recorded."
+  },
+  "cdrs_SemanticsLabel_recorded": "Registrata",
+  "@cdrs_SemanticsLabel_recorded": {
+    "description": "What a screen reader says for the mark beside the length of a call that was recorded."
+  },
+  "cdrs_Text_recording": "Registrazione della chiamata",
+  "@cdrs_Text_recording": {
+    "description": "What a recording of a call is, under the other side's name in the mini player."
+  },
   "cdrs_refreshFailed_message": "Impossibile aggiornare la cronologia chiamate - riprova",
   "@cdrs_refreshFailed_message": {},
   "common_Watch_openOnPhone_message": "Si apre sul telefono",
@@ -2485,6 +2563,14 @@
   "@recentsVisibilityFilter_outgoing": {},
   "recentsVisibilityFilter_outgoing_preposit": "in uscita",
   "@recentsVisibilityFilter_outgoing_preposit": {},
+  "recentsVisibilityFilter_recorded": "Registrate",
+  "@recentsVisibilityFilter_recorded": {
+    "description": "The Recents filter that shows only the calls that were recorded."
+  },
+  "recentsVisibilityFilter_recorded_preposit": "registrate",
+  "@recentsVisibilityFilter_recorded_preposit": {
+    "description": "The recorded filter as it stands before 'calls' inside a sentence, e.g. 'no recorded recent calls'."
+  },
   "recentTimeAfterMidnight": "{time}",
   "@recentTimeAfterMidnight": {
     "placeholders": {

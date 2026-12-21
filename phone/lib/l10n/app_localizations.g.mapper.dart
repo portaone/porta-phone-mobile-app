@@ -29,6 +29,19 @@ extension AppLocalizationsExtension on AppLocalizations {
       'alertDialogActions_no' => alertDialogActions_no,
       'alertDialogActions_ok' => alertDialogActions_ok,
       'alertDialogActions_yes' => alertDialogActions_yes,
+      'audioClip_Label_speaker' => audioClip_Label_speaker,
+      'audioClip_SemanticsLabel_nowPlaying' =>
+        audioClip_SemanticsLabel_nowPlaying,
+      'audioClip_SemanticsLabel_stopAndClose' =>
+        audioClip_SemanticsLabel_stopAndClose,
+      'audioClip_SemanticsLabel_speed' => audioClip_SemanticsLabel_speed,
+      'audioClip_Label_playbackError' => audioClip_Label_playbackError,
+      'audioClip_Label_retry' => audioClip_Label_retry,
+      'audioClip_SemanticsLabel_loading' => audioClip_SemanticsLabel_loading,
+      'audioClip_SemanticsLabel_pause' => audioClip_SemanticsLabel_pause,
+      'audioClip_SemanticsLabel_play' => audioClip_SemanticsLabel_play,
+      'audioClip_SemanticsLabel_playAgain' =>
+        audioClip_SemanticsLabel_playAgain,
       'autoprovision_errorSnackBar_invalidToken' =>
         autoprovision_errorSnackBar_invalidToken,
       'autoprovision_ReloginDialog_confirm' =>
@@ -246,6 +259,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'callNetworkQuality_theirVideoWeak' => callNetworkQuality_theirVideoWeak,
       'callPullBadge_dialogTitle' => callPullBadge_dialogTitle,
       'callPullBadge_pickupButtonTitle' => callPullBadge_pickupButtonTitle,
+      'callRecordings_Cache_description' => callRecordings_Cache_description,
+      'callRecordings_Cache_title' => callRecordings_Cache_title,
       'call_settings_additional_options' => call_settings_additional_options,
       'callStatus_appUnregistered' => callStatus_appUnregistered,
       'callStatus_connectError' => callStatus_connectError,
@@ -274,6 +289,9 @@ extension AppLocalizationsExtension on AppLocalizations {
       'call_videoView_actionLabel_fit' => call_videoView_actionLabel_fit,
       'cdrs_noMissedCalls_message' => cdrs_noMissedCalls_message,
       'cdrs_noRecentCalls_message' => cdrs_noRecentCalls_message,
+      'cdrs_noRecordedCalls_message' => cdrs_noRecordedCalls_message,
+      'cdrs_SemanticsLabel_recorded' => cdrs_SemanticsLabel_recorded,
+      'cdrs_Text_recording' => cdrs_Text_recording,
       'cdrs_refreshFailed_message' => cdrs_refreshFailed_message,
       'common_Watch_openOnPhone_message' => common_Watch_openOnPhone_message,
       'common_Watch_openOnPhone_hint' => common_Watch_openOnPhone_hint,
@@ -1205,6 +1223,9 @@ extension AppLocalizationsExtension on AppLocalizations {
       'recentsVisibilityFilter_outgoing' => recentsVisibilityFilter_outgoing,
       'recentsVisibilityFilter_outgoing_preposit' =>
         recentsVisibilityFilter_outgoing_preposit,
+      'recentsVisibilityFilter_recorded' => recentsVisibilityFilter_recorded,
+      'recentsVisibilityFilter_recorded_preposit' =>
+        recentsVisibilityFilter_recorded_preposit,
       'request_Id' => request_Id,
       'request_StatusCode' => request_StatusCode,
       'request_StatusName' => request_StatusName,
@@ -2176,6 +2197,17 @@ extension AppLocalizationsExtension on AppLocalizations {
       'agoTicker_secondsAgo' => switch (args) {
         [final num seconds] => agoTicker_secondsAgo(seconds),
         _ => throw ArgumentError('agoTicker_secondsAgo requires 1 arguments'),
+      },
+      'audioClip_Label_speed' => switch (args) {
+        [final String speed] => audioClip_Label_speed(speed),
+        _ => throw ArgumentError('audioClip_Label_speed requires 1 arguments'),
+      },
+      'audioClip_SemanticsValue_position' => switch (args) {
+        [final String position, final String duration] =>
+          audioClip_SemanticsValue_position(position, duration),
+        _ => throw ArgumentError(
+          'audioClip_SemanticsValue_position requires 2 arguments',
+        ),
       },
       'callCenter_Text_agentsOfTotal' => switch (args) {
         [final int loggedIn, final int total] => callCenter_Text_agentsOfTotal(

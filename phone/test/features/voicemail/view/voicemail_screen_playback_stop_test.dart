@@ -23,6 +23,7 @@ import 'package:webtrit_phone/features/voicemail/widgets/voicemail_tile.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/voicemail/user_voicemail.dart';
 import 'package:webtrit_phone/models/voicemail/voicemail_filter.dart';
+import 'package:webtrit_phone/services/audio_playback/audio_playback_service.dart';
 import 'package:webtrit_phone/utils/view_params/presence_view_params.dart';
 
 import '../../../mocks/fake_app_lifecycle.dart';
@@ -62,7 +63,7 @@ void main() {
   late _MockVoicemailSessionCubit session;
   late _MockAudioPlayer player;
   late StreamController<PlayerState> playerStateController;
-  late VoicemailPlaybackController controller;
+  late AudioPlaybackService controller;
   late FakeAppLifecycle appLifecycle;
 
   setUp(() {
@@ -81,11 +82,7 @@ void main() {
     when(() => player.duration).thenReturn(const Duration(seconds: 10));
 
     appLifecycle = FakeAppLifecycle();
-    controller = VoicemailPlaybackController(
-      appLifecycle: appLifecycle,
-      player: player,
-      setupAudioSession: () async {},
-    );
+    controller = AudioPlaybackService(appLifecycle: appLifecycle, player: player, setupAudioSession: (_) async {});
   });
 
   tearDown(() async {
@@ -110,7 +107,7 @@ void main() {
               ),
             ),
             Provider<AppLifecycle>.value(value: appLifecycle),
-            ChangeNotifierProvider<VoicemailPlaybackController>.value(value: controller),
+            ChangeNotifierProvider<AudioPlaybackService>.value(value: controller),
           ],
           child: PresenceViewParams(
             hybridPresenceSupport: false,
@@ -197,7 +194,9 @@ void main() {
       expect(find.byType(VoicemailTile), findsNWidgets(2));
     });
 
-    testWidgets('a message marked heard that nobody listened to takes its player with it', (tester) async {
+    // The other list - the tab or the one in settings - started it: heard by
+    // listening there, it is not kept here, and still in the mailbox.
+    testWidgets('a message heard on the other list plays on, out of these rows', (tester) async {
       whenListen(
         cubit,
         const Stream<VoicemailState>.empty(),
@@ -217,8 +216,9 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
 
-      expect(controller.activeId, isNull);
-      verify(() => player.stop()).called(1);
+      expect(controller.activeId, 'vm-1');
+      verifyNever(() => player.stop());
+      expect(find.byType(VoicemailTile), findsNothing);
     });
 
     testWidgets('playback stops when the messages heard by listening are let go of', (tester) async {

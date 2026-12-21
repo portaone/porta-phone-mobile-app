@@ -107,6 +107,11 @@ const kSipPresenceFeatureFlag = 'sipPresence';
 const kSipDialogsFeatureFlag = 'sipDialogs';
 const kConferenceFeatureFlag = 'conference';
 const kCallHistoryFeatureFlag = 'callHistory';
+
+/// Adapter capability for the recordings of calls in the history: a call
+/// record may then carry a recording id, and the recording is fetched by it.
+/// It hangs off the call history, which is where the ids arrive.
+const kRecordingsFeatureFlag = 'recordings';
 const kExtensionsFeatureFlag = 'extensions';
 
 /// Adapter capability for the call-to-action list shown in the client UI.

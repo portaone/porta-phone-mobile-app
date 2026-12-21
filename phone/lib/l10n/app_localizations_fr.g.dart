@@ -77,6 +77,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get alertDialogActions_yes => 'Oui';
 
   @override
+  String get audioClip_Label_speaker => 'Haut-parleur';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'En cours de lecture';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'Arrêter et fermer';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'Vitesse de lecture';
+
+  @override
+  String get audioClip_Label_playbackError => 'Échec de la lecture';
+
+  @override
+  String get audioClip_Label_retry => 'Réessayer';
+
+  @override
+  String get audioClip_SemanticsLabel_loading => 'Chargement';
+
+  @override
+  String get audioClip_SemanticsLabel_pause => 'Pause';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'Lecture';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'Réécouter';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position sur $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'Les identifiants d\'autoconfiguration ont été refusés par le serveur. Veuillez demander un nouveau lien de configuration';
 
@@ -714,6 +754,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callPullBadge_pickupButtonTitle => 'Décrocher';
 
   @override
+  String get callRecordings_Cache_description =>
+      'L\'écoute d\'un enregistrement d\'appel en conserve une copie locale pour une réécoute immédiate. Vider le cache libère de l\'espace ; l\'enregistrement est téléchargé à nouveau à la prochaine lecture.';
+
+  @override
+  String get callRecordings_Cache_title => 'Enregistrements d\'appels';
+
+  @override
   String get call_settings_additional_options => 'Options supplémentaires';
 
   @override
@@ -779,6 +826,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cdrs_noRecentCalls_message => 'Aucun appel récent';
+
+  @override
+  String get cdrs_noRecordedCalls_message => 'Aucun appel enregistré';
+
+  @override
+  String get cdrs_SemanticsLabel_recorded => 'Enregistré';
+
+  @override
+  String get cdrs_Text_recording => 'Enregistrement d\'appel';
 
   @override
   String get cdrs_refreshFailed_message => 'Impossible d\'actualiser l\'historique des appels - veuillez réessayer';
@@ -2855,6 +2911,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recentsVisibilityFilter_outgoing_preposit => 'sortants';
+
+  @override
+  String get recentsVisibilityFilter_recorded => 'Enregistrés';
+
+  @override
+  String get recentsVisibilityFilter_recorded_preposit => 'enregistrés';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {

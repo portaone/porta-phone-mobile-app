@@ -46,6 +46,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  archive: ^4.7.1
   async: ^2.13.1
   audio_session: ^0.2.3
   auto_route: ^11.2.0
@@ -89,6 +90,7 @@ dependencies:
   intl: any
   json_annotation: ^4.12.0
   just_audio: ^0.10.5
+  just_waveform: ^0.0.7
   linkify: ^5.0.0
   # Used only to bridge libwebrtc's native log into package:logging - the plugin's
   # injectable sink takes this package's Logger and nothing else.

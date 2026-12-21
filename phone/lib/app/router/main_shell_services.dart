@@ -9,6 +9,15 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
+/// How far back each CDR cycle reads again where recordings are shown: well
+/// past the time the switch takes to add a recording, with room for a long
+/// call, whose recording takes longer to convert.
+const _recordingsRevisit = Duration(minutes: 10);
+
+/// About twice the time a switch takes to add a short call's recording to
+/// its record (18-24 s measured).
+const _recordingLateRefreshDelay = Duration(seconds: 45);
+
 /// Bridge layers for background/periodic tasks between repositories and Blocs
 /// (connectivity recovery, scheduled polling, auto-refresh on network restore).
 ///
@@ -69,6 +78,11 @@ class MainShellServices extends StatelessWidget {
         if (featureAccess.bottomMenuConfig.getTabEnabled<RecentsBottomMenuTab>()?.supportsCallHistory == true)
           Provider<CdrsSync>(create: _createCdrsSync, dispose: (context, sync) => sync.dispose(), lazy: false),
         Provider<CdrsHistoryWalk>(create: _createCdrsHistoryWalk),
+        // One player for the session: one clip at a time across every screen
+        // that plays audio, released with the session.
+        ChangeNotifierProvider<AudioPlaybackService>(
+          create: (context) => AudioPlaybackService(appLifecycle: context.read<AppLifecycle>()),
+        ),
         if (featureAccess.voicemailAvailable)
           Provider<VoicemailSync>(
             create: _createVoicemailSync,
@@ -171,13 +185,22 @@ class MainShellServices extends StatelessWidget {
     );
   }
 
+  /// Where recordings are shown, the switch adds one to a call's record some
+  /// seconds after the call ends: the calls of the last minutes are read again
+  /// on every cycle, and a second refresh follows the call.
   CdrsSync _createCdrsSync(BuildContext context) {
-    final worker = CdrsSyncWorker(context.read<CdrsLocalRepository>(), context.read<CdrsRemoteRepository>());
+    final recordings = context.read<FeatureAccess>().recordingsAvailable;
+    final worker = CdrsSyncWorker(
+      context.read<CdrsLocalRepository>(),
+      context.read<CdrsRemoteRepository>(),
+      revisit: recordings ? _recordingsRevisit : Duration.zero,
+    );
     return CdrsSync(
       worker: worker,
       pollingService: context.read<PollingService>(),
       interval: Duration(seconds: EnvironmentConfig.CDRS_REPOSITORY_POLLING_INTERVAL_SECONDS),
       postCallRefreshDelay: Duration(seconds: EnvironmentConfig.POST_CALL_REFRESH_DELAY_SECONDS),
+      lateRefreshDelay: recordings ? _recordingLateRefreshDelay : null,
     );
   }
 

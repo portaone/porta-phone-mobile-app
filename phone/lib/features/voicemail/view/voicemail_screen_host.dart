@@ -21,9 +21,9 @@ import 'voicemail_screen.dart';
 ///
 /// Built per entry point rather than for the session: the cubit's state is the
 /// screen's - which view is on, what is selected, the trash while it is looked
-/// at - and the playback controller stops the audio when the screen it belongs
-/// to goes away. The mailbox itself, and the count behind a badge, are the
-/// session's: `VoicemailSessionCubit`, which the screen's cubit follows.
+/// at. The mailbox itself, and the count behind a badge, are the session's:
+/// `VoicemailSessionCubit`, which the screen's cubit follows; so is the player,
+/// and a message started here plays on when the screen goes away.
 class VoicemailScreenHost extends StatelessWidget {
   const VoicemailScreenHost({super.key, required this.child});
 
@@ -68,9 +68,6 @@ class VoicemailScreenHost extends StatelessWidget {
         // Built again on every rebuild (a language change among them), so
         // the dates follow the app language.
         Provider<VoicemailScreenContext>.value(value: screenContext),
-        ChangeNotifierProvider(
-          create: (context) => VoicemailPlaybackController(appLifecycle: context.read<AppLifecycle>()),
-        ),
       ],
       child: child,
     );

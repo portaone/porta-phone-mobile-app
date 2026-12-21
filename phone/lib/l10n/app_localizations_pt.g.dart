@@ -77,6 +77,46 @@ class AppLocalizationsPt extends AppLocalizations {
   String get alertDialogActions_yes => 'Sim';
 
   @override
+  String get audioClip_Label_speaker => 'Alto-falante';
+
+  @override
+  String audioClip_Label_speed(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String get audioClip_SemanticsLabel_nowPlaying => 'Reproduzindo agora';
+
+  @override
+  String get audioClip_SemanticsLabel_stopAndClose => 'Parar e fechar';
+
+  @override
+  String get audioClip_SemanticsLabel_speed => 'Velocidade de reprodução';
+
+  @override
+  String get audioClip_Label_playbackError => 'Falha na reprodução';
+
+  @override
+  String get audioClip_Label_retry => 'Tentar novamente';
+
+  @override
+  String get audioClip_SemanticsLabel_loading => 'Carregando';
+
+  @override
+  String get audioClip_SemanticsLabel_pause => 'Pausar';
+
+  @override
+  String get audioClip_SemanticsLabel_play => 'Reproduzir';
+
+  @override
+  String get audioClip_SemanticsLabel_playAgain => 'Reproduzir novamente';
+
+  @override
+  String audioClip_SemanticsValue_position(String position, String duration) {
+    return '$position de $duration';
+  }
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'As credenciais de configuração automática foram rejeitadas pelo servidor. Solicite um novo link de configuração';
 
@@ -706,6 +746,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callPullBadge_pickupButtonTitle => 'Atender';
 
   @override
+  String get callRecordings_Cache_description =>
+      'Ao reproduzir uma gravação de chamada, uma cópia local é mantida para repetições imediatas. A limpeza libera espaço; a gravação é baixada novamente na próxima vez que for reproduzida.';
+
+  @override
+  String get callRecordings_Cache_title => 'Gravações de chamadas';
+
+  @override
   String get call_settings_additional_options => 'Opções adicionais';
 
   @override
@@ -771,6 +818,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cdrs_noRecentCalls_message => 'Nenhuma chamada recente';
+
+  @override
+  String get cdrs_noRecordedCalls_message => 'Nenhuma chamada gravada';
+
+  @override
+  String get cdrs_SemanticsLabel_recorded => 'Gravada';
+
+  @override
+  String get cdrs_Text_recording => 'Gravação da chamada';
 
   @override
   String get cdrs_refreshFailed_message => 'Não foi possível atualizar o histórico de chamadas - tente novamente';
@@ -2837,6 +2893,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get recentsVisibilityFilter_outgoing_preposit => 'efetuadas';
+
+  @override
+  String get recentsVisibilityFilter_recorded => 'Gravadas';
+
+  @override
+  String get recentsVisibilityFilter_recorded_preposit => 'gravadas';
 
   @override
   String recentTimeAfterMidnight(DateTime time) {
