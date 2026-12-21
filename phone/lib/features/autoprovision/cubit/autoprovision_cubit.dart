@@ -112,7 +112,8 @@ class AutoprovisionCubit extends Cubit<AutoprovisionState> with SystemInfoApiMap
         });
       }
 
-      _logger.info('processToken success: $systemInfo, $session');
+      // The session itself is not logged: its text carries the new session token.
+      _logger.info('processToken success: $systemInfo, userId: $userId, tenantId: $tenantId');
       emit(AutoprovisionState.sessionCreated(systemInfo, token, userId, coreUrl, tenantId));
     } catch (e) {
       _logger.warning('processToken error: $e');

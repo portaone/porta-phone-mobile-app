@@ -19,8 +19,14 @@ class AutoprovisionConfig {
   final String? oldCoreUrl;
   final String coreVersionConstraint;
 
+  /// The text of this config for a log line.
+  ///
+  /// Both tokens are sign-in credentials: the config token creates a session
+  /// and the old token is the session the user is signed in with. A log line
+  /// leaves the device with every crash report and with the logs a user
+  /// sends, so the text says only whether a session is being replaced.
   @override
   String toString() {
-    return 'configToken: $configToken, oldToken: $oldToken, tenantId: $tenantId, oldTenantId: $oldTenantId, defaultCoreUrl: $defaultCoreUrl, coreUrl: $coreUrl, oldCoreUrl: $oldCoreUrl, coreVersionConstraint: $coreVersionConstraint';
+    return 'replacesSession: ${oldToken != null}, tenantId: $tenantId, oldTenantId: $oldTenantId, defaultCoreUrl: $defaultCoreUrl, coreUrl: $coreUrl, oldCoreUrl: $oldCoreUrl, coreVersionConstraint: $coreVersionConstraint';
   }
 }

@@ -163,7 +163,12 @@ class _EmbeddedScreenState extends State<EmbeddedScreen> {
   }
 
   void _onBlocStateChanged(BuildContext context, EmbeddedState state) {
-    _logger.info('onBlocStateChanged: $state');
+    // The payload holds what the page signs in with - the session token and
+    // the tokens of the external page - so only its keys are logged.
+    _logger.info(
+      'onBlocStateChanged: payload ${state.payload.keys.toList()}, url ${state.currentUrl}, '
+      'canGoBack ${state.canGoBack}, intent ${state.intent}',
+    );
 
     if (state.isReadyToInjectedScript) _pageInjectionStrategy.setPayload(state.payload);
     if (state.isReloadWebView) _webViewController.reloadPage();

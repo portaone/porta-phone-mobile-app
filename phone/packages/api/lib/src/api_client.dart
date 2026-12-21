@@ -233,15 +233,25 @@ class WebtritApiClient {
                 httpResponse.statusCode == 204 ||
                 httpResponse.statusCode == 304);
         // A read that succeeded is routine (polls and refreshes); a change or
-        // a failure is what an investigation looks for. The body is detail:
-        // only where the detail level is logged too.
+        // a failure is what an investigation looks for.
         final succeeded = const {200, 201, 204, 304}.contains(httpResponse.statusCode);
         final responseLevel = succeeded && method.toUpperCase() == 'GET' ? Level.FINE : Level.INFO;
         _logger.log(
           responseLevel,
           '${method.toUpperCase()} ${url.path} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId'
-          '${logBody && _logger.isLoggable(Level.FINE) ? ', response body: ${bodyForLog(httpResponse.body)}' : ', response bytes: ${httpResponse.bodyBytes.length}'}',
+          ', response bytes: ${httpResponse.bodyBytes.length}',
         );
+        // The body is detail, in a record of its own at the detail level. It
+        // never rides the record above: a sign-in is answered with the session
+        // token and a refused one with the token of the waiting login, and a
+        // record from INFO up leaves the device with every crash report.
+        if (logBody) {
+          _logger.fine(
+            () =>
+                '${method.toUpperCase()} ${url.path} response for requestId: $xRequestId'
+                ', response body: ${bodyForLog(responseData)}',
+          );
+        }
 
         // 201 belongs here with the rest: it is how a backend says it created
         // something, and voicemail forwarding is the first call in this client to
