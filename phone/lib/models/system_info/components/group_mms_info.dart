@@ -5,7 +5,7 @@ import 'package:equatable/equatable.dart';
 ///
 /// A core that predates groups reports nothing, which reads as [none].
 class GroupMmsInfo with Equatable {
-  const GroupMmsInfo({this.available = false, this.maxRecipients});
+  const GroupMmsInfo({this.available = false, this.maxRecipients, this.tollFreeSenders = true});
 
   static const none = GroupMmsInfo();
 
@@ -16,12 +16,18 @@ class GroupMmsInfo with Equatable {
   /// outside, and then it can only be read.
   final int? maxRecipients;
 
+  /// Whether a toll-free number of the user may start a group or write to one
+  /// (`toll_free_senders`). True for a core that does not say: the core still
+  /// refuses such a message (`group_mms_toll_free`), and the app only stops
+  /// offering what would be refused.
+  final bool tollFreeSenders;
+
   /// Whether a new group can be started: a group has at least two recipients,
   /// so a limit below that leaves nothing to offer.
   bool get canStartGroups => available && (maxRecipients ?? 0) >= 2;
 
   @override
-  List<Object?> get props => [available, maxRecipients];
+  List<Object?> get props => [available, maxRecipients, tollFreeSenders];
 
   @override
   bool get stringify => true;

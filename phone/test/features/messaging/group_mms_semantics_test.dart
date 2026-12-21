@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
@@ -13,6 +14,8 @@ import 'package:webtrit_phone/models/models.dart';
 
 import '../../helpers/helpers.dart';
 import 'conversation_screen_harness.dart';
+
+class _MockSmsBuilder extends MockCubit<SmsCBState> implements SmsConversationBuilderCubit {}
 
 void main() {
   Widget wrap(Widget child) => MaterialApp(
@@ -166,7 +169,13 @@ void main() {
       );
     });
 
-    Future<void> pumpList(WidgetTester tester, {String? userNumber, bool readOnly = false}) async {
+    Future<void> pumpList(
+      WidgetTester tester, {
+      String? userNumber,
+      bool readOnly = false,
+      bool senderAllowed = true,
+      List<GroupMmsOutboxMessageEntry> outboxMessages = const [],
+    }) async {
       await tester.pumpWidget(
         RepositoryProvider<AppTime>.value(
           value: AppTime(is24HourFormat: true),
@@ -179,8 +188,9 @@ void main() {
                 userNumbers: const ['+19404060052'],
                 userNumber: userNumber,
                 readOnly: readOnly,
+                senderAllowed: senderAllowed,
                 messages: const [],
-                outboxMessages: const [],
+                outboxMessages: outboxMessages,
                 readCursors: const [],
                 fetchingHistory: false,
                 historyEndReached: true,
@@ -218,6 +228,102 @@ void main() {
       await pumpList(tester);
       expect(find.bySemanticsIdentifier(messageInputId), findsNothing);
       expect(find.text('You are not in this group any more'), findsOneWidget);
+
+      await pumpList(tester, userNumber: '+18005550100', senderAllowed: false);
+      expect(find.bySemanticsIdentifier(messageInputId), findsNothing);
+      expect(find.bySemanticsIdentifier(groupMmsReadOnlyNoticeId), findsOneWidget);
+      expect(find.text('Group messages cannot be sent from your toll-free number.'), findsOneWidget);
+
+      handle.dispose();
+    });
+
+    testWidgets('offers a message that was not sent Delete and no Retry where the number may not send', (tester) async {
+      final handle = tester.ensureSemantics();
+      final failed = GroupMmsOutboxMessageEntry(
+        idKey: 'k1',
+        fromPhoneNumber: '+18005550100',
+        toPhoneNumbers: const ['+12125550101', '+13105550102'],
+        content: 'hello all',
+        conversationId: 3,
+        state: ChatOutboxState.failed,
+        failureCode: 'group_mms_toll_free',
+        createdAt: DateTime(2026, 9, 1, 9, 41),
+      );
+
+      Future<void> openMenu() async {
+        await tester.tap(find.text('hello all'));
+        // The bubble puts the keyboard away first and waits for it on a timer.
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await pumpList(tester, userNumber: '+18005550100', senderAllowed: false, outboxMessages: [failed]);
+      await openMenu();
+      expect(find.bySemanticsIdentifier(chatMessageMenuDiscardId), findsOneWidget);
+      expect(find.bySemanticsIdentifier(chatMessageMenuRetryId), findsNothing);
+
+      // Where the number may send, the same message is offered again.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await pumpList(tester, userNumber: '+18005550100', outboxMessages: [failed]);
+      await openMenu();
+      expect(find.bySemanticsIdentifier(chatMessageMenuRetryId), findsOneWidget);
+
+      handle.dispose();
+    });
+  });
+
+  group('Create group of a new SMS', () {
+    late _MockSmsBuilder builder;
+
+    setUp(() {
+      builder = _MockSmsBuilder();
+      when(() => builder.groupsEnabled).thenReturn(true);
+      when(() => builder.maxRecipients).thenReturn(10);
+    });
+
+    Future<void> pumpBuilder(WidgetTester tester, {required bool groupStartBlocked}) async {
+      whenListen(
+        builder,
+        const Stream<SmsCBState>.empty(),
+        initialState: SmsCBCommon(const [], groupStartBlocked: groupStartBlocked),
+      );
+      await tester.pumpWidget(
+        wrap(
+          BlocProvider<SmsConversationBuilderCubit>.value(value: builder, child: const SmsConversationBuilderView()),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('is disabled with why when no number of the user\'s may start a group', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await pumpBuilder(tester, groupStartBlocked: true);
+
+      expect(
+        tester.getSemantics(find.bySemanticsIdentifier(smsBuilderCreateGroupId)),
+        isSemantics(
+          label: 'Create group\nGroup messages cannot be sent from toll-free numbers',
+          identifier: smsBuilderCreateGroupId,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+
+      handle.dispose();
+    });
+
+    testWidgets('starts a group otherwise', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await pumpBuilder(tester, groupStartBlocked: false);
+
+      final create = find.bySemanticsIdentifier(smsBuilderCreateGroupId);
+      expectTapTargetSemantics(tester, create, label: 'Create group', identifier: smsBuilderCreateGroupId);
+      await tapViaSemantics(tester, create);
+      verify(() => builder.onCreateGroupChosen()).called(1);
 
       handle.dispose();
     });

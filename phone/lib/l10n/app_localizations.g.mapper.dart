@@ -785,6 +785,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_ConversationBuilders_create,
       'messaging_ConversationBuilders_createGroup' =>
         messaging_ConversationBuilders_createGroup,
+      'messaging_ConversationBuilders_createGroupTollFree' =>
+        messaging_ConversationBuilders_createGroupTollFree,
       'messaging_ConversationBuilders_externalContacts_heading' =>
         messaging_ConversationBuilders_externalContacts_heading,
       'messaging_ConversationBuilders_invalidNumber_message1' =>
@@ -901,6 +903,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_MessageView_notSentGroupMmsNotSupported,
       'messaging_MessageView_notSentGroupMmsTollFree' =>
         messaging_MessageView_notSentGroupMmsTollFree,
+      'messaging_MessageView_notSentSmsTollFree' =>
+        messaging_MessageView_notSentSmsTollFree,
       'messaging_MessageView_deliveryDetails' =>
         messaging_MessageView_deliveryDetails,
       'messaging_GroupMmsDeliverySheet_title' =>
@@ -921,6 +925,10 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_GroupMmsInfo_participantsHeadline,
       'messaging_MessageListView_groupMmsReadOnly' =>
         messaging_MessageListView_groupMmsReadOnly,
+      'messaging_MessageListView_groupMmsTollFree' =>
+        messaging_MessageListView_groupMmsTollFree,
+      'messaging_MessageListView_smsTollFree' =>
+        messaging_MessageListView_smsTollFree,
       'messaging_GroupMmsInfo_yourNumber' => messaging_GroupMmsInfo_yourNumber,
       'messaging_MessageField_hint' => messaging_MessageField_hint,
       'messaging_MessageListView_typingTrail' =>

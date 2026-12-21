@@ -52,6 +52,7 @@ class _SmsConversationScreenState extends State<SmsConversationScreen> {
     final appTime = context.read<AppTime>();
     final locale = Localizations.localeOf(context);
     final muteAvailable = context.read<FeatureAccess>().conversationMuteAvailable;
+    final senderRules = messagingBloc.state.messagingConfig.senderRules;
     final userSettings =
         context.watch<ConversationUserSettingsCubit?>()?.state ?? const ConversationUserSettingsState();
 
@@ -77,6 +78,11 @@ class _SmsConversationScreenState extends State<SmsConversationScreen> {
               if (userNumber != null) recipientNumber = firstNumber == userNumber ? secondNumber : firstNumber;
 
               if (loading) return const SizedBox();
+
+              // A number of the user's the core does not let send texts (a
+              // toll-free one, where it says so) takes no reply; unknown, the
+              // core decides on send.
+              final senderAllowed = userNumber == null || senderRules.canSendSms(userNumber);
 
               // Nothing to mute until the conversation exists on the core.
               final conversationId = state is SCSReady ? state.conversation?.id : null;
@@ -186,6 +192,7 @@ class _SmsConversationScreenState extends State<SmsConversationScreen> {
                           return SmsMessageListView(
                             userId: userId,
                             userNumber: userNumber,
+                            senderAllowed: senderAllowed,
                             messages: state.messages,
                             outboxMessages: state.outboxMessages,
                             outboxMessageDeletes: state.outboxMessageDeletes,
@@ -222,6 +229,7 @@ class _SmsConversationScreenState extends State<SmsConversationScreen> {
                   state: state,
                   userId: userId,
                   userNumber: userNumber,
+                  senderAllowed: senderAllowed,
                   title: recipientNumber ?? '$firstNumber, $secondNumber',
                 ),
               );

@@ -10,7 +10,9 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 /// An SMS conversation on a watch: the thread with Reply on the edge; no
-/// menu: muting and deleting the conversation stay on the phone.
+/// menu: muting and deleting the conversation stay on the phone. From a
+/// number of the user's that may not send texts there is no Reply, and the
+/// phone's notice says why in its place.
 class SmsConversationScreenWatch extends StatelessWidget {
   const SmsConversationScreenWatch({
     super.key,
@@ -18,6 +20,7 @@ class SmsConversationScreenWatch extends StatelessWidget {
     required this.userId,
     required this.userNumber,
     required this.title,
+    this.senderAllowed = true,
   });
 
   final SmsConversationState state;
@@ -27,6 +30,9 @@ class SmsConversationScreenWatch extends StatelessWidget {
   final String? userNumber;
 
   final String title;
+
+  /// Whether [userNumber] may send texts; false, the thread takes no reply.
+  final bool senderAllowed;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +55,8 @@ class SmsConversationScreenWatch extends StatelessWidget {
           onRead: conversationCubit.userReadedUntilUpdate,
           readUntil: ready?.readCursors.userReadedUntil(userId),
           maxLength: kAppMessagingMaxLength,
+          readOnlyNote: senderAllowed ? null : context.l10n.messaging_MessageListView_smsTollFree,
+          readOnlyNoteIdentifier: smsReadOnlyNoticeId,
         ),
       ),
     );

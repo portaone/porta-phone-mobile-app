@@ -28,7 +28,9 @@ class GroupMmsConversationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final userId = context.read<MessagingBloc>().state.userId;
+    final messagingState = context.read<MessagingBloc>().state;
+    final userId = messagingState.userId;
+    final senderRules = messagingState.messagingConfig.senderRules;
 
     return BlocConsumer<GroupMmsConversationCubit, GroupMmsConversationState>(
       listenWhen: (previous, current) => previous.status != current.status,
@@ -39,7 +41,13 @@ class GroupMmsConversationScreen extends StatelessWidget {
             if (loading) return const SizedBox();
 
             final title = GroupMmsConversation.numbersTitle(state.numbers, userNumbers);
-            final userNumber = state.numbers.where(userNumbers.contains).firstOrNull;
+            // The reply goes from the first of the user's numbers in the group
+            // that may send group messages, not merely the first of them.
+            final userNumber = GroupMmsConversation.senderNumber(
+              state.numbers,
+              userNumbers,
+              canSend: senderRules.canSendGroupMms,
+            );
 
             return Scaffold(
               extendBodyBehindAppBar: true,
@@ -52,13 +60,20 @@ class GroupMmsConversationScreen extends StatelessWidget {
                 title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
                 actions: [
                   // Nothing to show until the group exists on the core.
-                  if (state.conversation != null) GroupMmsInfoButton(onPressed: () => _openInfo(context, userNumbers)),
+                  if (state.conversation != null)
+                    GroupMmsInfoButton(onPressed: () => _openInfo(context, userNumbers, senderRules)),
                 ],
               ),
               // Anchor of the screen: a group looks like a one-to-one thread.
               body: SemanticId(
                 identifier: groupMmsConversationScreenId,
-                child: _Body(state: state, userId: userId, userNumbers: userNumbers, userNumber: userNumber),
+                child: _Body(
+                  state: state,
+                  userId: userId,
+                  userNumbers: userNumbers,
+                  userNumber: userNumber,
+                  senderAllowed: userNumber == null || senderRules.canSendGroupMms(userNumber),
+                ),
               ),
             );
           },
@@ -67,7 +82,7 @@ class GroupMmsConversationScreen extends StatelessWidget {
     );
   }
 
-  void _openInfo(BuildContext context, List<String> userNumbers) {
+  void _openInfo(BuildContext context, List<String> userNumbers, SmsSenderRules senderRules) {
     final cubit = context.read<GroupMmsConversationCubit>();
     final userSettingsCubit = context.read<ConversationUserSettingsCubit?>();
     final muteAvailable = context.read<FeatureAccess>().conversationMuteAvailable;
@@ -97,7 +112,8 @@ class GroupMmsConversationScreen extends StatelessWidget {
               final mute = userSettings?.activeGroupMmsConversationMute(conversation.id) ?? NotificationMute.none;
               return GroupMmsInfoView(
                 otherNumbers: conversation.otherNumbers(userNumbers),
-                userNumber: conversation.userNumber(userNumbers),
+                // The number a reply goes from, as the screen chooses it.
+                userNumber: conversation.userNumber(userNumbers, canSend: senderRules.canSendGroupMms),
                 timeFormat: appTime.hourMinuteFormat(locale),
                 dateFormat: appTime.dayMonthFormat(locale),
                 mute: muteAvailable ? mute : null,
@@ -134,12 +150,19 @@ class GroupMmsInfoButton extends StatelessWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.state, required this.userId, required this.userNumbers, required this.userNumber});
+  const _Body({
+    required this.state,
+    required this.userId,
+    required this.userNumbers,
+    required this.userNumber,
+    required this.senderAllowed,
+  });
 
   final GroupMmsConversationState state;
   final String userId;
   final List<String> userNumbers;
   final String? userNumber;
+  final bool senderAllowed;
 
   @override
   Widget build(BuildContext context) {
@@ -153,6 +176,7 @@ class _Body extends StatelessWidget {
           userNumbers: userNumbers,
           userNumber: userNumber,
           readOnly: state.readOnly,
+          senderAllowed: senderAllowed,
           messages: state.messages,
           outboxMessages: state.outboxMessages,
           readCursors: state.readCursors,

@@ -1722,6 +1722,10 @@
   "@messaging_ConversationBuilders_create": {},
   "messaging_ConversationBuilders_createGroup": "สร้างกลุ่ม",
   "@messaging_ConversationBuilders_createGroup": {},
+  "messaging_ConversationBuilders_createGroupTollFree": "ไม่สามารถส่งข้อความกลุ่มจากหมายเลขโทรฟรีได้",
+  "@messaging_ConversationBuilders_createGroupTollFree": {
+    "description": "Under the disabled \"Create group\" of a new SMS when none of the user's own numbers may start a group: the server does not let toll-free numbers send group messages."
+  },
   "messaging_ConversationBuilders_externalContacts_heading": "รายชื่อติดต่อ Cloud PBX",
   "@messaging_ConversationBuilders_externalContacts_heading": {},
   "messaging_ConversationBuilders_invalidNumber_message1": "รายชื่อนี้มีหมายเลขโทรศัพท์ไม่ถูกต้อง ควรอยู่ในรูปแบบ ",
@@ -1938,6 +1942,10 @@
   "@messaging_MessageView_notSentGroupMmsTollFree": {
     "description": "Under \"Not sent\" on a group message the SMS provider refused from this sender number (toll-free numbers cannot send group messages)."
   },
+  "messaging_MessageView_notSentSmsTollFree": "หมายเลขนี้ไม่สามารถส่งข้อความได้",
+  "@messaging_MessageView_notSentSmsTollFree": {
+    "description": "Under a number the user cannot send a new SMS from, in the choice of the sender number, and under \"Not sent\" on an SMS the server refused from this sender number (toll-free numbers cannot send texts)."
+  },
   "messaging_MessageView_notDeliveredTo": "{count, plural, other{ส่งไม่ถึง {count} คน}}",
   "@messaging_MessageView_notDeliveredTo": {
     "description": "Under one of the user's own group messages when it did not reach some recipients; tap the message for details.",
@@ -1986,6 +1994,14 @@
   "messaging_MessageListView_groupMmsReadOnly": "กลุ่มนี้ใหญ่เกินกว่าจะตอบกลับได้",
   "@messaging_MessageListView_groupMmsReadOnly": {
     "description": "Shown in place of the message field of a group MMS conversation with more recipients than the SMS provider takes."
+  },
+  "messaging_MessageListView_groupMmsTollFree": "ไม่สามารถส่งข้อความกลุ่มจากหมายเลขโทรฟรีของคุณได้",
+  "@messaging_MessageListView_groupMmsTollFree": {
+    "description": "Shown in place of the message field of a group MMS conversation whose number of the user's is toll-free and may not send group messages."
+  },
+  "messaging_MessageListView_smsTollFree": "ไม่สามารถส่งข้อความจากหมายเลขโทรฟรีของคุณได้",
+  "@messaging_MessageListView_smsTollFree": {
+    "description": "Shown in place of the message field of an SMS conversation whose number of the user's is toll-free and may not send texts."
   },
   "messaging_GroupMmsInfo_yourNumber": "หมายเลขของคุณ",
   "@messaging_GroupMmsInfo_yourNumber": {
