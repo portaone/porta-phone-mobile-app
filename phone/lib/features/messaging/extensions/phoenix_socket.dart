@@ -432,6 +432,10 @@ extension PhoenixChannelExt on PhoenixChannel {
         'reply_to_id': outboxEntry.replyToId,
         'forwarded_from_id': outboxEntry.forwardFromId,
         'author_id': outboxEntry.authorId,
+        // The core's ids of its files, in their order; left out for a text,
+        // which a core that knows no attachments then takes as before.
+        if (outboxEntry.attachments.isNotEmpty)
+          'attachment_ids': [for (final file in outboxEntry.attachments) ?file.attachmentId],
       };
       final req = await push('message:new', payload).future;
       final response = req.response;
@@ -540,6 +544,10 @@ extension PhoenixChannelExt on PhoenixChannel {
         'from_phone_number': outboxEntry.fromPhoneNumber,
         'to_phone_number': outboxEntry.toPhoneNumber,
         'recepient_id': outboxEntry.recepientId,
+        // As for a chat message: the core's ids of its files, in their order,
+        // left out for a text.
+        if (outboxEntry.attachments.isNotEmpty)
+          'attachment_ids': [for (final file in outboxEntry.attachments) ?file.attachmentId],
       };
       final req = await push('sms:message:new', payload).future;
       final response = req.response;
@@ -972,6 +980,58 @@ extension PhoenixChannelExt on PhoenixChannel {
     }
   }
 
+  /// The attachments of [kinds] of the chat of this channel, newest message
+  /// first, of the messages older than [createdBefore] when given.
+  ///
+  /// [limit] counts attachments, at most 100; the core completes a page to the
+  /// end of its last message, so a page may hold a few more.
+  Future<List<ConversationAttachment>> chatAttachmentHistory(
+    List<AttachmentKind> kinds,
+    int limit, {
+    DateTime? createdBefore,
+  }) => _attachmentHistory('attachment:history', kinds, limit, createdBefore);
+
+  /// [chatAttachmentHistory] of the SMS conversation of this channel.
+  Future<List<ConversationAttachment>> smsAttachmentHistory(
+    List<AttachmentKind> kinds,
+    int limit, {
+    DateTime? createdBefore,
+  }) => _attachmentHistory('sms:attachment:history', kinds, limit, createdBefore);
+
+  /// [chatAttachmentHistory] of the group MMS conversation of this channel:
+  /// nothing of what the user cleared.
+  Future<List<ConversationAttachment>> groupMmsAttachmentHistory(
+    List<AttachmentKind> kinds,
+    int limit, {
+    DateTime? createdBefore,
+  }) => _attachmentHistory('group_mms:attachment:history', kinds, limit, createdBefore);
+
+  Future<List<ConversationAttachment>> _attachmentHistory(
+    String event,
+    List<AttachmentKind> kinds,
+    int limit,
+    DateTime? createdBefore,
+  ) async {
+    try {
+      final payload = <String, dynamic>{
+        'kinds': [for (final kind in kinds) kind.name],
+        'limit': limit,
+        if (createdBefore != null) 'created_before': createdBefore.toUtc().toIso8601String(),
+      };
+      final req = await push(event, payload).future;
+
+      if (req.isOk) return MessageAttachmentPhxMapper.historyFromMap(req.response);
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error fetching attachment history $kinds $limit $createdBefore',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
   /// Up to [limit] messages of the group changed after [updatedAfter], oldest first.
   Future<List<GroupMmsMessage>> groupMmsMessageUpdates(DateTime updatedAfter, int limit) async {
     try {
@@ -1006,6 +1066,10 @@ extension PhoenixChannelExt on PhoenixChannel {
         'to_phone_numbers': outboxEntry.toPhoneNumbers,
         'content': outboxEntry.content,
         'idempotency_key': outboxEntry.idKey,
+        // As for a chat message: the core's ids of its files, in their order,
+        // left out for a text.
+        if (outboxEntry.attachments.isNotEmpty)
+          'attachment_ids': [for (final file in outboxEntry.attachments) ?file.attachmentId],
       };
       final req = await push('group_mms:message:new', payload).future;
       final response = req.response;

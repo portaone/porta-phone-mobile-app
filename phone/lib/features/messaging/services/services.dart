@@ -1,4 +1,7 @@
+export 'attachments_cleanup_worker.dart';
+export 'attachments_preload_worker.dart';
 export 'messaging_push_service.dart';
+export 'outbox/attachments_outbox_worker.dart';
 export 'outbox/chats_outbox_worker.dart';
 export 'outbox/conversation_outbox_worker.dart';
 export 'outbox/group_mms_outbox_worker.dart';

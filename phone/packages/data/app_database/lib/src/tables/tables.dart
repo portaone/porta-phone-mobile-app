@@ -10,6 +10,8 @@ export 'chat_messages_table.dart';
 export 'chat_outbox_message_delete_table.dart';
 export 'chat_outbox_message_edit_table.dart';
 export 'chat_outbox_message_table.dart';
+export 'message_attachments_table.dart';
+export 'outbox_attachments_table.dart';
 export 'chat_outbox_read_cursors_table.dart';
 export 'chats_table.dart';
 export 'contact_emails_table.dart';

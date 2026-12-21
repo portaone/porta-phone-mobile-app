@@ -52,6 +52,20 @@
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE"
         tools:node="remove"/>
+    <!-- open_filex and v_video_compressor declare access to all photos, videos, audio and shared
+         files, which the app never uses: what a message carries is picked in the system's own
+         windows, which hand over only what the user picked, and a received file is opened and
+         converted from the app's own copy. Kept out, so that the app asks for nothing it does not
+         need and Google Play wants no justification for access to the whole gallery. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
+    <!-- Saving a received picture or video to the gallery (gal) needs it on Android 9 and older;
+         from Android 10 a file is added through the media store with no permission. Declared
+         here, not left to the manifest of a plugin that happens to declare it too
+         (v_video_compressor): the feature must not go when that plugin changes. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <application
         android:label="${appName}"
         android:name=".MainApplication"
