@@ -2250,6 +2250,89 @@
   },
   "notifications_successSnackBar_appOnline": "แอปพลิเคชันของคุณออนไลน์อยู่",
   "@notifications_successSnackBar_appOnline": {},
+  "notifications_call_incomingDescription": "คุณมีสายเรียกเข้าจาก {callerName}",
+  "@notifications_call_incomingDescription": {
+    "description": "Body of the Android notification of a ringing audio call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_incomingVideoTitle": "สายวิดีโอเรียกเข้า",
+  "@notifications_call_incomingVideoTitle": {
+    "description": "Title of the Android notification of a ringing video call."
+  },
+  "notifications_call_incomingVideoDescription": "คุณมีสายวิดีโอเรียกเข้าจาก {callerName}",
+  "@notifications_call_incomingVideoDescription": {
+    "description": "Body of the Android notification of a ringing video call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_answerButton": "รับสาย",
+  "@notifications_call_answerButton": {
+    "description": "Button of an Android call notification that answers a ringing or a waiting call."
+  },
+  "notifications_call_declineButton": "ปฏิเสธ",
+  "@notifications_call_declineButton": {
+    "description": "Button of an Android call notification that declines a ringing call."
+  },
+  "notifications_call_hangUpButton": "วางสาย",
+  "@notifications_call_hangUpButton": {
+    "description": "Button of the Android notification of a call in progress that ends the call."
+  },
+  "notifications_call_unknownCaller": "ผู้โทรที่ไม่รู้จัก",
+  "@notifications_call_unknownCaller": {
+    "description": "Shown in an Android call notification in place of a caller without a name or number."
+  },
+  "notifications_call_activeTitle": "สายที่กำลังสนทนา",
+  "@notifications_call_activeTitle": {
+    "description": "Title of the Android notification of one call in progress."
+  },
+  "notifications_call_activeSeveralTitle": "สายที่กำลังสนทนาหลายสาย",
+  "@notifications_call_activeSeveralTitle": {
+    "description": "Title of the Android notification of several calls in progress."
+  },
+  "notifications_call_queuedTitle": "สายที่รออยู่",
+  "@notifications_call_queuedTitle": {
+    "description": "Title of the Android notification of a call that waits while another incoming call rings."
+  },
+  "notifications_call_queuedDescription": "{callerName} กำลังรอขณะที่มีสายอื่นเรียกเข้า",
+  "@notifications_call_queuedDescription": {
+    "description": "Body of the Android notification of a call that waits while another incoming call rings. {callerName} is the waiting caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_declineRingingButton": "ปฏิเสธสายปัจจุบัน",
+  "@notifications_call_declineRingingButton": {
+    "description": "Button of the notification of a waiting call: declines the call ringing now, so the waiting one rings."
+  },
+  "notifications_call_screenShareTitle": "กำลังแชร์หน้าจอของคุณ",
+  "@notifications_call_screenShareTitle": {
+    "description": "Title of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_screenShareDescription": "คู่สนทนาเห็นหน้าจอของคุณ",
+  "@notifications_call_screenShareDescription": {
+    "description": "Body of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_outgoingTitle": "สายโทรออก",
+  "@notifications_call_outgoingTitle": {
+    "description": "Title of the Android notification of an outgoing call the other side has not answered yet."
+  },
+  "notifications_signaling_title": "บริการโทร",
+  "@notifications_signaling_title": {
+    "description": "Title of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
+  "notifications_signaling_description": "กำลังรอสายเรียกเข้า",
+  "@notifications_signaling_description": {
+    "description": "Body of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
   "notifications_missedCall_title": "สายที่ไม่ได้รับ",
   "@notifications_missedCall_title": {},
   "notifications_missedCall_unknownCaller": "ไม่ทราบ",

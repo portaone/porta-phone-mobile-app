@@ -669,7 +669,7 @@
   "@call_description_incoming": {},
   "call_description_inviteToAttendedTransfer": "Sei stato invitato a unirti a una chiamata di trasferimento assistito",
   "@call_description_inviteToAttendedTransfer": {},
-  "call_description_outgoing": "Chiamata in corso",
+  "call_description_outgoing": "Chiamata in uscita",
   "@call_description_outgoing": {},
   "call_description_requestToAttendedTransfer": "Richiesta di trasferimento",
   "@call_description_requestToAttendedTransfer": {},
@@ -2247,6 +2247,89 @@
   },
   "notifications_successSnackBar_appOnline": "La tua apllicazione è online",
   "@notifications_successSnackBar_appOnline": {},
+  "notifications_call_incomingDescription": "Hai una chiamata in arrivo da {callerName}",
+  "@notifications_call_incomingDescription": {
+    "description": "Body of the Android notification of a ringing audio call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_incomingVideoTitle": "Videochiamata in arrivo",
+  "@notifications_call_incomingVideoTitle": {
+    "description": "Title of the Android notification of a ringing video call."
+  },
+  "notifications_call_incomingVideoDescription": "Hai una videochiamata in arrivo da {callerName}",
+  "@notifications_call_incomingVideoDescription": {
+    "description": "Body of the Android notification of a ringing video call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_answerButton": "Rispondi",
+  "@notifications_call_answerButton": {
+    "description": "Button of an Android call notification that answers a ringing or a waiting call."
+  },
+  "notifications_call_declineButton": "Rifiuta",
+  "@notifications_call_declineButton": {
+    "description": "Button of an Android call notification that declines a ringing call."
+  },
+  "notifications_call_hangUpButton": "Riaggancia",
+  "@notifications_call_hangUpButton": {
+    "description": "Button of the Android notification of a call in progress that ends the call."
+  },
+  "notifications_call_unknownCaller": "Chiamante sconosciuto",
+  "@notifications_call_unknownCaller": {
+    "description": "Shown in an Android call notification in place of a caller without a name or number."
+  },
+  "notifications_call_activeTitle": "Chiamata attiva",
+  "@notifications_call_activeTitle": {
+    "description": "Title of the Android notification of one call in progress."
+  },
+  "notifications_call_activeSeveralTitle": "Chiamate attive",
+  "@notifications_call_activeSeveralTitle": {
+    "description": "Title of the Android notification of several calls in progress."
+  },
+  "notifications_call_queuedTitle": "Chiamata in attesa",
+  "@notifications_call_queuedTitle": {
+    "description": "Title of the Android notification of a call that waits while another incoming call rings."
+  },
+  "notifications_call_queuedDescription": "{callerName} è in attesa mentre squilla un'altra chiamata",
+  "@notifications_call_queuedDescription": {
+    "description": "Body of the Android notification of a call that waits while another incoming call rings. {callerName} is the waiting caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_declineRingingButton": "Rifiuta quella attuale",
+  "@notifications_call_declineRingingButton": {
+    "description": "Button of the notification of a waiting call: declines the call ringing now, so the waiting one rings."
+  },
+  "notifications_call_screenShareTitle": "Condivisione dello schermo",
+  "@notifications_call_screenShareTitle": {
+    "description": "Title of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_screenShareDescription": "L'altra persona nella chiamata vede il tuo schermo",
+  "@notifications_call_screenShareDescription": {
+    "description": "Body of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_outgoingTitle": "Chiamata in uscita",
+  "@notifications_call_outgoingTitle": {
+    "description": "Title of the Android notification of an outgoing call the other side has not answered yet."
+  },
+  "notifications_signaling_title": "Servizio chiamate",
+  "@notifications_signaling_title": {
+    "description": "Title of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
+  "notifications_signaling_description": "In attesa di chiamate in arrivo",
+  "@notifications_signaling_description": {
+    "description": "Body of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
   "notifications_missedCall_title": "Chiamata persa",
   "@notifications_missedCall_title": {},
   "notifications_missedCall_unknownCaller": "Sconosciuto",
