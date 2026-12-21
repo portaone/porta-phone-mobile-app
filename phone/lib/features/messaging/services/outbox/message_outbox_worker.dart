@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:phoenix_socket/phoenix_socket.dart';
 
+import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
 
 import 'messages_outbox_retry_policy.dart';
@@ -23,7 +25,8 @@ import 'messages_outbox_retry_policy.dart';
 /// [E] is the kind's outbox message, [A] what the core answers a sent one with.
 abstract class MessageOutboxWorker<E extends ThreadOutboxEntry, A> {
   MessageOutboxWorker(
-    this.client, {
+    this.client,
+    this.attachmentsOutboxRepository, {
     required this.name,
     this.retryPolicy = const MessagesOutboxRetryPolicy(),
     Duration pause = const Duration(seconds: 1),
@@ -42,6 +45,11 @@ abstract class MessageOutboxWorker<E extends ThreadOutboxEntry, A> {
 
   @protected
   final Logger logger;
+
+  /// The files of unsent messages, which become the sender's own copies once
+  /// a message is sent.
+  @protected
+  final AttachmentsOutboxRepository attachmentsOutboxRepository;
 
   /// The wait between two passes over the outbox.
   final Duration _pause;
@@ -108,13 +116,42 @@ abstract class MessageOutboxWorker<E extends ThreadOutboxEntry, A> {
   @protected
   Future<Object?> failMessage(E entry, String? refusalCode);
 
+  /// Takes the uploads of [entry] back to be made again: the core no longer
+  /// has them. Answers how many there were; none for a kind whose messages
+  /// carry no files.
+  @protected
+  Future<int> forgetUploads(E entry) async => 0;
+
   /// The queues the kind has besides messages, each entry through [step].
   @protected
   Future<void> processFurtherQueues();
 
+  /// Why a message whose file failed for good is given up on: said apart when
+  /// the file did not fit, which taking files off puts right, and when the
+  /// core took no more uploads for now, which sending again later does.
+  String _filesFailureCode(E entry) {
+    if (entry.filesTooLarge) return kFilesTooLargeCode;
+    if (entry.filesOverPendingUploads) return OutboxAttachment.pendingUploadsFailure;
+    return kAttachmentFailedCode;
+  }
+
   Future<void> _processNewMessage(E entry) async {
     // Left for the user to send again or discard; the worker does not send it again.
     if (entry.isFailed) return;
+
+    // What its files are up to is read from the entry alone; the files
+    // worker brings them to the core on its own. A file that failed for good
+    // fails the message, once no stage runs on the others any more: it cannot
+    // go as the user made it - said apart when the file did not fit, which
+    // taking files off puts right. Until every file is on the core it waits,
+    // and a text, which has none, waits for nobody.
+    if (entry.filesFailed) {
+      if (!entry.filesInWork) {
+        await failMessage(entry, _filesFailureCode(entry));
+      }
+      return;
+    }
+    if (!entry.filesReady) return;
 
     await step(
       context: '_processNewMessage',
@@ -136,7 +173,27 @@ abstract class MessageOutboxWorker<E extends ThreadOutboxEntry, A> {
   /// meanwhile (removed by a sync) - the message is on the core then, and the
   /// next sync brings it.
   Future<void> _sendAndSettle(PhoenixChannel channel, E entry) async {
-    final answer = await sendMessage(channel, entry);
+    final A answer;
+    try {
+      answer = await sendMessage(channel, entry);
+    } on MessagingSocketException catch (e) {
+      if (e.code != kAttachmentNotFoundCode) rethrow;
+      // The uploads were removed for waiting too long: they go again, and the
+      // send is counted as failed like any other.
+      if (await forgetUploads(entry) > 0) rethrow;
+      // It has no file of its own to send again: what it passes on is gone,
+      // or is not the user's to read any more. Sending again changes nothing.
+      await failMessage(entry, kAttachmentNotFoundCode);
+      return;
+    }
+    // The files that were sent are the sender's own copies of the attachments.
+    // They go into the cache before the message is stored: whoever is told of
+    // the stored message then finds them there and downloads nothing.
+    try {
+      await attachmentsOutboxRepository.handOverSent(entry.attachments);
+    } catch (e, s) {
+      logger.warning('The files of the sent message ${entry.idKey} were not kept, a download brings them', e, s);
+    }
     try {
       await storeSent(answer);
     } catch (e, s) {

@@ -10,9 +10,18 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 bool _defaultFilter(Contact contact) => true;
 
 class ChooseContact extends StatefulWidget {
-  const ChooseContact({required this.contactsRepository, this.filter = _defaultFilter, super.key});
+  const ChooseContact({
+    required this.contactsRepository,
+    this.filter = _defaultFilter,
+    this.sourceType = ContactSourceType.external,
+    super.key,
+  });
 
   final ContactsRepository contactsRepository;
+
+  /// Which contacts are offered: those of the directory, or with null those
+  /// of the phone as well.
+  final ContactSourceType? sourceType;
   final bool Function(Contact) filter;
 
   @override
@@ -34,7 +43,7 @@ class _ChooseContactState extends State<ChooseContact> {
   @override
   void initState() {
     super.initState();
-    contactsSub = widget.contactsRepository.watchContacts('', ContactSourceType.external).listen((contacts) {
+    contactsSub = widget.contactsRepository.watchContacts('', widget.sourceType).listen((contacts) {
       setState(() => this.contacts = contacts.where(widget.filter).toList());
     });
   }

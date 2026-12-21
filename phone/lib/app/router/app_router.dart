@@ -308,6 +308,7 @@ class AppRouter extends RootStackRouter {
             AutoRoute(page: ChatConversationScreenPageRoute.page, path: 'chat_conversation'),
             AutoRoute(page: SmsConversationScreenPageRoute.page, path: 'sms_conversation'),
             AutoRoute(page: GroupMmsConversationScreenPageRoute.page, path: 'group_mms_conversation'),
+            AutoRoute(page: ConversationMediaScreenPageRoute.page, path: 'conversation_media'),
             AutoRoute(page: CallToActionsWebPageRoute.page, path: 'demo'),
             CustomRoute(
               page: CallScreenPageRoute.page,
@@ -340,6 +341,7 @@ class AppRouter extends RootStackRouter {
                 ),
                 AutoRoute(page: MediaSettingsScreenPageRoute.page, path: 'media-settings'),
                 AutoRoute(page: CacheManagementScreenPageRoute.page, path: 'cache-management'),
+                AutoRoute(page: AttachmentsSettingsScreenPageRoute.page, path: 'attachments'),
                 AutoRoute(page: SelfConfigScreenPageRoute.page, path: 'self_config'),
                 AutoRoute(page: ThemeModeScreenPageRoute.page, path: 'theme-mode'),
                 AutoRoute(page: DevToolsScreenPageRoute.page, path: 'dev-tools'),

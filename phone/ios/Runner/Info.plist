@@ -65,11 +65,15 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>This app requires permission to access the camera to make video calls and scan QR codes</string>
+	<string>This app requires permission to access the camera to make video calls, scan QR codes, and take photos and videos to send in conversations</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Contacts you share are shown in the app, so you can call them and see who is calling.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>This app requires permission to access the microphone to make audio calls</string>
+	<string>This app requires permission to access the microphone to make audio calls and to record voice messages and videos to send in conversations</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>This app requires permission to add to your photo library to save the photos and videos you receive in conversations</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app requires permission to access your photo library to send photos and videos in conversations</string>
 	<key>RTCAppGroupIdentifier</key>
 	<string>$(WEBTRIT_IOS_SCREEN_SHARE_APP_GROUP)</string>
 	<key>RTCScreenSharingExtension</key>
