@@ -15,6 +15,7 @@ export 'transient_debouncer.dart';
 export 'equatable_prop_to_string.dart';
 export 'expiring_cache.dart';
 export 'fixed_delay_scheduler.dart';
+export 'format_bytes.dart';
 export 'gravatar.dart';
 export 'ice_checker.dart';
 export 'iso_instant.dart';
