@@ -15,6 +15,7 @@ export 'device_info.dart';
 export 'feature_access.dart';
 export 'feature_access_stream_factory.dart';
 export 'package_info.dart';
+export 'player_cache.dart';
 export 'push_environment.dart';
 export 'secure_storage.dart';
 export 'session_cleanup_worker.dart';

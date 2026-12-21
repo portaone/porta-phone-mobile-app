@@ -282,6 +282,14 @@
           },
           {
             "enabled": true,
+            "type": "attachments",
+            "titleL10n": "settings_ListViewTileTitle_attachments",
+            "icon": "0xe0b1",
+            "iconColor": null,
+            "embeddedResourceId": null
+          },
+          {
+            "enabled": true,
             "titleL10n": "settings_ListViewTileTitle_accountDelete",
             "icon": "0xe1bb",
             "iconColor": null,

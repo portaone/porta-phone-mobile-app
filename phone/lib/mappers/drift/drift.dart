@@ -1,3 +1,4 @@
+export 'attachments_drift_mapper.dart';
 export 'active_message_push_drift_mapper.dart';
 export 'call_logs_mapper.dart';
 export 'cdr_mapper.dart';

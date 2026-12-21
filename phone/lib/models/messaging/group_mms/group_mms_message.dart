@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/message_attachment.dart';
 import '../outbox_thread.dart';
 
 import '../sending.dart';
@@ -35,7 +36,8 @@ class GroupMmsMessage extends Equatable implements ThreadMessage {
     required this.updatedAt,
     required this.deletedAt,
     this.recipients = const [],
-  });
+    List<MessageAttachment>? attachments = const [],
+  }) : knownAttachments = attachments;
 
   final int id;
 
@@ -57,6 +59,15 @@ class GroupMmsMessage extends Equatable implements ThreadMessage {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
+  /// Its files as the core sent them, in their order: empty for a text and
+  /// for a deleted message, null when the core said nothing of files, as one
+  /// of a release before attachments does. Storing a message with null keeps
+  /// the files stored for it, and the repository gives it back with them.
+  final List<MessageAttachment>? knownAttachments;
+
+  /// Its files, in their order; none while [knownAttachments] is null.
+  List<MessageAttachment> get attachments => knownAttachments ?? const [];
+
   @override
   List<Object?> get props => [
     id,
@@ -70,6 +81,7 @@ class GroupMmsMessage extends Equatable implements ThreadMessage {
     createdAt,
     updatedAt,
     deletedAt,
+    knownAttachments,
   ];
 
   @override

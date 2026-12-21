@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
@@ -86,6 +87,7 @@ class GroupMmsConversationScreen extends StatelessWidget {
     final cubit = context.read<GroupMmsConversationCubit>();
     final userSettingsCubit = context.read<ConversationUserSettingsCubit?>();
     final muteAvailable = context.read<FeatureAccess>().conversationMuteAvailable;
+    final mediaAvailable = context.read<MessagingBloc>().state.messagingConfig.groupMmsAttachments != null;
     final appTime = context.read<AppTime>();
     final locale = Localizations.localeOf(context);
 
@@ -119,6 +121,9 @@ class GroupMmsConversationScreen extends StatelessWidget {
                 mute: muteAvailable ? mute : null,
                 onMuteChoice: (choice) => choice.dispatch(mute: cubit.muteFor, unmute: cubit.unmute),
                 onDelete: () => _deleteFromSheet(sheetContext, cubit),
+                onOpenMedia: mediaAvailable
+                    ? () => openConversationMedia(sheetContext, ConversationKind.groupMms, conversation.id)
+                    : null,
               );
             },
           ),
@@ -167,6 +172,9 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<GroupMmsConversationCubit>();
+    // Of every sender: a message goes by the limits of the number it is
+    // sent from.
+    final limits = context.read<MessagingBloc>().state.messagingConfig.groupMmsAttachments;
 
     switch (state.status) {
       case GroupMmsConversationStatus.ready:
@@ -182,11 +190,16 @@ class _Body extends StatelessWidget {
           readCursors: state.readCursors,
           fetchingHistory: state.fetchingHistory,
           historyEndReached: state.historyEndReached,
-          onSendMessage: cubit.sendMessage,
+          onSendMessage: (content, fromNumber, files) =>
+              cubit.sendMessage(content, fromNumber, files: files, limits: limits?.forSender(fromNumber)),
           userReadUntilUpdate: cubit.userReadUntilUpdate,
           onFetchHistory: cubit.fetchHistory,
           onRetry: cubit.retryFailed,
-          onDiscard: cubit.discardFailed,
+          onDiscard: cubit.discardMessage,
+          onResendChanged: (entry, content, files) =>
+              cubit.resendChanged(entry, content, files: files, limits: limits?.forSender(entry.fromPhoneNumber)),
+          attachments: limits?.forSender(userNumber),
+          onNotify: (notification) => context.read<NotificationsBloc>().add(NotificationsSubmitted(notification)),
         );
       case GroupMmsConversationStatus.error:
         return NoDataPlaceholder(

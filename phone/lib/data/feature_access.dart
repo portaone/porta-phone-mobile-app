@@ -445,6 +445,7 @@ abstract final class SettingsMapper {
 
         if (!_isFeatureSupportedByPlatform(flavor)) continue;
         if (!_isFeatureSupportedByCore(flavor, coreSupport)) continue;
+        if (flavor == SettingsFlavor.attachments && !_carriesAttachments(coreSupport, systemInfo)) continue;
 
         if (flavor == SettingsFlavor.voicemail) {
           hasVoicemail = true;
@@ -487,6 +488,14 @@ abstract final class SettingsMapper {
       SettingsFlavor.callCenter => coreSupport.supportsCallCenter,
       _ => true,
     };
+  }
+
+  /// Whether a kind of conversation the core has carries files, which the
+  /// settings of attachments are about.
+  static bool _carriesAttachments(CoreSupport coreSupport, WebtritSystemInfo? systemInfo) {
+    final messaging = systemInfo?.core.messaging ?? MessagingInfo.none;
+    return (coreSupport.supportsChats && messaging.chat.attachments != null) ||
+        (coreSupport.supportsSms && (messaging.sms.attachments != null || messaging.groupMms.attachments != null));
   }
 
   static EmbeddedData? _getEmbeddedDataResource(
@@ -705,6 +714,9 @@ abstract final class MessagingMapper {
       coreGroupMmsAvailable: groupMms.available,
       groupMmsMaxRecipients: groupMms.maxRecipients ?? 0,
       senderRules: SmsSenderRules(smsTollFree: sms.tollFreeSenders, groupMmsTollFree: groupMms.tollFreeSenders),
+      chatAttachments: messaging.chat.attachments,
+      smsAttachments: sms.attachments,
+      groupMmsAttachments: groupMms.attachments,
     );
   }
 }
