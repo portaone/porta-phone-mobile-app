@@ -2,8 +2,9 @@ import 'package:drift/drift.dart';
 
 import 'conversation_kind_enum.dart';
 
-/// What is done to a conversation as a whole: deleted, or left (a group chat).
-enum ConversationOutboxActionEnum { delete, leave }
+/// What is done to a conversation as a whole: deleted, left (a group chat),
+/// or cleared for the user (a group MMS, "Delete for me").
+enum ConversationOutboxActionEnum { delete, leave, clear }
 
 /// What the user did to whole conversations while the core could not be told
 /// yet, for every kind of conversation in one table: one pending action per
@@ -11,7 +12,7 @@ enum ConversationOutboxActionEnum { delete, leave }
 /// worker sends it when it can, and drops it, the conversation shown again, if
 /// the core refuses.
 ///
-/// No foreign key: the id is in one of two tables, by [kind]. Rows go when
+/// No foreign key: the id is in one of three tables, by [kind]. Rows go when
 /// sent, refused, or when their kind is wiped.
 @DataClassName('ConversationOutboxActionData')
 class ConversationOutboxActionsTable extends Table {

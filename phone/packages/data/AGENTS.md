@@ -63,6 +63,9 @@ except `MigrationV28`, which still creates two tables from the live schema; see
   table that has them; never set them by hand.
 - Upserts: `insertOnConflictUpdate`, or `insertReturning(..., onConflict: DoUpdate(...))` when
   the written row is needed back.
+- JSON in a text column (`text().map(SomeConverter())` with a `withDefault`) only for data read
+  with its row alone, never filtered or joined on, and always written whole, such as the
+  recipients of a group message (`GroupMmsRecipientsConverter`). Anything queried gets a table.
 - A watermark is a row in a cursor table, not a table of its own
   ([schema_changes.md](docs/schema_changes.md#designing-a-table)).
 
@@ -84,7 +87,8 @@ except `MigrationV28`, which still creates two tables from the live schema; see
 | Call history | call_logs | CallLogsDao, RecentsDao |
 | Chats | chats, chat_members, chat_messages, chat_user_settings, chat outbox (4), cursors (2) | ChatsDao |
 | SMS | sms_conversations, sms_conversation_user_settings, sms_messages, user_sms_numbers, sms outbox (3), cursors (2) | SmsDao |
-| Conversation actions | conversation_outbox_actions (delete, leave of whole chats and SMS conversations) | ConversationOutboxDao |
+| Group MMS | group_mms_conversations, group_mms_conversation_user_settings, group_mms_messages, group_mms_outbox_messages, group_mms_outbox_read_cursors, cursors (2) | GroupMmsDao |
+| Conversation actions | conversation_outbox_actions (delete, leave, clear of whole chats, SMS and group conversations) | ConversationOutboxDao |
 | Voicemail | voicemails | VoicemailDao |
 | Notifications | active_messaging_notifications, system_notifications, system_notifications_outbox | ActiveMessageNotificationsDao, SystemNotificationsDao |
 | Presence | presence_info | PresenceInfoDao |
@@ -95,12 +99,15 @@ except `MigrationV28`, which still creates two tables from the live schema; see
 
 Outboxes hold writes made offline until they are sent. Chats and SMS keep one table per action:
 `chat_outbox_messages`, `chat_outbox_message_edits`, `chat_outbox_message_deletes`,
-`chat_outbox_read_cursors`, and `sms_outbox_messages`, `sms_outbox_message_deletes`,
-`sms_outbox_read_cursors`. The message, edit and delete outboxes of chats and SMS keep a
+`chat_outbox_read_cursors`, `sms_outbox_messages`, `sms_outbox_message_deletes`,
+`sms_outbox_read_cursors`, and `group_mms_outbox_messages`, `group_mms_outbox_read_cursors`.
+The message, edit and delete outboxes of chats and SMS, and the group message outbox, keep a
 `state` (pending or failed, `ChatOutboxDataState`): what the worker gave up on stays for the
-user to send again or throw away. The two message outboxes also keep the core's
+user to send again or throw away. The three message outboxes also keep the core's
 `failure_code` of a refusal. Storing a message (`upsert*Message*` of each DAO) drops the
-outbox entries it shows carried out, in the same transaction. `favorites_outbox`, `sip_subscriptions_outbox`
+outbox entries it shows carried out, in the same transaction. `active_messaging_notifications`
+keys a notification by `kind` (`ConversationKindEnum`) and id: a chat, an SMS conversation and
+a group can share an id. `favorites_outbox`, `sip_subscriptions_outbox`
 and `system_notifications_outbox` are one table each with an action column (`action`, or
 `actionType` for notifications) in the primary key.
 

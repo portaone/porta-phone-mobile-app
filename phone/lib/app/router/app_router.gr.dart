@@ -972,6 +972,67 @@ class FavoritesScreenPageRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [GroupMmsConversationScreenPage]
+class GroupMmsConversationScreenPageRoute
+    extends PageRouteInfo<GroupMmsConversationScreenPageRouteArgs> {
+  GroupMmsConversationScreenPageRoute({
+    int? conversationId,
+    List<String> numbers = const [],
+    List<PageRouteInfo>? children,
+  }) : super(
+         GroupMmsConversationScreenPageRoute.name,
+         args: GroupMmsConversationScreenPageRouteArgs(
+           conversationId: conversationId,
+           numbers: numbers,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'GroupMmsConversationScreenPageRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<GroupMmsConversationScreenPageRouteArgs>(
+        orElse: () => const GroupMmsConversationScreenPageRouteArgs(),
+      );
+      return GroupMmsConversationScreenPage(
+        conversationId: args.conversationId,
+        numbers: args.numbers,
+      );
+    },
+  );
+}
+
+class GroupMmsConversationScreenPageRouteArgs {
+  const GroupMmsConversationScreenPageRouteArgs({
+    this.conversationId,
+    this.numbers = const [],
+  });
+
+  final int? conversationId;
+
+  final List<String> numbers;
+
+  @override
+  String toString() {
+    return 'GroupMmsConversationScreenPageRouteArgs{conversationId: $conversationId, numbers: $numbers}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! GroupMmsConversationScreenPageRouteArgs) return false;
+    return conversationId == other.conversationId &&
+        const ListEquality<String>().equals(numbers, other.numbers);
+  }
+
+  @override
+  int get hashCode =>
+      conversationId.hashCode ^ const ListEquality<String>().hash(numbers);
+}
+
+/// generated route for
 /// [HelpScreenPage]
 class HelpScreenPageRoute extends PageRouteInfo<HelpScreenPageRouteArgs> {
   HelpScreenPageRoute({

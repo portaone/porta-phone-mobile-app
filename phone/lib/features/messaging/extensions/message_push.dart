@@ -6,6 +6,7 @@ extension MessagePushKind on MessagePush {
   ConversationKind get kind => switch (this) {
     ChatsMessagePush() => ConversationKind.chat,
     SmsMessagePush() => ConversationKind.sms,
+    GroupMmsMessagePush() => ConversationKind.groupMms,
     _ => throw UnsupportedError('A message push of no known kind: $runtimeType'),
   };
 }

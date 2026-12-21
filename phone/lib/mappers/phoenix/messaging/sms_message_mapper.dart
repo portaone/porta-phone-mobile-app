@@ -1,4 +1,4 @@
-import 'package:webtrit_phone/models/messaging/sms_conversation/sms_message.dart';
+import 'package:webtrit_phone/models/models.dart';
 
 import 'sending_mapper.dart';
 
@@ -12,6 +12,7 @@ class SmsMessagePhxMapper {
       fromPhoneNumber: map['from_phone_number'] as String,
       toPhoneNumber: map['to_phone_number'] as String,
       sendingStatus: sendingStatusFromWire(map['sending_status']),
+      sendingFailure: sendingFailureFromWire(map['sending_failure']),
       content: map['content'] as String,
       createdAt: DateTime.parse(map['inserted_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),

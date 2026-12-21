@@ -20,9 +20,13 @@ part 'sms_conversations_cubit.freezed.dart';
 /// what the tab shows, sorted, the state derives, for the query of
 /// [ConversationsSearchCubit].
 class SmsConversationsCubit extends Cubit<SmsConversationsState> {
+  /// Groups come from their tables, which hold none where the core offers
+  /// none: [MessagingBloc] empties them there.
   SmsConversationsCubit(
     SmsRepository smsRepository,
+    GroupMmsRepository groupMmsRepository,
     SmsOutboxRepository smsOutboxRepository,
+    GroupMmsOutboxRepository groupMmsOutboxRepository,
     ConversationOutboxRepository conversationOutboxRepository,
   ) : super(SmsConversationsState()) {
     // The first state is built once every source has given its first list. A
@@ -30,12 +34,21 @@ class SmsConversationsCubit extends Cubit<SmsConversationsState> {
     // the core is still to be told.
     _sourcesSub = smsRepository
         .watchConversationsWithLastMessages()
-        .combineLatest(conversationOutboxRepository.watchActions(), (conversations, going) {
+        .combineLatest(
+          groupMmsRepository.watchConversationsWithLastMessages(),
+          (conversations, groups) => (conversations: conversations, groups: groups),
+        )
+        .combineLatest(conversationOutboxRepository.watchActions(), (lists, going) {
           final goingSms = going.idsOf(ConversationKind.sms);
+          final goingGroups = going.idsOf(ConversationKind.groupMms);
           return state.copyWith(
             conversations: [
-              for (final (c, m) in conversations)
+              for (final (c, m) in lists.conversations)
                 if (!goingSms.contains(c.id)) SmsListConversation(c, m),
+            ]..sort(SmsListItem.byActivity),
+            groups: [
+              for (final (c, m) in lists.groups)
+                if (!goingGroups.contains(c.id)) SmsListGroup(c, m),
             ]..sort(SmsListItem.byActivity),
             initialising: false,
           );
@@ -47,15 +60,20 @@ class SmsConversationsCubit extends Cubit<SmsConversationsState> {
     _smsOutboxSub = smsOutboxRepository.watchOutboxMessages().listen(
       (outbox) => emit(state.copyWith(smsOutbox: outbox)),
     );
+    _groupOutboxSub = groupMmsOutboxRepository.watchOutboxMessages().listen(
+      (outbox) => emit(state.copyWith(groupOutbox: outbox)),
+    );
   }
 
   late final StreamSubscription _sourcesSub;
   late final StreamSubscription _smsOutboxSub;
+  late final StreamSubscription _groupOutboxSub;
 
   @override
   Future<void> close() async {
     await _sourcesSub.cancel();
     await _smsOutboxSub.cancel();
+    await _groupOutboxSub.cancel();
     return super.close();
   }
 }

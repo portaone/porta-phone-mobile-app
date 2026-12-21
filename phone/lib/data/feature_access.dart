@@ -183,7 +183,7 @@ class FeatureAccess extends Equatable {
       );
       final settingsConfig = SettingsMapper.map(appConfig, embeddedResources, coreSupport, termsConfig, systemInfo);
       final callConfig = CallMapper.map(appConfig, featureOverrides, systemInfo, embeddedResources: embeddedResources);
-      final messagingConfig = MessagingMapper.map(appConfig, coreSupport);
+      final messagingConfig = MessagingMapper.map(appConfig, coreSupport, systemInfo);
       final contactsConfig = ContactsMapper.map(appConfig);
       final systemNotificationsConfig = SystemNotificationsMapper.map(coreSupport, appConfig, featureOverrides);
       final sipPresenceConfig = SipPresenceMapper.map(systemInfo, appConfig, featureOverrides);
@@ -689,8 +689,10 @@ abstract final class CrmButtonMapper {
 
 abstract final class MessagingMapper {
   /// Maps configuration and core support to [MessagingConfig].
-  static MessagingConfig map(AppConfig appConfig, CoreSupport coreSupport) {
+  static MessagingConfig map(AppConfig appConfig, CoreSupport coreSupport, WebtritSystemInfo? systemInfo) {
     final tabEnabled = appConfig.mainConfig.bottomMenu.tabs.any((tab) => tab is MessagingTabScheme && tab.enabled);
+    final messaging = systemInfo?.core.messaging ?? MessagingInfo.none;
+    final groupMms = messaging.groupMms;
 
     return MessagingConfig(
       coreSmsSupport: coreSupport.supportsSms,
@@ -698,6 +700,9 @@ abstract final class MessagingMapper {
       tabEnabled: tabEnabled,
       groupChatSupport: appConfig.messaging.chats.groupChatButtonEnabled,
       contactInfoVideoCallSupport: appConfig.messaging.chats.contactInfo.showVideoButtonAction,
+      coreGroupMmsSupport: groupMms.canStartGroups,
+      coreGroupMmsAvailable: groupMms.available,
+      groupMmsMaxRecipients: groupMms.maxRecipients ?? 0,
     );
   }
 }

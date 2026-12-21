@@ -13,6 +13,8 @@ class _MockChatsRepository extends Mock implements ChatsRepository {}
 
 class _MockSmsRepository extends Mock implements SmsRepository {}
 
+class _MockGroupMmsRepository extends Mock implements GroupMmsRepository {}
+
 class _MockContactsRepository extends Mock implements ContactsRepository {}
 
 class _MockRemotePushRepository extends Mock implements RemotePushRepository {}
@@ -46,6 +48,7 @@ void main() {
 
   late _MockChatsRepository chatsRepository;
   late _MockSmsRepository smsRepository;
+  late _MockGroupMmsRepository groupMmsRepository;
   late _MockLocalPushRepository localPushRepository;
   late _MockActiveMessagePushsRepository activeMessagePushsRepository;
   late _MockMainShellRouteStateRepository mainShellRouteStateRepository;
@@ -55,6 +58,8 @@ void main() {
   setUp(() {
     chatsRepository = _MockChatsRepository();
     smsRepository = _MockSmsRepository();
+    groupMmsRepository = _MockGroupMmsRepository();
+    when(() => groupMmsRepository.eventBus).thenAnswer((_) => const Stream.empty());
     localPushRepository = _MockLocalPushRepository();
     activeMessagePushsRepository = _MockActiveMessagePushsRepository();
     mainShellRouteStateRepository = _MockMainShellRouteStateRepository();
@@ -75,6 +80,7 @@ void main() {
       'user-1',
       chatsRepository,
       smsRepository,
+      groupMmsRepository,
       _MockContactsRepository(),
       remotePushRepository,
       localPushRepository,
@@ -85,6 +91,7 @@ void main() {
       (_) {},
       (_) {},
       (_, _) {},
+      (_) {},
     )..init();
   });
 

@@ -13,12 +13,12 @@ import 'messages_outbox_retry_policy.dart';
 /// The outbox of one kind of conversation: what the user wrote or did while
 /// it could not be sent, sent once it can be.
 ///
-/// The base holds what is the same for chats and SMS: the loop over the outbox
-/// with its pause and its stop, the report of a pass that throws, and [step],
-/// the sending of one entry by the rule of [MessagesOutboxRetryPolicy]. A kind gives what
-/// is its own: where its entries are stored, the channel an entry goes on, the
-/// send and the storing of its answer, and the queues it has besides messages
-/// (edits, deletes, read cursors).
+/// The base holds what is the same for chats, SMS and group MMS: the loop over
+/// the outbox with its pause and its stop, the report of a pass that throws,
+/// and [step], the sending of one entry by the rule of [MessagesOutboxRetryPolicy]. A
+/// kind gives what is its own: where its entries are stored, the channel an
+/// entry goes on, the send and the storing of its answer, and the queues it
+/// has besides messages (edits, deletes, read cursors).
 ///
 /// [E] is the kind's outbox message, [A] what the core answers a sent one with.
 abstract class MessageOutboxWorker<E extends ThreadOutboxEntry, A> {

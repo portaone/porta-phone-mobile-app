@@ -1,9 +1,10 @@
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-// The stored status of a message the SMS provider carries: functions, so that
-// any mapper of such messages, each a mixin, can take them. The database keeps
-// the core's `failed`, which the app reads as SendingStatus.notDelivered.
+// The stored status and failure of a message the SMS provider carries, for
+// SMS and group messages alike: functions, since both their mappers are
+// mixins. The database keeps the core's `failed`, which the app reads as
+// SendingStatus.notDelivered.
 
 SendingStatus sendingStatusFromDrift(SendingStatusEnum value) => switch (value) {
   SendingStatusEnum.waiting => SendingStatus.waiting,
@@ -20,3 +21,9 @@ SendingStatusEnum sendingStatusToDrift(SendingStatus value) => switch (value) {
   SendingStatus.delivered => SendingStatusEnum.delivered,
   SendingStatus.notDelivered => SendingStatusEnum.failed,
 };
+
+DeliveryFailure? sendingFailureFromDrift(DeliveryFailureReasonEnum? value) =>
+    value == null ? null : DeliveryFailure(DeliveryFailureReason.values.byName(value.name));
+
+DeliveryFailureReasonEnum? sendingFailureToDrift(DeliveryFailure? failure) =>
+    failure == null ? null : DeliveryFailureReasonEnum.values.byName(failure.reason.name);

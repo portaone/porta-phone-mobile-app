@@ -10,6 +10,22 @@ import 'outbox_thread.dart';
 /// the stored messages know only the last four.
 enum SendingStatus { pending, notSent, waiting, sent, delivered, notDelivered }
 
+/// Why the core says a message was not delivered, one set for every provider.
+enum DeliveryFailureReason {
+  /// The number cannot get this kind of message: a landline, an invalid or
+  /// deactivated number, a phone without MMS.
+  cannotReceive,
+
+  /// The recipient asked not to get messages from this number.
+  optedOut,
+
+  /// A spam filter or a block list of the provider or the carrier.
+  blocked,
+
+  /// The user's number may not send: not registered, verified or enabled.
+  senderNotAllowed,
+}
+
 /// Why a message did not get where it was going, by where it stopped. A new
 /// kind of failure is a new subtype, and every place that words a failure
 /// has to say what it means.
@@ -29,6 +45,17 @@ final class NotSent extends SendingFailure {
 
   @override
   List<Object?> get props => [code];
+}
+
+/// The server sent the message and the provider or the carrier did not
+/// deliver it.
+final class DeliveryFailure extends SendingFailure {
+  const DeliveryFailure(this.reason);
+
+  final DeliveryFailureReason reason;
+
+  @override
+  List<Object?> get props => [reason];
 }
 
 /// Where a message still in the outbox stands: on its way, or given up on

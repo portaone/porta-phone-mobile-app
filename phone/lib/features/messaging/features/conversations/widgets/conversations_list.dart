@@ -77,6 +77,12 @@ class _ConversationsListState extends State<ConversationsList> {
                     timeOrDateFormat: timeOrDateFormat,
                     key: ValueKey(item),
                   ),
+                  SmsListGroup(:final conversation, :final lastMessage) => GroupMmsConversationsTile(
+                    conversation: conversation,
+                    lastMessage: lastMessage,
+                    timeOrDateFormat: timeOrDateFormat,
+                    key: ValueKey(item),
+                  ),
                 },
               ),
           ],
