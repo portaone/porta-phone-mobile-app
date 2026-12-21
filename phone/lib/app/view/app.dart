@@ -8,6 +8,7 @@ import 'package:logging/logging.dart';
 import 'package:provider/provider.dart';
 import 'package:stream_transform/stream_transform.dart';
 
+import 'package:webtrit_phone/app/call_notification_texts_delegate.dart';
 import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/app/router/app_router_observer.dart';
@@ -243,7 +244,7 @@ class _AppState extends State<App> {
               child: LegacyMaterialBridge(child: child ?? const SizedBox.shrink()),
             ),
             locale: state.effectiveLocale,
-            localizationsDelegates: appLocalizationsDelegates,
+            localizationsDelegates: const [...appLocalizationsDelegates, CallNotificationTextsDelegate()],
             supportedLocales: AppLocalizations.supportedLocales,
             // restorationScopeId: 'App', // TODO: temporary comment to prevent AppShell's AutoRouter placeholder blink - additional investigation necessary
             title: EnvironmentConfig.APP_NAME,

@@ -639,7 +639,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Sei stato invitato a unirti a una chiamata di trasferimento assistito';
 
   @override
-  String get call_description_outgoing => 'Chiamata in corso';
+  String get call_description_outgoing => 'Chiamata in uscita';
 
   @override
   String get call_description_requestToAttendedTransfer => 'Richiesta di trasferimento';
@@ -2382,6 +2382,63 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get notifications_successSnackBar_appOnline => 'La tua apllicazione è online';
+
+  @override
+  String notifications_call_incomingDescription(String callerName) {
+    return 'Hai una chiamata in arrivo da $callerName';
+  }
+
+  @override
+  String get notifications_call_incomingVideoTitle => 'Videochiamata in arrivo';
+
+  @override
+  String notifications_call_incomingVideoDescription(String callerName) {
+    return 'Hai una videochiamata in arrivo da $callerName';
+  }
+
+  @override
+  String get notifications_call_answerButton => 'Rispondi';
+
+  @override
+  String get notifications_call_declineButton => 'Rifiuta';
+
+  @override
+  String get notifications_call_hangUpButton => 'Riaggancia';
+
+  @override
+  String get notifications_call_unknownCaller => 'Chiamante sconosciuto';
+
+  @override
+  String get notifications_call_activeTitle => 'Chiamata attiva';
+
+  @override
+  String get notifications_call_activeSeveralTitle => 'Chiamate attive';
+
+  @override
+  String get notifications_call_queuedTitle => 'Chiamata in attesa';
+
+  @override
+  String notifications_call_queuedDescription(String callerName) {
+    return '$callerName è in attesa mentre squilla un\'altra chiamata';
+  }
+
+  @override
+  String get notifications_call_declineRingingButton => 'Rifiuta quella attuale';
+
+  @override
+  String get notifications_call_screenShareTitle => 'Condivisione dello schermo';
+
+  @override
+  String get notifications_call_screenShareDescription => 'L\'altra persona nella chiamata vede il tuo schermo';
+
+  @override
+  String get notifications_call_outgoingTitle => 'Chiamata in uscita';
+
+  @override
+  String get notifications_signaling_title => 'Servizio chiamate';
+
+  @override
+  String get notifications_signaling_description => 'In attesa di chiamate in arrivo';
 
   @override
   String get notifications_missedCall_title => 'Chiamata persa';

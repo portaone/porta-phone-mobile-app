@@ -2169,6 +2169,89 @@
   },
   "notifications_successSnackBar_appOnline": "Ваш застосунок онлайн",
   "@notifications_successSnackBar_appOnline": {},
+  "notifications_call_incomingDescription": "Вхідний дзвінок від {callerName}",
+  "@notifications_call_incomingDescription": {
+    "description": "Body of the Android notification of a ringing audio call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_incomingVideoTitle": "Вхідний відеодзвінок",
+  "@notifications_call_incomingVideoTitle": {
+    "description": "Title of the Android notification of a ringing video call."
+  },
+  "notifications_call_incomingVideoDescription": "Вхідний відеодзвінок від {callerName}",
+  "@notifications_call_incomingVideoDescription": {
+    "description": "Body of the Android notification of a ringing video call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_answerButton": "Відповісти",
+  "@notifications_call_answerButton": {
+    "description": "Button of an Android call notification that answers a ringing or a waiting call."
+  },
+  "notifications_call_declineButton": "Відхилити",
+  "@notifications_call_declineButton": {
+    "description": "Button of an Android call notification that declines a ringing call."
+  },
+  "notifications_call_hangUpButton": "Завершити",
+  "@notifications_call_hangUpButton": {
+    "description": "Button of the Android notification of a call in progress that ends the call."
+  },
+  "notifications_call_unknownCaller": "Невідомий абонент",
+  "@notifications_call_unknownCaller": {
+    "description": "Shown in an Android call notification in place of a caller without a name or number."
+  },
+  "notifications_call_activeTitle": "Активний дзвінок",
+  "@notifications_call_activeTitle": {
+    "description": "Title of the Android notification of one call in progress."
+  },
+  "notifications_call_activeSeveralTitle": "Активні дзвінки",
+  "@notifications_call_activeSeveralTitle": {
+    "description": "Title of the Android notification of several calls in progress."
+  },
+  "notifications_call_queuedTitle": "Дзвінок очікує",
+  "@notifications_call_queuedTitle": {
+    "description": "Title of the Android notification of a call that waits while another incoming call rings."
+  },
+  "notifications_call_queuedDescription": "{callerName} очікує, поки дзвонить інший дзвінок",
+  "@notifications_call_queuedDescription": {
+    "description": "Body of the Android notification of a call that waits while another incoming call rings. {callerName} is the waiting caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_declineRingingButton": "Відхилити поточний",
+  "@notifications_call_declineRingingButton": {
+    "description": "Button of the notification of a waiting call: declines the call ringing now, so the waiting one rings."
+  },
+  "notifications_call_screenShareTitle": "Ви показуєте екран",
+  "@notifications_call_screenShareTitle": {
+    "description": "Title of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_screenShareDescription": "Співрозмовник бачить ваш екран",
+  "@notifications_call_screenShareDescription": {
+    "description": "Body of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_outgoingTitle": "Вихідний дзвінок",
+  "@notifications_call_outgoingTitle": {
+    "description": "Title of the Android notification of an outgoing call the other side has not answered yet."
+  },
+  "notifications_signaling_title": "Служба дзвінків",
+  "@notifications_signaling_title": {
+    "description": "Title of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
+  "notifications_signaling_description": "Очікування вхідних дзвінків",
+  "@notifications_signaling_description": {
+    "description": "Body of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
   "notifications_missedCall_title": "Пропущений дзвінок",
   "@notifications_missedCall_title": {},
   "notifications_missedCall_unknownCaller": "Невідомий",
