@@ -32,19 +32,16 @@ abstract class NotificationBuilder {
      * silent (non-CallStyle) paths.
      */
     protected fun incomingCallContent(meta: CallMetadata): IncomingCallContent {
-        val callerName = meta.name ?: context.getString(R.string.unknown_caller)
+        val callerName = meta.name ?: NotificationText.UNKNOWN_CALLER.get(context)
         val isVideo = meta.hasVideo == true
         return IncomingCallContent(
             callerName = callerName,
             title =
-                context.getString(
-                    if (isVideo) R.string.incoming_video_call_title else R.string.incoming_call_title,
-                ),
+                (if (isVideo) NotificationText.INCOMING_VIDEO_CALL_TITLE else NotificationText.INCOMING_CALL_TITLE)
+                    .get(context),
             description =
-                context.getString(
-                    if (isVideo) R.string.incoming_video_call_description else R.string.incoming_call_description,
-                    callerName,
-                ),
+                (if (isVideo) NotificationText.INCOMING_VIDEO_CALL_DESCRIPTION else NotificationText.INCOMING_CALL_DESCRIPTION)
+                    .get(context, callerName),
             smallIcon = if (isVideo) R.drawable.ic_notification_video else R.drawable.ic_notification,
         )
     }

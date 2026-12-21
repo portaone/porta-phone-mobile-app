@@ -1096,6 +1096,112 @@ data class PCallkeepConnection (
     return "PCallkeepConnection(callId=$callId, state=$state, disconnectCause=$disconnectCause)"
   }
 }
+
+/**
+ * The texts of the call notifications in the language the app shows. A description carries the
+ * caller's name where the marker `{callerName}` stands.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PNotificationTexts (
+  val incomingCallTitle: String,
+  val incomingCallDescription: String,
+  val incomingVideoCallTitle: String,
+  val incomingVideoCallDescription: String,
+  val answerButton: String,
+  val declineButton: String,
+  val hangUpButton: String,
+  val unknownCaller: String,
+  val outgoingCallTitle: String,
+  val activeCallTitle: String,
+  val activeCallsTitle: String,
+  val queuedCallTitle: String,
+  val queuedCallDescription: String,
+  val declineRingingButton: String,
+  val screenShareTitle: String,
+  val screenShareDescription: String,
+  val screenShareStopButton: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PNotificationTexts {
+      val incomingCallTitle = pigeonVar_list[0] as String
+      val incomingCallDescription = pigeonVar_list[1] as String
+      val incomingVideoCallTitle = pigeonVar_list[2] as String
+      val incomingVideoCallDescription = pigeonVar_list[3] as String
+      val answerButton = pigeonVar_list[4] as String
+      val declineButton = pigeonVar_list[5] as String
+      val hangUpButton = pigeonVar_list[6] as String
+      val unknownCaller = pigeonVar_list[7] as String
+      val outgoingCallTitle = pigeonVar_list[8] as String
+      val activeCallTitle = pigeonVar_list[9] as String
+      val activeCallsTitle = pigeonVar_list[10] as String
+      val queuedCallTitle = pigeonVar_list[11] as String
+      val queuedCallDescription = pigeonVar_list[12] as String
+      val declineRingingButton = pigeonVar_list[13] as String
+      val screenShareTitle = pigeonVar_list[14] as String
+      val screenShareDescription = pigeonVar_list[15] as String
+      val screenShareStopButton = pigeonVar_list[16] as String
+      return PNotificationTexts(incomingCallTitle, incomingCallDescription, incomingVideoCallTitle, incomingVideoCallDescription, answerButton, declineButton, hangUpButton, unknownCaller, outgoingCallTitle, activeCallTitle, activeCallsTitle, queuedCallTitle, queuedCallDescription, declineRingingButton, screenShareTitle, screenShareDescription, screenShareStopButton)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      incomingCallTitle,
+      incomingCallDescription,
+      incomingVideoCallTitle,
+      incomingVideoCallDescription,
+      answerButton,
+      declineButton,
+      hangUpButton,
+      unknownCaller,
+      outgoingCallTitle,
+      activeCallTitle,
+      activeCallsTitle,
+      queuedCallTitle,
+      queuedCallDescription,
+      declineRingingButton,
+      screenShareTitle,
+      screenShareDescription,
+      screenShareStopButton,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PNotificationTexts
+    return GeneratedPigeonUtils.deepEquals(this.incomingCallTitle, other.incomingCallTitle) && GeneratedPigeonUtils.deepEquals(this.incomingCallDescription, other.incomingCallDescription) && GeneratedPigeonUtils.deepEquals(this.incomingVideoCallTitle, other.incomingVideoCallTitle) && GeneratedPigeonUtils.deepEquals(this.incomingVideoCallDescription, other.incomingVideoCallDescription) && GeneratedPigeonUtils.deepEquals(this.answerButton, other.answerButton) && GeneratedPigeonUtils.deepEquals(this.declineButton, other.declineButton) && GeneratedPigeonUtils.deepEquals(this.hangUpButton, other.hangUpButton) && GeneratedPigeonUtils.deepEquals(this.unknownCaller, other.unknownCaller) && GeneratedPigeonUtils.deepEquals(this.outgoingCallTitle, other.outgoingCallTitle) && GeneratedPigeonUtils.deepEquals(this.activeCallTitle, other.activeCallTitle) && GeneratedPigeonUtils.deepEquals(this.activeCallsTitle, other.activeCallsTitle) && GeneratedPigeonUtils.deepEquals(this.queuedCallTitle, other.queuedCallTitle) && GeneratedPigeonUtils.deepEquals(this.queuedCallDescription, other.queuedCallDescription) && GeneratedPigeonUtils.deepEquals(this.declineRingingButton, other.declineRingingButton) && GeneratedPigeonUtils.deepEquals(this.screenShareTitle, other.screenShareTitle) && GeneratedPigeonUtils.deepEquals(this.screenShareDescription, other.screenShareDescription) && GeneratedPigeonUtils.deepEquals(this.screenShareStopButton, other.screenShareStopButton)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.incomingCallTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.incomingCallDescription)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.incomingVideoCallTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.incomingVideoCallDescription)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.answerButton)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.declineButton)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.hangUpButton)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.unknownCaller)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.outgoingCallTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.activeCallTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.activeCallsTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.queuedCallTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.queuedCallDescription)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.declineRingingButton)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.screenShareTitle)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.screenShareDescription)
+    result = 31 * result + GeneratedPigeonUtils.deepHash(this.screenShareStopButton)
+    return result
+  }
+  override fun toString(): String {
+    return "PNotificationTexts(incomingCallTitle=$incomingCallTitle, incomingCallDescription=$incomingCallDescription, incomingVideoCallTitle=$incomingVideoCallTitle, incomingVideoCallDescription=$incomingVideoCallDescription, answerButton=$answerButton, declineButton=$declineButton, hangUpButton=$hangUpButton, unknownCaller=$unknownCaller, outgoingCallTitle=$outgoingCallTitle, activeCallTitle=$activeCallTitle, activeCallsTitle=$activeCallsTitle, queuedCallTitle=$queuedCallTitle, queuedCallDescription=$queuedCallDescription, declineRingingButton=$declineRingingButton, screenShareTitle=$screenShareTitle, screenShareDescription=$screenShareDescription, screenShareStopButton=$screenShareStopButton)"
+  }
+}
 private open class GeneratedPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1239,6 +1345,11 @@ private open class GeneratedPigeonCodec : StandardMessageCodec() {
           PCallkeepConnection.fromList(it)
         }
       }
+      157.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PNotificationTexts.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1354,6 +1465,10 @@ private open class GeneratedPigeonCodec : StandardMessageCodec() {
       }
       is PCallkeepConnection -> {
         stream.write(156)
+        writeValue(stream, value.toList())
+      }
+      is PNotificationTexts -> {
+        stream.write(157)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1923,6 +2038,44 @@ interface PHostSoundApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface PHostNotificationTextsApi {
+  /**
+   * Stores [texts] for every call notification built from now on, also in a process a push
+   * starts while the app is not running.
+   */
+  fun setNotificationTexts(texts: PNotificationTexts)
+
+  companion object {
+    /** The codec used by PHostNotificationTextsApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      GeneratedPigeonCodec()
+    }
+    /** Sets up an instance of `PHostNotificationTextsApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: PHostNotificationTextsApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.webtrit_callkeep_android.PHostNotificationTextsApi.setNotificationTexts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val textsArg = args[0] as PNotificationTexts
+            val wrapped: List<Any?> = try {
+              api.setNotificationTexts(textsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              GeneratedPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

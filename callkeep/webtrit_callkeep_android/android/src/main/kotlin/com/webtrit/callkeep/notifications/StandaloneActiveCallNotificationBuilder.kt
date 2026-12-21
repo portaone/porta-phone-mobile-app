@@ -91,14 +91,14 @@ internal class StandaloneActiveCallNotificationBuilder : NotificationBuilder() {
             requireNotNull(callMetaData) { "Call metadata must be set before building the notification." }
 
         val isGrouped = groupMembers.size >= 2
-        val callerName = notificationName(meta, groupMembers, context.getString(R.string.unknown_caller))
+        val callerName = notificationName(meta, groupMembers, NotificationText.UNKNOWN_CALLER.get(context))
         val hangUpIntent = if (isGrouped) createHangUpGroupIntent(groupMembers) else createHangUpIntent(meta)
 
         val builder =
             NotificationChannelManager.notificationBuilder(context, ACTIVE_CALL_SERVICE_NOTIFICATION_CHANNEL_ID).apply {
                 setSmallIcon(if (meta.hasVideo == true) R.drawable.ic_notification_video else R.drawable.ic_notification)
                 setCategory(NotificationCompat.CATEGORY_CALL)
-                setContentTitle(context.getString(R.string.push_notification_active_call_channel_title))
+                setContentTitle(NotificationText.ACTIVE_CALL_TITLE.get(context))
                 setContentText(callerName)
                 setOngoing(true)
                 setAutoCancel(false)
@@ -122,7 +122,7 @@ internal class StandaloneActiveCallNotificationBuilder : NotificationBuilder() {
                     Notification.Action
                         .Builder(
                             Icon.createWithResource(context, R.drawable.ic_call_hungup),
-                            context.getString(R.string.hang_up_button_text),
+                            NotificationText.HANG_UP_BUTTON.get(context),
                             hangUpIntent,
                         ).build(),
                 ).build()
