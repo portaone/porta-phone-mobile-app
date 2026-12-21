@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/data/data.dart';
@@ -42,6 +43,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     // scope goes with it: the conversation, the user's settings on it, and
     // whether the core can answer a mute at all.
     final isMuteEnabled = context.read<FeatureAccess>().conversationMuteAvailable;
+    final isMediaEnabled = messagingBloc.state.messagingConfig.chatAttachments != null;
     final userSettingsCubit = context.read<ConversationUserSettingsCubit?>();
 
     Widget provide(Widget info) {
@@ -63,6 +65,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               isAudioCallEnabled: true,
               isVideoCallEnabled: messagingBloc.state.messagingConfig.contactInfoVideoCallSupport,
               isMuteEnabled: isMuteEnabled,
+              isMediaEnabled: isMediaEnabled,
             ),
           ),
         ),
@@ -76,7 +79,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         builder: (context) => provide(
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            child: GroupChatInfo(userId, isMuteEnabled: isMuteEnabled),
+            child: GroupChatInfo(userId, isMuteEnabled: isMuteEnabled, isMediaEnabled: isMediaEnabled),
           ),
         ),
       );
@@ -153,6 +156,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         child: Builder(
           builder: (context) {
             if (state is CVSReady) {
+              final limits = messagingBloc.state.messagingConfig.chatAttachments;
               return ChatMessageListView(
                 userId: userId,
                 isGroup: state.chat?.type == ChatType.group,
@@ -163,8 +167,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 readCursors: state.readCursors,
                 fetchingHistory: state.fetchingHistory,
                 historyEndReached: state.historyEndReached,
-                onSendMessage: (content) => conversationCubit.sendMessage(content),
-                onSendReply: (content, refMessage) => conversationCubit.sendReply(content, refMessage),
+                onSendMessage: (content, files) => conversationCubit.sendMessage(content, files: files, limits: limits),
+                onSendReply: (content, refMessage, files) =>
+                    conversationCubit.sendReply(content, refMessage, files: files, limits: limits),
+                onResendChanged: (entry, content, files) =>
+                    conversationCubit.resendChanged(entry, content, files: files, limits: limits),
                 onSendForward: (content, refMessage) => conversationCubit.sendForward(refMessage),
                 onSendEdit: (content, refMessage) => conversationCubit.sendEdit(content, refMessage),
                 onDelete: (refMessage) => conversationCubit.deleteMessage(refMessage),
@@ -172,6 +179,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 onDiscardFailed: conversationCubit.discardFailed,
                 userReadedUntilUpdate: (until) => conversationCubit.userReadedUntilUpdate(until),
                 onFetchHistory: conversationCubit.fetchHistory,
+                onDiscardUnsent: conversationCubit.discardMessage,
+                attachments: limits,
+                onNotify: (notification) => context.read<NotificationsBloc>().add(NotificationsSubmitted(notification)),
               );
             }
 

@@ -1,4 +1,5 @@
 export 'active_message_push.dart';
+export 'attachments/attachments.dart';
 export 'chat_conversation/chats.dart';
 export 'conversation_kind.dart';
 export 'conversation_outbox_action.dart';

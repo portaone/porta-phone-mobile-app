@@ -9,8 +9,14 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 /// Sends the chat messages, edits, deletes and read cursors written while
 /// they could not be sent, by the loop and the rule of [MessageOutboxWorker].
 class ChatsOutboxWorker extends MessageOutboxWorker<ChatOutboxMessageEntry, (ChatMessage, Chat?)> {
-  ChatsOutboxWorker(super.client, this._chatsRepository, this._outboxRepository, {super.retryPolicy, super.pause})
-    : super(name: 'ChatsOutboxWorker');
+  ChatsOutboxWorker(
+    super.client,
+    this._chatsRepository,
+    this._outboxRepository,
+    super.attachmentsOutboxRepository, {
+    super.retryPolicy,
+    super.pause,
+  }) : super(name: 'ChatsOutboxWorker');
 
   final ChatsRepository _chatsRepository;
   final ChatsOutboxRepository _outboxRepository;
@@ -42,6 +48,9 @@ class ChatsOutboxWorker extends MessageOutboxWorker<ChatOutboxMessageEntry, (Cha
 
   @override
   Future<Object?> removeMessage(ChatOutboxMessageEntry entry) => _outboxRepository.deleteOutboxMessage(entry.idKey);
+
+  @override
+  Future<int> forgetUploads(ChatOutboxMessageEntry entry) => _outboxRepository.forgetOutboxMessageUploads(entry);
 
   @override
   Future<Object?> countMessageFailure(ChatOutboxMessageEntry entry) =>

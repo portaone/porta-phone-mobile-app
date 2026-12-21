@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import 'package:webtrit_phone/app/keys.dart';
+import 'package:webtrit_phone/features/messaging/features/conversation_media/widgets/conversation_media_entry_row.dart';
 import 'package:webtrit_phone/features/messaging/widgets/notification_mute_sheet.dart';
 import 'package:webtrit_phone/features/messaging/widgets/notification_mute_tile.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
@@ -21,6 +22,7 @@ class GroupMmsInfoView extends StatelessWidget {
     required this.onDelete,
     this.mute,
     this.onMuteChoice,
+    this.onOpenMedia,
     super.key,
   });
 
@@ -41,6 +43,10 @@ class GroupMmsInfoView extends StatelessWidget {
   final NotificationMute? mute;
   final ValueChanged<MuteChoice>? onMuteChoice;
 
+  /// Opens the group's media; null where a group's messages carry no files,
+  /// and then the row is absent.
+  final VoidCallback? onOpenMedia;
+
   Future<void> _onDelete(BuildContext context) async {
     final confirmed = await ConfirmDialog.showDangerous(
       context,
@@ -57,6 +63,7 @@ class GroupMmsInfoView extends StatelessWidget {
     final mute = this.mute;
     final onMuteChoice = this.onMuteChoice;
     final userNumber = this.userNumber;
+    final onOpenMedia = this.onOpenMedia;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.messaging_GroupInfo_title)),
@@ -72,6 +79,7 @@ class GroupMmsInfoView extends StatelessWidget {
               NotificationMuteTile(mute: mute, onChoice: onMuteChoice, timeFormat: timeFormat, dateFormat: dateFormat),
               const SizedBox(height: 8),
             ],
+            if (onOpenMedia != null) ...[ConversationMediaEntryRow(onTap: onOpenMedia), const SizedBox(height: 8)],
             Text(l10n.messaging_GroupMmsInfo_participantsHeadline, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             for (final number in otherNumbers)
