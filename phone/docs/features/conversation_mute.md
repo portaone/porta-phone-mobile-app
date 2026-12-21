@@ -97,6 +97,13 @@ The sheet offers the four durations, and "Unmute" first and only while a mute is
 in force. A duration picked over an existing mute replaces it - that is what
 changing the duration is, and the core treats a second mute the same way.
 
+The request goes straight to the conversation's channel, not through an outbox:
+the user is looking at the control. A mute or unmute that cannot go - the
+channel is not joined - or that the core refuses or does not answer is said in
+a snack bar (`ConversationActionFailedNotification`); otherwise the control
+would look as if it did nothing. The conversation routes are in the main
+notification scope, so the snack bar is shown over the conversation.
+
 ## Local silence
 
 The core sends no push for a muted conversation, so the client has little left

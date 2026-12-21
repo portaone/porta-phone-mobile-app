@@ -137,12 +137,14 @@ class SmsConversationsCubit extends Cubit<SmsConversationsState> {
     List<(SmsConversation, SmsMessage?)> conversations,
   ) {
     final index = conversations.indexWhere((e) => e.$1.id == message.conversationId);
+    if (index == -1) return conversations;
     final oldMessage = conversations[index].$2;
     final isOldMessageNewer = oldMessage != null && oldMessage.createdAt.isAfter(message.createdAt);
 
-    if (index != -1 && !isOldMessageNewer) {
+    if (!isOldMessageNewer) {
       final newList = List.of(conversations);
       newList[index] = (newList[index].$1, message);
+      newList.sort(_comparator);
       return newList;
     }
 
@@ -164,7 +166,9 @@ class SmsConversationsCubit extends Cubit<SmsConversationsState> {
 
     return conversations.where((e) {
       final (conversation, lastMessage) = e;
-      final phones = conversation.firstPhoneNumber.toLowerCase() + conversation.secondPhoneNumber.toLowerCase();
+      // Apart, so a query is not found across the end of one number and the
+      // start of the other.
+      final phones = '${conversation.firstPhoneNumber} ${conversation.secondPhoneNumber}'.toLowerCase();
       final lastMessageText = lastMessage?.content.toLowerCase() ?? '';
 
       return phones.contains(query) || lastMessageText.contains(query);

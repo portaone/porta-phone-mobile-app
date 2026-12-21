@@ -228,6 +228,15 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
     );
   }
 
+  /// Writes the count of failed sends of the outbox read cursor of
+  /// [conversationId]. [upsertSmsOutboxReadCursor] writes nothing for a cursor
+  /// of the same time, so a failure counted through it would never be counted.
+  Future<int> updateSmsOutboxReadCursorAttempts(int conversationId, int sendAttempts) {
+    return (update(smsOutboxReadCursorsTable)..where((t) => t.conversationId.equals(conversationId))).write(
+      SmsOutboxReadCursorDataCompanion(sendAttempts: Value(sendAttempts)),
+    );
+  }
+
   Future<int> deleteSmsOutboxReadCursor(int conversationId) {
     return (delete(smsOutboxReadCursorsTable)..where((t) => t.conversationId.equals(conversationId))).go();
   }

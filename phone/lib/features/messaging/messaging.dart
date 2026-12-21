@@ -1,4 +1,5 @@
 export 'extensions/extensions.dart';
+export 'models/models.dart';
 export 'bloc/messaging_bloc.dart';
 export 'features/conversations/conversations.dart';
 export 'features/chat_conversation/chat_conversation.dart';

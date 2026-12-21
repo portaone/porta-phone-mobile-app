@@ -99,6 +99,13 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
   }
 
   @override
+  void dispose() {
+    scrollController.dispose();
+    inputController.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(ChatMessageListView oldWidget) {
     super.didUpdateWidget(oldWidget);
     computeViewEntries();

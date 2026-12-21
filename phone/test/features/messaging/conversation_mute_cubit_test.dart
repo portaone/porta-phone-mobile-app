@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:phoenix_socket/phoenix_socket.dart';
 
+import 'package:webtrit_phone/app/notifications/models/notification.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -61,6 +62,7 @@ void main() {
   group('a chat', () {
     late _MockChatsRepository chatsRepository;
     late ConversationCubit cubit;
+    late List<Notification> notified;
 
     setUp(() async {
       chatsRepository = _MockChatsRepository();
@@ -77,7 +79,14 @@ void main() {
       // getChatChannel is an extension over the socket's channel map.
       when(() => socket.channels).thenReturn({'chat:42': channel});
 
-      cubit = ConversationCubit((chatId: 42, participantId: null), socket, chatsRepository, outbox);
+      notified = [];
+      cubit = ConversationCubit(
+        (chatId: 42, participantId: null),
+        socket,
+        chatsRepository,
+        outbox,
+        submitNotification: notified.add,
+      );
       await cubit.init();
     });
 
@@ -113,7 +122,7 @@ void main() {
       expect((cubit.state as CVSReady).busy, isFalse);
     });
 
-    test('a refusal stores nothing and does not leave the screen busy', () async {
+    test('a refusal stores nothing, is said to the user and does not leave the screen busy', () async {
       channelAnswers(
         'chat:mute',
         failure: const PushResponse(status: 'error', response: {'code': 'user_not_in_chat'}),
@@ -122,21 +131,24 @@ void main() {
       await cubit.muteFor(null);
 
       verifyNever(() => chatsRepository.upsertChatMute(any(), any()));
+      expect(notified, [const ConversationActionFailedNotification()]);
       expect((cubit.state as CVSReady).busy, isFalse);
     });
 
-    test('nothing is sent while the channel is not joined', () async {
+    test('nothing is sent while the channel is not joined, and that is said to the user', () async {
       when(() => channel.state).thenReturn(PhoenixChannelState.closed);
 
       await cubit.muteFor(null);
 
       verifyNever(() => channel.push(any(), any()));
+      expect(notified, [const ConversationActionFailedNotification()]);
     });
   });
 
   group('a text conversation', () {
     late MockSmsRepository smsRepository;
     late SmsConversationCubit cubit;
+    late List<Notification> notified;
 
     setUp(() async {
       smsRepository = MockSmsRepository();
@@ -159,11 +171,13 @@ void main() {
       when(() => channel.topic).thenReturn('chat:sms:7');
       when(() => socket.channels).thenReturn({'chat:sms:7': channel});
 
+      notified = [];
       cubit = SmsConversationCubit(
         (firstNumber: '111', secondNumber: '222', recipientId: null),
         socket,
         smsRepository,
         outbox,
+        submitNotification: notified.add,
       );
       // The cubit prepares itself from the constructor; let that settle.
       await cubit.stream.firstWhere((state) => state is SCSReady);
@@ -193,6 +207,18 @@ void main() {
         ),
       ).called(1);
       expect((cubit.state as SCSReady).busy, isFalse);
+    });
+
+    test('a refusal stores nothing and is said to the user', () async {
+      channelAnswers(
+        'sms:conversation:unmute',
+        failure: const PushResponse(status: 'error', response: {'code': 'forbidden'}),
+      );
+
+      await cubit.unmute();
+
+      verifyNever(() => smsRepository.upsertConversationMute(any(), any()));
+      expect(notified, [const ConversationActionFailedNotification()]);
     });
   });
 }

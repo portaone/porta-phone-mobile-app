@@ -51,17 +51,23 @@ class ChatsOutboxWorker {
     Future.doWhile(() async {
       if (_disposed) return false;
 
-      final messages = await _outboxRepository.getChatOutboxMessages();
-      await Future.forEach(messages, (entry) => _processNewMessage(entry));
+      // A pass that throws must not end the loop: the outbox would stop for
+      // the rest of the session with nothing to say so.
+      try {
+        final messages = await _outboxRepository.getChatOutboxMessages();
+        await Future.forEach(messages, (entry) => _processNewMessage(entry));
 
-      final edits = await _outboxRepository.getChatOutboxMessageEdits();
-      await Future.forEach(edits, (entry) => _processMessageEdit(entry));
+        final edits = await _outboxRepository.getChatOutboxMessageEdits();
+        await Future.forEach(edits, (entry) => _processMessageEdit(entry));
 
-      final deletes = await _outboxRepository.getChatOutboxMessageDeletes();
-      await Future.forEach(deletes, (entry) => _processMessageDelete(entry));
+        final deletes = await _outboxRepository.getChatOutboxMessageDeletes();
+        await Future.forEach(deletes, (entry) => _processMessageDelete(entry));
 
-      final cursors = await _outboxRepository.getOutboxReadCursors();
-      await Future.forEach(cursors, (entry) => _processReadCursor(entry));
+        final cursors = await _outboxRepository.getOutboxReadCursors();
+        await Future.forEach(cursors, (entry) => _processReadCursor(entry));
+      } catch (e, s) {
+        _handleError(e, s, 'pass');
+      }
 
       await Future.delayed(_pause);
       return true;
@@ -111,8 +117,17 @@ class ChatsOutboxWorker {
       if (channel.state != PhoenixChannelState.joined) return;
 
       final (message, chat) = await channel.newChatMessage(outboxEntry);
-      if (chat != null) await _chatsRepository.upsertChat(chat);
-      await _chatsRepository.upsertMessage(message);
+      // Once the core took the message, the entry is done whatever happens to
+      // storing the answer: sent again, it would be answered with the same
+      // stored message and, if the store went on failing, end as a failed
+      // message the other side has long had. The message is on the core, and
+      // the next sync brings it.
+      try {
+        if (chat != null) await _chatsRepository.upsertChat(chat);
+        await _chatsRepository.upsertMessage(message);
+      } catch (e, s) {
+        _logger.warning('Sent message ${outboxEntry.idKey} could not be stored, the sync brings it', e, s);
+      }
       await _outboxRepository.deleteOutboxMessage(outboxEntry.idKey);
       _logger.fine('Processed new message: ${message.id}');
     } catch (e, s) {
@@ -219,7 +234,7 @@ class ChatsOutboxWorker {
         e,
         s,
         context: '_processReadCursor',
-        retryLater: () => _outboxRepository.upsertOutboxReadCursor(readCursor.incAttempts()),
+        retryLater: () => _outboxRepository.updateOutboxReadCursorAttempts(readCursor.incAttempts()),
         giveUp: () => _outboxRepository.deleteOutboxReadCursor(readCursor.chatId),
       );
     }

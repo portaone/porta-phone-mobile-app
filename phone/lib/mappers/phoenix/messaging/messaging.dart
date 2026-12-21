@@ -6,3 +6,4 @@ export 'sms_conversation_mapper.dart';
 export 'chat_message_read_cursor_mapper.dart';
 export 'notification_mute_mapper.dart';
 export 'sms_message_read_cursor_mapper.dart';
+export 'sending_mapper.dart';

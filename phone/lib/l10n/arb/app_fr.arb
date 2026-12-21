@@ -1999,6 +1999,10 @@
   "@messaging_GroupInfo_unmakeModeratorBtnText": {
     "description": "Button text shown when removing moderator status from a user in a group chat. Condition: user is currently a moderator and can be demoted to a regular member."
   },
+  "messaging_Conversation_actionFailed": "Impossible pour le moment. Réessayez une fois connecté.",
+  "@messaging_Conversation_actionFailed": {
+    "description": "Snack bar when an action on a conversation - muting or unmuting a chat or an SMS conversation - did not go through: no messaging connection, or the server did not answer."
+  },
   "messaging_MessageField_hint": "Saisissez un message",
   "@messaging_MessageField_hint": {},
   "messaging_MessageListView_typingTrail": "est en train d'écrire...",

@@ -5,6 +5,7 @@ mixin ActiveMessagePushDriftMapper {
   ActiveMessagePush notificationFromDrift(ActiveMessageNotificationData data) {
     return ActiveMessagePush(
       notificationId: data.notificationId,
+      kind: ConversationKind.values.byName(data.kind.name),
       messageId: data.messageId,
       conversationId: data.conversationId,
       title: data.title,
@@ -16,6 +17,7 @@ mixin ActiveMessagePushDriftMapper {
   ActiveMessageNotificationData notificationToDrift(ActiveMessagePush notification) {
     return ActiveMessageNotificationData(
       notificationId: notification.notificationId,
+      kind: ConversationKindEnum.values.byName(notification.kind.name),
       messageId: notification.messageId,
       conversationId: notification.conversationId,
       title: notification.title,

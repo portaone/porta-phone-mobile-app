@@ -359,6 +359,15 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
     );
   }
 
+  /// Writes the count of failed sends of the outbox read cursor of [chatId].
+  /// [upsertChatOutboxReadCursor] writes nothing for a cursor of the same
+  /// time, so a failure counted through it would never be counted.
+  Future<int> updateChatOutboxReadCursorAttempts(int chatId, int sendAttempts) {
+    return (update(chatOutboxReadCursorsTable)..where((t) => t.chatId.equals(chatId))).write(
+      ChatOutboxReadCursorDataCompanion(sendAttempts: Value(sendAttempts)),
+    );
+  }
+
   Future<int> deleteChatOutboxReadCursor(int chatId) {
     return (delete(chatOutboxReadCursorsTable)..where((t) => t.chatId.equals(chatId))).go();
   }

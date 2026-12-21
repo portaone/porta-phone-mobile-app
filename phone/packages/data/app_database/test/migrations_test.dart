@@ -19,6 +19,7 @@ import 'package:app_database/src/migrations/generated/schema_v26.dart' as v26;
 import 'package:app_database/src/migrations/generated/schema_v27.dart' as v27;
 import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
 import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
+import 'package:app_database/src/migrations/generated/schema_v30.dart' as v30;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -302,6 +303,37 @@ void main() {
       }
     });
   });
+  group('migration v30 data integrity', () {
+    test('drops the notifications of no kind and leaves the conversations alone', () async {
+      final schema = await verifier.schemaAt(29);
+      try {
+        final oldDb = v29.DatabaseAtV29(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO chats (id, type, name, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', NULL, 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO active_messaging_notifications (notification_id, message_id, conversation_id, title, body, time)
+          VALUES ('n1', 1, 7, 'Anna', 'hello', 1756684800)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 30);
+        await appDatabase.close();
+
+        // A notification of before cannot say which kind of conversation it is
+        // of; the chat it was about is untouched.
+        final checkDb = v30.DatabaseAtV30(schema.newConnection());
+        expect(await checkDb.customSelect('SELECT * FROM active_messaging_notifications').get(), isEmpty);
+        expect((await checkDb.customSelect('SELECT id FROM chats').get()).single.read<int>('id'), 7);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
   group('migration v29 data integrity', () {
     test('keeps the queued message, edit and delete, each pending', () async {
       final schema = await verifier.schemaAt(28);

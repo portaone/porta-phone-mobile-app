@@ -75,6 +75,12 @@ class SmsOutboxRepository with SmsOutboxDriftMapper {
     return _smsDao.upsertSmsOutboxReadCursor(entryData);
   }
 
+  /// Counts a failed send of [entry], which [upsertOutboxReadCursor] would
+  /// not: it moves a cursor only to a later time.
+  Future<int> updateOutboxReadCursorAttempts(SmsOutboxReadCursorEntry entry) {
+    return _smsDao.updateSmsOutboxReadCursorAttempts(entry.conversationId, entry.sendAttempts);
+  }
+
   Future<int> deleteOutboxReadCursor(int conversationId) {
     return _smsDao.deleteSmsOutboxReadCursor(conversationId);
   }

@@ -2029,6 +2029,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'ยกเลิกการเป็นผู้ดูแล';
 
   @override
+  String get messaging_Conversation_actionFailed => 'ไม่สามารถทำได้ในขณะนี้ ลองอีกครั้งเมื่อเชื่อมต่อแล้ว';
+
+  @override
   String get messaging_MessageField_hint => 'พิมพ์ข้อความ';
 
   @override

@@ -15,6 +15,7 @@ export 'chats_table.dart';
 export 'contact_emails_table.dart';
 export 'contact_phones_table.dart';
 export 'contacts_table.dart';
+export 'conversation_kind_enum.dart';
 export 'dialog_info_table.dart';
 export 'favorites_table.dart';
 export 'favorites_outbox_table.dart';

@@ -30,6 +30,10 @@ void main() {
       ),
       ({MainShellRoute.name, SettingsRouterPageRoute.name, SettingsScreenPageRoute.name}, true, 'the settings screen'),
       ({MainShellRoute.name, MainScreenPageRoute.name}, true, 'a bottom-menu section'),
+      // A conversation is opened over the main screen, beside it in the stack:
+      // what it says - a mute that did not go through - was dropped.
+      ({MainShellRoute.name, ChatConversationScreenPageRoute.name}, true, 'a chat'),
+      ({MainShellRoute.name, SmsConversationScreenPageRoute.name}, true, 'an SMS conversation'),
       ({WatchTextScreenPageRoute.name}, true, 'the text page a watch opens over any screen'),
       // Nothing of the app's own is on screen - a notification here would land on
       // whatever the person is looking at instead.

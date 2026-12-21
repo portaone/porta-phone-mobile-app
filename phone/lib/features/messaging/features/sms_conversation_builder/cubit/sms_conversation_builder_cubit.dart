@@ -113,12 +113,17 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
   /// [recipientNumber] The phone number of the recipient.
   /// [recipientId] The optional ID of the recipient.
   void onConfirm(String recipientNumber, String? recipientId) async {
-    final state = this.state;
     if (state is! SmsCBCommon) return;
 
     if (recipientNumber.isValidPhone) {
       final recipientE164 = recipientNumber.e164Phone!;
       final userNumbers = await smsRepository.getUserSmsNumbers();
+
+      // The state read before the wait may be gone: the contacts or the search
+      // changed meanwhile, or the sheet closed.
+      if (isClosed) return;
+      final state = this.state;
+      if (state is! SmsCBCommon) return;
 
       if (userNumbers.contains(recipientE164)) {
         emit(state.toWrongNumberSelected(recipientE164));
@@ -128,6 +133,7 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
         openSmsDialog(userNumbers.first, recipientE164, recipientId);
       }
     } else {
+      final state = this.state as SmsCBCommon;
       emit(state.toWrongNumberSelected(recipientNumber));
     }
   }

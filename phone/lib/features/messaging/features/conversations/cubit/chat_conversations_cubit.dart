@@ -160,10 +160,11 @@ class ChatConversationsCubit extends Cubit<ChatConversationsState> {
     List<ChatWithMessageAndMemebers> conversations,
   ) {
     final index = conversations.indexWhere((e) => e.chat.id == message.chatId);
+    if (index == -1) return conversations;
     final oldMessage = conversations[index].message;
     final isOldMessageNewer = oldMessage != null && oldMessage.createdAt.isAfter(message.createdAt);
 
-    if (index != -1 && !isOldMessageNewer) {
+    if (!isOldMessageNewer) {
       final newList = List.of(conversations);
       final oldItem = newList[index];
       newList[index] = (chat: oldItem.chat, message: message, contacts: oldItem.contacts);

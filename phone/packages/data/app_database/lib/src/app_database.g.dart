@@ -11350,6 +11350,18 @@ class $ActiveMessageNotificationsTableTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<ConversationKindEnum, String>
+  kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ConversationKindEnum>(
+        $ActiveMessageNotificationsTableTable.$converterkind,
+      );
   static const VerificationMeta _messageIdMeta = const VerificationMeta(
     'messageId',
   );
@@ -11402,6 +11414,7 @@ class $ActiveMessageNotificationsTableTable
   @override
   List<GeneratedColumn> get $columns => [
     notificationId,
+    kind,
     messageId,
     conversationId,
     title,
@@ -11490,6 +11503,12 @@ class $ActiveMessageNotificationsTableTable
         DriftSqlType.string,
         data['${effectivePrefix}notification_id'],
       )!,
+      kind: $ActiveMessageNotificationsTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
       messageId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}message_id'],
@@ -11517,11 +11536,20 @@ class $ActiveMessageNotificationsTableTable
   $ActiveMessageNotificationsTableTable createAlias(String alias) {
     return $ActiveMessageNotificationsTableTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ConversationKindEnum, String, String>
+  $converterkind = const EnumNameConverter<ConversationKindEnum>(
+    ConversationKindEnum.values,
+  );
 }
 
 class ActiveMessageNotificationData extends DataClass
     implements Insertable<ActiveMessageNotificationData> {
   final String notificationId;
+
+  /// The kind of conversation the ids below belong to: a chat and an SMS
+  /// conversation can share an id, and so can their messages.
+  final ConversationKindEnum kind;
   final int messageId;
   final int conversationId;
   final String title;
@@ -11529,6 +11557,7 @@ class ActiveMessageNotificationData extends DataClass
   final DateTime time;
   const ActiveMessageNotificationData({
     required this.notificationId,
+    required this.kind,
     required this.messageId,
     required this.conversationId,
     required this.title,
@@ -11539,6 +11568,11 @@ class ActiveMessageNotificationData extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['notification_id'] = Variable<String>(notificationId);
+    {
+      map['kind'] = Variable<String>(
+        $ActiveMessageNotificationsTableTable.$converterkind.toSql(kind),
+      );
+    }
     map['message_id'] = Variable<int>(messageId);
     map['conversation_id'] = Variable<int>(conversationId);
     map['title'] = Variable<String>(title);
@@ -11550,6 +11584,7 @@ class ActiveMessageNotificationData extends DataClass
   ActiveMessageNotificationDataCompanion toCompanion(bool nullToAbsent) {
     return ActiveMessageNotificationDataCompanion(
       notificationId: Value(notificationId),
+      kind: Value(kind),
       messageId: Value(messageId),
       conversationId: Value(conversationId),
       title: Value(title),
@@ -11565,6 +11600,9 @@ class ActiveMessageNotificationData extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ActiveMessageNotificationData(
       notificationId: serializer.fromJson<String>(json['notificationId']),
+      kind: $ActiveMessageNotificationsTableTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
       messageId: serializer.fromJson<int>(json['messageId']),
       conversationId: serializer.fromJson<int>(json['conversationId']),
       title: serializer.fromJson<String>(json['title']),
@@ -11577,6 +11615,9 @@ class ActiveMessageNotificationData extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'notificationId': serializer.toJson<String>(notificationId),
+      'kind': serializer.toJson<String>(
+        $ActiveMessageNotificationsTableTable.$converterkind.toJson(kind),
+      ),
       'messageId': serializer.toJson<int>(messageId),
       'conversationId': serializer.toJson<int>(conversationId),
       'title': serializer.toJson<String>(title),
@@ -11587,6 +11628,7 @@ class ActiveMessageNotificationData extends DataClass
 
   ActiveMessageNotificationData copyWith({
     String? notificationId,
+    ConversationKindEnum? kind,
     int? messageId,
     int? conversationId,
     String? title,
@@ -11594,6 +11636,7 @@ class ActiveMessageNotificationData extends DataClass
     DateTime? time,
   }) => ActiveMessageNotificationData(
     notificationId: notificationId ?? this.notificationId,
+    kind: kind ?? this.kind,
     messageId: messageId ?? this.messageId,
     conversationId: conversationId ?? this.conversationId,
     title: title ?? this.title,
@@ -11607,6 +11650,7 @@ class ActiveMessageNotificationData extends DataClass
       notificationId: data.notificationId.present
           ? data.notificationId.value
           : this.notificationId,
+      kind: data.kind.present ? data.kind.value : this.kind,
       messageId: data.messageId.present ? data.messageId.value : this.messageId,
       conversationId: data.conversationId.present
           ? data.conversationId.value
@@ -11621,6 +11665,7 @@ class ActiveMessageNotificationData extends DataClass
   String toString() {
     return (StringBuffer('ActiveMessageNotificationData(')
           ..write('notificationId: $notificationId, ')
+          ..write('kind: $kind, ')
           ..write('messageId: $messageId, ')
           ..write('conversationId: $conversationId, ')
           ..write('title: $title, ')
@@ -11631,13 +11676,21 @@ class ActiveMessageNotificationData extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(notificationId, messageId, conversationId, title, body, time);
+  int get hashCode => Object.hash(
+    notificationId,
+    kind,
+    messageId,
+    conversationId,
+    title,
+    body,
+    time,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ActiveMessageNotificationData &&
           other.notificationId == this.notificationId &&
+          other.kind == this.kind &&
           other.messageId == this.messageId &&
           other.conversationId == this.conversationId &&
           other.title == this.title &&
@@ -11648,6 +11701,7 @@ class ActiveMessageNotificationData extends DataClass
 class ActiveMessageNotificationDataCompanion
     extends UpdateCompanion<ActiveMessageNotificationData> {
   final Value<String> notificationId;
+  final Value<ConversationKindEnum> kind;
   final Value<int> messageId;
   final Value<int> conversationId;
   final Value<String> title;
@@ -11656,6 +11710,7 @@ class ActiveMessageNotificationDataCompanion
   final Value<int> rowid;
   const ActiveMessageNotificationDataCompanion({
     this.notificationId = const Value.absent(),
+    this.kind = const Value.absent(),
     this.messageId = const Value.absent(),
     this.conversationId = const Value.absent(),
     this.title = const Value.absent(),
@@ -11665,6 +11720,7 @@ class ActiveMessageNotificationDataCompanion
   });
   ActiveMessageNotificationDataCompanion.insert({
     required String notificationId,
+    required ConversationKindEnum kind,
     required int messageId,
     required int conversationId,
     required String title,
@@ -11672,6 +11728,7 @@ class ActiveMessageNotificationDataCompanion
     required DateTime time,
     this.rowid = const Value.absent(),
   }) : notificationId = Value(notificationId),
+       kind = Value(kind),
        messageId = Value(messageId),
        conversationId = Value(conversationId),
        title = Value(title),
@@ -11679,6 +11736,7 @@ class ActiveMessageNotificationDataCompanion
        time = Value(time);
   static Insertable<ActiveMessageNotificationData> custom({
     Expression<String>? notificationId,
+    Expression<String>? kind,
     Expression<int>? messageId,
     Expression<int>? conversationId,
     Expression<String>? title,
@@ -11688,6 +11746,7 @@ class ActiveMessageNotificationDataCompanion
   }) {
     return RawValuesInsertable({
       if (notificationId != null) 'notification_id': notificationId,
+      if (kind != null) 'kind': kind,
       if (messageId != null) 'message_id': messageId,
       if (conversationId != null) 'conversation_id': conversationId,
       if (title != null) 'title': title,
@@ -11699,6 +11758,7 @@ class ActiveMessageNotificationDataCompanion
 
   ActiveMessageNotificationDataCompanion copyWith({
     Value<String>? notificationId,
+    Value<ConversationKindEnum>? kind,
     Value<int>? messageId,
     Value<int>? conversationId,
     Value<String>? title,
@@ -11708,6 +11768,7 @@ class ActiveMessageNotificationDataCompanion
   }) {
     return ActiveMessageNotificationDataCompanion(
       notificationId: notificationId ?? this.notificationId,
+      kind: kind ?? this.kind,
       messageId: messageId ?? this.messageId,
       conversationId: conversationId ?? this.conversationId,
       title: title ?? this.title,
@@ -11722,6 +11783,11 @@ class ActiveMessageNotificationDataCompanion
     final map = <String, Expression>{};
     if (notificationId.present) {
       map['notification_id'] = Variable<String>(notificationId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ActiveMessageNotificationsTableTable.$converterkind.toSql(kind.value),
+      );
     }
     if (messageId.present) {
       map['message_id'] = Variable<int>(messageId.value);
@@ -11748,6 +11814,7 @@ class ActiveMessageNotificationDataCompanion
   String toString() {
     return (StringBuffer('ActiveMessageNotificationDataCompanion(')
           ..write('notificationId: $notificationId, ')
+          ..write('kind: $kind, ')
           ..write('messageId: $messageId, ')
           ..write('conversationId: $conversationId, ')
           ..write('title: $title, ')
@@ -26941,6 +27008,7 @@ typedef $$UserSmsNumbersTableTableProcessedTableManager =
 typedef $$ActiveMessageNotificationsTableTableCreateCompanionBuilder =
     ActiveMessageNotificationDataCompanion Function({
       required String notificationId,
+      required ConversationKindEnum kind,
       required int messageId,
       required int conversationId,
       required String title,
@@ -26951,6 +27019,7 @@ typedef $$ActiveMessageNotificationsTableTableCreateCompanionBuilder =
 typedef $$ActiveMessageNotificationsTableTableUpdateCompanionBuilder =
     ActiveMessageNotificationDataCompanion Function({
       Value<String> notificationId,
+      Value<ConversationKindEnum> kind,
       Value<int> messageId,
       Value<int> conversationId,
       Value<String> title,
@@ -26971,6 +27040,16 @@ class $$ActiveMessageNotificationsTableTableFilterComposer
   ColumnFilters<String> get notificationId => $composableBuilder(
     column: $table.notificationId,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ConversationKindEnum,
+    ConversationKindEnum,
+    String
+  >
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<int> get messageId => $composableBuilder(
@@ -27013,6 +27092,11 @@ class $$ActiveMessageNotificationsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get messageId => $composableBuilder(
     column: $table.messageId,
     builder: (column) => ColumnOrderings(column),
@@ -27052,6 +27136,9 @@ class $$ActiveMessageNotificationsTableTableAnnotationComposer
     column: $table.notificationId,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<ConversationKindEnum, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 
   GeneratedColumn<int> get messageId =>
       $composableBuilder(column: $table.messageId, builder: (column) => column);
@@ -27118,6 +27205,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> notificationId = const Value.absent(),
+                Value<ConversationKindEnum> kind = const Value.absent(),
                 Value<int> messageId = const Value.absent(),
                 Value<int> conversationId = const Value.absent(),
                 Value<String> title = const Value.absent(),
@@ -27126,6 +27214,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => ActiveMessageNotificationDataCompanion(
                 notificationId: notificationId,
+                kind: kind,
                 messageId: messageId,
                 conversationId: conversationId,
                 title: title,
@@ -27136,6 +27225,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
           createCompanionCallback:
               ({
                 required String notificationId,
+                required ConversationKindEnum kind,
                 required int messageId,
                 required int conversationId,
                 required String title,
@@ -27144,6 +27234,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => ActiveMessageNotificationDataCompanion.insert(
                 notificationId: notificationId,
+                kind: kind,
                 messageId: messageId,
                 conversationId: conversationId,
                 title: title,

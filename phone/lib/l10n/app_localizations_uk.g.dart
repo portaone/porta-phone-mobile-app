@@ -2078,6 +2078,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'Забрати права модератора';
 
   @override
+  String get messaging_Conversation_actionFailed => 'Зараз це не вдалося. Спробуйте ще раз, коли буде з’єднання.';
+
+  @override
   String get messaging_MessageField_hint => 'Введіть повідомлення';
 
   @override

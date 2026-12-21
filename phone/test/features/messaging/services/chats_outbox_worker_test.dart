@@ -107,11 +107,45 @@ class _FakeCore {
   Future<void> stop() => _server.close(force: true);
 }
 
+/// A store whose writes of messages fail while [failWrites] is above zero.
+class _FlakyChats extends ChatsRepository {
+  _FlakyChats({required super.appDatabase});
+
+  var failWrites = 0;
+
+  @override
+  Future<void> upsertMessage(ChatMessage message, {bool silent = false}) async {
+    if (failWrites > 0) {
+      failWrites--;
+      throw StateError('database is busy');
+    }
+    return super.upsertMessage(message, silent: silent);
+  }
+}
+
+/// An outbox whose reads fail while [failReads] is above zero, as a database
+/// that is busy or closing would.
+class _FlakyOutbox extends ChatsOutboxRepository {
+  _FlakyOutbox({required super.appDatabase});
+
+  var failReads = 0;
+
+  @override
+  Future<List<ChatOutboxMessageEntry>> getChatOutboxMessages() async {
+    if (failReads > 0) {
+      failReads--;
+      throw StateError('database is busy');
+    }
+    return super.getChatOutboxMessages();
+  }
+}
+
 const _chatId = 7;
 const _sentId = 501;
 const _newEvent = 'message:new';
 const _editEvent = 'message:edit:$_sentId';
 const _deleteEvent = 'message:delete:$_sentId';
+const _cursorEvent = 'chat:cursor:set';
 const _pushTimeout = Duration(milliseconds: 200);
 
 /// Long enough for a push with no answer to time out and the worker to pass
@@ -449,6 +483,42 @@ void main() {
     expect(await eventually(() async => (await outbox.getChatOutboxMessageEdits()).isEmpty), isTrue);
     expect(core.count(_editEvent), 2);
     expect((await chats.getMessageById(_sentId))?.content, 'newer text');
+  });
+
+  test('a sent message whose answer cannot be stored leaves the outbox and is not sent again', () async {
+    await start((_) => _Answer.ok);
+    final flaky = _FlakyChats(appDatabase: db)..failWrites = 1;
+    worker = ChatsOutboxWorker(socket, flaky, outbox, pause: const Duration(milliseconds: 10));
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+    expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
+    expect(core.count(_newEvent), 1);
+    // The core has the message; the store did fail, and the next sync of the
+    // chat brings it.
+    expect((await chats.getMessageHistory(_chatId)).where((m) => m.idKey == 'k1'), isEmpty);
+  });
+
+  test('a read cursor the core keeps failing is dropped after seven sends', () async {
+    await start((_) => _Answer.error);
+    await outbox.upsertOutboxReadCursor(ChatOutboxReadCursorEntry(chatId: _chatId, time: DateTime.now()));
+    worker.init();
+
+    expect(await eventually(() async => (await outbox.getOutboxReadCursors()).isEmpty), isTrue);
+    expect(core.count(_cursorEvent), 7);
+    expect(await pushesDuring(const Duration(milliseconds: 100)), 0);
+  });
+
+  test('a pass that fails leaves the next pass to send the outbox', () async {
+    await start((_) => _Answer.ok);
+    final flaky = _FlakyOutbox(appDatabase: db)..failReads = 1;
+    worker = ChatsOutboxWorker(socket, chats, flaky, pause: const Duration(milliseconds: 10));
+    await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));
+    worker.init();
+
+    expect(await eventually(() async => (await outbox.getChatOutboxMessages()).isEmpty), isTrue);
+    expect(core.count(_newEvent), 1);
   });
 
   test('a send the connection takes away spends no attempt and goes once the connection is back', () async {

@@ -16,11 +16,19 @@ final _logger = Logger('SmsOutboxWorker');
 /// ensuring that they are delivered to their intended recipients. It handles
 /// retries and error management to ensure reliable message delivery.
 class SmsOutboxWorker {
-  SmsOutboxWorker(this._client, this._smsRepository, this._outboxRepository);
+  SmsOutboxWorker(
+    this._client,
+    this._smsRepository,
+    this._outboxRepository, {
+    Duration pause = const Duration(seconds: 1),
+  }) : _pause = pause;
 
   final PhoenixSocket _client;
   final SmsRepository _smsRepository;
   final SmsOutboxRepository _outboxRepository;
+
+  /// The wait between two passes over the outbox.
+  final Duration _pause;
 
   bool _disposed = false;
 
@@ -28,20 +36,26 @@ class SmsOutboxWorker {
     _logger.info('Initialising...');
 
     /// Continuously processes messages, edits, deletes, and read cursors from the outbox repository
-    /// until the worker is disposed. The loop runs every second.
+    /// until the worker is disposed. The loop waits [_pause] between passes.
     Future.doWhile(() async {
       if (_disposed) return false;
 
-      final messages = await _outboxRepository.getOutboxMessages();
-      await Future.forEach(messages, (entry) => _processNewMessage(entry));
+      // A pass that throws must not end the loop: the outbox would stop for
+      // the rest of the session with nothing to say so.
+      try {
+        final messages = await _outboxRepository.getOutboxMessages();
+        await Future.forEach(messages, (entry) => _processNewMessage(entry));
 
-      final deletes = await _outboxRepository.getOutboxMessageDeletes();
-      await Future.forEach(deletes, (entry) => _processMessageDelete(entry));
+        final deletes = await _outboxRepository.getOutboxMessageDeletes();
+        await Future.forEach(deletes, (entry) => _processMessageDelete(entry));
 
-      final cursors = await _outboxRepository.getOutboxReadCursors();
-      await Future.forEach(cursors, (entry) => _processReadCursor(entry));
+        final cursors = await _outboxRepository.getOutboxReadCursors();
+        await Future.forEach(cursors, (entry) => _processReadCursor(entry));
+      } catch (e, s) {
+        _handleError(e, s, 'pass');
+      }
 
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(_pause);
       return true;
     });
   }
@@ -75,8 +89,17 @@ class SmsOutboxWorker {
       if (channel.state != PhoenixChannelState.joined) return;
 
       final (message, conversation) = await channel.newSmsMessage(entry);
-      if (conversation != null) await _smsRepository.upsertConversation(conversation);
-      await _smsRepository.upsertMessage(message);
+      // Once the core took the message, the entry is done whatever happens to
+      // storing the answer: sent again, it would be answered with the same
+      // stored message and, if the store went on failing, be dropped as unsent
+      // while the other side has it. The message is on the core, and the next
+      // sync brings it.
+      try {
+        if (conversation != null) await _smsRepository.upsertConversation(conversation);
+        await _smsRepository.upsertMessage(message);
+      } catch (e, s) {
+        _logger.warning('Sent message ${entry.idKey} could not be stored, the sync brings it', e, s);
+      }
       await _outboxRepository.deleteOutboxMessage(entry.idKey);
       _logger.info('Processed new message: ${message.id}');
     } catch (e, s) {
@@ -143,7 +166,7 @@ class SmsOutboxWorker {
         await _outboxRepository.deleteOutboxReadCursor(readCursor.conversationId);
         _handleError(e, s, '_processReadCursor.afterAttemptsExceeded');
       } else {
-        await _outboxRepository.upsertOutboxReadCursor(readCursor.incAttempts());
+        await _outboxRepository.updateOutboxReadCursorAttempts(readCursor.incAttempts());
       }
     }
   }

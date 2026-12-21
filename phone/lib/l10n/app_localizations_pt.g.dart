@@ -2059,6 +2059,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'Remover de moderador';
 
   @override
+  String get messaging_Conversation_actionFailed =>
+      'Não foi possível fazê-lo agora. Tente novamente quando tiver ligação.';
+
+  @override
   String get messaging_MessageField_hint => 'Digite uma mensagem';
 
   @override

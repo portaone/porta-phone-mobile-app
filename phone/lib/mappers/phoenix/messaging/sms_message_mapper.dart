@@ -1,5 +1,7 @@
 import 'package:webtrit_phone/models/messaging/sms_conversation/sms_message.dart';
 
+import 'sending_mapper.dart';
+
 class SmsMessagePhxMapper {
   static SmsMessage fromMap(Map<String, dynamic> map) {
     return SmsMessage(
@@ -9,7 +11,7 @@ class SmsMessagePhxMapper {
       conversationId: map['sms_conversation_id'] as int,
       fromPhoneNumber: map['from_phone_number'] as String,
       toPhoneNumber: map['to_phone_number'] as String,
-      sendingStatus: SmsSendingStatus.values.byName(map['sending_status'] as String),
+      sendingStatus: sendingStatusFromWire(map['sending_status']),
       content: map['content'] as String,
       createdAt: DateTime.parse(map['inserted_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),

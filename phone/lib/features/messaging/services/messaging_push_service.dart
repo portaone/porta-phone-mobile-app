@@ -56,20 +56,20 @@ class MessagingPushService {
   }
 
   Future<void> _handleMessagingChatsEvents(ChatsEvent e) async {
-    final notifications = await activeMessagePushsRepository.getAllByConversation(e.chatId);
+    final notifications = await activeMessagePushsRepository.getAllByConversation(ConversationKind.chat, e.chatId);
 
     // Dismiss notifications if message was deleted
     if (e is ChatMessageUpdate && e.message.deletedAt != null) {
       final notification = notifications.firstWhereOrNull((n) => n.messageId == e.message.id);
       if (notification != null) {
-        await activeMessagePushsRepository.deleteByMessage(e.message.id);
+        await activeMessagePushsRepository.deleteByMessage(ConversationKind.chat, e.message.id);
         await _dismissByContent(notification.title, notification.body);
       }
     }
 
     // Dismiss all notifications if chat was removed
     if (e is ChatRemove) {
-      await activeMessagePushsRepository.deleteByConversation(e.chatId);
+      await activeMessagePushsRepository.deleteByConversation(ConversationKind.chat, e.chatId);
       for (final notification in notifications) {
         await _dismissByContent(notification.title, notification.body);
       }
@@ -78,7 +78,7 @@ class MessagingPushService {
     // Dismiss notifications if user readed all messages in given chat
     // independant of from what device he did it
     if (e is ChatReadCursorUpdate && e.cursor.userId == userId) {
-      await activeMessagePushsRepository.deleteByConversation(e.chatId);
+      await activeMessagePushsRepository.deleteByConversation(ConversationKind.chat, e.chatId);
       for (final notification in notifications) {
         await _dismissByContent(notification.title, notification.body);
       }
@@ -86,20 +86,23 @@ class MessagingPushService {
   }
 
   Future<void> _handleMessagingSmsEvents(SmsEvent e) async {
-    final notifications = await activeMessagePushsRepository.getAllByConversation(e.conversationId);
+    final notifications = await activeMessagePushsRepository.getAllByConversation(
+      ConversationKind.sms,
+      e.conversationId,
+    );
 
     // Dismiss notifications if message was deleted
     if (e is SmsMessageUpdate && e.message.deletedAt != null) {
       final notification = notifications.firstWhereOrNull((n) => n.messageId == e.message.id);
       if (notification != null) {
-        await activeMessagePushsRepository.deleteByMessage(e.message.id);
+        await activeMessagePushsRepository.deleteByMessage(ConversationKind.sms, e.message.id);
         await _dismissByContent(notification.title, notification.body);
       }
     }
 
     // Dismiss all notifications if conversation was removed
     if (e is SmsConversationRemove) {
-      await activeMessagePushsRepository.deleteByConversation(e.conversationId);
+      await activeMessagePushsRepository.deleteByConversation(ConversationKind.sms, e.conversationId);
       for (final notification in notifications) {
         await _dismissByContent(notification.title, notification.body);
       }
@@ -108,7 +111,7 @@ class MessagingPushService {
     // Dismiss notifications if user readed all messages in given conversation
     // independant of from what device he did it
     if (e is SmsReadCursorUpdate && e.cursor.userId == userId) {
-      await activeMessagePushsRepository.deleteByConversation(e.conversationId);
+      await activeMessagePushsRepository.deleteByConversation(ConversationKind.sms, e.conversationId);
       for (final notification in notifications) {
         await _dismissByContent(notification.title, notification.body);
       }
@@ -141,7 +144,7 @@ class MessagingPushService {
         if (await _isChatMuted(notification.conversationId)) return;
 
         final localPush = AppLocalPush(
-          notification.messageId,
+          ActiveMessagePush.localPushId(ConversationKind.chat, notification.messageId),
           notification.title!,
           notification.body!,
           payload: {'source': kLocalPushSourceMessaging, 'chatId': notification.conversationId.toString()},
@@ -150,6 +153,7 @@ class MessagingPushService {
 
         final activeMessagePush = ActiveMessagePush(
           notificationId: notification.id,
+          kind: ConversationKind.chat,
           messageId: notification.messageId,
           conversationId: notification.conversationId,
           title: notification.title!,
@@ -165,7 +169,7 @@ class MessagingPushService {
         if (await _isSmsConversationMuted(notification.conversationId)) return;
 
         final localPush = AppLocalPush(
-          notification.messageId,
+          ActiveMessagePush.localPushId(ConversationKind.sms, notification.messageId),
           notification.title!,
           notification.body!,
           payload: {'source': kLocalPushSourceMessaging, 'smsConversationId': notification.conversationId.toString()},
@@ -174,6 +178,7 @@ class MessagingPushService {
 
         final activeMessagePush = ActiveMessagePush(
           notificationId: notification.id,
+          kind: ConversationKind.sms,
           messageId: notification.messageId,
           conversationId: notification.conversationId,
           title: notification.title!,

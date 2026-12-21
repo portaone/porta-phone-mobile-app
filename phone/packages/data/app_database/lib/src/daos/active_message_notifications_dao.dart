@@ -7,8 +7,10 @@ part 'active_message_notifications_dao.g.dart';
 class ActiveMessageNotificationsDao extends DatabaseAccessor<AppDatabase> with _$ActiveMessageNotificationsDaoMixin {
   ActiveMessageNotificationsDao(super.db);
 
-  Future<List<ActiveMessageNotificationData>> getAllByConversation(int conversationId) {
-    return (select(activeMessageNotificationsTable)..where((t) => t.conversationId.equals(conversationId))).get();
+  Future<List<ActiveMessageNotificationData>> getAllByConversation(ConversationKindEnum kind, int conversationId) {
+    return (select(
+      activeMessageNotificationsTable,
+    )..where((t) => t.kind.equalsValue(kind) & t.conversationId.equals(conversationId))).get();
   }
 
   Future<int> set(ActiveMessageNotificationData notification) {
@@ -19,12 +21,16 @@ class ActiveMessageNotificationsDao extends DatabaseAccessor<AppDatabase> with _
     return (delete(activeMessageNotificationsTable)..where((t) => t.notificationId.equals(notificationId))).go();
   }
 
-  Future<int> deleteByConversation(int conversationId) {
-    return (delete(activeMessageNotificationsTable)..where((t) => t.conversationId.equals(conversationId))).go();
+  Future<int> deleteByConversation(ConversationKindEnum kind, int conversationId) {
+    return (delete(
+      activeMessageNotificationsTable,
+    )..where((t) => t.kind.equalsValue(kind) & t.conversationId.equals(conversationId))).go();
   }
 
-  Future<int> deleteByMessage(int messageId) {
-    return (delete(activeMessageNotificationsTable)..where((t) => t.messageId.equals(messageId))).go();
+  Future<int> deleteByMessage(ConversationKindEnum kind, int messageId) {
+    return (delete(
+      activeMessageNotificationsTable,
+    )..where((t) => t.kind.equalsValue(kind) & t.messageId.equals(messageId))).go();
   }
 
   Future wipeData() async {

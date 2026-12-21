@@ -13,9 +13,9 @@ final class ChatThread {
   const ChatThread._(this.sending, this.rows);
 
   /// The thread of the stored [messages] (newest first, as the conversation
-  /// keeps them) and the [outbox] messages of the same chat (oldest first, as
-  /// the outbox keeps them). A stored message whose send is still in the
-  /// outbox is left to the outbox entry.
+  /// keeps them) and the [outbox] messages of the same chat, in any order. A
+  /// stored message whose send is still in the outbox is left to the outbox
+  /// entry.
   factory ChatThread.of({required List<ChatMessage> messages, required List<ChatOutboxMessageEntry> outbox}) {
     final failed = [
       for (final entry in outbox)
@@ -39,10 +39,22 @@ final class ChatThread {
       rows.add(takeFailed ? ChatThreadRow._outbox(failed[f++]) : ChatThreadRow._message(stored[s++]));
     }
 
-    return ChatThread._([
-      for (final entry in outbox.reversed)
+    // Newest first by the time sent: the outbox is read in no set order, and a
+    // send retried keeps its place in the table while its time moves on. An
+    // entry with no time, stored before it was kept, goes after those with one.
+    final sending = [
+      for (final entry in outbox)
         if (!failedKeys.contains(entry.idKey)) entry,
-    ], rows);
+    ];
+    final order = {for (final (i, entry) in sending.indexed) entry.idKey: i};
+    sending.sort((a, b) {
+      final at = a.createdAt, bt = b.createdAt;
+      if (at != null && bt != null && at != bt) return bt.compareTo(at);
+      if ((at == null) != (bt == null)) return at == null ? 1 : -1;
+      return order[b.idKey]!.compareTo(order[a.idKey]!);
+    });
+
+    return ChatThread._(sending, rows);
   }
 
   /// Newest first. Each is pending, or failed with no time to place it by.

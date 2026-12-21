@@ -154,6 +154,12 @@ class ChatsOutboxRepository with ChatsOutboxDriftMapper {
     return _chatsDao.upsertChatOutboxReadCursor(entryData);
   }
 
+  /// Counts a failed send of [entry], which [upsertOutboxReadCursor] would
+  /// not: it moves a cursor only to a later time.
+  Future<int> updateOutboxReadCursorAttempts(ChatOutboxReadCursorEntry entry) {
+    return _chatsDao.updateChatOutboxReadCursorAttempts(entry.chatId, entry.sendAttempts);
+  }
+
   Future<int> deleteOutboxReadCursor(int chatId) {
     return _chatsDao.deleteChatOutboxReadCursor(chatId);
   }

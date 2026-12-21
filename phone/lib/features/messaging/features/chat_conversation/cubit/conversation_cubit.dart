@@ -8,7 +8,9 @@ import 'package:phoenix_socket/phoenix_socket.dart';
 import 'package:stream_transform/stream_transform.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:webtrit_phone/app/notifications/models/notification.dart';
 import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
+import 'package:webtrit_phone/features/messaging/models/notifications.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
@@ -18,12 +20,21 @@ part 'conversation_state.dart';
 final _logger = Logger('ConversationCubit');
 
 class ConversationCubit extends Cubit<ConversationState> {
-  ConversationCubit(ChatCredentials credentials, this._client, this._chatsRepository, this._outboxRepository)
-    : super(ConversationState.init(credentials));
+  ConversationCubit(
+    ChatCredentials credentials,
+    this._client,
+    this._chatsRepository,
+    this._outboxRepository, {
+    void Function(Notification notification)? submitNotification,
+  }) : _submitNotification = submitNotification,
+       super(ConversationState.init(credentials));
 
   final PhoenixSocket _client;
   final ChatsRepository _chatsRepository;
   final ChatsOutboxRepository _outboxRepository;
+
+  /// Says to the user what did not go through; absent where nothing shows it.
+  final void Function(Notification notification)? _submitNotification;
 
   StreamSubscription? _chatUpdateSub;
   StreamSubscription? _chatRemoveSub;
@@ -250,7 +261,12 @@ class ConversationCubit extends Cubit<ConversationState> {
   Future<void> _setMute(String reason, Future<NotificationMute> Function(PhoenixChannel channel) request) async {
     final channel = _getChannel();
     final chatId = state.credentials.chatId;
-    if (channel == null || chatId == null) return;
+    if (chatId == null) return;
+    if (channel == null) {
+      _logger.info('$reason: the chat is not connected');
+      _submitNotification?.call(const ConversationActionFailedNotification());
+      return;
+    }
 
     final busy = _acquireBusy();
     if (busy == false) return;
@@ -260,6 +276,7 @@ class ConversationCubit extends Cubit<ConversationState> {
       await _chatsRepository.upsertChatMute(chatId, mute);
     } catch (e, s) {
       _logger.warning('$reason failed', e, s);
+      _submitNotification?.call(const ConversationActionFailedNotification());
 
       CrashlyticsUtils.recordError(e, stack: s, reason: 'ConversationCubit.$reason');
     } finally {

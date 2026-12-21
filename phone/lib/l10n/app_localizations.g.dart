@@ -3688,6 +3688,12 @@ abstract class AppLocalizations {
   /// **'Unmake moderator'**
   String get messaging_GroupInfo_unmakeModeratorBtnText;
 
+  /// Snack bar when an action on a conversation - muting or unmuting a chat or an SMS conversation - did not go through: no messaging connection, or the server did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be done now. Try again when you are connected.'**
+  String get messaging_Conversation_actionFailed;
+
   /// No description provided for @messaging_MessageField_hint.
   ///
   /// In en, this message translates to:

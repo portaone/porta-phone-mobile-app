@@ -91,5 +91,10 @@ void main() {
       expect(SmsConversationsCubit.filterBySearch('1303', conversations), hasLength(1));
       expect(SmsConversationsCubit.filterBySearch('nothing', conversations), isEmpty);
     });
+
+    test('a query is found in one number, not across the two', () {
+      // The numbers are +1202 and +1303: "2+1" is the end of one and the start of the other.
+      expect(SmsConversationsCubit.filterBySearch('2+1', conversations), isEmpty);
+    });
   });
 }

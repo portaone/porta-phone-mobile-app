@@ -882,6 +882,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_GroupInfo_title' => messaging_GroupInfo_title,
       'messaging_GroupInfo_unmakeModeratorBtnText' =>
         messaging_GroupInfo_unmakeModeratorBtnText,
+      'messaging_Conversation_actionFailed' =>
+        messaging_Conversation_actionFailed,
       'messaging_MessageField_hint' => messaging_MessageField_hint,
       'messaging_MessageListView_typingTrail' =>
         messaging_MessageListView_typingTrail,

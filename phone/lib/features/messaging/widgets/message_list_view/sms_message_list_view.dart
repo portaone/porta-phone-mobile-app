@@ -78,6 +78,13 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   }
 
   @override
+  void dispose() {
+    scrollController.dispose();
+    inputController.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(SmsMessageListView oldWidget) {
     super.didUpdateWidget(oldWidget);
 

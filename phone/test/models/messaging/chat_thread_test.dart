@@ -48,6 +48,16 @@ void main() {
     expect(keys(thread), ['sending:second', 'sending:first', 'reply']);
   });
 
+  test('messages on their way are newest first by the time sent, whatever order the outbox is read in', () {
+    // The old one was retried: it keeps its row, its time is now the latest.
+    final thread = ChatThread.of(
+      messages: const [],
+      outbox: [outbox('retried', hour: 14), outbox('newer', hour: 13), outbox('untimed')],
+    );
+
+    expect(keys(thread), ['sending:retried', 'sending:newer', 'sending:untimed']);
+  });
+
   test('a failed message sent again is on its way and the newest once more', () {
     final failed = outbox('mine', hour: 10).toFailed();
     final retried = failed.retry(at(13));

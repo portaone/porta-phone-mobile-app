@@ -127,4 +127,19 @@ void main() {
       verify(() => localPushRepository.displayPush(any())).called(1);
     });
   });
+
+  test(
+    'a chat and an SMS message with the same id are shown under different ids, so neither replaces the other',
+    () async {
+      when(() => chatsRepository.getChatUserSettings(42)).thenAnswer((_) async => ConversationUserSettings.none);
+      when(() => smsRepository.getConversation(42)).thenAnswer((_) async => null);
+      when(() => smsRepository.getConversationUserSettings(42)).thenAnswer((_) async => ConversationUserSettings.none);
+
+      await deliver(ChatsMessagePush('n1', 100, 42, title: 'engineering', body: 'hi'));
+      await deliver(SmsMessagePush('n2', 100, 42, title: '+12025550103', body: 'hi'));
+
+      final shown = verify(() => localPushRepository.displayPush(captureAny())).captured.cast<AppLocalPush>();
+      expect(shown.map((p) => p.id).toSet(), hasLength(2));
+    },
+  );
 }

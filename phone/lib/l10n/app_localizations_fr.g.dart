@@ -2073,6 +2073,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'Retirer le statut de modérateur';
 
   @override
+  String get messaging_Conversation_actionFailed => 'Impossible pour le moment. Réessayez une fois connecté.';
+
+  @override
   String get messaging_MessageField_hint => 'Saisissez un message';
 
   @override

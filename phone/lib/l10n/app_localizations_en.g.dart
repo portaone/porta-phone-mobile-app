@@ -2046,6 +2046,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'Unmake moderator';
 
   @override
+  String get messaging_Conversation_actionFailed => 'This could not be done now. Try again when you are connected.';
+
+  @override
   String get messaging_MessageField_hint => 'Type a message';
 
   @override
