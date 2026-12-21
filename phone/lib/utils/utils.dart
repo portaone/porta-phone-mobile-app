@@ -1,8 +1,10 @@
 export 'avatar_colors.dart';
 export 'backoff_retries.dart';
 export 'badge_layout.dart';
+export 'batch_loader.dart';
 export 'bloc_concurrency.dart';
 export 'buffer_transformer.dart';
+export 'connection_failure.dart';
 export 'connectivity_checker.dart';
 export 'core_support.dart';
 export 'crash_keys_writer.dart';
@@ -22,6 +24,7 @@ export 'iso_instant.dart';
 export 'jitter.dart';
 export 'link_preview.dart';
 export 'mail_to.dart';
+export 'media_head.dart';
 export 'multi_tap_trigger.dart';
 export 'native_webrtc_logging.dart';
 export 'path_provider/path_provider.dart';

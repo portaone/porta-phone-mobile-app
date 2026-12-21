@@ -53,14 +53,72 @@ mixin SystemInfoJsonMapper {
   }
 
   MessagingInfo messagingInfoFromMap(Map<String, dynamic> map) {
+    final chat = map['chat'];
     return MessagingInfo(
+      chat: ChatMessagingInfo(
+        attachments: chat is Map<String, dynamic> && chat['attachments'] is Map<String, dynamic>
+            ? attachmentsInfoFromMap(chat['attachments'])
+            : null,
+      ),
       sms: map['sms'] is Map<String, dynamic> ? smsInfoFromMap(map['sms']) : SmsInfo.none,
       groupMms: map['group_mms'] is Map<String, dynamic> ? groupMmsInfoFromMap(map['group_mms']) : GroupMmsInfo.none,
     );
   }
 
   Map<String, dynamic> messagingInfoToMap(MessagingInfo info) {
-    return {'sms': smsInfoToMap(info.sms), 'group_mms': groupMmsInfoToMap(info.groupMms)};
+    final attachments = info.chat.attachments;
+    return {
+      'chat': {'attachments': attachments != null ? attachmentsInfoToMap(attachments) : null},
+      'sms': smsInfoToMap(info.sms),
+      'group_mms': groupMmsInfoToMap(info.groupMms),
+    };
+  }
+
+  AttachmentsInfo attachmentsInfoFromMap(Map<String, dynamic> map) {
+    int? number(String key) => map[key] is int ? map[key] as int : null;
+    final kinds = map['kinds'];
+    final image = map['image_encoding'];
+    final video = map['video_encoding'];
+    return AttachmentsInfo(
+      kinds: kinds is List ? kinds.whereType<String>().toList() : const [],
+      maxCount: number('max_count'),
+      maxFileSize: number('max_file_size'),
+      maxMessageSize: number('max_message_size'),
+      tollFreeMaxMessageSize: number('toll_free_max_message_size'),
+      maxVideoDurationMs: number('max_video_duration_ms'),
+      maxAudioDurationMs: number('max_audio_duration_ms'),
+      imageEncoding: image is Map<String, dynamic>
+          ? ImageEncoding.bounded(
+              maxSide: image['max_side'] is int ? image['max_side'] as int : null,
+              quality: image['quality'] is int ? image['quality'] as int : null,
+            )
+          : null,
+      videoEncoding: video is Map<String, dynamic>
+          ? VideoEncoding.bounded(
+              maxSide: video['max_side'] is int ? video['max_side'] as int : null,
+              videoBitrate: video['video_bitrate'] is int ? video['video_bitrate'] as int : null,
+              audioBitrate: video['audio_bitrate'] is int ? video['audio_bitrate'] as int : null,
+            )
+          : null,
+    );
+  }
+
+  Map<String, dynamic> attachmentsInfoToMap(AttachmentsInfo info) {
+    final image = info.imageEncoding;
+    final video = info.videoEncoding;
+    return {
+      'kinds': info.kinds,
+      'max_count': info.maxCount,
+      'max_file_size': info.maxFileSize,
+      'max_message_size': info.maxMessageSize,
+      'toll_free_max_message_size': info.tollFreeMaxMessageSize,
+      'max_video_duration_ms': info.maxVideoDurationMs,
+      'max_audio_duration_ms': info.maxAudioDurationMs,
+      'image_encoding': image != null ? {'max_side': image.maxSide, 'quality': image.quality} : null,
+      'video_encoding': video != null
+          ? {'max_side': video.maxSide, 'video_bitrate': video.videoBitrate, 'audio_bitrate': video.audioBitrate}
+          : null,
+    };
   }
 
   GroupMmsInfo groupMmsInfoFromMap(Map<String, dynamic> map) {
@@ -70,23 +128,33 @@ mixin SystemInfoJsonMapper {
       maxRecipients: maxRecipients is int ? maxRecipients : null,
       // Only an explicit false restricts: a copy stored before the flag existed allows.
       tollFreeSenders: map['toll_free_senders'] != false,
+      attachments: map['attachments'] is Map<String, dynamic> ? attachmentsInfoFromMap(map['attachments']) : null,
     );
   }
 
   Map<String, dynamic> groupMmsInfoToMap(GroupMmsInfo info) {
+    final attachments = info.attachments;
     return {
       'available': info.available,
       'max_recipients': info.maxRecipients,
       'toll_free_senders': info.tollFreeSenders,
+      'attachments': attachments != null ? attachmentsInfoToMap(attachments) : null,
     };
   }
 
   SmsInfo smsInfoFromMap(Map<String, dynamic> map) {
-    return SmsInfo(tollFreeSenders: map['toll_free_senders'] != false);
+    return SmsInfo(
+      tollFreeSenders: map['toll_free_senders'] != false,
+      attachments: map['attachments'] is Map<String, dynamic> ? attachmentsInfoFromMap(map['attachments']) : null,
+    );
   }
 
   Map<String, dynamic> smsInfoToMap(SmsInfo info) {
-    return {'toll_free_senders': info.tollFreeSenders};
+    final attachments = info.attachments;
+    return {
+      'toll_free_senders': info.tollFreeSenders,
+      'attachments': attachments != null ? attachmentsInfoToMap(attachments) : null,
+    };
   }
 
   Map<String, dynamic> coreInfoToMap(CoreInfo coreInfo) {

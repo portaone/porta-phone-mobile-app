@@ -11,6 +11,7 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/app_localizations.g.mapper.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
@@ -41,6 +42,10 @@ class ChatMessageListView extends StatefulWidget {
     required this.onDiscardFailed,
     required this.userReadedUntilUpdate,
     required this.onFetchHistory,
+    this.onDiscardUnsent,
+    this.onResendChanged,
+    this.attachments,
+    this.onNotify,
     super.key,
   });
 
@@ -53,8 +58,8 @@ class ChatMessageListView extends StatefulWidget {
   final List<ChatMessageReadCursor> readCursors;
   final bool fetchingHistory;
   final bool historyEndReached;
-  final Function(String content) onSendMessage;
-  final Function(String content, ChatMessage refMessage) onSendReply;
+  final Function(String content, List<ComposeAttachment> files) onSendMessage;
+  final Function(String content, ChatMessage refMessage, List<ComposeAttachment> files) onSendReply;
   final Function(String content, ChatMessage refMessage) onSendForward;
   final Function(String content, ChatMessage refMessage) onSendEdit;
   final Function(ChatMessage refMessage) onDelete;
@@ -62,6 +67,20 @@ class ChatMessageListView extends StatefulWidget {
   final Function(ChatOutboxFailure failure) onDiscardFailed;
   final Function(DateTime until) userReadedUntilUpdate;
   final Future Function() onFetchHistory;
+
+  /// Throws away a message not sent yet whose files are still on their way.
+  final Function(ChatOutboxMessageEntry entry)? onDiscardUnsent;
+
+  /// Sends a failed message again as the user changed it: with this text and
+  /// these files, which are those it kept and files picked since.
+  final Function(ChatOutboxMessageEntry entry, String content, List<ComposeAttachment> files)? onResendChanged;
+
+  /// What a message of this chat may carry and its limits; null when it
+  /// carries no files, and the attach control is then not there.
+  final AttachmentsInfo? attachments;
+
+  /// Says to the user why picked files were not taken.
+  final ValueChanged<MessagingNotification>? onNotify;
 
   @override
   State<ChatMessageListView> createState() => _ChatMessageListViewState();
@@ -79,6 +98,10 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
   /// answer: only a chat has them, so they are this view's and not the bar's.
   ChatMessage? editingMessage;
   ChatMessage? replyingMessage;
+
+  /// The failed message of the user's own that is back in the bar, as it was
+  /// when it was written, to be changed and sent again.
+  ChatOutboxMessageEntry? changingUnsent;
 
   bool scrolledAway = false;
 
@@ -142,21 +165,33 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
   void handleSend() {
     final messageForForward = chatsForwardingCubit.state;
     final content = compose.content;
-    if (content == null) return;
-
     final replyingTo = replyingMessage;
     final editing = editingMessage;
-    if (messageForForward != null) {
+    final changing = changingUnsent;
+
+    if (changing != null) {
+      if (!compose.hasSomething) return;
+      widget.onResendChanged?.call(changing, content ?? '', compose.takeAttachments());
+      setState(() => changingUnsent = null);
+    } else if (messageForForward != null) {
+      if (content == null) return;
       widget.onSendForward(content, messageForForward);
       chatsForwardingCubit.clear();
-    } else if (replyingTo != null) {
-      widget.onSendReply(content, replyingTo);
-      setState(() => replyingMessage = null);
     } else if (editing != null) {
+      if (content == null) return;
       widget.onSendEdit(content, editing);
       setState(() => editingMessage = null);
     } else {
-      widget.onSendMessage(content);
+      // A message of its own, or an answer: either goes with a text, with
+      // files, or with both.
+      if (!compose.hasSomething) return;
+      final files = compose.takeAttachments();
+      if (replyingTo != null) {
+        widget.onSendReply(content ?? '', replyingTo, files);
+        setState(() => replyingMessage = null);
+      } else {
+        widget.onSendMessage(content ?? '', files);
+      }
     }
 
     compose.clearText();
@@ -165,13 +200,50 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
 
   void handleSetForReply(ChatMessage message) {
     chatsForwardingCubit.clear();
+    stopChangingUnsent();
     setState(() {
       editingMessage = null;
       replyingMessage = message;
     });
   }
 
+  /// Puts the failed message [entry] back into the bar as it was when it was
+  /// written: its text in the field and its files above it, each with the
+  /// control that takes it off, the one it failed for marked. Sending then
+  /// sends that message again as changed; cancelling leaves it as it was.
+  void handleSetForChangeUnsent(ChatOutboxMessageEntry entry) {
+    chatsForwardingCubit.clear();
+    final attachmentsOutboxRepository = context.read<AttachmentsOutboxRepository>();
+    attachmentsOutboxRepository.discardPicked(
+      compose.takeBack(text: entry.content, files: attachmentsOutboxRepository.composeFilesOf(entry.attachments)),
+    );
+    setState(() {
+      editingMessage = null;
+      replyingMessage = null;
+      changingUnsent = entry;
+    });
+  }
+
+  /// Leaves the failed message being changed as it was, and the bar empty.
+  void stopChangingUnsent() {
+    if (changingUnsent == null) return;
+    context.read<AttachmentsOutboxRepository>().discardPicked(compose.clearAll());
+    setState(() => changingUnsent = null);
+  }
+
+  /// Hands the files of [message] to another app through the share sheet,
+  /// downloading those not on the device yet.
+  Future<void> handleShare(ChatMessage message) async {
+    final attachmentsRepository = context.read<AttachmentsRepository>();
+    try {
+      await context.read<AttachmentActions>().shareReady(message.attachments, attachmentsRepository.fetchFile);
+    } catch (_) {
+      widget.onNotify?.call(const AttachmentDownloadFailedNotification());
+    }
+  }
+
   void handleSetForForward(ChatMessage message) async {
+    stopChangingUnsent();
     setState(() {
       editingMessage = null;
       replyingMessage = null;
@@ -184,6 +256,7 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
 
   void handleSetForEdit(ChatMessage message) {
     chatsForwardingCubit.clear();
+    stopChangingUnsent();
     setState(() {
       replyingMessage = null;
       editingMessage = message;
@@ -268,6 +341,9 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
                   handleDelete: handleDelete,
                   handleRetryFailed: widget.onRetryFailed,
                   handleDiscardFailed: widget.onDiscardFailed,
+                  handleShare: handleShare,
+                  handleDiscardUnsent: widget.onDiscardUnsent,
+                  handleChangeUnsent: widget.onResendChanged != null ? handleSetForChangeUnsent : null,
                   onRendered: () {
                     final message = entry.message;
                     if (message == null) return;
@@ -315,6 +391,14 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
           maxLength: kAppMessagingMaxLength,
           exchange: exchange(messageForForward),
           showField: messageForForward == null,
+          // Files go with a message of its own or with an answer; a change
+          // of a sent message changes its text alone.
+          attachments: editingMessage == null ? widget.attachments : null,
+          onSendVoice: (voice) {
+            widget.onSendMessage('', [voice]);
+            scrollToBottom();
+          },
+          onNotify: widget.onNotify,
         );
       },
     );
@@ -324,6 +408,18 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
   /// and either before a message being passed on, as they were told apart
   /// before the three had one bar.
   Widget? exchange(ChatMessage? messageForForward) {
+    final changing = changingUnsent;
+    if (changing != null) {
+      return ExchangeBar(
+        kind: ExchangeKind.edit,
+        text: changing.attachments.textOr(context.l10n, changing.content),
+        onCancel: () {
+          stopChangingUnsent();
+          FocusScope.of(context).unfocus();
+        },
+      );
+    }
+
     final editing = editingMessage;
     if (editing != null) {
       return ExchangeBar(
@@ -341,7 +437,7 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
     if (replyingTo != null) {
       return ExchangeBar(
         kind: ExchangeKind.reply,
-        text: replyingTo.content,
+        text: replyingTo.attachments.textOr(context.l10n, replyingTo.content),
         onCancel: () {
           setState(() => replyingMessage = null);
           FocusScope.of(context).unfocus();
@@ -352,7 +448,7 @@ class _ChatMessageListViewState extends State<ChatMessageListView> {
     if (messageForForward != null) {
       return ExchangeBar(
         kind: ExchangeKind.forward,
-        text: messageForForward.content,
+        text: messageForForward.attachments.textOr(context.l10n, messageForForward.content),
         onCancel: chatsForwardingCubit.clear,
         onConfirm: () {
           widget.onSendForward(messageForForward.content, messageForForward);

@@ -77,6 +77,78 @@ class AppLocalizationsPt extends AppLocalizations {
   String get alertDialogActions_yes => 'Sim';
 
   @override
+  String get attachmentsSettings_CachePart_audio => 'Áudio';
+
+  @override
+  String get attachmentsSettings_CachePart_files => 'Ficheiros';
+
+  @override
+  String get attachmentsSettings_CachePart_other => 'Outros';
+
+  @override
+  String get attachmentsSettings_CachePart_partlyDownloaded => 'Transferidos em parte';
+
+  @override
+  String get attachmentsSettings_CachePart_photos => 'Fotos';
+
+  @override
+  String get attachmentsSettings_CachePart_videos => 'Vídeos';
+
+  @override
+  String get attachmentsSettings_Cache_description =>
+      'Imagens, vídeos e ficheiros das mensagens guardados neste dispositivo, com as suas miniaturas. Limpar liberta espaço; um ficheiro é transferido de novo quando é mostrado ou aberto.';
+
+  @override
+  String get attachmentsSettings_Cache_title => 'Ficheiros neste dispositivo';
+
+  @override
+  String get attachmentsSettings_Heading_autoDownload => 'Transferência automática';
+
+  @override
+  String get attachmentsSettings_Heading_storage => 'Armazenamento';
+
+  @override
+  String get attachmentsSettings_Tile_keepDays => 'Remover ficheiros não abertos há';
+
+  @override
+  String get attachmentsSettings_Tile_mobileLimit => 'Transferir automaticamente com dados móveis';
+
+  @override
+  String get attachmentsSettings_Tile_sizeLimit => 'Limite de tamanho da cache';
+
+  @override
+  String get attachmentsSettings_Tile_wifiLimit => 'Transferir automaticamente com Wi-Fi';
+
+  @override
+  String attachmentsSettings_Value_days(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days dias', one: '$days dia');
+    return '$_temp0';
+  }
+
+  @override
+  String attachmentsSettings_Value_months(int months) {
+    String _temp0 = intl.Intl.pluralLogic(months, locale: localeName, other: '$months meses', one: '$months mês');
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentsSettings_Value_noLimit => 'Sem limite';
+
+  @override
+  String get attachmentsSettings_Value_off => 'Desligado';
+
+  @override
+  String attachmentsSettings_Value_upTo(String size) {
+    return 'Ficheiros até $size';
+  }
+
+  @override
+  String get attachmentsSettings_Value_week => '1 semana';
+
+  @override
+  String get attachmentsSettings_Value_year => '1 ano';
+
+  @override
   String get autoprovision_errorSnackBar_invalidToken =>
       'As credenciais de configuração automática foram rejeitadas pelo servidor. Solicite um novo link de configuração';
 
@@ -1972,6 +2044,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_ConversationBuilders_title_new => 'Nova conversa';
 
   @override
+  String get messaging_ConversationMedia_title => 'Multimédia e ficheiros';
+
+  @override
+  String get messaging_ConversationMedia_tabMedia => 'Multimédia';
+
+  @override
+  String get messaging_ConversationMedia_tabFiles => 'Ficheiros';
+
+  @override
+  String get messaging_ConversationMedia_emptyMedia => 'Ainda não há fotografias nem vídeos nesta conversa';
+
+  @override
+  String get messaging_ConversationMedia_emptyFiles => 'Ainda não há ficheiros nesta conversa';
+
+  @override
+  String get messaging_ConversationMedia_failure =>
+      'Não foi possível carregar os anexos. Verifique a ligação e tente novamente.';
+
+  @override
+  String get messaging_ConversationMedia_moreFailed => 'Não foi possível carregar mais';
+
+  @override
   String get messaging_Conversation_failure => 'Erro ao carregar a conversa';
 
   @override
@@ -2110,6 +2204,186 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messaging_MessageView_notSentGroupMmsNotSupported => 'As mensagens de grupo não estão disponíveis';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentFailed => 'Não foi possível enviar um ficheiro';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentGone => 'O anexo já não está disponível';
+
+  @override
+  String get messaging_MessageView_notSentMmsMediaTooLarge => 'Os ficheiros são demasiado grandes para uma só mensagem';
+
+  @override
+  String get messaging_MessageView_notSentMmsNotSupported => 'Não é possível enviar ficheiros nesta conversa';
+
+  @override
+  String get messaging_MessageView_notSentTooManyAttachments => 'Demasiados ficheiros para uma só mensagem';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentKindNotAllowed =>
+      'Um ficheiro deste tipo não pode ser enviado aqui';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentTooLarge => 'Um ficheiro é demasiado grande para ser enviado';
+
+  @override
+  String get messaging_MessageView_notSentPendingUploadsTooLarge =>
+      'Os ficheiros a aguardar envio são demasiado grandes no total, tente novamente mais tarde';
+
+  @override
+  String get messaging_MessageView_share => 'Partilhar';
+
+  @override
+  String get messaging_MessageListView_attachmentKindNotAllowed => 'Este tipo de ficheiro não pode ser enviado aqui';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLarge => 'O ficheiro é demasiado grande para ser enviado';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLong => 'A gravação é demasiado longa para ser enviada';
+
+  @override
+  String get messaging_MessageListView_attachmentFileTooLong => 'O ficheiro é demasiado longo para ser enviado';
+
+  @override
+  String get messaging_MessageListView_attachmentFormatNotSupported => 'Este formato de áudio não é suportado aqui';
+
+  @override
+  String messaging_MessageListView_splitConfirmTitle(int count) {
+    return 'Enviar como $count mensagens?';
+  }
+
+  @override
+  String get messaging_MessageListView_splitConfirmContent => 'Estes ficheiros não cabem numa só mensagem.';
+
+  @override
+  String get messaging_MessageListView_splitConfirmSend => 'Enviar';
+
+  @override
+  String get messaging_MessageListView_splitConfirmCancel => 'Cancelar';
+
+  @override
+  String get messaging_MessageListView_attachmentUnreadable => 'Não foi possível ler o ficheiro';
+
+  @override
+  String get messaging_AttachMenu_gallery => 'Fotos e vídeos';
+
+  @override
+  String get messaging_AttachMenu_cameraPhoto => 'Tirar uma foto';
+
+  @override
+  String get messaging_AttachMenu_cameraVideo => 'Gravar um vídeo';
+
+  @override
+  String get messaging_AttachMenu_file => 'Ficheiro';
+
+  @override
+  String get messaging_AttachMenu_contact => 'Contacto';
+
+  @override
+  String get messaging_Attachment_photo => 'Foto';
+
+  @override
+  String get messaging_Attachment_video => 'Vídeo';
+
+  @override
+  String get messaging_Attachment_voice => 'Mensagem de voz';
+
+  @override
+  String get messaging_Attachment_audio => 'Áudio';
+
+  @override
+  String get messaging_Attachment_document => 'Documento';
+
+  @override
+  String get messaging_Attachment_contact => 'Contacto';
+
+  @override
+  String get messaging_Attachment_file => 'Ficheiro';
+
+  @override
+  String messaging_Attachment_several(int count) {
+    return '$count anexos';
+  }
+
+  @override
+  String get messaging_Attachment_noAppToOpen => 'Nenhuma aplicação consegue abrir este ficheiro';
+
+  @override
+  String get messaging_Attachment_downloadFailed => 'Não foi possível transferir o ficheiro';
+
+  @override
+  String get messaging_Attachment_importing => 'A receber o anexo';
+
+  @override
+  String get messaging_Attachment_importFailed => 'O anexo não foi recebido';
+
+  @override
+  String get messaging_Attachment_notSent => 'Não foi possível enviar';
+
+  @override
+  String get messaging_MessageListView_microphoneDenied => 'Permita o microfone para gravar uma mensagem de voz';
+
+  @override
+  String get messaging_MessageListView_cameraDenied => 'Permita a câmara para tirar uma fotografia ou gravar um vídeo';
+
+  @override
+  String get messaging_MessageListView_voiceFailed => 'Não foi possível gravar a mensagem de voz';
+
+  @override
+  String get messaging_VoicePanel_cancel => 'Cancelar a gravação';
+
+  @override
+  String get messaging_VoicePanel_send => 'Enviar a mensagem de voz';
+
+  @override
+  String messaging_VoicePanel_recording(String duration) {
+    return 'A gravar, $duration';
+  }
+
+  @override
+  String messaging_VoicePanel_recorded(String duration) {
+    return 'Gravado, $duration';
+  }
+
+  @override
+  String get messaging_Attachment_playFailed => 'Não foi possível reproduzir a gravação';
+
+  @override
+  String get messaging_AttachmentViewer_close => 'Fechar';
+
+  @override
+  String messaging_AttachmentViewer_position(int position, int count) {
+    return '$position de $count';
+  }
+
+  @override
+  String get messaging_AttachmentViewer_failure => 'Não foi possível carregar a imagem';
+
+  @override
+  String get messaging_AttachmentViewer_videoFailure => 'Não foi possível reproduzir o vídeo';
+
+  @override
+  String get messaging_AttachmentViewer_menu => 'Ações do ficheiro';
+
+  @override
+  String get messaging_AttachmentViewer_download => 'Transferir';
+
+  @override
+  String get messaging_AttachmentViewer_saveToGallery => 'Guardar na galeria';
+
+  @override
+  String get messaging_AttachmentViewer_share => 'Partilhar';
+
+  @override
+  String get messaging_AttachmentViewer_downloaded => 'Transferido';
+
+  @override
+  String get messaging_AttachmentViewer_savedToGallery => 'Guardado na galeria';
+
+  @override
+  String get messaging_AttachmentViewer_actionFailed => 'Não foi possível concluir. Tente novamente';
 
   @override
   String get messaging_MessageView_notSentGroupMmsTollFree => 'Este número não pode enviar mensagens de grupo';
@@ -3721,6 +3995,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_ListViewTileTitle_accountDelete => 'Excluir conta';
 
   @override
+  String get settings_ListViewTileTitle_attachments => 'Anexos das mensagens';
+
+  @override
   String get settings_ListViewTileTitle_call_codecs => 'Codecs de chamada';
 
   @override
@@ -4934,6 +5211,56 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_send => 'Enviar';
+
+  @override
+  String get messaging_SemanticsLabel_attach => 'Anexar um ficheiro';
+
+  @override
+  String messaging_SemanticsLabel_removeAttachment(String name) {
+    return 'Remover $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentOpen(String name) {
+    return 'Abrir $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentCall(String number) {
+    return 'Ligar para $number';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_recordVoice => 'Gravar uma mensagem de voz';
+
+  @override
+  String messaging_SemanticsLabel_attachmentVoice(String duration) {
+    return 'Mensagem de voz, $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentPlay => 'Reproduzir';
+
+  @override
+  String get messaging_SemanticsLabel_attachmentPause => 'Pausar';
+
+  @override
+  String messaging_SemanticsValue_attachmentPlaybackPosition(String position, String duration) {
+    return '$position de $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentUnavailable => 'O anexo ainda não está disponível';
+
+  @override
+  String messaging_SemanticsLabel_attachmentSending(String kind) {
+    return '$kind, a enviar';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentFailed(String kind) {
+    return '$kind, não foi possível enviar';
+  }
 
   @override
   String get messaging_SemanticsLabel_conversationDetails => 'Detalhes da conversa';
