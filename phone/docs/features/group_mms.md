@@ -2,7 +2,7 @@
 
 Group MMS conversations - one thread with several outside numbers where everyone sees every
 reply - shown with the SMS conversations, synced over the messaging socket on topics of their own.
-Last reviewed: 2026-12-15.
+Last reviewed: 2026-12-17.
 
 The client protocol is Core's
 [group MMS client API](../../../../backend/core/docs/WT-2521-GROUP-MMS-CLIENT-API.md) (in the
@@ -50,8 +50,8 @@ is shown.
   gave up on it; it opens the conversation by those numbers, where it is sent again or
   thrown away. One per set of numbers; gone once the conversation is stored.
 - **Not sent:** a chat, SMS or group message the outbox gave up on is kept as failed, not
-  deleted: the bubble says "Not sent" at the time it was sent, why where the core's refusal
-  says something the user can act on (`sendingFailureText` of a `NotSent`), and a tap
+  deleted: the bubble says "Not sent" at the time it was sent, why where the code it was given
+  up on with says something the user can act on (`sendingFailureText` of a `NotSent`), and a tap
   offers Retry (not for a
   refusal a retry would repeat) and Delete. A failed delete of an SMS keeps the message, says
   "Not deleted" and offers Retry and Discard. Every outbox follows one rule
@@ -104,7 +104,8 @@ group's topic. The loop over the outbox and the sending of one entry are those o
 its sends and its queues. Failures follow the rule of every outbox (`MessagesOutboxRetryPolicy`, see "Not sent"
 above); the group refusals are `group_mms_toll_free`, `group_mms_too_large`,
 `group_mms_too_small`, `group_mms_not_supported`, `invalid_phone_number`, `empty_content`,
-`idempotency_key_reused`, and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
+`idempotency_key_reused`, the refusals of files (`mms_not_supported`, `mms_media_too_large` and
+those chats have), and of a one-to-one SMS `sms_toll_free`; the toll-free ones are worded
 "This number cannot send group messages" / "This number cannot send texts". An entry whose group is removed from this device keeps its text and
 is sent by its numbers.
 
@@ -149,6 +150,16 @@ SMS sheet and the conversation screens read.
   same text sits under the newest message, where Reply would be, or under "No messages yet", with
   the same id.
 
+## Files
+
+A group message and a one-to-one SMS carry files the way a chat message does: picked in the
+same compose bar, prepared and uploaded by the same files worker, sent with `attachment_ids`,
+shown in the bubble by the same views, with Share, Edit of a failed message and Delete of one
+still on its way. What differs is the limit: the files of a message go as one MMS, bound by the
+size of the whole message, so a message is never split and what does not fit is refused at the
+pick, and a contact carries full numbers only. Everything about them is in
+[message_attachments.md](message_attachments.md).
+
 ## Delivery
 
 The core keeps each recipient of the user's own message with its status, and sends them inside
@@ -167,15 +178,15 @@ The status and the failure are the core's `sending_status` and `sending_failure`
 `SendingStatus` (`failed` is `notDelivered`) and `DeliveryFailure`
 (`lib/models/messaging/sending.dart`), the same for a one-to-one SMS, whose bubble says why under
 "not delivered", in the error colour and without the read tick (`sms_messages.sending_failure`).
-`SendingFailure` is sealed by where a message stopped: `NotSent` (the core refused it,
-"Not sent") or `DeliveryFailure` (the provider or carrier did not deliver it); one
+`SendingFailure` is sealed by where a message stopped: `NotSent` (it did not leave: the core
+refused it or the device gave up on it, as for a file that failed; "Not sent") or `DeliveryFailure` (the provider or carrier did not deliver it); one
 `sendingFailureText` words both, and `cannotReceive` by the kind of conversation: "cannot
 receive group messages" in a group, "cannot receive texts" for an SMS.
 
 Every bubble - chat, SMS, group - shows where the user's message stands with
 `MessageSendingMark` and `MessageSendingReason`: the stored message's `sendingStatus` and
 `sendingFailure` once the server has it, else its outbox entry's (`pending`, or `notSent` with
-the core's `NotSent`); a failed edit or delete keeps its own mark, being about that
+its `NotSent` code); a failed edit or delete keeps its own mark, being about that
 action.
 
 ## Delete for me
@@ -198,5 +209,4 @@ SMS's and a group's of the same id never dismiss or replace each other.
 
 ## Redesign / in progress
 
-- Media in groups (attachments) is a later stage.
 - The list and unread counts read per conversation (N+1 queries), as SMS does.

@@ -65,3 +65,20 @@ class SmsReadCursorUpdate extends SmsEvent with Equatable {
   @override
   bool get stringify => true;
 }
+
+/// Attachments of stored messages of the conversation are gone, as
+/// [ChatAttachmentsRemove] says for a chat: what the device keeps of their
+/// files goes too.
+class SmsAttachmentsRemove extends SmsEvent with Equatable {
+  const SmsAttachmentsRemove(this.conversationId, this.attachmentIds);
+
+  @override
+  final int conversationId;
+  final List<String> attachmentIds;
+
+  @override
+  List<Object?> get props => [conversationId, attachmentIds];
+
+  @override
+  bool get stringify => true;
+}

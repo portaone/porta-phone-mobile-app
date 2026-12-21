@@ -57,6 +57,7 @@ void main() {
             handleDelete: (_) {},
             handleRetryFailed: (failure) => calls.add('retry $failure'),
             handleDiscardFailed: (failure) => calls.add('discard $failure'),
+            handleChangeUnsent: (entry) => calls.add('change ${entry.idKey}'),
           ),
         ],
       ),
@@ -193,6 +194,34 @@ void main() {
     await open(tester, find.text('original text'));
 
     expect(find.text('Copy to clipboard'), findsNothing);
+  });
+
+  testWidgets('a failed message of the user\'s own goes back to be changed; one passed on does not', (tester) async {
+    final handle = tester.ensureSemantics();
+
+    await tester.pumpWidget(app(outboxMessage: failed));
+    await open(tester, find.text('hello'));
+    await tapViaSemantics(tester, find.bySemanticsIdentifier(chatMessageMenuEditId));
+    await tester.pumpAndSettle();
+    expect(calls, ['change k1']);
+
+    final passedOn = const ChatOutboxMessageEntry(
+      idKey: 'k2',
+      content: 'hello',
+      chatId: 7,
+      forwardFromId: 3,
+      authorId: 'peer',
+    ).incAttempt().toFailed('attachment_not_found');
+    await tester.pumpWidget(app(outboxMessage: passedOn));
+    await tester.pump();
+    // Why it was not sent is said, and sending it again would only repeat it.
+    expect(find.text('The attachment is no longer available'), findsOneWidget);
+    await open(tester, find.text('Not sent'));
+    expect(find.bySemanticsIdentifier(chatMessageMenuEditId), findsNothing);
+    expect(find.bySemanticsIdentifier(chatMessageMenuRetryId), findsNothing);
+    expect(find.bySemanticsIdentifier(chatMessageMenuDiscardId), findsOneWidget);
+
+    handle.dispose();
   });
 
   group('the ids a flow on the device reads', () {

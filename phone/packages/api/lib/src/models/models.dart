@@ -4,6 +4,7 @@ export 'app_push_token_type.dart';
 export 'app_smart_contact.dart';
 export 'app_status.dart';
 export 'app_type.dart';
+export 'attachment.dart';
 export 'balance_type.dart';
 export 'billing_model.dart';
 export 'call_queues/call_queues.dart';

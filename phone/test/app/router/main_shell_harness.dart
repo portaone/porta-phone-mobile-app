@@ -266,6 +266,9 @@ class MainShellHarness {
 
     when(() => appLogger.updateRemoteLabels()).thenReturn(null);
     when(() => appPath.nativeLogFilePath).thenReturn('/tmp/webtrit-test-native.log');
+    // The folders of attachments are only named here: nothing writes to them.
+    when(() => appPath.outboxAttachmentsPath).thenReturn('/tmp/webtrit-test-outbox');
+    when(() => appPath.attachmentsCachePath).thenReturn('/tmp/webtrit-test-attachments');
     when(() => appCertificates.trustedCertificates).thenReturn(TrustedCertificates.empty);
     when(() => appMetadataProvider.userAgent).thenReturn('webtrit-test');
     when(() => contactsAgreementStatusRepository.getContactsAgreementStatus()).thenReturn(AgreementStatus.accepted);
@@ -314,6 +317,7 @@ class MainShellHarness {
   late final encodingPresetRepository = EncodingPresetRepositoryPrefsImpl(appPreferences);
   late final iceSettingsRepository = IceSettingsRepositoryPrefsImpl(appPreferences);
   late final callAudioSettingsRepository = CallAudioSettingsRepositoryPrefsImpl(appPreferences);
+  late final attachmentsSettingsRepository = AttachmentsSettingsRepositoryPrefsImpl(appPreferences);
   late final incomingCallTypeRepository = IncomingCallTypeRepositoryPrefsImpl(appPreferences);
   late final pushDeliveryRecordsRepository = PushDeliveryRecordsRepositoryPrefsImpl(appPreferences);
   late final peerConnectionSettingsRepository = PeerConnectionSettingsRepositoryPrefsImpl(appPreferences);
@@ -403,6 +407,7 @@ class MainShellHarness {
         RepositoryProvider<EncodingPresetRepository>.value(value: encodingPresetRepository),
         RepositoryProvider<IceSettingsRepository>.value(value: iceSettingsRepository),
         RepositoryProvider<CallAudioSettingsRepository>.value(value: callAudioSettingsRepository),
+        RepositoryProvider<AttachmentsSettingsRepository>.value(value: attachmentsSettingsRepository),
         RepositoryProvider<IncomingCallTypeRepository>.value(value: incomingCallTypeRepository),
         RepositoryProvider<PushDeliveryRecordsRepository>.value(value: pushDeliveryRecordsRepository),
         // The push delivery check is created with the shell and reads the call bloc, which counts through this.
