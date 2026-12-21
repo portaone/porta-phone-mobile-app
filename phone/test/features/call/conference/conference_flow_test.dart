@@ -299,9 +299,10 @@ void main() {
     expect(a.fakeSenders.single.replaced, [null, isNotNull], reason: 'off for the room, then back on');
     expect(_audioOf(h, a, 'a').hearing, isTrue);
     expect(_audioOf(h, b, 'b').hearing, isTrue);
-    // The legs leave the room all active on the server: one is resumed and
-    // the rest held, rather than every one of them being held.
-    expect(h.callkeep.held, [(callId: 'a', onHold: false), (callId: 'b', onHold: true)]);
+    // The holds are put back as they were before the merge: b, the call the
+    // user was talking on, carries on, and a, who was waiting, stays on hold -
+    // not resumed for being first by line.
+    expect(h.callkeep.held, [(callId: 'a', onHold: true), (callId: 'b', onHold: false)]);
     expect(h.callkeep.ungroups, [
       ['a', 'b'],
     ]);
