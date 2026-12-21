@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/message_attachment.dart';
 import '../outbox_thread.dart';
 
 class ChatMessage extends Equatable implements ThreadMessage {
@@ -18,6 +19,15 @@ class ChatMessage extends Equatable implements ThreadMessage {
   final DateTime? editedAt;
   final DateTime? deletedAt;
 
+  /// Its files as the core sent them, in their order: empty for a text and
+  /// for a deleted message, null when the core said nothing of files, as one
+  /// of a release before attachments does. Storing a message with null keeps
+  /// the files stored for it, and the repository gives it back with them.
+  final List<MessageAttachment>? knownAttachments;
+
+  /// Its files, in their order; none while [knownAttachments] is null.
+  List<MessageAttachment> get attachments => knownAttachments ?? const [];
+
   const ChatMessage({
     required this.id,
     required this.idKey,
@@ -31,7 +41,8 @@ class ChatMessage extends Equatable implements ThreadMessage {
     required this.updatedAt,
     required this.editedAt,
     required this.deletedAt,
-  });
+    List<MessageAttachment>? attachments = const [],
+  }) : knownAttachments = attachments;
 
   @override
   List<Object?> get props => [
@@ -47,11 +58,12 @@ class ChatMessage extends Equatable implements ThreadMessage {
     updatedAt,
     editedAt,
     deletedAt,
+    knownAttachments,
   ];
 
   @override
   String toString() {
-    return 'ChatMessage(id: $id, idKey: $idKey, senderId: $senderId, chatId: $chatId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, editedAt: $editedAt, deletedAt: $deletedAt)';
+    return 'ChatMessage(id: $id, idKey: $idKey, senderId: $senderId, chatId: $chatId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, editedAt: $editedAt, deletedAt: $deletedAt, attachments: $knownAttachments)';
   }
 }
 
