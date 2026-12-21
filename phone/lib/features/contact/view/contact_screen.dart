@@ -36,6 +36,7 @@ class ContactScreen extends StatefulWidget {
     required this.enableTileCallLog,
     required this.enableTileEmail,
     required this.useCdrsForHistory,
+    this.smsSenderRules = SmsSenderRules.any,
   });
 
   final bool enableAppBarChat;
@@ -48,6 +49,10 @@ class ContactScreen extends StatefulWidget {
   final bool enableTileCallLog;
   final bool enableTileEmail;
   final bool useCdrsForHistory;
+
+  /// Which of the user's numbers a new SMS may go from; one that may not is
+  /// offered disabled, never taken by itself.
+  final SmsSenderRules smsSenderRules;
 
   @override
   State<ContactScreen> createState() => _ContactScreenState();
@@ -319,7 +324,7 @@ class _ContactScreenState extends State<ContactScreen> {
   Future<void> _onSendSmsPressed(ContactPhone phone, String? contactSourceId, List<String> userSmsNumbers) async {
     if (userSmsNumbers.isEmpty) return;
 
-    final firstNumber = await SmsSenderNumberSheet.pick(context, numbers: userSmsNumbers);
+    final firstNumber = await SmsSenderNumberSheet.pick(context, numbers: userSmsNumbers, rules: widget.smsSenderRules);
     if (firstNumber == null || !mounted) return;
 
     final route = SmsConversationScreenPageRoute(

@@ -16,6 +16,7 @@ const kGroupMmsNotSupportedCode = 'group_mms_not_supported';
 const kGroupMmsTollFreeCode = 'group_mms_toll_free';
 const kGroupMmsTooSmallCode = 'group_mms_too_small';
 const kGroupMmsTooLargeCode = 'group_mms_too_large';
+const kSmsTollFreeCode = 'sms_toll_free';
 const kInvalidPhoneNumberCode = 'invalid_phone_number';
 const kEmptyContentCode = 'empty_content';
 const kIdempotencyKeyReusedCode = 'idempotency_key_reused';
@@ -36,6 +37,7 @@ const kRefusedCodes = {
   kGroupMmsTollFreeCode,
   kGroupMmsTooSmallCode,
   kGroupMmsTooLargeCode,
+  kSmsTollFreeCode,
   kInvalidPhoneNumberCode,
   kEmptyContentCode,
   kIdempotencyKeyReusedCode,

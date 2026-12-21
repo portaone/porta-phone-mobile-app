@@ -92,6 +92,15 @@ void main() {
     expect(find.byIcon(Icons.done_all), findsNothing);
   });
 
+  testWidgets('a message the core refused from a toll-free sender says why under Not sent', (tester) async {
+    final refused = pending.incAttempt().toFailed('sms_toll_free');
+    await tester.pumpWidget(app(outboxMessage: refused));
+    await tester.pump();
+
+    expect(find.text('Not sent'), findsOneWidget);
+    expect(find.text('This number cannot send texts'), findsOneWidget);
+  });
+
   testWidgets('a message still being sent shows the spinner and says no time', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(app(outboxMessage: pending));

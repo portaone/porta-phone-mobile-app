@@ -25,6 +25,7 @@ class GroupMmsMessageListView extends StatefulWidget {
     required this.userNumbers,
     required this.userNumber,
     required this.readOnly,
+    required this.senderAllowed,
     required this.messages,
     required this.outboxMessages,
     required this.readCursors,
@@ -45,10 +46,16 @@ class GroupMmsMessageListView extends StatefulWidget {
   /// whichever of the group's numbers the user writes from.
   final List<String> userNumbers;
 
-  /// The user's number in the group, which replies go from; null when the
-  /// user holds none of the group's numbers any more.
+  /// The user's number in the group, which replies go from - the first of
+  /// them that may send group messages, where one may; null when the user
+  /// holds none of the group's numbers any more.
   final String? userNumber;
   final bool readOnly;
+
+  /// Whether [userNumber] may write to a group; false for a toll-free number
+  /// where the core does not let such numbers send group messages. The field
+  /// then gives way to a notice, and a failed message offers no Retry.
+  final bool senderAllowed;
   final List<GroupMmsMessage> messages;
   final List<GroupMmsOutboxMessageEntry> outboxMessages;
   final List<GroupMmsMessageReadCursor> readCursors;
@@ -142,6 +149,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
           outboxEntry: entry,
           onRetry: widget.onRetry,
           onDiscard: widget.onDiscard,
+          senderAllowed: widget.senderAllowed,
         ),
       for (var i = 0; i < rows.length; i++) ...[
         if (rows[i] case OutboxThreadRow(:final message?))
@@ -164,6 +172,7 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
             outboxEntry: rows[i].outbox,
             onRetry: widget.onRetry,
             onDiscard: widget.onDiscard,
+            senderAllowed: widget.senderAllowed,
           ),
         if (i == rows.length - 1 || !rows[i + 1].time.toLocal().isSameDay(rows[i].time.toLocal()))
           _DateLabel(dateFormat.format(rows[i].time.toLocal())),
@@ -181,7 +190,13 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
           children: [...children, HistoryFetchIndicator(widget.fetchingHistory), const SizedBox(height: 24)],
         ),
       ),
-      bar: _GroupMmsBar(readOnly: widget.readOnly, member: widget.userNumber != null, compose: compose, onSend: _send),
+      bar: _GroupMmsBar(
+        readOnly: widget.readOnly,
+        member: widget.userNumber != null,
+        senderAllowed: widget.senderAllowed,
+        compose: compose,
+        onSend: _send,
+      ),
       scrolledAway: scrolledAway,
       onScrollToBottom: _scrollToBottom,
     );
@@ -191,12 +206,21 @@ class _GroupMmsMessageListViewState extends State<GroupMmsMessageListView> {
 /// What is under a group's messages: the field a reply is written in, or,
 /// where no reply can go, why not.
 class _GroupMmsBar extends StatelessWidget {
-  const _GroupMmsBar({required this.readOnly, required this.member, required this.compose, required this.onSend});
+  const _GroupMmsBar({
+    required this.readOnly,
+    required this.member,
+    required this.senderAllowed,
+    required this.compose,
+    required this.onSend,
+  });
 
   final bool readOnly;
 
   /// Whether the user still holds one of the group's numbers.
   final bool member;
+
+  /// Whether the user's number in the group may send group messages.
+  final bool senderAllowed;
 
   final ComposeController compose;
   final VoidCallback onSend;
@@ -207,6 +231,7 @@ class _GroupMmsBar extends StatelessWidget {
     Widget notice(String text) => ConversationReadOnlyNotice(text: text, identifier: groupMmsReadOnlyNoticeId);
     if (readOnly) return notice(l10n.messaging_MessageListView_groupMmsReadOnly);
     if (!member) return notice(l10n.messaging_MessageListView_groupMmsNotMember);
+    if (!senderAllowed) return notice(l10n.messaging_MessageListView_groupMmsTollFree);
     return ComposeBar(compose: compose, onSend: onSend, maxLength: kSmsMessagingMaxLength);
   }
 }

@@ -311,6 +311,11 @@ const String loginSignupRequestScreenId = 'loginSignupRequestScreen';
 const String loginSignupVerifyScreenId = 'loginSignupVerifyScreen';
 const String smsConversationScreenId = 'smsConversationScreen';
 
+/// The notice in place of the message field of an SMS conversation whose
+/// number of the user's may not send texts (a toll-free one, where the core
+/// says so), so a flow can tell it from one it can write to.
+const String smsReadOnlyNoticeId = 'smsReadOnlyNotice';
+
 /// A group MMS conversation and its info sheet. The notice in place of the
 /// reply field of a group too big to reply to carries an id of its own, so a
 /// flow can tell such a group from one it can write to.
@@ -334,6 +339,13 @@ const String smsBuilderNextId = 'smsBuilderNext';
 const String smsBuilderRecipientIdPrefix = 'smsBuilderRecipient';
 
 String smsBuilderRecipientId(String number) => '$smsBuilderRecipientIdPrefix-$number';
+
+/// One of the user's own numbers in the choice of which a new SMS or group is
+/// sent from, named by the number; a number that may not send it is listed
+/// disabled under the same id.
+const String smsSenderNumberIdPrefix = 'smsSenderNumber';
+
+String smsSenderNumberId(String number) => '$smsSenderNumberIdPrefix-$number';
 
 // The rows of the conversation lists the app added with group MMS: a first
 // message not sent yet, by its idempotency key, and a group, by its id.

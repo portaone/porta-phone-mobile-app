@@ -1856,6 +1856,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ConversationBuilders_createGroup => 'สร้างกลุ่ม';
 
   @override
+  String get messaging_ConversationBuilders_createGroupTollFree => 'ไม่สามารถส่งข้อความกลุ่มจากหมายเลขโทรฟรีได้';
+
+  @override
   String get messaging_ConversationBuilders_externalContacts_heading => 'รายชื่อติดต่อ Cloud PBX';
 
   @override
@@ -2080,6 +2083,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_MessageView_notSentGroupMmsTollFree => 'หมายเลขนี้ไม่สามารถส่งข้อความกลุ่มได้';
 
   @override
+  String get messaging_MessageView_notSentSmsTollFree => 'หมายเลขนี้ไม่สามารถส่งข้อความได้';
+
+  @override
   String messaging_MessageView_notDeliveredTo(int count) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'ส่งไม่ถึง $count คน');
     return '$_temp0';
@@ -2116,6 +2122,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get messaging_MessageListView_groupMmsReadOnly => 'กลุ่มนี้ใหญ่เกินกว่าจะตอบกลับได้';
+
+  @override
+  String get messaging_MessageListView_groupMmsTollFree => 'ไม่สามารถส่งข้อความกลุ่มจากหมายเลขโทรฟรีของคุณได้';
+
+  @override
+  String get messaging_MessageListView_smsTollFree => 'ไม่สามารถส่งข้อความจากหมายเลขโทรฟรีของคุณได้';
 
   @override
   String get messaging_GroupMmsInfo_yourNumber => 'หมายเลขของคุณ';

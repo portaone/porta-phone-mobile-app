@@ -46,6 +46,120 @@ void main() {
     });
   });
 
+  // Whether a toll-free number of the user may send an SMS or a group message.
+  // A core that predates the flags sends no key, and that allows: the core
+  // still refuses on send.
+  group('CoreInfo toll-free senders', () {
+    api.SystemInfo fromJson(Map<String, Object?> messaging) => api.SystemInfo.fromJson({
+      'core': {'version': '1.3.0', 'messaging': messaging},
+      'postgres': {'version': '15.0'},
+    });
+
+    test('api: read from sms and group_mms of core.messaging', () {
+      final core = mapper
+          .systemInfoFromApi(
+            fromJson({
+              'sms': {'toll_free_senders': false},
+              'group_mms': {'available': true, 'max_recipients': 9, 'toll_free_senders': false},
+            }),
+          )
+          .core;
+
+      expect(core.messaging.sms, const SmsInfo(tollFreeSenders: false));
+      expect(core.messaging.groupMms, const GroupMmsInfo(available: true, maxRecipients: 9, tollFreeSenders: false));
+    });
+
+    test('api: a core without the keys allows toll-free numbers', () {
+      final core = mapper
+          .systemInfoFromApi(
+            fromJson({
+              'sms': <String, Object?>{},
+              'group_mms': {'available': true, 'max_recipients': 9},
+            }),
+          )
+          .core;
+
+      expect(core.messaging.sms.tollFreeSenders, isTrue);
+      expect(core.messaging.groupMms.tollFreeSenders, isTrue);
+      expect(mapper.systemInfoFromApi(apiInfo()).core.messaging.sms, SmsInfo.none);
+      expect(SmsInfo.none.tollFreeSenders, isTrue);
+    });
+
+    test('api: an sms block that cannot be read is as if the core sent none', () {
+      final core = mapper
+          .systemInfoFromApi(
+            fromJson({
+              'sms': {'toll_free_senders': 'no'},
+            }),
+          )
+          .core;
+
+      expect(core.messaging.sms, SmsInfo.none);
+    });
+
+    test('api: a group_mms flag that is not a bool allows, and leaves groups on', () {
+      for (final malformed in <Object>['false', 0, <String, Object?>{}]) {
+        final core = mapper
+            .systemInfoFromApi(
+              fromJson({
+                'group_mms': {'available': true, 'max_recipients': 9, 'toll_free_senders': malformed},
+              }),
+            )
+            .core;
+
+        expect(core.messaging.groupMms, const GroupMmsInfo(available: true, maxRecipients: 9, tollFreeSenders: true));
+      }
+    });
+
+    test('api: the rest of the group_mms block is read as strictly as before', () {
+      final core = mapper
+          .systemInfoFromApi(
+            fromJson({
+              'group_mms': {'available': 'yes', 'max_recipients': 9, 'toll_free_senders': false},
+            }),
+          )
+          .core;
+
+      expect(core.messaging.groupMms, GroupMmsInfo.none);
+    });
+
+    test('json: round-trips both flags', () {
+      final info = WebtritSystemInfo(
+        core: CoreInfo(
+          version: Version(1, 3, 0),
+          messaging: const MessagingInfo(
+            sms: SmsInfo(tollFreeSenders: false),
+            groupMms: GroupMmsInfo(available: true, maxRecipients: 9, tollFreeSenders: false),
+          ),
+        ),
+        postgres: PostgresInfo(version: '15.0'),
+      );
+
+      final map = mapper.systemInfoToMap(info);
+      expect((map['core'] as Map)['messaging'], containsPair('sms', {'toll_free_senders': false}));
+      expect(mapper.systemInfoFromMap(map).core, info.core);
+    });
+
+    test('json: a cache without the keys allows toll-free numbers', () {
+      final map = mapper.systemInfoToMap(
+        WebtritSystemInfo(
+          core: CoreInfo(
+            version: Version(1, 3, 0),
+            messaging: const MessagingInfo(groupMms: GroupMmsInfo(available: true, maxRecipients: 9)),
+          ),
+          postgres: PostgresInfo(version: '15.0'),
+        ),
+      );
+      final messaging = (map['core'] as Map<String, dynamic>)['messaging'] as Map<String, dynamic>;
+      messaging.remove('sms');
+      (messaging['group_mms'] as Map<String, dynamic>).remove('toll_free_senders');
+
+      final read = mapper.systemInfoFromMap(map).core.messaging;
+      expect(read.sms, SmsInfo.none);
+      expect(read.groupMms.tollFreeSenders, isTrue);
+    });
+  });
+
   // Conference video and the refusal of an update. A core that predates them
   // sends no key, and a cache written before the app read them has none.
   group('CoreInfo flags', () {

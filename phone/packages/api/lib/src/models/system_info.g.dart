@@ -58,21 +58,36 @@ Map<String, dynamic> _$CoreInfoToJson(CoreInfo instance) => <String, dynamic>{
 };
 
 MessagingInfo _$MessagingInfoFromJson(Map<String, dynamic> json) =>
-    MessagingInfo(groupMms: _groupMmsFromJson(json['group_mms']));
+    MessagingInfo(
+      sms: _smsFromJson(json['sms']),
+      groupMms: _groupMmsFromJson(json['group_mms']),
+    );
 
 Map<String, dynamic> _$MessagingInfoToJson(MessagingInfo instance) =>
-    <String, dynamic>{'group_mms': instance.groupMms?.toJson()};
+    <String, dynamic>{
+      'sms': instance.sms?.toJson(),
+      'group_mms': instance.groupMms?.toJson(),
+    };
 
 GroupMmsInfo _$GroupMmsInfoFromJson(Map<String, dynamic> json) => GroupMmsInfo(
   available: json['available'] as bool?,
   maxRecipients: (json['max_recipients'] as num?)?.toInt(),
+  tollFreeSenders: _lenientBoolFromJson(json['toll_free_senders']),
 );
 
 Map<String, dynamic> _$GroupMmsInfoToJson(GroupMmsInfo instance) =>
     <String, dynamic>{
       'available': instance.available,
       'max_recipients': instance.maxRecipients,
+      'toll_free_senders': instance.tollFreeSenders,
     };
+
+SmsInfo _$SmsInfoFromJson(Map<String, dynamic> json) =>
+    SmsInfo(tollFreeSenders: json['toll_free_senders'] as bool?);
+
+Map<String, dynamic> _$SmsInfoToJson(SmsInfo instance) => <String, dynamic>{
+  'toll_free_senders': instance.tollFreeSenders,
+};
 
 MobileRemoteLoggingInfo _$MobileRemoteLoggingInfoFromJson(
   Map<String, dynamic> json,

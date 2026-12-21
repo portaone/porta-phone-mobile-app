@@ -41,6 +41,7 @@ class FavoritesList extends StatefulWidget {
     required this.chatsEnabled,
     required this.smssEnabled,
     required this.cdrsEnabled,
+    this.smsSenderRules = SmsSenderRules.any,
     this.reorderMode = false,
     this.onReorderStart,
     this.onReorderEnd,
@@ -52,6 +53,10 @@ class FavoritesList extends StatefulWidget {
   final bool chatsEnabled;
   final bool smssEnabled;
   final bool cdrsEnabled;
+
+  /// Which of the user's numbers a new SMS may go from; one that may not is
+  /// offered disabled, never taken by itself.
+  final SmsSenderRules smsSenderRules;
 
   /// Whether the rows can be dragged. Off, they still build the same way -
   /// one list, not two - and only the drag handles are inert.
@@ -97,7 +102,7 @@ class _FavoritesListState extends State<FavoritesList> {
     required String contactPhoneNumber,
     required String? contactSourceId,
   }) async {
-    final firstNumber = await SmsSenderNumberSheet.pick(context, numbers: userSmsNumbers);
+    final firstNumber = await SmsSenderNumberSheet.pick(context, numbers: userSmsNumbers, rules: widget.smsSenderRules);
     if (firstNumber == null || !mounted) return;
 
     final route = SmsConversationScreenPageRoute(

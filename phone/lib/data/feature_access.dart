@@ -693,6 +693,7 @@ abstract final class MessagingMapper {
     final tabEnabled = appConfig.mainConfig.bottomMenu.tabs.any((tab) => tab is MessagingTabScheme && tab.enabled);
     final messaging = systemInfo?.core.messaging ?? MessagingInfo.none;
     final groupMms = messaging.groupMms;
+    final sms = messaging.sms;
 
     return MessagingConfig(
       coreSmsSupport: coreSupport.supportsSms,
@@ -703,6 +704,7 @@ abstract final class MessagingMapper {
       coreGroupMmsSupport: groupMms.canStartGroups,
       coreGroupMmsAvailable: groupMms.available,
       groupMmsMaxRecipients: groupMms.maxRecipients ?? 0,
+      senderRules: SmsSenderRules(smsTollFree: sms.tollFreeSenders, groupMmsTollFree: groupMms.tollFreeSenders),
     );
   }
 }

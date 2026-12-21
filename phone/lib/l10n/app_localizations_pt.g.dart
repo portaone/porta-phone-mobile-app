@@ -1885,6 +1885,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_ConversationBuilders_createGroup => 'Criar grupo';
 
   @override
+  String get messaging_ConversationBuilders_createGroupTollFree =>
+      'Não é possível enviar mensagens de grupo a partir de números gratuitos';
+
+  @override
   String get messaging_ConversationBuilders_externalContacts_heading => 'Contatos do PABX em nuvem';
 
   @override
@@ -2111,6 +2115,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_MessageView_notSentGroupMmsTollFree => 'Este número não pode enviar mensagens de grupo';
 
   @override
+  String get messaging_MessageView_notSentSmsTollFree => 'Este número não pode enviar SMS';
+
+  @override
   String messaging_MessageView_notDeliveredTo(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2152,6 +2159,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messaging_MessageListView_groupMmsReadOnly => 'Este grupo é demasiado grande para responder.';
+
+  @override
+  String get messaging_MessageListView_groupMmsTollFree =>
+      'Não é possível enviar mensagens de grupo a partir do seu número gratuito.';
+
+  @override
+  String get messaging_MessageListView_smsTollFree => 'Não é possível enviar SMS a partir do seu número gratuito.';
 
   @override
   String get messaging_GroupMmsInfo_yourNumber => 'O seu número';

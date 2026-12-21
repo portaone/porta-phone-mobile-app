@@ -1873,6 +1873,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_ConversationBuilders_createGroup => 'Create group';
 
   @override
+  String get messaging_ConversationBuilders_createGroupTollFree =>
+      'Group messages cannot be sent from toll-free numbers';
+
+  @override
   String get messaging_ConversationBuilders_externalContacts_heading => 'Cloud PBX contacts';
 
   @override
@@ -2097,6 +2101,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_MessageView_notSentGroupMmsTollFree => 'This number cannot send group messages';
 
   @override
+  String get messaging_MessageView_notSentSmsTollFree => 'This number cannot send texts';
+
+  @override
   String messaging_MessageView_notDeliveredTo(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2138,6 +2145,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messaging_MessageListView_groupMmsReadOnly => 'This group is too big to reply to.';
+
+  @override
+  String get messaging_MessageListView_groupMmsTollFree => 'Group messages cannot be sent from your toll-free number.';
+
+  @override
+  String get messaging_MessageListView_smsTollFree => 'Texts cannot be sent from your toll-free number.';
 
   @override
   String get messaging_GroupMmsInfo_yourNumber => 'Your number';

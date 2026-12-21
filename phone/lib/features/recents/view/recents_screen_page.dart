@@ -29,6 +29,7 @@ class RecentsScreenPage extends StatelessWidget {
       videoEnabled: featureAccess.callConfig.capabilities.isVideoCallEnabled,
       chatsEnabled: featureAccess.messagingConfig.chatsPresent,
       smssEnabled: featureAccess.messagingConfig.smsPresent,
+      smsSenderRules: featureAccess.messagingConfig.senderRules,
       layout: tab?.layout ?? RecentsLayout.tabbed,
     );
     return widget;

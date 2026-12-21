@@ -44,6 +44,7 @@ void main() {
       SmsMessageListView(
         userId: 'me',
         userNumber: '+12025550101',
+        senderAllowed: true,
         messages: const [],
         fetchingHistory: false,
         outboxMessages: const [],

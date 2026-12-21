@@ -17,6 +17,7 @@ export 'components/mobile_remote_logging_info.dart';
 export 'components/plugins.dart';
 export 'components/postgres_info.dart';
 export 'components/sip_version.dart';
+export 'components/sms_info.dart';
 export 'components/transports.dart';
 export 'components/websocket.dart';
 

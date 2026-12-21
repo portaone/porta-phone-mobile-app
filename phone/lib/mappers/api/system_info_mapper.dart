@@ -31,11 +31,22 @@ mixin SystemInfoApiMapper {
   }
 
   MessagingInfo messagingInfoFromApi(api.MessagingInfo info) {
-    return MessagingInfo(groupMms: info.groupMms != null ? groupMmsInfoFromApi(info.groupMms!) : GroupMmsInfo.none);
+    return MessagingInfo(
+      sms: info.sms != null ? smsInfoFromApi(info.sms!) : SmsInfo.none,
+      groupMms: info.groupMms != null ? groupMmsInfoFromApi(info.groupMms!) : GroupMmsInfo.none,
+    );
   }
 
   GroupMmsInfo groupMmsInfoFromApi(api.GroupMmsInfo info) {
-    return GroupMmsInfo(available: info.available ?? false, maxRecipients: info.maxRecipients);
+    return GroupMmsInfo(
+      available: info.available ?? false,
+      maxRecipients: info.maxRecipients,
+      tollFreeSenders: info.tollFreeSenders ?? true,
+    );
+  }
+
+  SmsInfo smsInfoFromApi(api.SmsInfo info) {
+    return SmsInfo(tollFreeSenders: info.tollFreeSenders ?? true);
   }
 
   MobileRemoteLoggingInfo mobileRemoteLoggingInfoFromApi(api.MobileRemoteLoggingInfo info) {
