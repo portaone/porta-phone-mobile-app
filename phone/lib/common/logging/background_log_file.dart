@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:logging/logging.dart';
 import 'package:logging_appenders/logging_appenders.dart';
 
+import 'package:webtrit_phone/common/logging/anonymizing_formatter.dart';
 import 'package:webtrit_phone/common/process_role.dart';
 import 'package:webtrit_phone/repositories/log_records/log_files.dart';
 
@@ -20,8 +21,10 @@ import 'package:webtrit_phone/repositories/log_records/log_files.dart';
 /// engine of a background isolate can be destroyed right after its last record, and a
 /// buffered sink would lose it.
 class BackgroundLogFile extends BaseLogAppender {
-  // The main log's format, each line led by the role that wrote it: `[fcm] <time> ...`.
-  BackgroundLogFile._(this.path, this._claim, String role) : super(DefaultLogRecordFormatter(prefix: '[$role] '));
+  // The main log's format, each line led by the role that wrote it: `[fcm] <time> ...`,
+  // and like the main log without credentials.
+  BackgroundLogFile._(this.path, this._claim, String role)
+    : super(AnonymizingFormatter(wrappedFormatter: DefaultLogRecordFormatter(prefix: '[$role] ')));
 
   static const maxSlots = 3;
   static const rotateAtSizeBytes = 1024 * 1024;

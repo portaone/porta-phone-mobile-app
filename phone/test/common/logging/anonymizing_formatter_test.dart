@@ -142,15 +142,39 @@ void main() {
       expect(text, isNot(contains('380441234567')));
     });
 
-    test('is left untouched without anonymization', () {
+    test('without anonymization keeps personal data and still loses credentials', () {
       final formatter = AnonymizingFormatter(wrappedFormatter: const RemoteFormatter());
-      final record = LogRecord(Level.INFO, 'to sip:1234@pbx.example.com', 'test', Exception('bob@example.com'));
+      final record = LogRecord(
+        Level.WARNING,
+        'connection failed to sip:1234@pbx.example.com',
+        'test',
+        Exception('uri = wss://core.example.com/signaling/v1?token=XCP.aB3_x-Q.9zZ.k1&force=false, bob@example.com'),
+      );
 
       final text = format(formatter, record);
 
       expect(text, contains('sip:1234@pbx.example.com'));
       expect(text, contains('bob@example.com'));
+      expect(text, contains('token=[REDACTED_TOKEN]&force=false'));
+      expect(text, isNot(contains('XCP.')));
     });
+  });
+
+  test('a line for a crash report loses the token of a failed connection and of a sign-in answer', () {
+    expect(
+      AnonymizingFormatter.maskCredentials(
+        '[WARNING] SignalingHubModule: hub event: connection failed isRepeated=false -- HttpException: '
+        'Connection closed before full header was received, uri = https://core.example.com/signaling/v1?token=XCP.aB3_x-Q.9zZ.k1&force=false',
+      ),
+      '[WARNING] SignalingHubModule: hub event: connection failed isRepeated=false -- HttpException: '
+      'Connection closed before full header was received, uri = https://core.example.com/signaling/v1?token=[REDACTED_TOKEN]&force=false',
+    );
+    expect(
+      AnonymizingFormatter.maskCredentials(
+        'response body: {"token":"opaque","pending_login_token":"p1","user_id":"7"}',
+      ),
+      'response body: {"token":"[REDACTED_TOKEN]",[REDACTED_PENDINGLOGINTOKEN],"user_id":"7"}',
+    );
   });
 
   test('the error label sent beside the message is masked too', () {
