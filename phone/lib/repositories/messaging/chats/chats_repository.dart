@@ -28,9 +28,12 @@ class ChatsRepository with ChatsDriftMapper {
     return chatsData.map(chatFromDrift).toList();
   }
 
-  Future<List<(Chat, ChatMessage?)>> getChatsWithLastMessages() async {
-    final chatsData = await _chatsDao.getAllChatsWithMembersAndLastMessage();
-    return chatsData.map((data) => chatWithLastMessageFromDrift(data)).toList();
+  /// Every stored chat with its members and its newest message not deleted,
+  /// again on every change to any of them.
+  Stream<List<(Chat, ChatMessage?)>> watchChatsWithLastMessages() {
+    return _chatsDao.watchChatsWithMembersAndLastMessage().map(
+      (rows) => rows.map(chatWithLastMessageFromDrift).toList(),
+    );
   }
 
   Future<List<int>> getChatIds() async {

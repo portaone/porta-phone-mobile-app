@@ -1951,6 +1951,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Формат номера телефону: ';
 
   @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'Написати на $number';
+  }
+
+  @override
   String get messaging_ConversationBuilders_title_group => 'Створити групу';
 
   @override
@@ -2170,16 +2175,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get messaging_ParticipantName_you => 'Ви';
 
   @override
-  String get messaging_SmsSendingStatus_delivered => 'доставлено';
+  String get messaging_SendingStatus_delivered => 'доставлено';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'помилка';
+  String get messaging_SendingStatus_failed => 'не доставлено';
 
   @override
-  String get messaging_SmsSendingStatus_sent => 'надіслано';
+  String get messaging_SendingStatus_sent => 'надіслано';
 
   @override
-  String get messaging_SmsSendingStatus_waiting => 'очікування';
+  String get messaging_SendingStatus_waiting => 'очікування';
 
   @override
   String get messaging_StateBar_connecting => 'ПІДКЛЮЧЕННЯ';

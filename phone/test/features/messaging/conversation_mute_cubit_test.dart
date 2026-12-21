@@ -23,6 +23,8 @@ class _MockChatsOutboxRepository extends Mock implements ChatsOutboxRepository {
 
 class _MockSmsOutboxRepository extends Mock implements SmsOutboxRepository {}
 
+class _MockConversationOutboxRepository extends Mock implements ConversationOutboxRepository {}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(NotificationMute.none);
@@ -85,6 +87,7 @@ void main() {
         socket,
         chatsRepository,
         outbox,
+        _MockConversationOutboxRepository(),
         submitNotification: notified.add,
       );
       await cubit.init();
@@ -177,6 +180,7 @@ void main() {
         socket,
         smsRepository,
         outbox,
+        _MockConversationOutboxRepository(),
         submitNotification: notified.add,
       );
       // The cubit prepares itself from the constructor; let that settle.

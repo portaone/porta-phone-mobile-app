@@ -20,6 +20,7 @@ import 'package:app_database/src/migrations/generated/schema_v27.dart' as v27;
 import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
 import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
 import 'package:app_database/src/migrations/generated/schema_v30.dart' as v30;
+import 'package:app_database/src/migrations/generated/schema_v31.dart' as v31;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -303,6 +304,74 @@ void main() {
       }
     });
   });
+  group('migration v31 data integrity', () {
+    test('keeps stored SMS and queued SMS sends, pending, indexes the messages and adds the action queue', () async {
+      final schema = await verifier.schemaAt(30);
+      try {
+        final oldDb = v30.DatabaseAtV30(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO sms_conversations (id, first_phone_number, second_phone_number,
+            created_at_remote, updated_at_remote)
+          VALUES (7, '123010', '123009', 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_messages (id, id_key, conversation_id, from_phone_number, to_phone_number,
+            sending_status, content, created_at_remote_usec, updated_at_remote_usec)
+          VALUES (1, 'k1', 7, '123009', '123010', 'delivered', 'hello', 100, 100)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_outbox_messages (id_key, conversation_id, from_phone_number, to_phone_number,
+            content, send_attempts)
+          VALUES ('out-1', 7, '123010', '123009', 'queued', 2)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_outbox_message_deletes (id, id_key, conversation_id, send_attempts)
+          VALUES (1, 'k1', 7, 0)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 31);
+        await appDatabase.close();
+
+        final checkDb = v31.DatabaseAtV31(schema.newConnection());
+
+        final messages = await checkDb.customSelect('SELECT content FROM sms_messages').get();
+        expect(messages.single.read<String>('content'), 'hello');
+
+        final indexes = await checkDb
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%_conversation_created'")
+            .get();
+        expect(indexes.map((row) => row.read<String>('name')), {'sms_messages_conversation_created'});
+        final chatIndexes = await checkDb
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'chat_%'")
+            .get();
+        expect(
+          chatIndexes.map((row) => row.read<String>('name')),
+          containsAll(['chat_messages_chat_created', 'chat_members_chat']),
+        );
+
+        // Before this version a spent SMS entry was deleted, so whatever is still
+        // queued is being sent: none of it may come out of the upgrade failed.
+        final queued = await checkDb
+            .customSelect('SELECT send_attempts, state, created_at FROM sms_outbox_messages')
+            .get();
+        expect(queued.single.read<int>('send_attempts'), 2);
+        expect(queued.single.read<String>('state'), 'pending');
+        expect(queued.single.read<int?>('created_at'), equals(null));
+        final deletes = await checkDb.customSelect('SELECT state FROM sms_outbox_message_deletes').get();
+        expect(deletes.single.read<String>('state'), 'pending');
+        final failureCodes = await checkDb.customSelect('SELECT failure_code FROM sms_outbox_messages').get();
+        expect(failureCodes.single.read<String?>('failure_code'), equals(null));
+
+        expect(await checkDb.customSelect('SELECT * FROM conversation_outbox_actions').get(), isEmpty);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
   group('migration v30 data integrity', () {
     test('drops the notifications of no kind and leaves the conversations alone', () async {
       final schema = await verifier.schemaAt(29);

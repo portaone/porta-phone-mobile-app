@@ -319,9 +319,7 @@ class _ContactScreenState extends State<ContactScreen> {
   Future<void> _onSendSmsPressed(ContactPhone phone, String? contactSourceId, List<String> userSmsNumbers) async {
     if (userSmsNumbers.isEmpty) return;
 
-    final firstNumber = userSmsNumbers.length == 1
-        ? userSmsNumbers.first
-        : await SmsSenderNumberSheet.show(context, numbers: userSmsNumbers);
+    final firstNumber = await SmsSenderNumberSheet.pick(context, numbers: userSmsNumbers);
     if (firstNumber == null || !mounted) return;
 
     final route = SmsConversationScreenPageRoute(

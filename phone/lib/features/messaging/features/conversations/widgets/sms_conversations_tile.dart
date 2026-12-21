@@ -11,6 +11,7 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 class SmsConversationsTile extends StatefulWidget {
@@ -49,7 +50,14 @@ class _SmsConversationsTileState extends State<SmsConversationsTile> {
     );
     if (confirmed != true) return false;
     if (!mounted) return false;
-    return context.read<SmsConversationsCubit>().deleteConversation(widget.conversation.id);
+    // Queued: the conversation is out of the list at once, the core is told
+    // when it can be.
+    await context.read<ConversationOutboxRepository>().enqueue(
+      ConversationKind.sms,
+      widget.conversation.id,
+      ConversationOutboxActionType.delete,
+    );
+    return true;
   }
 
   @override

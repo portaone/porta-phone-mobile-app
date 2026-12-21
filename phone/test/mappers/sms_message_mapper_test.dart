@@ -19,10 +19,10 @@ void main() {
 
   test('a sending status the app does not know yet is read as sent, the known ones as they are', () {
     for (final (status, read) in [
-      ('queued_by_carrier', SmsSendingStatus.sent),
-      ('waiting', SmsSendingStatus.waiting),
-      ('failed', SmsSendingStatus.failed),
-      ('delivered', SmsSendingStatus.delivered),
+      ('queued_by_carrier', SendingStatus.sent),
+      ('waiting', SendingStatus.waiting),
+      ('failed', SendingStatus.notDelivered),
+      ('delivered', SendingStatus.delivered),
     ]) {
       expect(SmsMessagePhxMapper.fromMap(wire(status)).sendingStatus, read, reason: status);
     }

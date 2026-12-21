@@ -1241,3 +1241,13 @@ const kPhxSocketClosedCode = 'socket_closed';
 const kPhxSocketErrorCode = 'socket_error';
 const kPhxTimeoutCode = 'timeout';
 const kPhxUnknownErrorCode = 'unknown_error';
+
+/// The codes of a send the connection took from under it: the socket or the
+/// channel closed while it was out. Nothing was refused, and whoever sent
+/// waits for the next connection as it waits while offline.
+///
+/// [kPhxTimeoutCode] is not among them, although a dead network ends that
+/// way too: a server that never answers one entry - Core's crash on a resend
+/// of the first message to a new participant - looks the same, and an entry
+/// sent again without counting would be sent on every pass for good.
+const kPhxLostCodes = {kPhxSocketClosedCode, kPhxChannelClosedCode};

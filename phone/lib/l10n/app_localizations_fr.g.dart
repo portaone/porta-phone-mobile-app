@@ -1947,6 +1947,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Format du numéro de téléphone : ';
 
   @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'Écrire au $number';
+  }
+
+  @override
   String get messaging_ConversationBuilders_title_group => 'Créer un groupe';
 
   @override
@@ -2165,16 +2170,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messaging_ParticipantName_you => 'Vous';
 
   @override
-  String get messaging_SmsSendingStatus_delivered => 'remis';
+  String get messaging_SendingStatus_delivered => 'remis';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'échoué';
+  String get messaging_SendingStatus_failed => 'non remis';
 
   @override
-  String get messaging_SmsSendingStatus_sent => 'envoyé';
+  String get messaging_SendingStatus_sent => 'envoyé';
 
   @override
-  String get messaging_SmsSendingStatus_waiting => 'en attente';
+  String get messaging_SendingStatus_waiting => 'en attente';
 
   @override
   String get messaging_StateBar_connecting => 'CONNEXION';

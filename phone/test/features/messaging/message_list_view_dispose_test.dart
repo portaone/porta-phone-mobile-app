@@ -52,6 +52,8 @@ void main() {
         historyEndReached: true,
         onSendMessage: (_) {},
         onDelete: (_) {},
+        onRetryFailed: (_) {},
+        onDiscardFailed: (_) {},
         userReadedUntilUpdate: (_) {},
         onFetchHistory: () async {},
       ),

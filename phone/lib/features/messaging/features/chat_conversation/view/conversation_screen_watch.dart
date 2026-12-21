@@ -122,7 +122,7 @@ class ConversationWatchChat extends StatelessWidget {
       )?.nameL10n(context),
     );
 
-    final thread = ChatThread.of(messages: state.messages, outbox: state.outboxMessages);
+    final thread = OutboxThread.of(messages: state.messages, outbox: state.outboxMessages);
     return [
       for (final entry in thread.sending) sending(entry),
       for (final row in thread.rows) row.outbox != null ? sending(row.outbox!) : stored(row.message!),

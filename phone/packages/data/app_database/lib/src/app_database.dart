@@ -36,6 +36,7 @@ part 'app_database.g.dart';
     SmsOutboxMessagesTable,
     SmsOutboxMessageDeleteTable,
     SmsOutboxReadCursorsTable,
+    ConversationOutboxActionsTable,
     SipSubscriptionsTable,
     SipSubscriptionsOutboxTable,
     UserSmsNumbersTable,
@@ -49,6 +50,7 @@ part 'app_database.g.dart';
     CdrSyncCursorTable,
   ],
   daos: [
+    ConversationOutboxDao,
     ContactsDao,
     ContactPhonesDao,
     ContactEmailsDao,

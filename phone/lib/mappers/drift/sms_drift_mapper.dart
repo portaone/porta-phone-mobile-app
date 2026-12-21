@@ -1,6 +1,8 @@
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import 'sending_drift_mapper.dart';
+
 typedef ConversationWithLastMessage = (SmsConversation, SmsMessage?);
 
 mixin SmsDriftMapper {
@@ -37,7 +39,7 @@ mixin SmsDriftMapper {
       conversationId: data.conversationId,
       fromPhoneNumber: data.fromPhoneNumber,
       toPhoneNumber: data.toPhoneNumber,
-      sendingStatus: SmsSendingStatus.values.byName(data.sendingStatus.name),
+      sendingStatus: sendingStatusFromDrift(data.sendingStatus),
       content: data.content,
       createdAt: DateTime.fromMicrosecondsSinceEpoch(data.createdAtRemoteUsec),
       updatedAt: DateTime.fromMicrosecondsSinceEpoch(data.updatedAtRemoteUsec),
@@ -55,7 +57,7 @@ mixin SmsDriftMapper {
       conversationId: message.conversationId,
       fromPhoneNumber: message.fromPhoneNumber,
       toPhoneNumber: message.toPhoneNumber,
-      sendingStatus: SmsSendingStatusEnum.values.byName(message.sendingStatus.name),
+      sendingStatus: sendingStatusToDrift(message.sendingStatus),
       content: message.content,
       createdAtRemoteUsec: message.createdAt.microsecondsSinceEpoch,
       updatedAtRemoteUsec: message.updatedAt.microsecondsSinceEpoch,

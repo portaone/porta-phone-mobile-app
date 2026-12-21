@@ -1940,6 +1940,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Formato del numero di telefono: ';
 
   @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'Scrivi a $number';
+  }
+
+  @override
   String get messaging_ConversationBuilders_title_group => 'Crea gruppo';
 
   @override
@@ -2157,16 +2162,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get messaging_ParticipantName_you => 'Voi';
 
   @override
-  String get messaging_SmsSendingStatus_delivered => 'consegnato';
+  String get messaging_SendingStatus_delivered => 'consegnato';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'fallito';
+  String get messaging_SendingStatus_failed => 'non consegnato';
 
   @override
-  String get messaging_SmsSendingStatus_sent => 'inviato';
+  String get messaging_SendingStatus_sent => 'inviato';
 
   @override
-  String get messaging_SmsSendingStatus_waiting => 'inatteso';
+  String get messaging_SendingStatus_waiting => 'inatteso';
 
   @override
   String get messaging_StateBar_connecting => 'CONNESSIONE';

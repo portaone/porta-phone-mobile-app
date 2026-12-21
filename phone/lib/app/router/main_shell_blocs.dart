@@ -277,6 +277,7 @@ class MainShellBlocs extends StatelessWidget {
               context.read<ChatsOutboxRepository>(),
               context.read<SmsRepository>(),
               context.read<SmsOutboxRepository>(),
+              context.read<ConversationOutboxRepository>(),
               context.read<SessionRepository>(),
             );
           },

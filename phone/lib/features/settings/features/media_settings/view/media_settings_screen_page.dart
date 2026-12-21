@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
-import '../../media_settings/media_settings.dart';
+import '../media_settings.dart';
 
 @RoutePage()
 class MediaSettingsScreenPage extends StatelessWidget {

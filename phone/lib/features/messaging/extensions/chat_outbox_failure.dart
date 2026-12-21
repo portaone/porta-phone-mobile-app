@@ -13,3 +13,13 @@ extension ChatOutboxFailureL10n on ChatOutboxFailure {
     };
   }
 }
+
+extension SmsOutboxFailureL10n on SmsOutboxFailure {
+  /// What the user is told about the send under the message it belongs to.
+  String nameL10n(BuildContext context) {
+    return switch (this) {
+      SmsOutboxMessageFailure() => context.l10n.messaging_MessageView_notSent,
+      SmsOutboxDeleteFailure() => context.l10n.messaging_MessageView_deleteNotSent,
+    };
+  }
+}
