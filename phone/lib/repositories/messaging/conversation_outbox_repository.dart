@@ -1,8 +1,8 @@
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
 
-/// The deletes and leaves of whole conversations - chats, SMS - queued until
-/// the core can be told, in one queue for every kind.
+/// The deletes, leaves and clears of whole conversations - chats, SMS, group
+/// MMS - queued until the core can be told, in one queue for every kind.
 class ConversationOutboxRepository {
   ConversationOutboxRepository({required AppDatabase appDatabase}) : _appDatabase = appDatabase;
 

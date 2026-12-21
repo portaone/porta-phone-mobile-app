@@ -42,7 +42,7 @@ class _FakeCore {
         if (event == 'phx_join' || event == 'phx_leave' || event == 'heartbeat') return reply('ok', {});
         pushes.add('$topic $event');
         if (refuse) return reply('error', {'code': 'forbidden'});
-        reply('ok', {});
+        reply('ok', event == 'group_mms:conversation:clear' ? {'cleared_before': _now.toUtc().toIso8601String()} : {});
       });
     });
   }
@@ -56,6 +56,7 @@ void main() {
   late AppDatabase db;
   late ChatsRepository chats;
   late SmsRepository sms;
+  late GroupMmsRepository groups;
   late ConversationOutboxRepository outbox;
   late _FakeCore core;
   late PhoenixSocket socket;
@@ -65,6 +66,7 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     chats = ChatsRepository(appDatabase: db);
     sms = SmsRepository(appDatabase: db);
+    groups = GroupMmsRepository(appDatabase: db);
     outbox = ConversationOutboxRepository(appDatabase: db);
     await chats.upsertChat(
       Chat(id: 7, type: ChatType.direct, name: null, createdAt: _now, updatedAt: _now, members: const []),
@@ -72,13 +74,23 @@ void main() {
     await sms.upsertConversation(
       SmsConversation(id: 8, firstPhoneNumber: '+1202', secondPhoneNumber: '+1303', createdAt: _now, updatedAt: _now),
     );
+    await groups.upsertConversation(
+      GroupMmsConversation(
+        id: 9,
+        phoneNumbers: const ['+1202', '+1303', '+1404'],
+        readOnly: false,
+        createdAt: _now,
+        updatedAt: _now,
+      ),
+    );
     core = _FakeCore(refuse: refuse);
     await core.start();
     socket = PhoenixSocket(core.url, socketOptions: PhoenixSocketOptions(timeout: const Duration(milliseconds: 300)));
     await socket.connect();
     await socket.createChatChannel(7).join().future;
     await socket.createSmsConversationChannel(8).join().future;
-    worker = ConversationOutboxWorker(socket, chats, sms, outbox, pause: const Duration(milliseconds: 10));
+    await socket.createGroupMmsChannel(9).join().future;
+    worker = ConversationOutboxWorker(socket, chats, sms, groups, outbox, pause: const Duration(milliseconds: 10));
   }
 
   tearDown(() async {
@@ -101,10 +113,18 @@ void main() {
     await start();
     await outbox.enqueue(ConversationKind.chat, 7, ConversationOutboxActionType.delete);
     await outbox.enqueue(ConversationKind.sms, 8, ConversationOutboxActionType.delete);
+    await outbox.enqueue(ConversationKind.groupMms, 9, ConversationOutboxActionType.clear);
     worker.init();
 
     expect(await eventually(() async => (await outbox.getActions()).isEmpty), isTrue);
-    expect(core.pushes, containsAll(['chat:7 chat:delete', 'chat:sms:8 sms:conversation:delete']));
+    expect(
+      core.pushes,
+      containsAll([
+        'chat:7 chat:delete',
+        'chat:sms:8 sms:conversation:delete',
+        'chat:group_mms:9 group_mms:conversation:clear',
+      ]),
+    );
     expect(await chats.getChat(7), isNull);
     expect(await sms.getConversation(8), isNull);
   });

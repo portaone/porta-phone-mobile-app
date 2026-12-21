@@ -117,7 +117,7 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
 
   /// Drops the outbox entries [messages] - just stored, by whichever path -
   /// show to be carried out: the new message of the same idempotency key and
-  /// a delete of a message now deleted, as chats do. A message
+  /// a delete of a message now deleted, as chats and group MMS do. A message
   /// stored silently - a history page - settles its entries too.
   Future<void> _settleOutbox(Iterable<SmsMessageData> messages) async {
     if (messages.isEmpty) return;

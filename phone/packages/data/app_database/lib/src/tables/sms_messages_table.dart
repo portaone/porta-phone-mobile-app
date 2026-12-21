@@ -27,6 +27,9 @@ class SmsMessagesTable extends Table {
 
   TextColumn get sendingStatus => textEnum<SendingStatusEnum>()();
 
+  /// Why a failed message was not delivered; null when the core does not know.
+  TextColumn get sendingFailure => textEnum<DeliveryFailureReasonEnum>().nullable()();
+
   TextColumn get content => text()();
 
   IntColumn get createdAtRemoteUsec => integer()();

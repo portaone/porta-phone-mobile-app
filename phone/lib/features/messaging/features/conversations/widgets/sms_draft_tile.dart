@@ -6,6 +6,7 @@ import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 /// A first message to numbers that have no conversation yet - still going
@@ -23,6 +24,7 @@ class SmsDraftTile extends StatelessWidget {
         secondNumber: entry.toPhoneNumber,
         recipientId: entry.recepientId,
       ),
+      SmsListGroupDraft(:final entry) => GroupMmsConversationScreenPageRoute(numbers: entry.phoneNumbers),
     };
     context.router.navigate(route);
   }
@@ -32,9 +34,7 @@ class SmsDraftTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
-    final entry = switch (draft) {
-      SmsListSmsDraft(:final entry) => entry,
-    };
+    final group = draft is SmsListGroupDraft;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -42,31 +42,47 @@ class SmsDraftTile extends StatelessWidget {
         color: theme.cardColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
-        // Named by its own text: the number and the state of the message.
-        child: SemanticAction(
-          identifier: conversationsDraftId(entry.idKey),
-          child: ListTile(
-            leading: const CircleAvatar(radius: 20, child: Icon(Icons.person_outline)),
-            title: Text(entry.toPhoneNumber, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Row(
-              children: [
-                if (draft.failed) ...[
-                  Icon(Icons.error_outline, color: colorScheme.error, size: 14),
-                  const SizedBox(width: 4),
-                ],
-                Expanded(
-                  child: Text(
-                    draft.failed ? l10n.messaging_MessageView_notSent : draft.content,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: draft.failed ? colorScheme.error : null),
-                  ),
+        child: UserSmsNumbersBuilder(
+          builder: (context, List<String> numbers, {required loading}) {
+            // Named by its own text: the numbers and the state of the message.
+            return SemanticAction(
+              identifier: conversationsDraftId(switch (draft) {
+                SmsListSmsDraft(:final entry) => entry.idKey,
+                SmsListGroupDraft(:final entry) => entry.idKey,
+              }),
+              child: ListTile(
+                leading: group
+                    ? Semantics(
+                        label: l10n.messaging_SemanticsLabel_groupMms,
+                        child: const CircleAvatar(radius: 20, child: Icon(Icons.group_outlined)),
+                      )
+                    : const CircleAvatar(radius: 20, child: Icon(Icons.person_outline)),
+                title: Text(
+                  GroupMmsConversation.numbersTitle(draft.phoneNumbers, numbers),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                if (!draft.failed) CircularProgressTemplate(color: colorScheme.onSurface, size: 12, width: 1),
-              ],
-            ),
-            onTap: () => _onTap(context),
-          ),
+                subtitle: Row(
+                  children: [
+                    if (draft.failed) ...[
+                      Icon(Icons.error_outline, color: colorScheme.error, size: 14),
+                      const SizedBox(width: 4),
+                    ],
+                    Expanded(
+                      child: Text(
+                        draft.failed ? l10n.messaging_MessageView_notSent : draft.content,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: draft.failed ? colorScheme.error : null),
+                      ),
+                    ),
+                    if (!draft.failed) CircularProgressTemplate(color: colorScheme.onSurface, size: 12, width: 1),
+                  ],
+                ),
+                onTap: () => _onTap(context),
+              ),
+            );
+          },
         ),
       ),
     );

@@ -3,6 +3,7 @@ export 'chat_conversation/chats.dart';
 export 'conversation_kind.dart';
 export 'conversation_outbox_action.dart';
 export 'conversation_user_settings.dart';
+export 'group_mms/group_mms.dart';
 export 'message_failure_codes.dart';
 export 'notification_mute.dart';
 export 'outbox_thread.dart';

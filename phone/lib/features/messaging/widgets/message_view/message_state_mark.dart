@@ -11,7 +11,7 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 /// of the bubble's whose id is that state: a flow on the device waits for a
 /// message to go out or to fail by it, without reading a translation. The
 /// words of a failed mark stay beside it and are read out with the bubble.
-/// One for chat and SMS bubbles.
+/// One for chat, SMS and group bubbles.
 class MessageStateMark extends StatelessWidget {
   const MessageStateMark({required this.identifier, required this.child, super.key});
 
@@ -31,19 +31,34 @@ class MessageStateMark extends StatelessWidget {
 
 /// Why a message did not get there, in words the user can act on; null where
 /// there is nothing to add to the mark. A refusal of the core is worded only
-/// for the codes a user can do something about ([kRefusedCodes]),
-/// and no refusal of a chat or an SMS message is such a code: "Not sent" says
-/// all there is. [kind] is the kind of conversation of the message.
+/// for the codes a user can do something about ([kRefusedCodes]).
+/// A number that cannot get a message is worded by the [kind] of conversation,
+/// since the provider reports a landline the same way for both.
 String? sendingFailureText(AppLocalizations l10n, SendingFailure? failure, {required ConversationKind kind}) {
   return switch (failure) {
     null => null,
-    NotSent() => null,
+    NotSent(:final code) => switch (code) {
+      kGroupMmsTollFreeCode => l10n.messaging_MessageView_notSentGroupMmsTollFree,
+      kGroupMmsTooLargeCode => l10n.messaging_MessageListView_groupMmsReadOnly,
+      kGroupMmsNotSupportedCode => l10n.messaging_MessageView_notSentGroupMmsNotSupported,
+      _ => null,
+    },
+    DeliveryFailure(:final reason) => switch (reason) {
+      DeliveryFailureReason.cannotReceive =>
+        kind == ConversationKind.groupMms
+            ? l10n.messaging_MessageView_failureCannotReceiveGroup
+            : l10n.messaging_MessageView_failureCannotReceiveSms,
+      DeliveryFailureReason.optedOut => l10n.messaging_MessageView_failureOptedOut,
+      DeliveryFailureReason.blocked => l10n.messaging_MessageView_failureBlocked,
+      DeliveryFailureReason.senderNotAllowed => l10n.messaging_MessageView_failureSenderNotAllowed,
+    },
   };
 }
 
 /// The mark of the user's own message that the server sent but the provider
 /// or the carrier did not deliver, in the error colour: unlike "Not sent", the
-/// message did reach the server. [text] says how it went ("not delivered").
+/// message did reach the server. [text] says how it went ("not delivered",
+/// "Not delivered to 2").
 class NotDeliveredMark extends StatelessWidget {
   const NotDeliveredMark({required this.text, super.key});
 
@@ -68,11 +83,13 @@ class NotDeliveredMark extends StatelessWidget {
 /// the spinner while it waits on the device, "Not sent" when it never reached
 /// the server, "not delivered" in the error colour when the provider or the
 /// carrier did not deliver it, else the status in the bubble's quiet style.
-/// One for chat and SMS bubbles.
+/// One for chat, SMS and group bubbles; [label] replaces the words of a
+/// not-delivered mark, such as how many recipients it missed.
 class MessageSendingMark extends StatelessWidget {
-  const MessageSendingMark({required this.status, super.key});
+  const MessageSendingMark({required this.status, this.label, super.key});
 
   final SendingStatus status;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +117,7 @@ class MessageSendingMark extends StatelessWidget {
       ),
       SendingStatus.notDelivered => Padding(
         padding: const EdgeInsets.only(right: 4),
-        child: NotDeliveredMark(text: status.nameL10n(context)),
+        child: NotDeliveredMark(text: label ?? status.nameL10n(context)),
       ),
       SendingStatus.waiting || SendingStatus.sent || SendingStatus.delivered => Padding(
         padding: const EdgeInsets.only(right: 4),

@@ -105,13 +105,13 @@ class _SmsMessageViewState extends State<SmsMessageView> {
     final isDeleted = (outboxDeleteEntry != null && !outboxDeleteEntry.isFailed) || message?.deletedAt != null;
     final failure = SmsOutboxFailure.of(message: outboxMessage, delete: outboxDeleteEntry);
     // A refusal of the message itself can say why, and one a retry would only
-    // repeat offers no Retry.
+    // repeat offers no Retry, as for group messages.
     final failureCode = failure is SmsOutboxMessageFailure ? outboxMessage?.failureCode : null;
     final canRetry = canRetryFailure(failureCode);
     // Where the user's own message stands: the server's word once it has it,
     // the outbox's before.
     final sendingStatus = isMine ? message?.sendingStatus ?? outboxMessage?.sendingStatus : null;
-    final sendingFailure = message != null ? null : outboxMessage?.sendingFailure;
+    final sendingFailure = message != null ? message.sendingFailure : outboxMessage?.sendingFailure;
     final undelivered = sendingStatus == SendingStatus.notDelivered;
 
     // A failed message stands among the stored ones at the time it was sent,

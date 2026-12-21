@@ -48,7 +48,30 @@ mixin SystemInfoJsonMapper {
           : null,
       conferenceVideo: map['conference_video'] == true,
       declineUpdate: map['decline_update'] == true,
+      messaging: map['messaging'] is Map<String, dynamic> ? messagingInfoFromMap(map['messaging']) : MessagingInfo.none,
     );
+  }
+
+  MessagingInfo messagingInfoFromMap(Map<String, dynamic> map) {
+    return MessagingInfo(
+      groupMms: map['group_mms'] is Map<String, dynamic> ? groupMmsInfoFromMap(map['group_mms']) : GroupMmsInfo.none,
+    );
+  }
+
+  Map<String, dynamic> messagingInfoToMap(MessagingInfo info) {
+    return {'group_mms': groupMmsInfoToMap(info.groupMms)};
+  }
+
+  GroupMmsInfo groupMmsInfoFromMap(Map<String, dynamic> map) {
+    final maxRecipients = map['max_recipients'];
+    return GroupMmsInfo(
+      available: map['available'] == true,
+      maxRecipients: maxRecipients is int ? maxRecipients : null,
+    );
+  }
+
+  Map<String, dynamic> groupMmsInfoToMap(GroupMmsInfo info) {
+    return {'available': info.available, 'max_recipients': info.maxRecipients};
   }
 
   Map<String, dynamic> coreInfoToMap(CoreInfo coreInfo) {
@@ -61,6 +84,7 @@ mixin SystemInfoJsonMapper {
           : null,
       'conference_video': coreInfo.conferenceVideo,
       'decline_update': coreInfo.declineUpdate,
+      'messaging': messagingInfoToMap(coreInfo.messaging),
     };
   }
 

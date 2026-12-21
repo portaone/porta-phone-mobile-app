@@ -21,6 +21,7 @@ import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
 import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
 import 'package:app_database/src/migrations/generated/schema_v30.dart' as v30;
 import 'package:app_database/src/migrations/generated/schema_v31.dart' as v31;
+import 'package:app_database/src/migrations/generated/schema_v32.dart' as v32;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -304,6 +305,62 @@ void main() {
       }
     });
   });
+  group('migration v32 data integrity', () {
+    test('keeps stored SMS, with no reason of a failure, and adds empty, indexed group tables', () async {
+      final schema = await verifier.schemaAt(31);
+      try {
+        final oldDb = v31.DatabaseAtV31(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO sms_conversations (id, first_phone_number, second_phone_number,
+            created_at_remote, updated_at_remote)
+          VALUES (7, '123010', '123009', 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_messages (id, id_key, conversation_id, from_phone_number, to_phone_number,
+            sending_status, content, created_at_remote_usec, updated_at_remote_usec)
+          VALUES (1, 'k1', 7, '123009', '123010', 'failed', 'hello', 100, 100)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO conversation_outbox_actions (kind, conversation_id, action, send_attempts)
+          VALUES ('sms', 7, 'delete', 1)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 32);
+        await appDatabase.close();
+
+        final checkDb = v32.DatabaseAtV32(schema.newConnection());
+
+        final messages = await checkDb
+            .customSelect('SELECT content, sending_status, sending_failure FROM sms_messages')
+            .get();
+        expect(messages.single.read<String>('content'), 'hello');
+        expect(messages.single.read<String>('sending_status'), 'failed');
+        expect(messages.single.read<String?>('sending_failure'), equals(null));
+
+        final indexes = await checkDb
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%_conversation_created'")
+            .get();
+        expect(indexes.map((row) => row.read<String>('name')), {
+          'sms_messages_conversation_created',
+          'group_mms_messages_conversation_created',
+        });
+
+        final actions = await checkDb
+            .customSelect('SELECT kind, conversation_id FROM conversation_outbox_actions')
+            .get();
+        expect(actions.single.read<String>('kind'), 'sms');
+
+        expect(await checkDb.customSelect('SELECT * FROM group_mms_conversations').get(), isEmpty);
+        expect(await checkDb.customSelect('SELECT * FROM group_mms_outbox_messages').get(), isEmpty);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
   group('migration v31 data integrity', () {
     test('keeps stored SMS and queued SMS sends, pending, indexes the messages and adds the action queue', () async {
       final schema = await verifier.schemaAt(30);

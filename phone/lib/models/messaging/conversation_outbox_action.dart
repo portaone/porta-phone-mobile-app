@@ -9,10 +9,13 @@ enum ConversationOutboxActionType {
 
   /// Left: a group chat the user is a member of but does not own.
   leave,
+
+  /// Cleared for the user: a group MMS conversation's "Delete for me".
+  clear,
 }
 
-/// A delete or leave of a whole conversation, queued until the core can be
-/// told. The conversation is out of the list from the moment it is queued.
+/// A delete, leave or clear of a whole conversation, queued until the core can
+/// be told. The conversation is out of the list from the moment it is queued.
 class ConversationOutboxAction extends Equatable {
   const ConversationOutboxAction({
     required this.kind,

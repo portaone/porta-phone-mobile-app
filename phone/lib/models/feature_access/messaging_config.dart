@@ -8,6 +8,9 @@ class MessagingConfig extends Equatable {
     required this.tabEnabled,
     required this.groupChatSupport,
     required this.contactInfoVideoCallSupport,
+    this.coreGroupMmsSupport = false,
+    this.coreGroupMmsAvailable = false,
+    this.groupMmsMaxRecipients = 0,
   });
 
   final bool coreSmsSupport;
@@ -15,6 +18,17 @@ class MessagingConfig extends Equatable {
   final bool tabEnabled;
   final bool groupChatSupport;
   final bool contactInfoVideoCallSupport;
+
+  /// Whether the core lets the user start group MMS conversations
+  /// (`core.group_mms`: available, and room for two recipients at least).
+  final bool coreGroupMmsSupport;
+
+  /// Whether the core has group MMS at all (`core.group_mms.available`),
+  /// whether or not a new group can be started.
+  final bool coreGroupMmsAvailable;
+
+  /// The most recipients of a new group; meaningful only with [coreGroupMmsSupport].
+  final int groupMmsMaxRecipients;
 
   /// Check if any messaging feature is enabled.
   /// This is used to determine if messaging services should be initialized or can be skipped.
@@ -28,6 +42,11 @@ class MessagingConfig extends Equatable {
   /// This is used to determine if internal messaging UI components should be displayed or hidden.
   bool get chatsPresent => coreChatsSupport && tabEnabled;
 
+  /// Whether group MMS conversations are shown and offered. They live in the
+  /// SMS tab, so they need it; without them the app joins no group topics and
+  /// "New SMS" takes one recipient, as on a core that predates groups.
+  bool get groupMmsPresent => smsPresent && coreGroupMmsSupport;
+
   @override
   List<Object?> get props => [
     coreSmsSupport,
@@ -35,5 +54,8 @@ class MessagingConfig extends Equatable {
     tabEnabled,
     groupChatSupport,
     contactInfoVideoCallSupport,
+    coreGroupMmsSupport,
+    coreGroupMmsAvailable,
+    groupMmsMaxRecipients,
   ];
 }

@@ -10,6 +10,12 @@ const kMessageNotFoundCode = 'message_not_found';
 const kChatNotFoundCode = 'chat_not_found';
 const kSmsConversationNotFoundCode = 'sms_conversation_not_found';
 const kSmsMessageNotFoundCode = 'sms_message_not_found';
+const kGroupMmsConversationNotFoundCode = 'group_mms_conversation_not_found';
+const kGroupMmsMessageNotFoundCode = 'group_mms_message_not_found';
+const kGroupMmsNotSupportedCode = 'group_mms_not_supported';
+const kGroupMmsTollFreeCode = 'group_mms_toll_free';
+const kGroupMmsTooSmallCode = 'group_mms_too_small';
+const kGroupMmsTooLargeCode = 'group_mms_too_large';
 const kInvalidPhoneNumberCode = 'invalid_phone_number';
 const kEmptyContentCode = 'empty_content';
 const kIdempotencyKeyReusedCode = 'idempotency_key_reused';
@@ -24,6 +30,12 @@ const kRefusedCodes = {
   kChatNotFoundCode,
   kSmsConversationNotFoundCode,
   kSmsMessageNotFoundCode,
+  kGroupMmsConversationNotFoundCode,
+  kGroupMmsMessageNotFoundCode,
+  kGroupMmsNotSupportedCode,
+  kGroupMmsTollFreeCode,
+  kGroupMmsTooSmallCode,
+  kGroupMmsTooLargeCode,
   kInvalidPhoneNumberCode,
   kEmptyContentCode,
   kIdempotencyKeyReusedCode,
@@ -31,8 +43,8 @@ const kRefusedCodes = {
 
 /// Refusals a retry by the user would only repeat: the same text, under the
 /// same idempotency key, is refused the same way. A failed message refused
-/// so offers no Retry, only Delete. The others can pass later - the user
-/// given the number back.
+/// so offers no Retry, only Delete. The others can pass later - groups
+/// switched on, the user given the number back.
 const kUnretryableCodes = {kIdempotencyKeyReusedCode, kEmptyContentCode};
 
 /// Whether the user may send a message that failed with [failureCode] again.

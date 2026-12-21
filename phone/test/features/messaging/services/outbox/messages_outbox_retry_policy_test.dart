@@ -52,11 +52,11 @@ void main() {
   test('a failed message keeps the code of a refusal, not of a failure the outbox gave up on', () {
     const policy = MessagesOutboxRetryPolicy();
     MessagingSocketException error(String code) =>
-        MessagingSocketException('failed', details: {'code': code}, topic: 'chat:sms:7');
+        MessagingSocketException('failed', details: {'code': code}, topic: 'chat:group_mms:7');
 
-    expect(policy.refusalCode(error('invalid_phone_number')), 'invalid_phone_number');
+    expect(policy.refusalCode(error('group_mms_too_large')), 'group_mms_too_large');
     expect(policy.refusalCode(error('internal_server_error')), equals(null));
-    expect(canRetryFailure('invalid_phone_number'), isTrue);
+    expect(canRetryFailure('group_mms_not_supported'), isTrue);
     expect(canRetryFailure('idempotency_key_reused'), isFalse);
     expect(canRetryFailure(null), isTrue);
   });

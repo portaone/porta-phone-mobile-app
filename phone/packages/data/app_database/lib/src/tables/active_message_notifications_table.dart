@@ -12,8 +12,8 @@ class ActiveMessageNotificationsTable extends Table {
 
   TextColumn get notificationId => text()();
 
-  /// The kind of conversation the ids below belong to: a chat and an SMS
-  /// conversation can share an id, and so can their messages.
+  /// The kind of conversation the ids below belong to: a chat, an SMS
+  /// conversation and a group can share an id.
   TextColumn get kind => textEnum<ConversationKindEnum>()();
 
   IntColumn get messageId => integer()();

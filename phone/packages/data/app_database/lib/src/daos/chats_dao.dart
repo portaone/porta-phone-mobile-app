@@ -214,8 +214,8 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
   /// edit the message now carries, a delete of a message now deleted. The
   /// server can carry out a send whose answer never reaches the app; the entry
   /// would then be sent again, or marked failed, while the stored message
-  /// already shows it done. Done here, so a message stored silently - a history
-  /// page - settles its entries too.
+  /// already shows it done. Done here, as group MMS does it, so a message
+  /// stored silently - a history page - settles its entries too.
   Future<void> _settleOutbox(Iterable<ChatMessageData> messages) async {
     final byId = {for (final m in messages) m.id: m};
     if (byId.isEmpty) return;
