@@ -257,6 +257,34 @@ void main() {
       // The room's feeds are keyed by line + 2: Anna (line 0) is 2, Boris 3.
       ConferenceState roomWith(Map<int, ParticipantCamera> feeds) => _room().copyWith(videoFeeds: feeds);
 
+      testWidgets('a participant whose video this phone cannot decode has the badge on his picture', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(subject(conference: _room().copyWith(undecodableVideo: const {3})));
+        await tester.pump();
+
+        expect(find.bySemanticsIdentifier(numberedId(conferenceParticipantVideoUndecodableId, 1)), findsOneWidget);
+        expect(
+          find.bySemanticsIdentifier(numberedId(conferenceParticipantVideoUndecodableId, 0)),
+          findsNothing,
+          reason: 'Anna sends no video',
+        );
+        expect(find.bySemanticsLabel('Video not supported'), findsOneWidget);
+        expect(find.textContaining('In the conference'), findsNWidgets(2), reason: 'the status line stays as it is');
+        semantics.dispose();
+      });
+
+      testWidgets('no badge while the camera of the same participant is shown', (tester) async {
+        await tester.pumpWidget(
+          subject(
+            conference: _room().copyWith(videoFeeds: {3: _camera('boris')}, undecodableVideo: const {3}),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(VideoNotSupportedBadge), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      });
+
       testWidgets('the picture stands until the camera has drawn a frame, then the camera shows', (tester) async {
         await tester.pumpWidget(subject(conference: roomWith({3: _camera('boris')})));
         await tester.pump();

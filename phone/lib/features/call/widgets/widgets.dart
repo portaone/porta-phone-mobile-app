@@ -21,6 +21,7 @@ export 'screen_share_mark.dart';
 export 'speaking_frame.dart';
 export 'conference_panel.dart';
 export 'conference_participant_camera.dart';
+export 'video_not_supported_badge.dart';
 export 'linked_call_picking.dart';
 export 'focused_action_hint.dart';
 export 'call_network_quality_meter.dart';
