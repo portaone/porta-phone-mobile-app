@@ -31,6 +31,7 @@ class GroupMmsMessageView extends StatefulWidget {
     this.onRendered,
     this.onRetry,
     this.onDiscard,
+    this.senderAllowed = true,
     super.key,
   }) : assert(message != null || outboxEntry != null);
 
@@ -50,6 +51,11 @@ class GroupMmsMessageView extends StatefulWidget {
   final ValueChanged<GroupMmsOutboxMessageEntry>? onRetry;
   final ValueChanged<GroupMmsOutboxMessageEntry>? onDiscard;
 
+  /// Whether the user's number in the group may send group messages. Where it
+  /// may not, a failed entry is not offered again - the core would refuse it -
+  /// and can only be thrown away.
+  final bool senderAllowed;
+
   @override
   State<GroupMmsMessageView> createState() => _GroupMmsMessageViewState();
 }
@@ -68,7 +74,7 @@ class _GroupMmsMessageViewState extends State<GroupMmsMessageView> {
     final message = widget.message;
     final entry = widget.outboxEntry;
     final failed = message == null && entry != null && entry.isFailed ? entry : null;
-    final canRetry = failed != null && OutboxAttempts.canRetry(failed.failureCode);
+    final canRetry = failed != null && widget.senderAllowed && OutboxAttempts.canRetry(failed.failureCode);
     final content = message?.content ?? entry!.content;
     final sender = message?.fromPhoneNumber ?? entry!.fromPhoneNumber;
     final isDeleted = message?.deletedAt != null;

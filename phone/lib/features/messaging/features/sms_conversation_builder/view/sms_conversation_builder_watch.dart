@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
@@ -29,9 +30,16 @@ class _SmsConversationBuilderWatchState extends State<SmsConversationBuilderWatc
   Future<void> _onState(SmsCBState state) async {
     final l10n = context.l10n;
     switch (state) {
-      case SmsCBUserNumberConfirmationNeeded(:final userNumbers) when userNumbers.isNotEmpty:
-        final picked = await Navigator.of(context)
-            .push<String>(MaterialPageRoute(builder: (_) => _SenderNumberPage(numbers: userNumbers)));
+      case SmsCBUserNumberConfirmationNeeded(:final userNumbers, :final blockedUserNumbers) when userNumbers.isNotEmpty:
+        final picked = await Navigator.of(context).push<String>(
+          MaterialPageRoute(
+            builder: (_) => _SenderNumberPage(
+              numbers: userNumbers,
+              blocked: blockedUserNumbers,
+              blockedNote: l10n.messaging_MessageView_notSentSmsTollFree,
+            ),
+          ),
+        );
         picked != null ? _cubit.onConfirmUserNumber(picked) : _cubit.onBackToCommon();
       case SmsCBUserNumberConfirmationNeeded():
         await AcknowledgeDialog.show(
@@ -202,11 +210,17 @@ class _NumberRow extends StatelessWidget {
 }
 
 /// Which of the user's own numbers the conversation is sent from, for an
-/// account with more than one: a row per number, a tap picks it.
+/// account with more than one, or whose only one may not send: a row per
+/// number, a tap picks it.
 class _SenderNumberPage extends StatelessWidget {
-  const _SenderNumberPage({required this.numbers});
+  const _SenderNumberPage({required this.numbers, required this.blocked, required this.blockedNote});
 
   final List<String> numbers;
+
+  /// The [numbers] that may not send an SMS, listed without a tap and with
+  /// [blockedNote] under them.
+  final List<String> blocked;
+  final String blockedNote;
 
   @override
   Widget build(BuildContext context) {
@@ -216,7 +230,19 @@ class _SenderNumberPage extends StatelessWidget {
         spacing: context.adaptiveMetrics.gap,
         children: [
           for (final number in numbers)
-            WatchListTile(title: number, fitTitle: true, onTap: () => Navigator.of(context).pop(number)),
+            blocked.contains(number)
+                ? WatchListTile(
+                    identifier: smsSenderNumberId(number),
+                    title: number,
+                    fitTitle: true,
+                    subtitle: blockedNote,
+                  )
+                : WatchListTile(
+                    identifier: smsSenderNumberId(number),
+                    title: number,
+                    fitTitle: true,
+                    onTap: () => Navigator.of(context).pop(number),
+                  ),
         ],
       ),
     );

@@ -54,12 +54,13 @@ mixin SystemInfoJsonMapper {
 
   MessagingInfo messagingInfoFromMap(Map<String, dynamic> map) {
     return MessagingInfo(
+      sms: map['sms'] is Map<String, dynamic> ? smsInfoFromMap(map['sms']) : SmsInfo.none,
       groupMms: map['group_mms'] is Map<String, dynamic> ? groupMmsInfoFromMap(map['group_mms']) : GroupMmsInfo.none,
     );
   }
 
   Map<String, dynamic> messagingInfoToMap(MessagingInfo info) {
-    return {'group_mms': groupMmsInfoToMap(info.groupMms)};
+    return {'sms': smsInfoToMap(info.sms), 'group_mms': groupMmsInfoToMap(info.groupMms)};
   }
 
   GroupMmsInfo groupMmsInfoFromMap(Map<String, dynamic> map) {
@@ -67,11 +68,25 @@ mixin SystemInfoJsonMapper {
     return GroupMmsInfo(
       available: map['available'] == true,
       maxRecipients: maxRecipients is int ? maxRecipients : null,
+      // Only an explicit false restricts: a copy stored before the flag existed allows.
+      tollFreeSenders: map['toll_free_senders'] != false,
     );
   }
 
   Map<String, dynamic> groupMmsInfoToMap(GroupMmsInfo info) {
-    return {'available': info.available, 'max_recipients': info.maxRecipients};
+    return {
+      'available': info.available,
+      'max_recipients': info.maxRecipients,
+      'toll_free_senders': info.tollFreeSenders,
+    };
+  }
+
+  SmsInfo smsInfoFromMap(Map<String, dynamic> map) {
+    return SmsInfo(tollFreeSenders: map['toll_free_senders'] != false);
+  }
+
+  Map<String, dynamic> smsInfoToMap(SmsInfo info) {
+    return {'toll_free_senders': info.tollFreeSenders};
   }
 
   Map<String, dynamic> coreInfoToMap(CoreInfo coreInfo) {

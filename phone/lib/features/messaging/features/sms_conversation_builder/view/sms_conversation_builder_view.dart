@@ -35,8 +35,18 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
     super.dispose();
   }
 
-  Future<void> onMultipleUserNumbers(List<String> userNumbers) async {
-    final result = await SmsSenderNumberSheet.show(context, numbers: userNumbers);
+  /// Asks which number to send from: the user has several, or the only one
+  /// may not send this, and is then shown disabled with the reason.
+  Future<void> onMultipleUserNumbers(SmsCBUserNumberConfirmationNeeded state) async {
+    final l10n = context.l10n;
+    final result = await SmsSenderNumberSheet.show(
+      context,
+      numbers: state.userNumbers,
+      blocked: state.blockedUserNumbers,
+      blockedNote: state.groupRecipients.isEmpty
+          ? l10n.messaging_MessageView_notSentSmsTollFree
+          : l10n.messaging_MessageView_notSentGroupMmsTollFree,
+    );
 
     result != null ? builderCubit.onConfirmUserNumber(result) : builderCubit.onBackToCommon();
   }
@@ -107,7 +117,7 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
         if (state is SmsCBCommon && state.recipients.length > _recipientCount) searchController.clear();
         if (state is SmsCBCommon) _recipientCount = state.recipients.length;
         if (state is SmsCBUserNumberConfirmationNeeded) {
-          state.userNumbers.isNotEmpty ? onMultipleUserNumbers(state.userNumbers) : onEmptyUserNumbers();
+          state.userNumbers.isNotEmpty ? onMultipleUserNumbers(state) : onEmptyUserNumbers();
         }
         if (state is SmsCBWrongNumberSelected) {
           onWrongNumberSelected(state.recipientNumber);
@@ -165,11 +175,16 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
         if (builderCubit.groupsEnabled)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            // Named by its own text.
+            // Named by its own text, and the reason under it when no number of
+            // the user's may start a group.
             child: SemanticAction(
               identifier: smsBuilderCreateGroupId,
               child: ListTile(
+                enabled: !state.groupStartBlocked,
                 title: Text(context.l10n.messaging_ConversationBuilders_createGroup),
+                subtitle: state.groupStartBlocked
+                    ? Text(context.l10n.messaging_ConversationBuilders_createGroupTollFree)
+                    : null,
                 leading: Icon(
                   Icons.group_add_rounded,
                   color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75),

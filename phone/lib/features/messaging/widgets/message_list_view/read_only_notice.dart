@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 /// Where the message field would be, for a conversation the user cannot write
-/// to - a group too big to reply to, or one whose numbers the user holds none
-/// of - saying why. The messages can still be read.
+/// to - a group too big to reply to, one whose numbers the user holds none of,
+/// or one whose number of the user's may not send it - saying why. The
+/// messages can still be read.
 class ConversationReadOnlyNotice extends StatelessWidget {
   const ConversationReadOnlyNotice({required this.text, required this.identifier, super.key});
 

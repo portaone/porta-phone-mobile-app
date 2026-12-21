@@ -9,12 +9,17 @@ import 'semantic_id.dart';
 /// One number offered in a [NumberChoiceSheet], and what it is where that is
 /// known.
 class NumberChoice {
-  const NumberChoice({required this.number, this.label});
+  const NumberChoice({required this.number, this.label, this.enabled = true});
 
   final String number;
 
-  /// What the number is to its owner - "ext", "mobile" - shown under it.
+  /// What the number is to its owner - "ext", "mobile" - shown under it; for a
+  /// choice that is not [enabled], why it cannot be picked.
   final String? label;
+
+  /// Whether the number can be picked. One that cannot is still listed, so
+  /// that the user sees it and why, rather than wondering where it went.
+  final bool enabled;
 }
 
 /// Asks which of several numbers to use, and closes with the one tapped.
@@ -57,6 +62,7 @@ class NumberChoiceSheet extends StatelessWidget {
                 itemBuilder: (context, index) => SemanticAction(
                   identifier: choiceIdentifier?.call(index),
                   child: ListTile(
+                    enabled: choices[index].enabled,
                     title: Text(choices[index].number),
                     subtitle: choices[index].label == null ? null : Text(choices[index].label!),
                     onTap: () => Navigator.of(context).pop(choices[index].number),

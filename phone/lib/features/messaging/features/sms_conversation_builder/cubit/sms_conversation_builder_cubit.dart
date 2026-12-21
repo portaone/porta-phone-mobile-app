@@ -10,6 +10,7 @@ import 'package:dlibphonenumber/dlibphonenumber.dart';
 import 'package:webtrit_phone/features/messaging/extensions/extensions.dart';
 import 'package:webtrit_phone/models/contact.dart';
 import 'package:webtrit_phone/models/contact_source_type.dart';
+import 'package:webtrit_phone/models/messaging/sms_sender_rules.dart';
 import 'package:webtrit_phone/repositories/contacts/contacts_repository.dart';
 import 'package:webtrit_phone/repositories/messaging/messaging.dart';
 import 'package:webtrit_phone/utils/string_phone_utils.dart';
@@ -25,10 +26,12 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
     required this.openSmsDialog,
     this.openGroupDraft,
     this.maxRecipients = 1,
+    this.senderRules = SmsSenderRules.any,
     this.contactfilter = _defaultFilter,
   }) : super(SmsCBState.initializing()) {
     // Initialize the contacts subscription.
     _contactsSub = _contactsSubFactory;
+    if (groupsEnabled && senderRules.restrictsGroupMms) _checkGroupSenders();
 
     // Get the SIM country code to use it in the phone number parsing.
     DeviceRegion.getSIMCountryCode().then(
@@ -55,6 +58,15 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
   /// Whether several recipients may be picked, which makes a group.
   bool get groupsEnabled => openGroupDraft != null && maxRecipients >= 2;
 
+  /// Which of the user's numbers may send an SMS, and which a group message. A
+  /// number that may not is never picked by itself: the user is asked, and
+  /// sees it offered disabled with the reason.
+  final SmsSenderRules senderRules;
+
+  /// Whether none of the user's numbers may start a group; false until they
+  /// are read, and when nothing restricts groups.
+  bool _groupStartBlocked = false;
+
   /// The filter of contact that able to involve in the sms conversation.
   final bool Function(Contact) contactfilter;
 
@@ -78,7 +90,56 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
 
     /// Initialize builder state with the contacts list filtered by the provided filter
     /// If the state is already initialized update the contacts list using covariant copyWith method
-    state is SmsCBCommon ? emit(state.copyWith(contacts: filtered)) : emit(SmsCBState.common(filtered));
+    state is SmsCBCommon
+        ? emit(state.copyWith(contacts: filtered))
+        : emit(SmsCBCommon(filtered, groupStartBlocked: _groupStartBlocked));
+  }
+
+  /// Reads the user's numbers once to tell whether any of them may start a
+  /// group, so that "Create group" is not offered to a user none of whose
+  /// numbers can. A user with no number at all is told so on the first pick,
+  /// as for an SMS.
+  Future<void> _checkGroupSenders() async {
+    final List<String> userNumbers;
+    try {
+      userNumbers = await smsRepository.getUserSmsNumbers();
+    } catch (e) {
+      _logger.warning('Error reading user sms numbers: $e');
+      return;
+    }
+    if (isClosed) return;
+    _groupStartBlocked = userNumbers.isNotEmpty && !userNumbers.any(senderRules.canSendGroupMms);
+    // A stage over the common one (a dialog on screen) is left as it is: the
+    // read is local and ends long before the contacts arrive, so it is rare.
+    final state = this.state;
+    if (state.runtimeType == SmsCBCommon) {
+      emit((state as SmsCBCommon).copyWith(groupStartBlocked: _groupStartBlocked));
+    }
+  }
+
+  /// The number to send from without asking: the user's only one, when it may
+  /// send what [allowed] is about. Otherwise the user picks, and sees why a
+  /// number cannot be picked.
+  String? _soleSender(List<String> userNumbers, bool Function(String number) allowed) {
+    return userNumbers.length == 1 && allowed(userNumbers.single) ? userNumbers.single : null;
+  }
+
+  SmsCBUserNumberConfirmationNeeded _askUserNumber(
+    SmsCBCommon state,
+    RecipientCreds recipient,
+    List<String> userNumbers, {
+    List<String> groupRecipients = const [],
+  }) {
+    final allowed = groupRecipients.isEmpty ? senderRules.canSendSms : senderRules.canSendGroupMms;
+    return state.toUserNumberConfirmationNeeded(
+      recipient,
+      userNumbers,
+      groupRecipients: groupRecipients,
+      blockedUserNumbers: [
+        for (final number in userNumbers)
+          if (!allowed(number)) number,
+      ],
+    );
   }
 
   /// Handles the change in the contact search filter.
@@ -142,10 +203,10 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
         emit(state.toWrongNumberSelected(recipientE164));
       } else if (groupsEnabled && state.groupMode) {
         _addRecipient(state, (number: recipientE164, id: recipientId));
-      } else if (userNumbers.length != 1) {
-        emit(state.toUserNumberConfirmationNeeded((number: recipientE164, id: recipientId), userNumbers));
+      } else if (_soleSender(userNumbers, senderRules.canSendSms) case final sender?) {
+        openSmsDialog(sender, recipientE164, recipientId);
       } else {
-        openSmsDialog(userNumbers.first, recipientE164, recipientId);
+        emit(_askUserNumber(state, (number: recipientE164, id: recipientId), userNumbers));
       }
     } else {
       final state = this.state as SmsCBCommon;
@@ -165,7 +226,7 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
   /// "Create group": from now on a tap adds a recipient.
   void onCreateGroupChosen() {
     final state = this.state;
-    if (state is! SmsCBCommon || !groupsEnabled) return;
+    if (state is! SmsCBCommon || !groupsEnabled || state.groupStartBlocked) return;
     // What is typed stays, as on the way back: the field keeps showing it, and a
     // typed number is then one tap from being the first recipient.
     emit(state.copyWith(groupMode: true, recipients: const []));
@@ -201,13 +262,15 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
 
     if (recipients.length == 1) {
       final recipient = recipients.single;
-      if (userNumbers.length == 1) return openSmsDialog(userNumbers.single, recipient.number, recipient.id);
-      return emit(state.toUserNumberConfirmationNeeded(recipient, userNumbers));
+      final sender = _soleSender(userNumbers, senderRules.canSendSms);
+      if (sender != null) return openSmsDialog(sender, recipient.number, recipient.id);
+      return emit(_askUserNumber(state, recipient, userNumbers));
     }
 
     final numbers = [for (final r in recipients) r.number];
-    if (userNumbers.length == 1) return openGroupDraft?.call([userNumbers.single, ...numbers]);
-    emit(state.toUserNumberConfirmationNeeded(recipients.first, userNumbers, groupRecipients: numbers));
+    final sender = _soleSender(userNumbers, senderRules.canSendGroupMms);
+    if (sender != null) return openGroupDraft?.call([sender, ...numbers]);
+    emit(_askUserNumber(state, recipients.first, userNumbers, groupRecipients: numbers));
   }
 
   /// Handles the back action to the common state from [SmsCBCommon] substates.
@@ -227,6 +290,9 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
   void onConfirmUserNumber(String selectedNumber) {
     final state = this.state;
     if (state is! SmsCBUserNumberConfirmationNeeded) return;
+    // The sheet offers such a number disabled; this only keeps it from going
+    // out should it be picked anyway.
+    if (state.blockedUserNumbers.contains(selectedNumber)) return emit(state.toCommon());
 
     if (state.groupRecipients.isNotEmpty) return openGroupDraft?.call([selectedNumber, ...state.groupRecipients]);
     openSmsDialog(selectedNumber, state.recipientCreds.number, state.recipientCreds.id);
