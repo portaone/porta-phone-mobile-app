@@ -1317,12 +1317,16 @@ class FakePeerConnectionFactory implements PeerConnectionFactory {
   /// What every connection made from now on throws from createOffer.
   Object? offerError;
 
+  /// The answer every connection made from now on creates; null for the
+  /// connection's own minimal one.
+  String? answerSdp;
+
   @override
   Future<RTCPeerConnection> create([
     Map<String, dynamic> configuration = const {},
     Map<String, dynamic> constraints = const {},
   ]) async {
-    final peerConnection = FakePeerConnection(offerSdp: offerSdp);
+    final peerConnection = FakePeerConnection(offerSdp: offerSdp, answerSdp: answerSdp);
     peerConnection.order = order;
     peerConnection.offerError = offerError;
     created.add(peerConnection);

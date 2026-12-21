@@ -7,7 +7,9 @@ Core does on receipt, what it refuses with, in which order things arrive, and wh
 the client must do locally at each step. Enough to write a client against without
 reading Core.
 
-Last reviewed: 2026-10-09 (`conference_rejoin`, Core `porta-phone/backend` c001abe0);
+Last reviewed: 2026-12-14 (sections 18.2, 18.4, 18.7: one video codec per conference and
+`subscription_rejected`, Core `porta-phone/backend` e262ecdd and 3dc29362); 2026-10-09
+(`conference_rejoin`, Core `porta-phone/backend` c001abe0);
 the rest 2026-09-11. Sources: `webtrit_core` origin/main 7db35cfb
 (`lib/webtrit_core_app/controller/conference.ex`, `signaling_handler.ex`,
 `janus_handler.ex`, `signaling_sender.ex`), `@webtrit/webtrit-signaling` 0.6.0, the
@@ -140,7 +142,7 @@ Core for the app to act on it.
 | `reason` string | `ConferenceRefusalReason.fromReason(String)` | `conference_refusal_reason.dart` |
 | `{"completed": true}` | `iceCandidateFromJson` / `iceCandidateToJson` | `ice_candidate_json.dart` |
 | `conference_video_subscribe` / `_unpublish` / `_restart` / `_leave` | `ConferenceVideoSubscribeRequest`, `ConferenceVideoUnpublishRequest`, `ConferenceVideoRestartRequest`, `ConferenceVideoLeaveRequest` (`{transaction}`) | `requests/conference/conference_video_*_request.dart` |
-| `conference_video_answer` | `ConferenceVideoAnswerRequest({transaction, jsep})` | `requests/conference/conference_video_answer_request.dart` |
+| `conference_video_answer` | `ConferenceVideoAnswerRequest({transaction, jsep, offerSession})` | `requests/conference/conference_video_answer_request.dart` |
 | `conference_video_publish` | `ConferenceVideoPublishRequest({transaction, jsep, descriptions})` | `requests/conference/conference_video_publish_request.dart` |
 | `conference_video_ice_trickle` (req) | `ConferenceVideoIceTrickleRequest({transaction, pc, candidate})` | `requests/conference/conference_video_ice_trickle_request.dart` |
 | `pc`, `kind`, a description | `ConferenceVideoPc`, `ConferenceVideoKind`, `ConferenceVideoDescription({mid, kind})` | `conference_video_types.dart` |
@@ -939,8 +941,13 @@ order they knocked, never reused within a conference.
 ```jsonc
 { "request": "conference_video_subscribe", "transaction": "v1" }
 { "event": "conference_video_offer", "jsep": { "type": "offer", "sdp": "..." } }
-{ "request": "conference_video_answer", "transaction": "v2", "jsep": { "type": "answer", "sdp": "..." } }
+{ "request": "conference_video_answer", "transaction": "v2", "offer_session": "1797597199400179", "jsep": { "type": "answer", "sdp": "..." } }
 ```
+
+`offer_session` is the session id of the `o=` line of the offer answered; every offer has its
+own. Core acknowledges and ignores an answer to an offer other than its last one: Janus hung
+the subscription up while the answer was on its way, and only the answer to the new offer
+counts. Core without this check ignores the field.
 
 From the ack on Core keeps the client subscribed to every stream of everyone else.
 `conference_video_updated` comes at once; the first offer only when there is something
@@ -950,7 +957,9 @@ the subscription from scratch, and its offer goes on a new PeerConnection. When 
 hangs the subscriber up, Core drops the subscription and sends a new offer unasked,
 for a new PeerConnection. After `conference_video_failed` with `pc: "subscriber"`
 nothing resubscribes until the next feed change: send `conference_video_subscribe`
-again. A client that never subscribes gets no video and no `conference_video_updated`.
+again - except after `reason: "subscription_rejected"` (section 18.7), where Core offers
+again by itself. A client that never subscribes gets no video and no
+`conference_video_updated`.
 
 ### 18.3 Publishing
 
@@ -973,12 +982,14 @@ again. A client that never subscribes gets no video and no `conference_video_upd
 
 ### 18.4 Codecs
 
-The room carries H.264 and VP8 and never transcodes. Offer both. Core picks the
-publisher's codec (`conference_video.ex`, `publisher_codec/2`): where the conference
-has SIP legs with video, the codec most of them negotiated, so the phones can decode
-it; otherwise the first payload type of the offer's `m=video` line if it is H.264 or
-VP8; otherwise the room's default, H.264. A SIP participant receives only streams in
-its own call's codec.
+The room carries H.264 and VP8 and never transcodes. Offer both. Core picks one codec
+for the whole conference at its first publication and never changes it: H.264 when a
+SIP leg of the conference negotiated H.264, else VP8. The first publication waits, at
+most 5 s, until the SIP legs with video have their codec known. A publisher whose
+offer lacks the conference codec publishes in the first codec of its own offer
+instead, seen by those who decode it. A SIP participant receives only streams in its
+own call's codec. The room sets no H.264 profile: a stream goes to subscribers in the
+profile its publisher offered first. In a new subscription VP8 streams come first.
 
 ### 18.5 ICE
 
@@ -1038,6 +1049,14 @@ PeerConnection is not forwarded to the phone while the call is in the room.
 - A room refusal names `pc`, Janus's text and code. Core has dropped that handle;
   close that PeerConnection and publish or subscribe again. A refusal relayed to an
   invited far end names `request` instead (section 19).
+- `{"event": "conference_video_failed", "pc": "subscriber", "reason": "subscription_rejected", "code": 465}`:
+  the client's answer to its subscription took no stream: Janus refused it (`code` 465),
+  or every `m=` line of it has port 0 and Core refused it before Janus, with no `code` -
+  a libwebrtc answer that declines every stream keeps ICE credentials on each line, and
+  Janus takes it. Core has dropped the subscription. Close the subscriber PeerConnection
+  and do not subscribe again: the same streams would come and be declined the same way.
+  Core offers again by itself when the room's video changes; answer that offer on a new
+  PeerConnection.
 - Subscriber ICE restart: only the room can restart it. `conference_video_restart`
   brings an offer with the restart, answered on the same PeerConnection.
 - Publisher ICE restart: a new offer with `iceRestart: true` through
