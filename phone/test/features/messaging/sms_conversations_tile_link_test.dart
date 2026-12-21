@@ -93,7 +93,7 @@ void main() {
                       conversationId: 1,
                       fromPhoneNumber: '+380000000002',
                       toPhoneNumber: '+380000000001',
-                      sendingStatus: SmsSendingStatus.delivered,
+                      sendingStatus: SendingStatus.delivered,
                       content: lastMessage,
                       createdAt: now,
                       updatedAt: now,

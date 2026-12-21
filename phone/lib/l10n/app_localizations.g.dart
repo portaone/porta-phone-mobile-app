@@ -3448,6 +3448,12 @@ abstract class AppLocalizations {
   /// **'Phone number format: '**
   String get messaging_ConversationBuilders_numberSearch_errorHint;
 
+  /// Under the number field of a new SMS: opens the conversation with the typed number.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to {number}'**
+  String messaging_ConversationBuilders_writeToNumber(String number);
+
   /// No description provided for @messaging_ConversationBuilders_title_group.
   ///
   /// In en, this message translates to:
@@ -3868,29 +3874,29 @@ abstract class AppLocalizations {
   /// **'You'**
   String get messaging_ParticipantName_you;
 
-  /// No description provided for @messaging_SmsSendingStatus_delivered.
+  /// No description provided for @messaging_SendingStatus_delivered.
   ///
   /// In en, this message translates to:
   /// **'delivered'**
-  String get messaging_SmsSendingStatus_delivered;
+  String get messaging_SendingStatus_delivered;
 
-  /// Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues.
+  /// Status of the user's own SMS the server sent but the SMS provider or the carrier did not deliver. Not the same as "Not sent", which means the message never reached the server.
   ///
   /// In en, this message translates to:
-  /// **'failed'**
-  String get messaging_SmsSendingStatus_failed;
+  /// **'not delivered'**
+  String get messaging_SendingStatus_failed;
 
-  /// No description provided for @messaging_SmsSendingStatus_sent.
+  /// No description provided for @messaging_SendingStatus_sent.
   ///
   /// In en, this message translates to:
   /// **'sent'**
-  String get messaging_SmsSendingStatus_sent;
+  String get messaging_SendingStatus_sent;
 
-  /// No description provided for @messaging_SmsSendingStatus_waiting.
+  /// No description provided for @messaging_SendingStatus_waiting.
   ///
   /// In en, this message translates to:
   /// **'waiting'**
-  String get messaging_SmsSendingStatus_waiting;
+  String get messaging_SendingStatus_waiting;
 
   /// No description provided for @messaging_StateBar_connecting.
   ///

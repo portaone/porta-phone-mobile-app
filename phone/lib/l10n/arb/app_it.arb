@@ -1760,6 +1760,15 @@
   },
   "messaging_ConversationBuilders_numberSearch_errorHint": "Formato del numero di telefono: ",
   "@messaging_ConversationBuilders_numberSearch_errorHint": {},
+  "messaging_ConversationBuilders_writeToNumber": "Scrivi a {number}",
+  "@messaging_ConversationBuilders_writeToNumber": {
+    "description": "Under the number field of a new SMS: opens the conversation with the typed number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "messaging_ConversationBuilders_title_group": "Crea gruppo",
   "@messaging_ConversationBuilders_title_group": {},
   "messaging_ConversationBuilders_title_new": "Nuova chat",
@@ -1934,16 +1943,16 @@
   },
   "messaging_ParticipantName_you": "Voi",
   "@messaging_ParticipantName_you": {},
-  "messaging_SmsSendingStatus_delivered": "consegnato",
-  "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "fallito",
-  "@messaging_SmsSendingStatus_failed": {
-    "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
+  "messaging_SendingStatus_delivered": "consegnato",
+  "@messaging_SendingStatus_delivered": {},
+  "messaging_SendingStatus_failed": "non consegnato",
+  "@messaging_SendingStatus_failed": {
+    "description": "Status of the user's own SMS the server sent but the SMS provider or the carrier did not deliver. Not the same as \"Not sent\", which means the message never reached the server."
   },
-  "messaging_SmsSendingStatus_sent": "inviato",
-  "@messaging_SmsSendingStatus_sent": {},
-  "messaging_SmsSendingStatus_waiting": "inatteso",
-  "@messaging_SmsSendingStatus_waiting": {},
+  "messaging_SendingStatus_sent": "inviato",
+  "@messaging_SendingStatus_sent": {},
+  "messaging_SendingStatus_waiting": "inatteso",
+  "@messaging_SendingStatus_waiting": {},
   "messaging_StateBar_connecting": "CONNESSIONE",
   "@messaging_StateBar_connecting": {},
   "messaging_Watch_search": "Cerca",

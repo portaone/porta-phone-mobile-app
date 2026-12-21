@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/features/messaging/widgets/sms_sender_number_sheet.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -98,12 +99,10 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
         }
       },
       builder: (context, state) {
-        final isValidNumberInField = state is SmsCBCommon && state.parsedNumber.isNotEmpty;
-
         return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           child: Scaffold(
-            appBar: buildAppBar(isValidNumberInField),
+            appBar: buildAppBar(),
             body: switch (state) {
               SmsCBInitializing() => const Center(child: CircularProgressIndicator()),
               SmsCBInitializingError() => buildInitErrror(state.error),
@@ -128,7 +127,7 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
     );
   }
 
-  AppBar buildAppBar(bool isValidNumberInField) {
+  AppBar buildAppBar() {
     // Accent-colored on purpose: these are modal-sheet actions, not bar chrome.
     final actionColor = Theme.of(context).colorScheme.primary;
 
@@ -140,13 +139,6 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
         child: Text(context.l10n.messaging_ConversationBuilders_cancel, style: TextStyle(color: actionColor)),
       ),
       leadingWidth: 100,
-      actions: [
-        if (isValidNumberInField)
-          TextButton(
-            onPressed: builderCubit.onConfirmByParsedNumber,
-            child: Text(context.l10n.messaging_ConversationBuilders_create, style: TextStyle(color: actionColor)),
-          ),
-      ],
     );
   }
 
@@ -220,6 +212,9 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
     );
   }
 
+  /// The search field. Once what is typed is a number, writing to it is a
+  /// button under the field, in place of the format hint, and the keyboard's
+  /// done key does the same.
   Widget buildField(String searchFilter, String parsedNumber) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -233,45 +228,51 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
       }
     }
 
-    return TextFormField(
+    final field = TextFormField(
+      textInputAction: TextInputAction.done,
+      onEditingComplete: parsedNumber.isNotEmpty
+          ? builderCubit.onConfirmByParsedNumber
+          : FocusScope.of(context).unfocus,
       decoration: InputDecoration(
-        error: Builder(
-          builder: (context) {
-            if (numbersEntered && parsedNumber.isEmpty) {
-              return RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: context.l10n.messaging_ConversationBuilders_numberSearch_errorError,
-                      style: const TextStyle(fontWeight: FontWeight.normal),
-                    ),
-                    TextSpan(
-                      text: context.l10n.messaging_ConversationBuilders_numberFormatExample,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                  style: theme.textTheme.bodySmall!.copyWith(color: Colors.red, fontSize: 13),
-                ),
-              );
-            }
+        error: parsedNumber.isNotEmpty
+            ? null
+            : Builder(
+                builder: (context) {
+                  if (numbersEntered && parsedNumber.isEmpty) {
+                    return RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: context.l10n.messaging_ConversationBuilders_numberSearch_errorError,
+                            style: const TextStyle(fontWeight: FontWeight.normal),
+                          ),
+                          TextSpan(
+                            text: context.l10n.messaging_ConversationBuilders_numberFormatExample,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                        style: theme.textTheme.bodySmall!.copyWith(color: Colors.red, fontSize: 13),
+                      ),
+                    );
+                  }
 
-            return RichText(
-              text: TextSpan(
-                children: [
-                  TextSpan(
-                    text: context.l10n.messaging_ConversationBuilders_numberSearch_errorHint,
-                    style: const TextStyle(fontWeight: FontWeight.normal),
-                  ),
-                  TextSpan(
-                    text: context.l10n.messaging_ConversationBuilders_numberFormatExample,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ],
-                style: theme.textTheme.bodySmall!.copyWith(color: Colors.grey, fontSize: 13),
+                  return RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: context.l10n.messaging_ConversationBuilders_numberSearch_errorHint,
+                          style: const TextStyle(fontWeight: FontWeight.normal),
+                        ),
+                        TextSpan(
+                          text: context.l10n.messaging_ConversationBuilders_numberFormatExample,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                      style: theme.textTheme.bodySmall!.copyWith(color: Colors.grey, fontSize: 13),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
         hintText: context.l10n.messaging_ConversationBuilders_contactOrNumberSearch_hint,
         prefix: Text(prefix),
         fillColor: colorScheme.surface,
@@ -280,6 +281,16 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
         errorMaxLines: 3,
       ),
       onChanged: (v) => builderCubit.setSearchFilter(v),
+    );
+    // Always the same column: the field changing its place in the tree would be
+    // built anew and lose the focus, closing the keyboard mid-typing.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        field,
+        if (parsedNumber.isNotEmpty)
+          SmsBuilderTypedNumberAction(number: parsedNumber, onPressed: builderCubit.onConfirmByParsedNumber),
+      ],
     );
   }
 
@@ -324,6 +335,38 @@ class _SmsConversationBuilderViewState extends State<SmsConversationBuilderView>
       title: Text(contact.displayTitle),
       subtitle: Text(phones.first, style: theme.textTheme.bodySmall),
       onTap: () => builderCubit.onConfirm(phones.first, extId),
+    );
+  }
+}
+
+/// Under the field of the new SMS sheet, once what is typed is a number: write
+/// to it.
+class SmsBuilderTypedNumberAction extends StatelessWidget {
+  const SmsBuilderTypedNumberAction({required this.number, required this.onPressed, super.key});
+
+  final String number;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    // Named by its own text, which carries the number.
+    return SemanticAction(
+      identifier: smsBuilderWriteToNumberId,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: FilledButton.icon(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.primary,
+            foregroundColor: theme.colorScheme.onPrimary,
+          ),
+          icon: const Icon(Icons.sms_outlined),
+          label: Text(l10n.messaging_ConversationBuilders_writeToNumber(number)),
+        ),
+      ),
     );
   }
 }

@@ -204,8 +204,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
   }
 
   void _narrow(String value) {
-    context.readOrNull<ChatConversationsCubit>()?.updateSearch(value);
-    context.readOrNull<SmsConversationsCubit>()?.updateSearch(value);
+    context.read<ConversationsSearchCubit>().update(value);
   }
 
   @override

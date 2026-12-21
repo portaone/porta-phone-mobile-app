@@ -18,6 +18,17 @@ class SmsSenderNumberSheet extends StatelessWidget {
     return result is String ? result : null;
   }
 
+  /// The number of the user's a new one-to-one SMS conversation goes from:
+  /// the only one, taken without asking; otherwise the one picked in the
+  /// sheet over all of [numbers]. Null when none was picked, or when there is
+  /// no number at all.
+  static Future<String?> pick(BuildContext context, {required List<String> numbers}) async {
+    if (numbers.isEmpty) return null;
+    if (numbers.length == 1) return numbers.single;
+
+    return show(context, numbers: numbers);
+  }
+
   @override
   Widget build(BuildContext context) {
     return NumberChoiceSheet(

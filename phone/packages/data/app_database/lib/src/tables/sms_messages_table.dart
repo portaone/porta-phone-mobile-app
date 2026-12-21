@@ -1,8 +1,10 @@
+import 'package:app_database/src/tables/sending_enums.dart';
 import 'package:app_database/src/tables/sms_conversations_table.dart';
 import 'package:drift/drift.dart';
 
-enum SmsSendingStatusEnum { waiting, sent, failed, delivered }
-
+/// A conversation's messages are read by time - its history, its newest
+/// message for the list - and without this every such read scans the table.
+@TableIndex(name: 'sms_messages_conversation_created', columns: {#conversationId, #createdAtRemoteUsec})
 @DataClassName('SmsMessageData')
 class SmsMessagesTable extends Table {
   @override
@@ -23,7 +25,7 @@ class SmsMessagesTable extends Table {
 
   TextColumn get toPhoneNumber => text()();
 
-  TextColumn get sendingStatus => textEnum<SmsSendingStatusEnum>()();
+  TextColumn get sendingStatus => textEnum<SendingStatusEnum>()();
 
   TextColumn get content => text()();
 

@@ -1,10 +1,14 @@
 import 'package:equatable/equatable.dart';
 
+import '../outbox_thread.dart';
+import 'chat_message.dart';
+
 /// Where an outbox entry stands: still being sent by the worker, or given up
 /// on and left to the user to send again or throw away.
 enum ChatOutboxState { pending, failed }
 
-class ChatOutboxMessageEntry extends Equatable {
+class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
+  @override
   final String idKey;
   final String content;
   final int? chatId;
@@ -12,12 +16,17 @@ class ChatOutboxMessageEntry extends Equatable {
   final int? replyToId;
   final int? forwardFromId;
   final String? authorId;
+  @override
   final int sendAttempts;
   final ChatOutboxState state;
+
+  @override
+  final String? failureCode;
 
   /// When the user sent it, by the device's clock: a failed message stays in
   /// the conversation at this time. Null for an entry stored before the time
   /// was kept.
+  @override
   final DateTime? createdAt;
 
   const ChatOutboxMessageEntry({
@@ -30,6 +39,7 @@ class ChatOutboxMessageEntry extends Equatable {
     this.authorId,
     this.sendAttempts = 0,
     this.state = ChatOutboxState.pending,
+    this.failureCode,
     this.createdAt,
   });
 
@@ -44,6 +54,7 @@ class ChatOutboxMessageEntry extends Equatable {
     authorId,
     sendAttempts,
     state,
+    failureCode,
     createdAt,
   ];
 
@@ -73,6 +84,8 @@ class ChatOutboxMessageEntry extends Equatable {
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
       createdAt: createdAt ?? this.createdAt,
+      // Set only by toFailed and retry: any other change keeps the refusal.
+      failureCode: failureCode,
     );
   }
 
@@ -82,18 +95,41 @@ class ChatOutboxMessageEntry extends Equatable {
 
   /// Every automatic attempt was spent or the server refused it for good: the
   /// entry waits for the user to retry or discard it.
+  @override
   bool get isFailed => state == ChatOutboxState.failed;
 
-  /// A copy the worker leaves alone until the user acts on it.
-  ChatOutboxMessageEntry toFailed() => copyWith(state: ChatOutboxState.failed);
+  /// A copy the worker leaves alone until the user acts on it; [code] is the
+  /// core's refusal, when it refused it.
+  ChatOutboxMessageEntry toFailed([String? code]) => _settled(ChatOutboxState.failed, code, sendAttempts, createdAt);
 
   /// A copy the worker picks up again, with a fresh set of attempts, sent
   /// [now]: should it fail again, it stays at the time of this send.
-  ChatOutboxMessageEntry retry([DateTime? now]) =>
-      copyWith(state: ChatOutboxState.pending, sendAttempts: 0, createdAt: now ?? DateTime.now());
+  ChatOutboxMessageEntry retry([DateTime? now]) => _settled(ChatOutboxState.pending, null, 0, now ?? DateTime.now());
+
+  ChatOutboxMessageEntry _settled(ChatOutboxState state, String? failureCode, int sendAttempts, DateTime? createdAt) {
+    return ChatOutboxMessageEntry(
+      idKey: idKey,
+      content: content,
+      chatId: chatId,
+      participantId: participantId,
+      replyToId: replyToId,
+      forwardFromId: forwardFromId,
+      authorId: authorId,
+      sendAttempts: sendAttempts,
+      state: state,
+      failureCode: failureCode,
+      createdAt: createdAt,
+    );
+  }
 
   @override
   String toString() {
-    return 'ChatOutboxMessageEntry(idKey: $idKey, content: $content, chatId: $chatId, participantId: $participantId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, sendAttempts: $sendAttempts, state: $state, createdAt: $createdAt)';
+    return 'ChatOutboxMessageEntry(idKey: $idKey, content: $content, chatId: $chatId, participantId: $participantId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, sendAttempts: $sendAttempts, state: $state, failureCode: $failureCode, createdAt: $createdAt)';
   }
+}
+
+extension ChatThreadRowSender on OutboxThreadRow<ChatMessage, ChatOutboxMessageEntry> {
+  /// Who wrote it: the sender of a stored message, or [userId] for the user's
+  /// own failed send.
+  String senderId(String userId) => message?.senderId ?? userId;
 }

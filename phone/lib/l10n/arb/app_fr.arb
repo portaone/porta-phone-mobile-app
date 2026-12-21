@@ -1900,6 +1900,15 @@
   },
   "messaging_ConversationBuilders_numberSearch_errorHint": "Format du numéro de téléphone : ",
   "@messaging_ConversationBuilders_numberSearch_errorHint": {},
+  "messaging_ConversationBuilders_writeToNumber": "Écrire au {number}",
+  "@messaging_ConversationBuilders_writeToNumber": {
+    "description": "Under the number field of a new SMS: opens the conversation with the typed number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "messaging_ConversationBuilders_title_group": "Créer un groupe",
   "@messaging_ConversationBuilders_title_group": {},
   "messaging_ConversationBuilders_title_new": "Nouvelle discussion",
@@ -2076,16 +2085,16 @@
   },
   "messaging_ParticipantName_you": "Vous",
   "@messaging_ParticipantName_you": {},
-  "messaging_SmsSendingStatus_delivered": "remis",
-  "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "échoué",
-  "@messaging_SmsSendingStatus_failed": {
-    "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
+  "messaging_SendingStatus_delivered": "remis",
+  "@messaging_SendingStatus_delivered": {},
+  "messaging_SendingStatus_failed": "non remis",
+  "@messaging_SendingStatus_failed": {
+    "description": "Status of the user's own SMS the server sent but the SMS provider or the carrier did not deliver. Not the same as \"Not sent\", which means the message never reached the server."
   },
-  "messaging_SmsSendingStatus_sent": "envoyé",
-  "@messaging_SmsSendingStatus_sent": {},
-  "messaging_SmsSendingStatus_waiting": "en attente",
-  "@messaging_SmsSendingStatus_waiting": {},
+  "messaging_SendingStatus_sent": "envoyé",
+  "@messaging_SendingStatus_sent": {},
+  "messaging_SendingStatus_waiting": "en attente",
+  "@messaging_SendingStatus_waiting": {},
   "messaging_StateBar_connecting": "CONNEXION",
   "@messaging_StateBar_connecting": {},
   "messaging_Watch_search": "Rechercher",

@@ -34,16 +34,24 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
     return q.get().then((rows) => rows.map((row) => row.data['id'] as int).toList());
   }
 
-  Future<List<ConversationDataWithLastMessage>> getConversationsWithLastMessage() async {
-    final conversations = await getAllConversations();
-    final result = <ConversationDataWithLastMessage>[];
+  /// The conversations with their newest message not deleted, kept up to date:
+  /// again on every change to the conversations or their messages.
+  Stream<List<ConversationDataWithLastMessage>> watchConversationsWithLastMessage() {
+    final latest = alias(smsMessagesTable, 'latest');
+    final latestId = subqueryExpression<int>(
+      selectOnly(latest)
+        ..addColumns([latest.id])
+        ..where(latest.conversationId.equalsExp(smsConversationsTable.id) & latest.deletedAtRemoteUsec.isNull())
+        ..orderBy([OrderingTerm.desc(latest.createdAtRemoteUsec), OrderingTerm.desc(latest.id)])
+        ..limit(1),
+    );
+    final query = select(
+      smsConversationsTable,
+    ).join([leftOuterJoin(smsMessagesTable, smsMessagesTable.id.equalsExp(latestId))]);
 
-    for (final conversation in conversations) {
-      final lastMsgs = await getMessageHistory(conversation.id, limit: 1, skipDeleted: true);
-      result.add((conversation, lastMsgs.firstOrNull));
-    }
-
-    return result;
+    return query.watch().map(
+      (rows) => [for (final row in rows) (row.readTable(smsConversationsTable), row.readTableOrNull(smsMessagesTable))],
+    );
   }
 
   Future<SmsConversationData?> findConversationByPhoneNumber(String phoneNumber) {
@@ -92,12 +100,32 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
     return q.get();
   }
 
-  Future<int?> upsertMessage(SmsMessageData smsMessage) async {
-    return into(smsMessagesTable).insertOnConflictUpdate(smsMessage);
+  Future<int?> upsertMessage(SmsMessageData smsMessage) {
+    return transaction(() async {
+      final rowId = await into(smsMessagesTable).insertOnConflictUpdate(smsMessage);
+      await _settleOutbox([smsMessage]);
+      return rowId;
+    });
   }
 
-  Future upsertMessages(Iterable<SmsMessageData> smsMessages) async {
-    await batch((batch) => batch.insertAllOnConflictUpdate(smsMessagesTable, smsMessages));
+  Future upsertMessages(Iterable<SmsMessageData> smsMessages) {
+    return transaction(() async {
+      await batch((batch) => batch.insertAllOnConflictUpdate(smsMessagesTable, smsMessages));
+      await _settleOutbox(smsMessages);
+    });
+  }
+
+  /// Drops the outbox entries [messages] - just stored, by whichever path -
+  /// show to be carried out: the new message of the same idempotency key and
+  /// a delete of a message now deleted, as chats do. A message
+  /// stored silently - a history page - settles its entries too.
+  Future<void> _settleOutbox(Iterable<SmsMessageData> messages) async {
+    if (messages.isEmpty) return;
+
+    await (delete(smsOutboxMessagesTable)..where((t) => t.idKey.isIn(messages.map((m) => m.idKey)))).go();
+
+    final deleted = messages.where((m) => m.deletedAtRemoteUsec != null).map((m) => m.id);
+    await (delete(smsOutboxMessageDeleteTable)..where((t) => t.id.isIn(deleted))).go();
   }
 
   // Message read cursors
@@ -171,7 +199,28 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
   }
 
   Future<int> upsertOutboxMessage(Insertable<SmsOutboxMessageData> smsOutboxMessage) {
-    return into(smsOutboxMessagesTable).insertOnConflictUpdate(smsOutboxMessage);
+    // A data class leaves its null fields out of an upsert, which would keep the
+    // failure code of a failed entry sent again; it is written whole instead.
+    final row = smsOutboxMessage is SmsOutboxMessageData ? smsOutboxMessage.toCompanion(false) : smsOutboxMessage;
+    return into(smsOutboxMessagesTable).insertOnConflictUpdate(row);
+  }
+
+  /// Writes the count of sends and the state of the entry [idKey], if it is
+  /// still there: one removed while its send waited for an answer stays
+  /// removed, which writing the whole entry back would undo.
+  Future<int> updateOutboxMessageSending(
+    String idKey,
+    int sendAttempts,
+    ChatOutboxDataState state, {
+    String? failureCode,
+  }) {
+    return (update(smsOutboxMessagesTable)..where((t) => t.idKey.equals(idKey))).write(
+      SmsOutboxMessageDataCompanion(
+        sendAttempts: Value(sendAttempts),
+        state: Value(state),
+        failureCode: Value(failureCode),
+      ),
+    );
   }
 
   Future<int> deleteOutboxMessage(String idKey) {
@@ -190,6 +239,13 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
 
   Future<int> upsertOutboxMessageDelete(Insertable<SmsOutboxMessageDeleteData> smsOutboxMessageDelete) {
     return into(smsOutboxMessageDeleteTable).insertOnConflictUpdate(smsOutboxMessageDelete);
+  }
+
+  /// As [updateOutboxMessageSending], for the delete of the message [id].
+  Future<int> updateOutboxMessageDeleteSending(int id, int sendAttempts, ChatOutboxDataState state) {
+    return (update(smsOutboxMessageDeleteTable)..where((t) => t.id.equals(id))).write(
+      SmsOutboxMessageDeleteDataCompanion(sendAttempts: Value(sendAttempts), state: Value(state)),
+    );
   }
 
   Future<int> deleteOutboxMessageDelete(int id) {

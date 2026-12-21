@@ -1904,6 +1904,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'รูปแบบหมายเลขโทรศัพท์: ';
 
   @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'เขียนถึง $number';
+  }
+
+  @override
   String get messaging_ConversationBuilders_title_group => 'สร้างกลุ่ม';
 
   @override
@@ -2121,16 +2126,16 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ParticipantName_you => 'คุณ';
 
   @override
-  String get messaging_SmsSendingStatus_delivered => 'ส่งแล้ว';
+  String get messaging_SendingStatus_delivered => 'ส่งแล้ว';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'ล้มเหลว';
+  String get messaging_SendingStatus_failed => 'ส่งไม่ถึง';
 
   @override
-  String get messaging_SmsSendingStatus_sent => 'ส่งแล้ว';
+  String get messaging_SendingStatus_sent => 'ส่งแล้ว';
 
   @override
-  String get messaging_SmsSendingStatus_waiting => 'กำลังรอ';
+  String get messaging_SendingStatus_waiting => 'กำลังรอ';
 
   @override
   String get messaging_StateBar_connecting => 'กำลังเชื่อมต่อ';

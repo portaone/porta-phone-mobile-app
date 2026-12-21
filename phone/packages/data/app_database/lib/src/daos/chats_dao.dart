@@ -105,16 +105,33 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
     });
   }
 
-  Future<List<(ChatDataWithMembers chatdata, ChatMessageData? lastMsg)>> getAllChatsWithMembersAndLastMessage() async {
-    final chatsData = await getAllChatsWithMembers();
-    final result = <(ChatDataWithMembers chatdata, ChatMessageData? lastMsg)>[];
+  /// Every chat with its members and its newest message not deleted, kept up
+  /// to date: again on every change to the chats, their members or messages.
+  Stream<List<(ChatDataWithMembers chatdata, ChatMessageData? lastMsg)>> watchChatsWithMembersAndLastMessage() {
+    final latest = alias(chatMessagesTable, 'latest');
+    final latestId = subqueryExpression<int>(
+      selectOnly(latest)
+        ..addColumns([latest.id])
+        ..where(latest.chatId.equalsExp(chatsTable.id) & latest.deletedAtRemoteUsec.isNull())
+        ..orderBy([OrderingTerm.desc(latest.createdAtRemoteUsec), OrderingTerm.desc(latest.id)])
+        ..limit(1),
+    );
+    final query = select(chatsTable).join([
+      leftOuterJoin(chatMessagesTable, chatMessagesTable.id.equalsExp(latestId)),
+      leftOuterJoin(chatMembersTable, chatMembersTable.chatId.equalsExp(chatsTable.id)),
+    ]);
 
-    for (final chatData in chatsData) {
-      final lastMsgs = await getMessageHistory(chatData.chatData.id, limit: 1, skipDeleted: true);
-      result.add((chatData, lastMsgs.firstOrNull));
-    }
-
-    return result;
+    // One row per member: gathered back into one entry per chat.
+    return query.watch().map((rows) {
+      final chats = <int, (ChatData, ChatMessageData?, List<ChatMemberData>)>{};
+      for (final row in rows) {
+        final chat = row.readTable(chatsTable);
+        final entry = chats.putIfAbsent(chat.id, () => (chat, row.readTableOrNull(chatMessagesTable), []));
+        final member = row.readTableOrNull(chatMembersTable);
+        if (member != null) entry.$3.add(member);
+      }
+      return [for (final (chat, last, members) in chats.values) (ChatDataWithMembers(chat, members), last)];
+    });
   }
 
   Future<ChatDataWithMembers?> getChatWithMembers(int chatId) {
@@ -177,12 +194,47 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
     return q.get();
   }
 
-  Future<int?> upsertChatMessage(ChatMessageData chatMessage) async {
-    return into(chatMessagesTable).insertOnConflictUpdate(chatMessage);
+  Future<int?> upsertChatMessage(ChatMessageData chatMessage) {
+    return transaction(() async {
+      final rowId = await into(chatMessagesTable).insertOnConflictUpdate(chatMessage);
+      await _settleOutbox([chatMessage]);
+      return rowId;
+    });
   }
 
-  Future upsertChatMessages(Iterable<ChatMessageData> chatMessages) async {
-    await batch((batch) => batch.insertAllOnConflictUpdate(chatMessagesTable, chatMessages));
+  Future upsertChatMessages(Iterable<ChatMessageData> chatMessages) {
+    return transaction(() async {
+      await batch((batch) => batch.insertAllOnConflictUpdate(chatMessagesTable, chatMessages));
+      await _settleOutbox(chatMessages);
+    });
+  }
+
+  /// Drops the outbox entries [messages] - just stored, by whichever path -
+  /// show to be carried out: the new message of the same idempotency key, an
+  /// edit the message now carries, a delete of a message now deleted. The
+  /// server can carry out a send whose answer never reaches the app; the entry
+  /// would then be sent again, or marked failed, while the stored message
+  /// already shows it done. Done here, so a message stored silently - a history
+  /// page - settles its entries too.
+  Future<void> _settleOutbox(Iterable<ChatMessageData> messages) async {
+    final byId = {for (final m in messages) m.id: m};
+    if (byId.isEmpty) return;
+
+    await (delete(chatOutboxMessageTable)..where((t) => t.idKey.isIn(byId.values.map((m) => m.idKey)))).go();
+
+    final edits = await (select(chatOutboxMessageEditTable)..where((t) => t.id.isIn(byId.keys))).get();
+    // A deleted message has no text left to edit, and Core would write the
+    // edit back onto it: the edit is over either way.
+    final settledEdits = edits
+        .where((e) {
+          final m = byId[e.id]!;
+          return m.content == e.newContent || m.deletedAtRemoteUsec != null;
+        })
+        .map((e) => e.id);
+    await (delete(chatOutboxMessageEditTable)..where((t) => t.id.isIn(settledEdits))).go();
+
+    final deleted = byId.values.where((m) => m.deletedAtRemoteUsec != null).map((m) => m.id);
+    await (delete(chatOutboxMessageDeleteTable)..where((t) => t.id.isIn(deleted))).go();
   }
 
   // Message read cursors
@@ -255,16 +307,28 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
   }
 
   Future<int> upsertChatOutboxMessage(Insertable<ChatOutboxMessageData> chatOutboxMessage) {
-    return into(chatOutboxMessageTable).insertOnConflictUpdate(chatOutboxMessage);
+    // A data class leaves its null fields out of an upsert, which would keep the
+    // failure code of a failed entry sent again; it is written whole instead.
+    final row = chatOutboxMessage is ChatOutboxMessageData ? chatOutboxMessage.toCompanion(false) : chatOutboxMessage;
+    return into(chatOutboxMessageTable).insertOnConflictUpdate(row);
   }
 
   /// Writes the failed sends and the state of the outbox message [idKey] only
   /// if it is still there: an entry removed while its send was waiting for an
   /// answer - discarded by the user, or carried out as its stored copy shows -
   /// stays removed. Returns the number of rows written, 0 or 1.
-  Future<int> updateChatOutboxMessageSending(String idKey, int sendAttempts, ChatOutboxDataState state) {
+  Future<int> updateChatOutboxMessageSending(
+    String idKey,
+    int sendAttempts,
+    ChatOutboxDataState state, {
+    String? failureCode,
+  }) {
     return (update(chatOutboxMessageTable)..where((t) => t.idKey.equals(idKey))).write(
-      ChatOutboxMessageDataCompanion(sendAttempts: Value(sendAttempts), state: Value(state)),
+      ChatOutboxMessageDataCompanion(
+        sendAttempts: Value(sendAttempts),
+        state: Value(state),
+        failureCode: Value(failureCode),
+      ),
     );
   }
 

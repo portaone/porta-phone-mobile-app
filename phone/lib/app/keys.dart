@@ -311,6 +311,16 @@ const String loginSignupRequestScreenId = 'loginSignupRequestScreen';
 const String loginSignupVerifyScreenId = 'loginSignupVerifyScreen';
 const String smsConversationScreenId = 'smsConversationScreen';
 
+/// The button of the new SMS sheet, under the field, that writes to the number
+/// typed in it.
+const String smsBuilderWriteToNumberId = 'smsBuilderWriteToNumber';
+
+// The rows of the conversation lists of a first message not sent yet, by its
+// idempotency key.
+const String conversationsDraftIdPrefix = 'conversationsDraft';
+
+String conversationsDraftId(String idKey) => '$conversationsDraftIdPrefix-$idKey';
+
 // The bottom of a conversation: the field a message is written in, the arrow
 // that sends it, and the bar that appears above them while a message is being
 // replied to, changed or passed on. The bar carries the id of what it is for,

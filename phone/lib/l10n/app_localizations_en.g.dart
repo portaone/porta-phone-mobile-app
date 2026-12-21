@@ -1921,6 +1921,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Phone number format: ';
 
   @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'Write to $number';
+  }
+
+  @override
   String get messaging_ConversationBuilders_title_group => 'Create group';
 
   @override
@@ -2138,16 +2143,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messaging_ParticipantName_you => 'You';
 
   @override
-  String get messaging_SmsSendingStatus_delivered => 'delivered';
+  String get messaging_SendingStatus_delivered => 'delivered';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'failed';
+  String get messaging_SendingStatus_failed => 'not delivered';
 
   @override
-  String get messaging_SmsSendingStatus_sent => 'sent';
+  String get messaging_SendingStatus_sent => 'sent';
 
   @override
-  String get messaging_SmsSendingStatus_waiting => 'waiting';
+  String get messaging_SendingStatus_waiting => 'waiting';
 
   @override
   String get messaging_StateBar_connecting => 'CONNECTING';

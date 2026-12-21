@@ -11,6 +11,9 @@ mixin SmsOutboxDriftMapper {
       conversationId: data.conversationId,
       recepientId: data.recepientId,
       sendAttempts: data.sendAttempts,
+      state: smsOutboxStateFromDrift(data.state),
+      failureCode: data.failureCode,
+      createdAt: data.createdAt,
     );
   }
 
@@ -23,6 +26,9 @@ mixin SmsOutboxDriftMapper {
       conversationId: entry.conversationId,
       recepientId: entry.recepientId,
       sendAttempts: entry.sendAttempts,
+      state: smsOutboxStateToDrift(entry.state),
+      failureCode: entry.failureCode,
+      createdAt: entry.createdAt,
     );
   }
 
@@ -32,6 +38,7 @@ mixin SmsOutboxDriftMapper {
       idKey: data.idKey,
       conversationId: data.conversationId,
       sendAttempts: data.sendAttempts,
+      state: smsOutboxStateFromDrift(data.state),
     );
   }
 
@@ -41,8 +48,13 @@ mixin SmsOutboxDriftMapper {
       idKey: entry.idKey,
       conversationId: entry.conversationId,
       sendAttempts: entry.sendAttempts,
+      state: smsOutboxStateToDrift(entry.state),
     );
   }
+
+  ChatOutboxState smsOutboxStateFromDrift(ChatOutboxDataState state) => ChatOutboxState.values.byName(state.name);
+
+  ChatOutboxDataState smsOutboxStateToDrift(ChatOutboxState state) => ChatOutboxDataState.values.byName(state.name);
 
   SmsOutboxReadCursorEntry outboxReadCursorEntryFromDrift(SmsOutboxReadCursorData data) {
     return SmsOutboxReadCursorEntry(

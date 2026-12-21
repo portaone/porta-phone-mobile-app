@@ -1760,6 +1760,15 @@
   },
   "messaging_ConversationBuilders_numberSearch_errorHint": "รูปแบบหมายเลขโทรศัพท์: ",
   "@messaging_ConversationBuilders_numberSearch_errorHint": {},
+  "messaging_ConversationBuilders_writeToNumber": "เขียนถึง {number}",
+  "@messaging_ConversationBuilders_writeToNumber": {
+    "description": "Under the number field of a new SMS: opens the conversation with the typed number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "messaging_ConversationBuilders_title_group": "สร้างกลุ่ม",
   "@messaging_ConversationBuilders_title_group": {},
   "messaging_ConversationBuilders_title_new": "แชทใหม่",
@@ -1934,16 +1943,16 @@
   },
   "messaging_ParticipantName_you": "คุณ",
   "@messaging_ParticipantName_you": {},
-  "messaging_SmsSendingStatus_delivered": "ส่งแล้ว",
-  "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "ล้มเหลว",
-  "@messaging_SmsSendingStatus_failed": {
-    "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
+  "messaging_SendingStatus_delivered": "ส่งแล้ว",
+  "@messaging_SendingStatus_delivered": {},
+  "messaging_SendingStatus_failed": "ส่งไม่ถึง",
+  "@messaging_SendingStatus_failed": {
+    "description": "Status of the user's own SMS the server sent but the SMS provider or the carrier did not deliver. Not the same as \"Not sent\", which means the message never reached the server."
   },
-  "messaging_SmsSendingStatus_sent": "ส่งแล้ว",
-  "@messaging_SmsSendingStatus_sent": {},
-  "messaging_SmsSendingStatus_waiting": "กำลังรอ",
-  "@messaging_SmsSendingStatus_waiting": {},
+  "messaging_SendingStatus_sent": "ส่งแล้ว",
+  "@messaging_SendingStatus_sent": {},
+  "messaging_SendingStatus_waiting": "กำลังรอ",
+  "@messaging_SendingStatus_waiting": {},
   "messaging_StateBar_connecting": "กำลังเชื่อมต่อ",
   "@messaging_StateBar_connecting": {},
   "messaging_Watch_search": "ค้นหาแชท",
