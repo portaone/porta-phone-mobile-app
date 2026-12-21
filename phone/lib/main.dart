@@ -17,6 +17,7 @@ import 'package:webtrit_phone/app/app_dependencies.dart';
 import 'package:webtrit_phone/app/startup_trace.dart';
 import 'package:webtrit_phone/bootstrap.dart';
 import 'package:webtrit_phone/common/common.dart';
+import 'package:webtrit_phone/common/logging/anonymizing_formatter.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/environment_config.dart';
 import 'package:webtrit_phone/models/models.dart';
@@ -85,7 +86,11 @@ void main() {
 void _onRootLogRecord(LogRecord record) {
   // firebase_crashlytics has no web implementation; calling it throws
   // MissingPluginException on every record (and the rethrow re-logs -> loop).
-  if (!kIsWeb && CrashlyticsUtils.logsToCrashlytics(record.level)) FirebaseCrashlytics.instance.log(record.toString());
+  // The log goes out with every crash report, so no line of it carries a
+  // credential, whatever a message was built from.
+  if (!kIsWeb && CrashlyticsUtils.logsToCrashlytics(record.level)) {
+    FirebaseCrashlytics.instance.log(AnonymizingFormatter.maskCredentials(record.toString()));
+  }
   if (!kIsWeb && record.level >= Level.SEVERE && record.loggerName == 'callkeep') {
     CrashlyticsUtils.recordNativeLogError(record.message);
   }

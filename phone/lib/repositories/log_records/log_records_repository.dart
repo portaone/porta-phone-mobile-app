@@ -7,6 +7,7 @@ import 'package:logging/logging.dart';
 import 'package:logging_appenders/logging_appenders.dart';
 
 import 'package:webtrit_phone/common/disposable.dart';
+import 'package:webtrit_phone/common/logging/anonymizing_formatter.dart';
 
 import 'log_files.dart';
 
@@ -90,7 +91,8 @@ class LogRecordsFileRepositoryImpl implements LogRecordsRepository {
     : appender = ReadableRotatingFileAppender(
         baseFilePath: logFilePath,
         keepRotateCount: 1,
-        formatter: DefaultLogRecordFormatter(),
+        // The file is what a user sends from the Logs screen: no credentials in it.
+        formatter: AnonymizingFormatter(),
       );
 
   final ReadableRotatingFileAppender appender;
