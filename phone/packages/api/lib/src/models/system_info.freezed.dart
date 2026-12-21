@@ -408,6 +408,781 @@ case _:
 
 
 /// @nodoc
+mixin _$AttachmentsInfo {
+
+
+/// Create a copy of AttachmentsInfo
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AttachmentsInfoCopyWith<AttachmentsInfo> get copyWith => _$AttachmentsInfoCopyWithImpl<AttachmentsInfo>(this as AttachmentsInfo, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AttachmentsInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AttachmentsInfo&&const DeepCollectionEquality().equals(other.kinds, _this.kinds)&&(identical(other.maxCount, _this.maxCount) || other.maxCount == _this.maxCount)&&(identical(other.maxFileSize, _this.maxFileSize) || other.maxFileSize == _this.maxFileSize)&&(identical(other.maxMessageSize, _this.maxMessageSize) || other.maxMessageSize == _this.maxMessageSize)&&(identical(other.tollFreeMaxMessageSize, _this.tollFreeMaxMessageSize) || other.tollFreeMaxMessageSize == _this.tollFreeMaxMessageSize)&&(identical(other.maxVideoDurationMs, _this.maxVideoDurationMs) || other.maxVideoDurationMs == _this.maxVideoDurationMs)&&(identical(other.maxAudioDurationMs, _this.maxAudioDurationMs) || other.maxAudioDurationMs == _this.maxAudioDurationMs)&&(identical(other.encoding, _this.encoding) || other.encoding == _this.encoding));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AttachmentsInfo;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.kinds),_this.maxCount,_this.maxFileSize,_this.maxMessageSize,_this.tollFreeMaxMessageSize,_this.maxVideoDurationMs,_this.maxAudioDurationMs,_this.encoding);
+}
+
+@override
+String toString() {
+  final _this = this as AttachmentsInfo;
+  return 'AttachmentsInfo(kinds: ${_this.kinds}, maxCount: ${_this.maxCount}, maxFileSize: ${_this.maxFileSize}, maxMessageSize: ${_this.maxMessageSize}, tollFreeMaxMessageSize: ${_this.tollFreeMaxMessageSize}, maxVideoDurationMs: ${_this.maxVideoDurationMs}, maxAudioDurationMs: ${_this.maxAudioDurationMs}, encoding: ${_this.encoding})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AttachmentsInfoCopyWith<$Res>  {
+  factory $AttachmentsInfoCopyWith(AttachmentsInfo value, $Res Function(AttachmentsInfo) _then) = _$AttachmentsInfoCopyWithImpl;
+@useResult
+$Res call({
+ List<String> kinds, int? maxCount, int? maxFileSize, int? maxMessageSize, int? tollFreeMaxMessageSize, int? maxVideoDurationMs, int? maxAudioDurationMs, AttachmentsEncodingInfo? encoding
+});
+
+
+
+
+}
+/// @nodoc
+class _$AttachmentsInfoCopyWithImpl<$Res>
+    implements $AttachmentsInfoCopyWith<$Res> {
+  _$AttachmentsInfoCopyWithImpl(this._self, this._then);
+
+  final AttachmentsInfo _self;
+  final $Res Function(AttachmentsInfo) _then;
+
+/// Create a copy of AttachmentsInfo
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? kinds = null,Object? maxCount = freezed,Object? maxFileSize = freezed,Object? maxMessageSize = freezed,Object? tollFreeMaxMessageSize = freezed,Object? maxVideoDurationMs = freezed,Object? maxAudioDurationMs = freezed,Object? encoding = freezed,}) {
+  return _then(AttachmentsInfo(
+kinds: null == kinds ? _self.kinds : kinds // ignore: cast_nullable_to_non_nullable
+as List<String>,maxCount: freezed == maxCount ? _self.maxCount : maxCount // ignore: cast_nullable_to_non_nullable
+as int?,maxFileSize: freezed == maxFileSize ? _self.maxFileSize : maxFileSize // ignore: cast_nullable_to_non_nullable
+as int?,maxMessageSize: freezed == maxMessageSize ? _self.maxMessageSize : maxMessageSize // ignore: cast_nullable_to_non_nullable
+as int?,tollFreeMaxMessageSize: freezed == tollFreeMaxMessageSize ? _self.tollFreeMaxMessageSize : tollFreeMaxMessageSize // ignore: cast_nullable_to_non_nullable
+as int?,maxVideoDurationMs: freezed == maxVideoDurationMs ? _self.maxVideoDurationMs : maxVideoDurationMs // ignore: cast_nullable_to_non_nullable
+as int?,maxAudioDurationMs: freezed == maxAudioDurationMs ? _self.maxAudioDurationMs : maxAudioDurationMs // ignore: cast_nullable_to_non_nullable
+as int?,encoding: freezed == encoding ? _self.encoding : encoding // ignore: cast_nullable_to_non_nullable
+as AttachmentsEncodingInfo?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AttachmentsInfo].
+extension AttachmentsInfoPatterns on AttachmentsInfo {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$AttachmentsEncodingInfo {
+
+
+/// Create a copy of AttachmentsEncodingInfo
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AttachmentsEncodingInfoCopyWith<AttachmentsEncodingInfo> get copyWith => _$AttachmentsEncodingInfoCopyWithImpl<AttachmentsEncodingInfo>(this as AttachmentsEncodingInfo, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AttachmentsEncodingInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AttachmentsEncodingInfo&&(identical(other.image, _this.image) || other.image == _this.image)&&(identical(other.video, _this.video) || other.video == _this.video));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AttachmentsEncodingInfo;
+  return Object.hash(runtimeType,_this.image,_this.video);
+}
+
+@override
+String toString() {
+  final _this = this as AttachmentsEncodingInfo;
+  return 'AttachmentsEncodingInfo(image: ${_this.image}, video: ${_this.video})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AttachmentsEncodingInfoCopyWith<$Res>  {
+  factory $AttachmentsEncodingInfoCopyWith(AttachmentsEncodingInfo value, $Res Function(AttachmentsEncodingInfo) _then) = _$AttachmentsEncodingInfoCopyWithImpl;
+@useResult
+$Res call({
+ ImageEncodingInfo? image, VideoEncodingInfo? video
+});
+
+
+
+
+}
+/// @nodoc
+class _$AttachmentsEncodingInfoCopyWithImpl<$Res>
+    implements $AttachmentsEncodingInfoCopyWith<$Res> {
+  _$AttachmentsEncodingInfoCopyWithImpl(this._self, this._then);
+
+  final AttachmentsEncodingInfo _self;
+  final $Res Function(AttachmentsEncodingInfo) _then;
+
+/// Create a copy of AttachmentsEncodingInfo
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? image = freezed,Object? video = freezed,}) {
+  return _then(AttachmentsEncodingInfo(
+image: freezed == image ? _self.image : image // ignore: cast_nullable_to_non_nullable
+as ImageEncodingInfo?,video: freezed == video ? _self.video : video // ignore: cast_nullable_to_non_nullable
+as VideoEncodingInfo?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AttachmentsEncodingInfo].
+extension AttachmentsEncodingInfoPatterns on AttachmentsEncodingInfo {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$ImageEncodingInfo {
+
+
+/// Create a copy of ImageEncodingInfo
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ImageEncodingInfoCopyWith<ImageEncodingInfo> get copyWith => _$ImageEncodingInfoCopyWithImpl<ImageEncodingInfo>(this as ImageEncodingInfo, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ImageEncodingInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImageEncodingInfo&&(identical(other.maxSide, _this.maxSide) || other.maxSide == _this.maxSide)&&(identical(other.quality, _this.quality) || other.quality == _this.quality));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ImageEncodingInfo;
+  return Object.hash(runtimeType,_this.maxSide,_this.quality);
+}
+
+@override
+String toString() {
+  final _this = this as ImageEncodingInfo;
+  return 'ImageEncodingInfo(maxSide: ${_this.maxSide}, quality: ${_this.quality})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ImageEncodingInfoCopyWith<$Res>  {
+  factory $ImageEncodingInfoCopyWith(ImageEncodingInfo value, $Res Function(ImageEncodingInfo) _then) = _$ImageEncodingInfoCopyWithImpl;
+@useResult
+$Res call({
+ int? maxSide, int? quality
+});
+
+
+
+
+}
+/// @nodoc
+class _$ImageEncodingInfoCopyWithImpl<$Res>
+    implements $ImageEncodingInfoCopyWith<$Res> {
+  _$ImageEncodingInfoCopyWithImpl(this._self, this._then);
+
+  final ImageEncodingInfo _self;
+  final $Res Function(ImageEncodingInfo) _then;
+
+/// Create a copy of ImageEncodingInfo
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? maxSide = freezed,Object? quality = freezed,}) {
+  return _then(ImageEncodingInfo(
+maxSide: freezed == maxSide ? _self.maxSide : maxSide // ignore: cast_nullable_to_non_nullable
+as int?,quality: freezed == quality ? _self.quality : quality // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ImageEncodingInfo].
+extension ImageEncodingInfoPatterns on ImageEncodingInfo {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
+mixin _$VideoEncodingInfo {
+
+
+/// Create a copy of VideoEncodingInfo
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$VideoEncodingInfoCopyWith<VideoEncodingInfo> get copyWith => _$VideoEncodingInfoCopyWithImpl<VideoEncodingInfo>(this as VideoEncodingInfo, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as VideoEncodingInfo;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VideoEncodingInfo&&(identical(other.maxSide, _this.maxSide) || other.maxSide == _this.maxSide)&&(identical(other.videoBitrate, _this.videoBitrate) || other.videoBitrate == _this.videoBitrate)&&(identical(other.audioBitrate, _this.audioBitrate) || other.audioBitrate == _this.audioBitrate));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as VideoEncodingInfo;
+  return Object.hash(runtimeType,_this.maxSide,_this.videoBitrate,_this.audioBitrate);
+}
+
+@override
+String toString() {
+  final _this = this as VideoEncodingInfo;
+  return 'VideoEncodingInfo(maxSide: ${_this.maxSide}, videoBitrate: ${_this.videoBitrate}, audioBitrate: ${_this.audioBitrate})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $VideoEncodingInfoCopyWith<$Res>  {
+  factory $VideoEncodingInfoCopyWith(VideoEncodingInfo value, $Res Function(VideoEncodingInfo) _then) = _$VideoEncodingInfoCopyWithImpl;
+@useResult
+$Res call({
+ int? maxSide, int? videoBitrate, int? audioBitrate
+});
+
+
+
+
+}
+/// @nodoc
+class _$VideoEncodingInfoCopyWithImpl<$Res>
+    implements $VideoEncodingInfoCopyWith<$Res> {
+  _$VideoEncodingInfoCopyWithImpl(this._self, this._then);
+
+  final VideoEncodingInfo _self;
+  final $Res Function(VideoEncodingInfo) _then;
+
+/// Create a copy of VideoEncodingInfo
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? maxSide = freezed,Object? videoBitrate = freezed,Object? audioBitrate = freezed,}) {
+  return _then(VideoEncodingInfo(
+maxSide: freezed == maxSide ? _self.maxSide : maxSide // ignore: cast_nullable_to_non_nullable
+as int?,videoBitrate: freezed == videoBitrate ? _self.videoBitrate : videoBitrate // ignore: cast_nullable_to_non_nullable
+as int?,audioBitrate: freezed == audioBitrate ? _self.audioBitrate : audioBitrate // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [VideoEncodingInfo].
+extension VideoEncodingInfoPatterns on VideoEncodingInfo {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+
+/// @nodoc
 mixin _$PostgresInfo {
 
 

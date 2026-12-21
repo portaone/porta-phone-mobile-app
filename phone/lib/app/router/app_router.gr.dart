@@ -43,6 +43,22 @@ class AppShellRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [AttachmentsSettingsScreenPage]
+class AttachmentsSettingsScreenPageRoute extends PageRouteInfo<void> {
+  const AttachmentsSettingsScreenPageRoute({List<PageRouteInfo>? children})
+    : super(AttachmentsSettingsScreenPageRoute.name, initialChildren: children);
+
+  static const String name = 'AttachmentsSettingsScreenPageRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return AttachmentsSettingsScreenPage();
+    },
+  );
+}
+
+/// generated route for
 /// [AutoprovisionScreenPage]
 class AutoprovisionScreenPageRoute
     extends PageRouteInfo<AutoprovisionScreenPageRouteArgs> {
@@ -745,6 +761,63 @@ class ContactsScreenPageRouteArgs {
 
   @override
   int get hashCode => const ListEquality<ContactSourceType>().hash(sourceTypes);
+}
+
+/// generated route for
+/// [ConversationMediaScreenPage]
+class ConversationMediaScreenPageRoute
+    extends PageRouteInfo<ConversationMediaScreenPageRouteArgs> {
+  ConversationMediaScreenPageRoute({
+    required ConversationKind kind,
+    required int conversationId,
+    List<PageRouteInfo>? children,
+  }) : super(
+         ConversationMediaScreenPageRoute.name,
+         args: ConversationMediaScreenPageRouteArgs(
+           kind: kind,
+           conversationId: conversationId,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'ConversationMediaScreenPageRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ConversationMediaScreenPageRouteArgs>();
+      return ConversationMediaScreenPage(
+        kind: args.kind,
+        conversationId: args.conversationId,
+      );
+    },
+  );
+}
+
+class ConversationMediaScreenPageRouteArgs {
+  const ConversationMediaScreenPageRouteArgs({
+    required this.kind,
+    required this.conversationId,
+  });
+
+  final ConversationKind kind;
+
+  final int conversationId;
+
+  @override
+  String toString() {
+    return 'ConversationMediaScreenPageRouteArgs{kind: $kind, conversationId: $conversationId}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ConversationMediaScreenPageRouteArgs) return false;
+    return kind == other.kind && conversationId == other.conversationId;
+  }
+
+  @override
+  int get hashCode => kind.hashCode ^ conversationId.hashCode;
 }
 
 /// generated route for

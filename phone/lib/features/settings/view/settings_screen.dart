@@ -263,6 +263,7 @@ class SettingsScreen extends StatelessWidget {
                                 identifier: switch (item.flavor) {
                                   SettingsFlavor.about => settingsAboutTileId,
                                   SettingsFlavor.mediaSettings => settingsMediaTileId,
+                                  SettingsFlavor.attachments => settingsAttachmentsTileId,
                                   SettingsFlavor.network => settingsNetworkTileId,
                                   SettingsFlavor.language => settingsLanguageTileId,
                                   SettingsFlavor.themeMode => settingsThemeModeTileId,
@@ -339,6 +340,8 @@ class SettingsScreen extends StatelessWidget {
         context.router.navigate(const MediaSettingsScreenPageRoute());
       case SettingsFlavor.cacheManagement:
         context.router.navigate(const CacheManagementScreenPageRoute());
+      case SettingsFlavor.attachments:
+        context.router.navigate(const AttachmentsSettingsScreenPageRoute());
       case SettingsFlavor.voicemail:
         context.router.navigate(const VoicemailScreenPageRoute());
       case SettingsFlavor.callCenter:
