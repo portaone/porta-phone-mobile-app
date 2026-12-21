@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -7,6 +8,8 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/services/services.dart';
 import 'package:webtrit_phone/utils/utils.dart';
+
+import '../mocks/fake_app_lifecycle.dart';
 
 class _MockConnectivity extends Mock implements Connectivity {}
 
@@ -31,6 +34,7 @@ void main() {
   late StreamController<List<ConnectivityResult>> changes;
   late _MockConnectivity connectivity;
   late _ControlledConnectivityChecker checker;
+  late FakeAppLifecycle appLifecycle;
   late ConnectivityServiceImpl service;
   var serviceDisposed = false;
 
@@ -38,11 +42,16 @@ void main() {
     changes = StreamController<List<ConnectivityResult>>.broadcast(sync: true);
     connectivity = _MockConnectivity();
     checker = _ControlledConnectivityChecker();
+    appLifecycle = FakeAppLifecycle();
 
     when(connectivity.checkConnectivity).thenAnswer((_) async => const [ConnectivityResult.wifi]);
     when(() => connectivity.onConnectivityChanged).thenAnswer((_) => changes.stream);
 
-    service = await ConnectivityServiceImpl.create(connectivityChecker: checker, connectivity: connectivity);
+    service = await ConnectivityServiceImpl.create(
+      connectivityChecker: checker,
+      appLifecycle: appLifecycle,
+      connectivity: connectivity,
+    );
     serviceDisposed = false;
   });
 
@@ -150,5 +159,96 @@ void main() {
     expect(onlineStates, isEmpty);
     expect(checker.disposed, isTrue);
     await subscription.cancel();
+  });
+
+  group('the state read again when the app comes in front', () {
+    void readGives(List<ConnectivityResult> results) {
+      when(connectivity.checkConnectivity).thenAnswer((_) async => results);
+    }
+
+    Future<void> backInFront() async {
+      appLifecycle.current = AppLifecycleState.paused;
+      appLifecycle.current = AppLifecycleState.resumed;
+      await pumpEventQueue();
+    }
+
+    test('a none that no event corrected gives way to the network read in front', () async {
+      changes.add(const [ConnectivityResult.none]);
+      await pumpEventQueue();
+      final firsts = <ConnectivityResult>[];
+      final sets = <List<ConnectivityResult>>[];
+      final onlineStates = <bool>[];
+      final subscriptions = [
+        service.connectivityResultStream.listen(firsts.add),
+        service.connectivityResultsStream.listen(sets.add),
+        service.connectionStream.listen(onlineStates.add),
+      ];
+      for (final subscription in subscriptions) {
+        addTearDown(subscription.cancel);
+      }
+
+      readGives(const [ConnectivityResult.wifi]);
+      await backInFront();
+      checker.probes.single.complete(true);
+      await pumpEventQueue();
+
+      expect(firsts, const [ConnectivityResult.wifi]);
+      expect(sets, const [
+        [ConnectivityResult.wifi],
+      ]);
+      expect(onlineStates, [true]);
+      expect(service.currentConnectivityResult, ConnectivityResult.wifi);
+    });
+
+    test('an unchanged state read in front wakes nobody and runs no probe', () async {
+      final firsts = <ConnectivityResult>[];
+      final onlineStates = <bool>[];
+      final subscriptions = [
+        service.connectivityResultStream.listen(firsts.add),
+        service.connectionStream.listen(onlineStates.add),
+      ];
+      for (final subscription in subscriptions) {
+        addTearDown(subscription.cancel);
+      }
+
+      readGives(const [ConnectivityResult.wifi]);
+      await backInFront();
+
+      expect(firsts, isEmpty);
+      expect(onlineStates, isEmpty);
+      expect(checker.probes, isEmpty);
+    });
+
+    test('a change event arriving while the read is in flight wins', () async {
+      final read = Completer<List<ConnectivityResult>>();
+      when(connectivity.checkConnectivity).thenAnswer((_) => read.future);
+
+      appLifecycle.current = AppLifecycleState.paused;
+      appLifecycle.current = AppLifecycleState.resumed;
+      changes.add(const [ConnectivityResult.mobile]);
+      read.complete(const [ConnectivityResult.none]);
+      await pumpEventQueue();
+
+      expect(service.currentConnectivityResult, ConnectivityResult.mobile);
+    });
+
+    test('going away reads nothing', () async {
+      clearInteractions(connectivity);
+
+      appLifecycle.current = AppLifecycleState.paused;
+      await pumpEventQueue();
+
+      verifyNever(connectivity.checkConnectivity);
+    });
+
+    test('after disposal a return to the app reads nothing', () async {
+      await service.dispose();
+      serviceDisposed = true;
+      clearInteractions(connectivity);
+
+      await backInFront();
+
+      verifyNever(connectivity.checkConnectivity);
+    });
   });
 }
