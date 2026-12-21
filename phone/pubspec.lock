@@ -268,10 +268,11 @@ packages:
   connectivity_plus:
     dependency: "direct main"
     description:
-      name: connectivity_plus
-      sha256: d7749fd36d8b404a4935612b94eca7c3ce3705377ab678e24ff2a4301436f741
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/connectivity_plus/connectivity_plus"
+      ref: d44e25b86503f0554b7464d41abeb60406f127d0
+      resolved-ref: d44e25b86503f0554b7464d41abeb60406f127d0
+      url: "https://github.com/SERDUN/plus_plugins.git"
+    source: git
     version: "7.3.2"
   connectivity_plus_platform_interface:
     dependency: transitive

@@ -231,6 +231,16 @@ dev_dependencies:
 # dependency, while an override serves the fork to all of them. It also switches off pub's version
 # check for the package: the fork has to keep the upstream API the constraint above names.
 dependency_overrides:
+  # connectivity_plus with the Android fix for a state left on none: while the app's
+  # network is blocked in the background a lost network reads as none, and Android
+  # reports the unblock only through onBlockedStatusChanged, which the release does
+  # not handle. Replace with the released version that carries the fix once
+  # https://github.com/fluttercommunity/plus_plugins/pull/4060 is merged.
+  connectivity_plus:
+    git:
+      url: https://github.com/SERDUN/plus_plugins.git
+      ref: d44e25b86503f0554b7464d41abeb60406f127d0
+      path: packages/connectivity_plus/connectivity_plus
   flutter_webrtc:
     git:
       url: https://github.com/portaone/flutter-webrtc.git
