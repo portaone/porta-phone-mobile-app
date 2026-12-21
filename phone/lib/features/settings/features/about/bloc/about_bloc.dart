@@ -24,14 +24,14 @@ class AboutBloc extends Bloc<AboutEvent, AboutState> {
     required AppInfo appInfo,
     required PackageInfo packageInfo,
     required AppMetadataProvider appMetadataProvider,
-    required AppPreferences appPreferences,
+    String? fcmPushToken,
     required EmbeddedConfig embeddedConfig,
     required this.infoRepository,
   }) : super(
          AboutState(
            packageName: packageInfo.packageName,
            appIdentifier: appInfo.identifier,
-           fcmPushToken: appPreferences.getFcmPushToken(),
+           fcmPushToken: fcmPushToken,
            embeddedResources: embeddedConfig.embeddedResources,
            coreUrl: infoRepository.getCoreUrl(),
            userAgent: appMetadataProvider.userAgent,

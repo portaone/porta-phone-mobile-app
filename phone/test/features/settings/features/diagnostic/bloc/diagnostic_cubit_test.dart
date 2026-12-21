@@ -1,13 +1,12 @@
-import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:webtrit_phone/data/data.dart';
-import 'package:webtrit_phone/features/push_tokens/bloc/push_tokens_bloc.dart';
 import 'package:webtrit_phone/features/settings/features/diagnostic/bloc/diagnostic_cubit.dart';
 import 'package:webtrit_phone/features/settings/features/diagnostic/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
 
-class _MockPushTokensBloc extends MockBloc<PushTokensEvent, PushTokensState> implements PushTokensBloc {}
+class _MockPushTokens extends Mock implements PushTokensService {}
 
 class _MockAppPermissions extends Mock implements AppPermissions {}
 
@@ -18,12 +17,12 @@ class _MockDeviceInfo extends Mock implements DeviceInfo {}
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _MockPushTokensBloc pushTokens;
+  late _MockPushTokens pushTokens;
   late _MockAppPermissions appPermissions;
   late _MockDeviceInfo deviceInfo;
 
   setUp(() {
-    pushTokens = _MockPushTokensBloc();
+    pushTokens = _MockPushTokens();
     appPermissions = _MockAppPermissions();
     deviceInfo = _MockDeviceInfo();
     when(() => appPermissions.permissions).thenReturn(const <Permission>[]);
@@ -31,8 +30,9 @@ void main() {
   });
 
   Future<DiagnosticCubit> build(PushTokensState initial, {Stream<PushTokensState>? changes}) async {
-    whenListen(pushTokens, changes ?? const Stream<PushTokensState>.empty(), initialState: initial);
-    final cubit = DiagnosticCubit(pushTokensBloc: pushTokens, appPermissions: appPermissions, deviceInfo: deviceInfo);
+    when(() => pushTokens.state).thenReturn(initial);
+    when(() => pushTokens.stream).thenAnswer((_) => changes ?? const Stream<PushTokensState>.empty());
+    final cubit = DiagnosticCubit(pushTokens: pushTokens, appPermissions: appPermissions, deviceInfo: deviceInfo);
     addTearDown(cubit.close);
     await pumpEventQueue();
     return cubit;

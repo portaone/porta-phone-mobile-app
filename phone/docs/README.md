@@ -54,6 +54,7 @@ has its own `README.md` saying what belongs there; this page lists everything at
 | [incoming_call_scenarios.md](architecture/incoming_call_scenarios.md) | How an incoming call is delivered and handled per app state and mode |
 | [polling.md](architecture/polling.md) | PollingService: periodic, lifecycle and manual refreshes without overlap |
 | [polling_workers.md](architecture/polling_workers.md) | The polling worker pattern: one sync cycle apart from its scheduling |
+| [push_tokens.md](architecture/push_tokens.md) | Who owns the install's push tokens, how a session borrows them, what a sign-out does to them |
 | [session_remount.md](architecture/session_remount.md) | Replacing `MainShell` for the same sign-in: calls, teardown order, dropped notifications |
 | [signaling_architecture_target.md](architecture/signaling_architecture_target.md) | The three layers of the signaling stack |
 | [startup.md](architecture/startup.md) | Where cold start time goes, measured |

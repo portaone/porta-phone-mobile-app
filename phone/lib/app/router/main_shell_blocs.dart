@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:logging/logging.dart';
 
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webtrit_callkeep/webtrit_callkeep.dart';
@@ -77,19 +75,6 @@ class MainShellBlocs extends StatelessWidget {
 
     return MultiBlocProvider(
       providers: [
-        BlocProvider<PushTokensBloc>(
-          lazy: false,
-          create: (context) {
-            return PushTokensBloc(
-              pushTokensRepository: context.read<PushTokensRepository>(),
-              secureStorage: context.read<SecureStorage>(),
-              appPreferences: context.read<AppPreferences>(),
-              firebaseMessaging: kIsWeb ? null : context.read<FirebaseMessaging>(),
-              callkeep: callkeep,
-              pushEnvironment: context.read<PushEnvironment>(),
-            )..add(const PushTokensEventStarted());
-          },
-        ),
         BlocProvider<RecentsBloc>(
           create: (context) {
             return RecentsBloc(
@@ -331,18 +316,16 @@ class MainShellBlocs extends StatelessWidget {
                 lazy: false,
                 create: (_) {
                   final callBloc = context.read<CallBloc>();
-                  final pushTokensBloc = context.read<PushTokensBloc>();
+                  final pushTokens = context.read<PushTokensService>();
                   return PushDeliveryCubit(
                     supported: PlatformInfo.isAndroid,
-                    pushServiceAvailability: pushTokensBloc.refreshAvailability,
-                    pushToken: () => pushTokensBloc.state.pushToken,
+                    pushTokens: pushTokens,
                     incomingCallType: context.read<IncomingCallTypeRepository>().getIncomingCallType,
                     records: context.read<PushDeliveryRecordsRepository>(),
                     testPushes: RemotePushBroker.testForegroundPushs,
                     serverReachable: callBloc.state.status == CallStatus.ready,
                     serverReachability: callBloc.stream.map((state) => state.status == CallStatus.ready),
                     networkChanges: pushDeliveryNetworkNames(context.read<ConnectivityService>()),
-                    pushTokenChanges: pushTokensBloc.stream.map((state) => state.pushToken),
                     channelProbe: PushDeliveryChannelProbe(host: EnvironmentConfig.PUSH_DELIVERY_PROBE_HOST),
                     requestTestPush: context.read<PushTokensRepository>().requestTestPush,
                   );
@@ -351,7 +334,7 @@ class MainShellBlocs extends StatelessWidget {
               BlocProvider(
                 lazy: false,
                 create: (context) => SessionStatusCubit(
-                  pushTokensBloc: context.read<PushTokensBloc>(),
+                  pushTokens: context.read<PushTokensService>(),
                   callBloc: context.read<CallBloc>(),
                   appPermissions: context.read<AppPermissions>(),
                   pushDeliveryCubit: context.read<PushDeliveryCubit>(),

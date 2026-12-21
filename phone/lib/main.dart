@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +12,7 @@ import 'package:provider/single_child_widget.dart';
 
 import 'package:webtrit_phone/app/app.dart';
 import 'package:webtrit_phone/app/firebase_integration.dart';
+import 'package:webtrit_phone/app/router/launch_link.dart';
 import 'package:webtrit_phone/app/app_dependencies.dart';
 import 'package:webtrit_phone/app/startup_trace.dart';
 import 'package:webtrit_phone/bootstrap.dart';
@@ -32,6 +32,8 @@ void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Before the bootstrap: a link pushed while it runs has no router to go to.
+      final launchLink = LaunchLink.install();
       if (startupMeasurementsEnabled) {
         // The application logger is initialized inside bootstrap, so this
         // startup contract intentionally writes straight to the console.
@@ -70,7 +72,7 @@ void main() {
       Logger.root.onRecord.listen(_onRootLogRecord);
 
       startupTrace.finishAfterFirstFrame();
-      runApp(RootApp(dependencies: dependencies));
+      runApp(RootApp(dependencies: dependencies, launchLink: launchLink));
     },
     (error, stackTrace) {
       startupTrace.finish();
@@ -110,7 +112,13 @@ SingleChildWidget hostThemeModeProvider(ConfigSource<ThemeMode>? source) {
 }
 
 class RootApp extends StatefulWidget {
-  const RootApp({super.key, required this.dependencies, this.themeMode, this.ownsBrowserHistory = true});
+  const RootApp({
+    super.key,
+    required this.dependencies,
+    this.themeMode,
+    this.ownsBrowserHistory = true,
+    this.launchLink,
+  });
 
   /// The started application: what it gives the widget tree, and what gets
   /// released when this widget goes away.
@@ -129,6 +137,10 @@ class RootApp extends StatefulWidget {
   /// touching the URL, so it can't clobber the host's routing. Default `true` for
   /// a standalone run, where the app is the sole owner of the URL.
   final bool ownsBrowserHistory;
+
+  /// A link the platform pushed before the app's router existed; null for a
+  /// host that embeds the app, which hands it no links.
+  final LaunchLink? launchLink;
 
   @override
   State<RootApp> createState() => _RootAppState();
@@ -196,13 +208,6 @@ class _RootAppState extends State<RootApp> {
         // Const and stateless, so no bootstrap registration needed (the
         // AppCompatibilityResolver precedent above).
         Provider<SignalingServiceFactory>(create: (_) => const SignalingServiceFactory()),
-        // Not in the bootstrap registry: resolving the messaging singleton
-        // requires the default Firebase app, so it stays lazy and resolves on
-        // first read - the moment the direct call used to happen. Note the
-        // provider caches a throwing create for its lifetime, so this relies
-        // on both hosts initializing Firebase before the shell mounts (both
-        // do today).
-        Provider<FirebaseMessaging>(create: (_) => FirebaseMessaging.instance),
         // Provides a lifecycle-aware holder that follows AppLifecycle and owns the DB instance.
         // This provider may stay lazy; it will be created when `AppDatabase` is first requested.
         Provider<AppDatabaseLifecycleHolder>(
@@ -268,7 +273,7 @@ class _RootAppState extends State<RootApp> {
               RepositoryProvider<ThemeModeRepository>.value(value: themeModeRepository),
               RepositoryProvider<AutocompleteHistoryRepository>.value(value: autocompleteHistoryRepository),
             ],
-            child: App(ownsBrowserHistory: widget.ownsBrowserHistory),
+            child: App(ownsBrowserHistory: widget.ownsBrowserHistory, launchLink: widget.launchLink),
           );
         },
       ),

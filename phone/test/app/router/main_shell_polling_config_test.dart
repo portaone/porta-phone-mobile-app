@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:pub_semver/pub_semver.dart';
 import 'package:theme_schema/theme_schema.dart';
+import 'package:webtrit_callkeep/webtrit_callkeep.dart';
 
 import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/app/router/main_shell_services.dart';
@@ -35,6 +36,12 @@ class _FavoritesRepository extends Fake implements FavoritesRepository {}
 class _SipSubscriptionsRepository extends Fake implements SipSubscriptionsRepository {}
 
 class _IceServersRepository extends Fake implements IceServersRepository {}
+
+class _Callkeep extends Mock implements Callkeep {}
+
+class _PushEnvironment extends Mock implements PushEnvironment {}
+
+class _PushTokensRepository extends Mock implements PushTokensRepository {}
 
 class _ExternalContactsRepository extends Mock implements ExternalContactsRepository {}
 
@@ -355,6 +362,10 @@ Future<FakeConnectivityService> _pumpShell(
   // The notifications sync asks it, every cycle, for how long the core reports deletes.
   final systemInfo = createMockSystemInfo();
   when(() => systemInfoRepository.getLocalSystemInfo()).thenReturn(systemInfo);
+  // The services bind the session to the install's push tokens; without Firebase
+  // no token is asked for, so nothing is sent to the repository.
+  final pushTokens = PushTokensServiceImpl(callkeep: _Callkeep(), pushEnvironment: _PushEnvironment());
+  addTearDown(pushTokens.dispose);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -369,6 +380,8 @@ Future<FakeConnectivityService> _pumpShell(
         Provider<FavoritesRepository>.value(value: _FavoritesRepository()),
         Provider<SipSubscriptionsRepository>.value(value: _SipSubscriptionsRepository()),
         Provider<IceServersRepository>.value(value: _IceServersRepository()),
+        Provider<PushTokensService>.value(value: pushTokens),
+        Provider<PushTokensRepository>.value(value: _PushTokensRepository()),
         ...extraProviders,
       ],
       child: MainShellServices(

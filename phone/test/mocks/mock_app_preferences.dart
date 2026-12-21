@@ -15,12 +15,6 @@ class MockAppPreferences implements AppPreferences {
   Future<void> removeSystemInfo() => remove('system-info');
 
   @override
-  String? getFcmPushToken() => getString('fcm-push-token');
-
-  @override
-  Future<void> setFcmPushToken(String value) => setString('fcm-push-token', value);
-
-  @override
   bool? getCallCenterAgent(String userId) => getBool('call-center-agent:$userId');
 
   @override

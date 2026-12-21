@@ -101,6 +101,11 @@ const confirmDialogNoButtonKey = Key(confirmDialogNoButtonId);
 const String acknowledgeDialogOkButtonId = 'acknowledgeDialogOkButton';
 const acknowledgeDialogOkButtonKey = Key(acknowledgeDialogOkButtonId);
 
+/// The answers of the dialog that asks before an auto-provision link signs
+/// another account in over the one signed in now.
+const String autoprovisionReloginConfirmButtonId = 'autoprovisionReloginConfirmButton';
+const String autoprovisionReloginDeclineButtonId = 'autoprovisionReloginDeclineButton';
+
 const String actionPadVideoCallId = 'actionPadVideoCall';
 const actionPadVideoCallKey = Key(actionPadVideoCallId);
 const String actionPadBackspaceId = 'actionPadBackspace';

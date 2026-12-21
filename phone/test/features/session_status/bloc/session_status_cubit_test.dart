@@ -10,13 +10,13 @@ import 'package:webtrit_phone/app/constants.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/call/call.dart';
 import 'package:webtrit_phone/features/push_delivery/bloc/push_delivery_cubit.dart';
-import 'package:webtrit_phone/features/push_tokens/bloc/push_tokens_bloc.dart';
 import 'package:webtrit_phone/features/session_status/bloc/session_status_cubit.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/services/services.dart';
 
 class _MockCallBloc extends MockBloc<CallEvent, CallState> implements CallBloc {}
 
-class _MockPushTokensBloc extends MockBloc<PushTokensEvent, PushTokensState> implements PushTokensBloc {}
+class _MockPushTokens extends Mock implements PushTokensService {}
 
 class _MockAppPermissions extends Mock implements AppPermissions {}
 
@@ -56,14 +56,14 @@ CallState _refused() => CallState(
 void main() {
   group('SessionStatusCubit', () {
     late _MockCallBloc callBloc;
-    late _MockPushTokensBloc pushTokensBloc;
+    late _MockPushTokens pushTokens;
     late _MockAppPermissions appPermissions;
 
     setUpAll(() => registerFallbackValue(Permission.microphone));
 
     setUp(() {
       callBloc = _MockCallBloc();
-      pushTokensBloc = _MockPushTokensBloc();
+      pushTokens = _MockPushTokens();
       appPermissions = _MockAppPermissions();
       when(() => appPermissions.isPermissionGranted(any())).thenAnswer((_) async => true);
     });
@@ -76,9 +76,9 @@ void main() {
     }) {
       when(() => callBloc.state).thenReturn(initialCallState);
       when(() => callBloc.stream).thenAnswer((_) => callStream);
-      when(() => pushTokensBloc.state).thenReturn(initialPushState);
-      when(() => pushTokensBloc.stream).thenAnswer((_) => pushStream ?? const Stream.empty());
-      return SessionStatusCubit(pushTokensBloc: pushTokensBloc, callBloc: callBloc, appPermissions: appPermissions);
+      when(() => pushTokens.state).thenReturn(initialPushState);
+      when(() => pushTokens.stream).thenAnswer((_) => pushStream ?? const Stream.empty());
+      return SessionStatusCubit(pushTokens: pushTokens, callBloc: callBloc, appPermissions: appPermissions);
     }
 
     test('the first combined state bypasses the smoothing even when transient', () {
@@ -302,10 +302,10 @@ void main() {
       SessionStatusCubit withPushDelivery(_MockPushDeliveryCubit pushDelivery) {
         when(() => callBloc.state).thenReturn(_cs(CallStatus.ready));
         when(() => callBloc.stream).thenAnswer((_) => const Stream.empty());
-        when(() => pushTokensBloc.state).thenReturn(const PushTokensState());
-        when(() => pushTokensBloc.stream).thenAnswer((_) => const Stream.empty());
+        when(() => pushTokens.state).thenReturn(const PushTokensState());
+        when(() => pushTokens.stream).thenAnswer((_) => const Stream.empty());
         return SessionStatusCubit(
-          pushTokensBloc: pushTokensBloc,
+          pushTokens: pushTokens,
           callBloc: callBloc,
           appPermissions: appPermissions,
           pushDeliveryCubit: pushDelivery,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import 'package:stream_transform/stream_transform.dart';
 import 'package:webtrit_phone/app/notifications/notifications.dart';
 import 'package:webtrit_phone/app/router/app_router.dart';
 import 'package:webtrit_phone/app/router/app_router_observer.dart';
+import 'package:webtrit_phone/app/router/launch_link.dart';
 import 'package:webtrit_phone/blocs/blocs.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/environment_config.dart';
@@ -27,12 +29,15 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 final _logger = Logger('AppWidget');
 
 class App extends StatefulWidget {
-  const App({super.key, this.ownsBrowserHistory = true});
+  const App({super.key, this.ownsBrowserHistory = true, this.launchLink});
 
   /// See `RootApp.ownsBrowserHistory`: when `false` (embedded preview) the app's
   /// router uses an in-memory route-information provider, so it renders normally
   /// but never syncs the browser URL.
   final bool ownsBrowserHistory;
+
+  /// See `RootApp.launchLink`.
+  final LaunchLink? launchLink;
 
   @override
   State<App> createState() => _AppState();
@@ -85,6 +90,25 @@ class _AppState extends State<App> {
         .skip(1),
   );
 
+  /// A link the platform pushed during the bootstrap, taken from [App.launchLink]
+  /// in [initState]; null when there was none.
+  RouteInformation? _launchRoute;
+
+  /// The router of a standalone run, built once. What [AppRouter.config] builds,
+  /// except that the route information starts at [_launchRoute] when a link came
+  /// during the bootstrap - the route to open first, the way the initial route of
+  /// a cold start is - and at the platform's initial route otherwise.
+  late final RouterConfig<UrlState> _routerConfig = RouterConfig(
+    routeInformationParser: appRouter.defaultRouteParser(),
+    routeInformationProvider: AutoRouteInformationProvider(initialRouteInformation: _launchRoute),
+    backButtonDispatcher: RootBackButtonDispatcher(),
+    routerDelegate: appRouter.delegate(
+      deepLinkBuilder: _deepLinkBuilder,
+      navigatorObservers: _navigatorObservers,
+      reevaluateListenable: _reevaluateListenable,
+    ),
+  );
+
   List<NavigatorObserver> _navigatorObservers() => [
     AppRouterObserver(),
     context.read<AppAnalyticsRepository>().createObserver(),
@@ -106,6 +130,7 @@ class _AppState extends State<App> {
       appCompatibilityResolver: context.read<AppCompatibilityResolver>(),
       appInfo: context.read<AppInfo>(),
       supportedLocales: AppLocalizations.supportedLocales,
+      deleteFcmToken: context.read<PushTokensService>().deleteFcmToken,
       userSessionCleanupResolver: RepositoryUserSessionCleanupResolver(
         systemInfoRepository: context.read<SystemInfoRepository>(),
         registerStatusRepository: context.read<RegisterStatusRepository>(),
@@ -143,6 +168,7 @@ class _AppState extends State<App> {
       initialTabResolver,
       featureAccess.checker,
     );
+    _launchRoute = widget.launchLink?.take();
 
     _crashlyticsAppContext = AppStartupCrashlyticsContext(
       metadataProvider: context.read<AppMetadataProvider>(),
@@ -251,13 +277,7 @@ class _AppState extends State<App> {
             theme: themeProvider.light(),
             darkTheme: themeProvider.dark(),
             // Standalone owns the browser history: the full config syncs the URL.
-            routerConfig: widget.ownsBrowserHistory
-                ? appRouter.config(
-                    deepLinkBuilder: _deepLinkBuilder,
-                    navigatorObservers: _navigatorObservers,
-                    reevaluateListenable: _reevaluateListenable,
-                  )
-                : null,
+            routerConfig: widget.ownsBrowserHistory ? _routerConfig : null,
             // Embedded preview: the same parser/delegate (so the initial route
             // renders normally) but an in-memory route-information provider and an
             // inert back-button dispatcher, so forward navigation stays internal

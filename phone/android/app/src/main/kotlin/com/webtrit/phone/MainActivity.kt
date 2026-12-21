@@ -1,8 +1,29 @@
 package com.webtrit.phone
 
+import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState != null) forgetHandledLink()
+        super.onCreate(savedInstanceState)
+    }
+
+    /**
+     * Drops the link of the intent a recreated activity gets back.
+     *
+     * When the system recreates the activity - its process was killed in the background - the
+     * activity is handed the intent that first opened it, not the one that brings it back now
+     * (that one comes in [onNewIntent]). A link in it was handled when it came, and
+     * [FlutterActivity] would open it again as the initial route: an auto-provision link would
+     * sign in or ask to relogin once more on every start after the system cleared the app. With
+     * the link gone the app starts on its own route.
+     */
+    private fun forgetHandledLink() {
+        if (intent?.data != null) intent = Intent(intent).setData(null)
+    }
+
     /**
      * Overrides the default back-press behavior when Flutter's navigation stack is fully exhausted.
      *
