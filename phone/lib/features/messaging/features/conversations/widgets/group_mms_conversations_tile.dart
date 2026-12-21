@@ -66,70 +66,75 @@ class GroupMmsConversationsTile extends StatelessWidget {
     final lastMessage = this.lastMessage;
     final subtitleStyle = theme.textTheme.bodySmall?.copyWith(overflow: TextOverflow.ellipsis);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: theme.cardColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: UserSmsNumbersBuilder(
-          builder: (context, List<String> numbers, {required loading}) {
-            final title = conversation.title(numbers);
+    return ConversationOnScreenMark(
+      conversation: (kind: ConversationKind.groupMms, id: conversation.id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Material(
+          color: theme.cardColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: UserSmsNumbersBuilder(
+            builder: (context, List<String> numbers, {required loading}) {
+              final title = conversation.title(numbers);
 
-            // Named by its own text: the numbers, the time and the last message.
-            final tile = SemanticAction(
-              identifier: conversationsGroupMmsId(conversation.id),
-              child: ListTile(
-                leading: Semantics(
-                  label: context.l10n.messaging_SemanticsLabel_groupMms,
-                  child: const CircleAvatar(radius: 20, child: Icon(Icons.group_outlined)),
-                ),
-                title: Row(
-                  children: [
-                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    if (muted) const NotificationMutedIndicator(),
-                    const SizedBox(width: 4),
-                    if (lastMessage != null)
-                      Text(timeOrDateFormat.format(lastMessage.createdAt), style: theme.textTheme.labelSmall),
-                  ],
-                ),
-                subtitle: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        lastMessage != null ? _preview(lastMessage, numbers) : '',
-                        maxLines: 1,
-                        style: subtitleStyle,
-                      ),
-                    ),
-                    if (count > 0)
-                      // The badge is silent by itself; see the SMS row.
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: Semantics(
-                          label: context.l10n.common_SemanticsValue_unreadCount(count),
-                          child: CountBadge(count: count),
+              // Named by its own text: the numbers, the time and the last message.
+              final tile = SemanticAction(
+                identifier: conversationsGroupMmsId(conversation.id),
+                child: ListTile(
+                  leading: Semantics(
+                    label: context.l10n.messaging_SemanticsLabel_groupMms,
+                    child: const CircleAvatar(radius: 20, child: Icon(Icons.group_outlined)),
+                  ),
+                  title: Row(
+                    children: [
+                      Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      if (muted) const NotificationMutedIndicator(),
+                      const SizedBox(width: 4),
+                      if (lastMessage != null)
+                        Text(timeOrDateFormat.format(lastMessage.createdAt), style: theme.textTheme.labelSmall),
+                    ],
+                  ),
+                  subtitle: Row(
+                    children: [
+                      if (lastMessage != null)
+                        ConversationPreviewThumbnail(attachments: lastMessage.attachments, textStyle: subtitleStyle),
+                      Expanded(
+                        child: Text(
+                          lastMessage != null ? _preview(context.l10n, lastMessage, numbers) : '',
+                          maxLines: 1,
+                          style: subtitleStyle,
                         ),
                       ),
-                  ],
+                      if (count > 0)
+                        // The badge is silent by itself; see the SMS row.
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Semantics(
+                            label: context.l10n.common_SemanticsValue_unreadCount(count),
+                            child: CountBadge(count: count),
+                          ),
+                        ),
+                    ],
+                  ),
+                  onTap: () => _onTap(context),
                 ),
-                onTap: () => _onTap(context),
-              ),
-            );
-            return Dismissible(
-              key: ValueKey(conversation),
-              direction: DismissDirection.endToStart,
-              crossAxisEndOffset: 0.5,
-              dismissThresholds: const {DismissDirection.endToStart: 0.6},
-              background: Container(
-                color: Colors.red,
-                transform: Matrix4.translationValues(MediaQuery.of(context).size.width * 0.4, 0, 0),
-                child: const Icon(Icons.delete_forever, color: Colors.white),
-              ),
-              confirmDismiss: (_) => _onDismiss(context),
-              child: tile,
-            );
-          },
+              );
+              return Dismissible(
+                key: ValueKey(conversation),
+                direction: DismissDirection.endToStart,
+                crossAxisEndOffset: 0.5,
+                dismissThresholds: const {DismissDirection.endToStart: 0.6},
+                background: Container(
+                  color: Colors.red,
+                  transform: Matrix4.translationValues(MediaQuery.of(context).size.width * 0.4, 0, 0),
+                  child: const Icon(Icons.delete_forever, color: Colors.white),
+                ),
+                confirmDismiss: (_) => _onDismiss(context),
+                child: tile,
+              );
+            },
+          ),
         ),
       ),
     );
@@ -137,8 +142,10 @@ class GroupMmsConversationsTile extends StatelessWidget {
 
   /// The last message with its sender, the way the core's push shows it: in a
   /// group the text alone does not say who wrote it. The user's own are bare.
-  static String _preview(GroupMmsMessage message, List<String> userNumbers) {
-    if (userNumbers.contains(message.fromPhoneNumber)) return message.content;
-    return '${message.fromPhoneNumber}: ${message.content}';
+  /// A message of files alone is said by its files.
+  static String _preview(AppLocalizations l10n, GroupMmsMessage message, List<String> userNumbers) {
+    final text = message.attachments.textOr(l10n, message.content);
+    if (userNumbers.contains(message.fromPhoneNumber)) return text;
+    return '${message.fromPhoneNumber}: $text';
   }
 }

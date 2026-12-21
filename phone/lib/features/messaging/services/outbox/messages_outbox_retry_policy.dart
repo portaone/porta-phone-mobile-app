@@ -1,12 +1,15 @@
 import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
 import 'package:webtrit_phone/models/messaging/messaging.dart';
 
-/// The rule for an outbox entry whose send has just failed: send it again on a
-/// later pass of the worker, or stop. One rule for every outbox - chats, SMS
-/// and group MMS, messages, edits, deletes, read cursors and whole-conversation
-/// actions - so the count lives here once.
+/// The rule for an outbox entry whose send over the socket has just failed:
+/// send it again on a later pass of the worker, or stop. One rule for every
+/// such outbox - chats, SMS and group MMS, messages, edits, deletes, read
+/// cursors and whole-conversation actions - so the count lives here once.
 /// Which codes are a refusal is said by [kRefusedCodes], which are the
 /// connection's by [kPhxLostCodes].
+///
+/// The files of unsent messages go by HTTP and have a rule of their own, in
+/// their worker.
 class MessagesOutboxRetryPolicy {
   const MessagesOutboxRetryPolicy({this.limit = 7});
 

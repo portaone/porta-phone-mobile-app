@@ -12,6 +12,8 @@ import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
+import 'attachments_fixtures.dart';
+
 class _MockPhoenixSocket extends Mock implements PhoenixSocket {}
 
 class _MockGroupMmsRepository extends Mock implements GroupMmsRepository {}
@@ -110,6 +112,7 @@ void main() {
       repository,
       via ?? outbox,
       _MockConversationOutboxRepository(),
+      attachmentsOutboxRepositoryWithoutFiles(db),
       conversationId: conversationId,
       numbers: numbers,
     );
@@ -420,7 +423,7 @@ void main() {
     });
 
     test('discard removes the entry from the outbox and from the screen', () async {
-      await cubit.discardFailed(cubit.state.outboxMessages.single);
+      await cubit.discardMessage(cubit.state.outboxMessages.single);
       await pumpEventQueue();
 
       expect(await outbox.getOutboxMessages(), isEmpty);

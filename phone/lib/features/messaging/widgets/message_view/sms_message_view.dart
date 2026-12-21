@@ -35,6 +35,9 @@ class SmsMessageView extends StatefulWidget {
     required this.handleRetryFailed,
     required this.handleDiscardFailed,
     this.senderAllowed = true,
+    this.handleShare,
+    this.handleDiscardUnsent,
+    this.handleChangeUnsent,
     this.onRendered,
   });
 
@@ -73,6 +76,16 @@ class SmsMessageView extends StatefulWidget {
   /// the core would refuse it. It can still be deleted, and a failed delete
   /// retried, which sends no text.
   final bool senderAllowed;
+
+  /// Hands the files of a message to another app.
+  final Function(SmsMessage message)? handleShare;
+
+  /// Throws away a message not sent yet whose files are still on their way.
+  final Function(SmsOutboxMessageEntry entry)? handleDiscardUnsent;
+
+  /// Takes a failed message back into the bar it was written in, to be
+  /// changed - a file taken off - and sent again.
+  final Function(SmsOutboxMessageEntry entry)? handleChangeUnsent;
 
   /// Callback function that is called when the message is mounted by flutter framework
   /// using [PostFrameCallback] to ensure that the message is rendered before calling the function
@@ -125,6 +138,16 @@ class _SmsMessageViewState extends State<SmsMessageView> {
     // so it says that time; one on its way is the newest and says none yet.
     final time = message?.createdAt ?? (failure is SmsOutboxMessageFailure ? outboxMessage?.createdAt : null);
 
+    // The files of the bubble: of the stored message, or, while it is on its
+    // way, of its outbox entry, with how far each has come.
+    final attachments = isDeleted ? const <MessageAttachment>[] : message?.attachments ?? const [];
+    final outboxFiles = message == null
+        ? outboxMessage?.attachments ?? const <OutboxAttachment>[]
+        : const <OutboxAttachment>[];
+    final discardUnsent = widget.handleDiscardUnsent;
+    final changeUnsent = widget.handleChangeUnsent;
+    final share = widget.handleShare;
+
     var isViewedByMembers = false;
     var isViewedByUser = false;
 
@@ -140,6 +163,29 @@ class _SmsMessageViewState extends State<SmsMessageView> {
           child: ListTile(
             title: Text(context.l10n.messaging_MessageView_textcopy),
             leading: const Icon(Icons.copy_rounded),
+            dense: true,
+          ),
+        ),
+      if (isSended && attachments.any((a) => a.status == AttachmentStatus.ready) && share != null)
+        MessagingPopupMenuItem(
+          identifier: chatMessageMenuShareId,
+          onTap: () => share(message),
+          child: ListTile(
+            title: Text(context.l10n.messaging_MessageView_share),
+            leading: const Icon(Icons.share_outlined),
+            dense: true,
+          ),
+        ),
+      // A failed message goes back into the bar as it was written: the one
+      // change an SMS has, and only of a message that was not sent. Not where
+      // the number may not send at all: sending it again would be refused.
+      if (failure is SmsOutboxMessageFailure && widget.senderAllowed && changeUnsent != null)
+        MessagingPopupMenuItem(
+          identifier: chatMessageMenuEditId,
+          onTap: () => changeUnsent(failure.entry),
+          child: ListTile(
+            title: Text(context.l10n.messaging_MessageView_edit),
+            leading: const Icon(Icons.edit_note_outlined),
             dense: true,
           ),
         ),
@@ -165,6 +211,18 @@ class _SmsMessageViewState extends State<SmsMessageView> {
                   ? context.l10n.messaging_MessageView_delete
                   : context.l10n.messaging_MessageView_discard,
             ),
+            leading: const Icon(Icons.close),
+            dense: true,
+          ),
+        ),
+      // A message with files is a while on its way, and can be thrown away
+      // at any moment of it: its files stop where they are.
+      if (failure == null && outboxMessage != null && outboxFiles.isNotEmpty && discardUnsent != null)
+        MessagingPopupMenuItem(
+          identifier: chatMessageMenuDiscardId,
+          onTap: () => discardUnsent(outboxMessage),
+          child: ListTile(
+            title: Text(context.l10n.messaging_MessageView_delete),
             leading: const Icon(Icons.close),
             dense: true,
           ),
@@ -207,7 +265,23 @@ class _SmsMessageViewState extends State<SmsMessageView> {
             Text(senderNumber ?? '', style: theme.userNameStyle),
             const SizedBox(height: 4),
           ],
-          if (!isDeleted) ...[MessageBody(text: content, isMine: isMine, style: theme.contentStyle)],
+          if (attachments.isNotEmpty) ...[
+            MessageAttachmentsView(
+              attachments: attachments,
+              onOpenMedia: (opened) => AttachmentViewer.show(context, attachments, opened),
+              conversation: ConversationKind.sms,
+              sentAt: message?.createdAt,
+            ),
+            if (hasContent) const SizedBox(height: 4),
+          ],
+          if (outboxFiles.isNotEmpty) ...[
+            OutboxAttachmentsView(files: outboxFiles),
+            if (hasContent) const SizedBox(height: 4),
+          ],
+          // A message of files alone has no text to show.
+          if (!isDeleted && (hasContent || (attachments.isEmpty && outboxFiles.isEmpty))) ...[
+            MessageBody(text: content, isMine: isMine, style: theme.contentStyle),
+          ],
           if (isDeleted) ...[Text(context.l10n.messaging_MessageView_deleted, style: theme.subContentStyle)],
           const SizedBox(height: 4),
           Row(

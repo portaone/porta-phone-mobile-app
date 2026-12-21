@@ -10,17 +10,19 @@ class AppPath {
       // TODO(web): no filesystem on web; path_provider is unimplemented there.
       // Paths stay empty - the drift WasmDatabase ignores the db path and
       // file-based logging is disabled on web (see bootstrap).
-      return AppPath._('', '');
+      return AppPath._('', '', '');
     }
     final appDocDir = await getApplicationDocumentsDirectory();
     final tempDir = await getTemporaryDirectory();
-    return AppPath._(appDocDir.path, tempDir.path);
+    final supportDir = await getApplicationSupportDirectory();
+    return AppPath._(appDocDir.path, tempDir.path, supportDir.path);
   }
 
-  AppPath._(this._applicationDocumentsPath, this._temporaryPath);
+  AppPath._(this._applicationDocumentsPath, this._temporaryPath, this._applicationSupportPath);
 
   final String _applicationDocumentsPath;
   final String _temporaryPath;
+  final String _applicationSupportPath;
 
   String get applicationDocumentsPath => _applicationDocumentsPath;
 
@@ -39,4 +41,17 @@ class AppPath {
   String get nativeLogFilePath => logFiles.nativePath;
 
   String get mediaCacheBasePath => '$temporaryPath/media_cache';
+
+  /// Where the app keeps what it cannot lose and the user does not browse:
+  /// the files of messages not sent yet. The OS does not purge it, and it is
+  /// kept out of the user's documents.
+  String get applicationSupportPath => _applicationSupportPath;
+
+  /// The files of messages not sent yet, a folder per file.
+  String get outboxAttachmentsPath => '$_applicationSupportPath/outbox';
+
+  /// The downloaded files and thumbnails of attachments: under the temporary
+  /// directory, so the OS may purge it when the device runs short, and apart
+  /// from [mediaCacheBasePath], which is the voicemail's.
+  String get attachmentsCachePath => '$temporaryPath/attachments';
 }
