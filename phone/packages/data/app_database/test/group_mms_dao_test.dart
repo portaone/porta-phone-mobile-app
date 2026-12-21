@@ -68,7 +68,7 @@ void main() {
 
       final stored = await dao().upsertMessages([message(1, 100), message(2, 200), message(3, 300)]);
 
-      expect(stored.map((m) => m.id), [3]);
+      expect(stored.stored.map((m) => m.id), [3]);
       expect(await storedIds(), [3]);
     });
   });
@@ -169,5 +169,21 @@ void main() {
     final retried = (await dao().getOutboxMessages()).single;
     expect(retried.state, ChatOutboxDataState.pending);
     expect(retried.failureCode, isNull);
+  });
+
+  test('an outbox entry is read alone by its key, and is none once it is gone', () async {
+    for (final key in ['k1', 'k2']) {
+      await dao().upsertOutboxMessage(
+        GroupMmsOutboxMessageDataCompanion.insert(
+          idKey: key,
+          fromPhoneNumber: us,
+          toPhoneNumbers: '["+1","+2"]',
+          content: key,
+        ),
+      );
+    }
+
+    expect((await dao().getOutboxMessage('k2'))?.content, 'k2');
+    expect(await dao().getOutboxMessage('nothing'), isNull);
   });
 }

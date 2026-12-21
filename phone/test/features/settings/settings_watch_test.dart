@@ -68,6 +68,11 @@ final _sections = [
         flavor: SettingsFlavor.log,
       ),
       SettingItem(
+        titleL10n: 'settings_ListViewTileTitle_attachments',
+        icon: Icons.attach_file,
+        flavor: SettingsFlavor.attachments,
+      ),
+      SettingItem(
         titleL10n: 'settings_ListViewTileTitle_accountDelete',
         icon: Icons.delete_outline,
         flavor: SettingsFlavor.deleteAccount,
@@ -204,8 +209,10 @@ void main() {
     for (final text in ['SETTINGS', 'Language', 'English', 'Light', 'Delete account', 'Logout']) {
       await tester.scrollUntilVisible(find.text(text), 60, scrollable: list());
     }
-    // A log has no room on a face.
+    // A log has no room on a face, and a watch shows no files whose settings it would need.
     expect(find.text('Log records console', skipOffstage: false), findsNothing);
+    expect(find.text('Message attachments', skipOffstage: false), findsNothing);
+    expect(find.bySemanticsIdentifier(settingsAttachmentsTileId, skipOffstage: false), findsNothing);
     expect(tester.getRect(find.text('Logout')).top, greaterThan(tester.getRect(find.text('Delete account')).top));
   });
 

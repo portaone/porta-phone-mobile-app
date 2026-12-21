@@ -100,18 +100,43 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
     return q.get();
   }
 
-  Future<int?> upsertMessage(SmsMessageData smsMessage) {
+  /// Stores [smsMessage] with [attachments], its files as the core last sent
+  /// them, and answers the ids of the attachments the message no longer has,
+  /// in one transaction as [ChatsDao.upsertChatMessage]; null [attachments]
+  /// keeps those stored, as there.
+  Future<List<String>> upsertMessage(SmsMessageData smsMessage, {List<MessageAttachmentData>? attachments}) {
     return transaction(() async {
-      final rowId = await into(smsMessagesTable).insertOnConflictUpdate(smsMessage);
+      await into(smsMessagesTable).insertOnConflictUpdate(smsMessage);
+      final removed = attachments == null
+          ? const <String>[]
+          : await attachedDatabase.attachmentsDao.replaceOfMessage(
+              ConversationKindEnum.sms,
+              smsMessage.id,
+              attachments,
+            );
       await _settleOutbox([smsMessage]);
-      return rowId;
+      return removed;
     });
   }
 
-  Future upsertMessages(Iterable<SmsMessageData> smsMessages) {
+  /// As [upsertMessage] for several messages, [attachments] by message id; a
+  /// message with no entry there keeps the attachments stored for it.
+  Future<List<String>> upsertMessages(
+    Iterable<SmsMessageData> smsMessages, {
+    Map<int, List<MessageAttachmentData>> attachments = const {},
+  }) {
     return transaction(() async {
       await batch((batch) => batch.insertAllOnConflictUpdate(smsMessagesTable, smsMessages));
+      final removed = <String>[];
+      for (final message in smsMessages) {
+        final of = attachments[message.id];
+        if (of == null) continue;
+        removed.addAll(
+          await attachedDatabase.attachmentsDao.replaceOfMessage(ConversationKindEnum.sms, message.id, of),
+        );
+      }
       await _settleOutbox(smsMessages);
+      return removed;
     });
   }
 
@@ -192,6 +217,11 @@ class SmsDao extends DatabaseAccessor<AppDatabase> with _$SmsDaoMixin {
 
   Future<List<SmsOutboxMessageData>> getOutboxMessages() {
     return select(smsOutboxMessagesTable).get();
+  }
+
+  /// The outbox entry [idKey], or null when it is gone.
+  Future<SmsOutboxMessageData?> getOutboxMessage(String idKey) {
+    return (select(smsOutboxMessagesTable)..where((t) => t.idKey.equals(idKey))).getSingleOrNull();
   }
 
   Stream<List<SmsOutboxMessageData>> watchOutboxMessages() {

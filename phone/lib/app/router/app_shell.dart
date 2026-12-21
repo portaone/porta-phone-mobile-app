@@ -36,7 +36,8 @@ class AppShell extends StatelessWidget {
     // stops counting as active while the person is reading.
     NotificationScope.login: [LoginRouterPageRoute.name, WatchTextScreenPageRoute.name],
     // A conversation is opened over the main screen, beside it in the stack,
-    // and has its own things to say: a mute that did not go through.
+    // and has its own things to say: a file that was not taken, a mute that
+    // did not go through.
     NotificationScope.main: [
       MainScreenPageRoute.name,
       SettingsRouterPageRoute.name,

@@ -33,9 +33,10 @@ class GroupMmsConversationScreenPage extends StatelessWidget {
         context.read<ConversationOutboxRepository>(),
         conversationId: conversationId,
         numbers: numbers,
+        attachmentsOutboxRepository: context.read<AttachmentsOutboxRepository>(),
         submitNotification: (n) => notificationsBloc.add(NotificationsSubmitted(n)),
       ),
-      child: const GroupMmsConversationScreen(),
+      child: const AttachmentPlaybackScope(child: GroupMmsConversationScreen()),
     );
   }
 }

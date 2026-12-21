@@ -7,6 +7,7 @@ import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/models/outbox_attempts.dart';
+import 'package:webtrit_phone/features/messaging/widgets/attachments/attachments.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_view/message_body.dart';
 import 'package:webtrit_phone/features/messaging/widgets/message_view/message_bubble.dart';
 import 'package:webtrit_phone/features/messaging/widgets/messaging_popup_menu_item.dart';
@@ -31,6 +32,8 @@ class GroupMmsMessageView extends StatefulWidget {
     this.onRendered,
     this.onRetry,
     this.onDiscard,
+    this.onShare,
+    this.onChange,
     this.senderAllowed = true,
     super.key,
   }) : assert(message != null || outboxEntry != null);
@@ -49,7 +52,17 @@ class GroupMmsMessageView extends StatefulWidget {
   final VoidCallback? onRendered;
 
   final ValueChanged<GroupMmsOutboxMessageEntry>? onRetry;
+
+  /// Throws away a message not sent: one that failed, or one whose files are
+  /// still on their way.
   final ValueChanged<GroupMmsOutboxMessageEntry>? onDiscard;
+
+  /// Hands the files of a stored message to another app.
+  final ValueChanged<GroupMmsMessage>? onShare;
+
+  /// Takes a failed message back into the bar it was written in, to be
+  /// changed - a file taken off - and sent again.
+  final ValueChanged<GroupMmsOutboxMessageEntry>? onChange;
 
   /// Whether the user's number in the group may send group messages. Where it
   /// may not, a failed entry is not offered again - the core would refuse it -
@@ -98,6 +111,13 @@ class _GroupMmsMessageViewState extends State<GroupMmsMessageView> {
     final sendingFailure = message != null
         ? (senderRefused ? const DeliveryFailure(DeliveryFailureReason.senderNotAllowed) : null)
         : entry?.sendingFailure;
+    // The files of the bubble: of the stored message, or, while it is on its
+    // way, of its outbox entry, with how far each has come.
+    final attachments = isDeleted ? const <MessageAttachment>[] : message?.attachments ?? const [];
+    final outboxFiles = message == null ? entry?.attachments ?? const <OutboxAttachment>[] : const <OutboxAttachment>[];
+    final onShare = widget.onShare;
+    final onChange = widget.onChange;
+    final onDiscard = widget.onDiscard;
 
     return MessageBubble(
       isMine: widget.isMine,
@@ -126,6 +146,28 @@ class _GroupMmsMessageViewState extends State<GroupMmsMessageView> {
               dense: true,
             ),
           ),
+        if (message != null && attachments.any((a) => a.status == AttachmentStatus.ready) && onShare != null)
+          MessagingPopupMenuItem(
+            identifier: chatMessageMenuShareId,
+            onTap: () => onShare(message),
+            child: ListTile(
+              title: Text(l10n.messaging_MessageView_share),
+              leading: const Icon(Icons.share_outlined),
+              dense: true,
+            ),
+          ),
+        // A failed message goes back into the bar as it was written; not
+        // where the number may not send at all, which would be refused again.
+        if (failed != null && widget.senderAllowed && onChange != null)
+          MessagingPopupMenuItem(
+            identifier: chatMessageMenuEditId,
+            onTap: () => onChange(failed),
+            child: ListTile(
+              title: Text(l10n.messaging_MessageView_edit),
+              leading: const Icon(Icons.edit_note_outlined),
+              dense: true,
+            ),
+          ),
         if (failed != null && canRetry)
           MessagingPopupMenuItem(
             identifier: chatMessageMenuRetryId,
@@ -146,6 +188,18 @@ class _GroupMmsMessageViewState extends State<GroupMmsMessageView> {
               dense: true,
             ),
           ),
+        // A message with files is a while on its way, and can be thrown away
+        // at any moment of it: its files stop where they are.
+        if (failed == null && message == null && entry != null && outboxFiles.isNotEmpty && onDiscard != null)
+          MessagingPopupMenuItem(
+            identifier: chatMessageMenuDiscardId,
+            onTap: () => onDiscard(entry),
+            child: ListTile(
+              title: Text(l10n.messaging_MessageView_delete),
+              leading: const Icon(Icons.close),
+              dense: true,
+            ),
+          ),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,9 +208,23 @@ class _GroupMmsMessageViewState extends State<GroupMmsMessageView> {
             Text(sender, style: theme.userNameStyle),
             const SizedBox(height: 4),
           ],
+          if (attachments.isNotEmpty) ...[
+            MessageAttachmentsView(
+              attachments: attachments,
+              onOpenMedia: (opened) => AttachmentViewer.show(context, attachments, opened),
+              conversation: ConversationKind.groupMms,
+              sentAt: message?.createdAt,
+            ),
+            if (content.isNotEmpty) const SizedBox(height: 4),
+          ],
+          if (outboxFiles.isNotEmpty) ...[
+            OutboxAttachmentsView(files: outboxFiles),
+            if (content.isNotEmpty) const SizedBox(height: 4),
+          ],
           if (isDeleted)
             Text(l10n.messaging_MessageView_deleted, style: theme.subContentStyle)
-          else
+          // A message of files alone has no text to show.
+          else if (content.isNotEmpty || (attachments.isEmpty && outboxFiles.isEmpty))
             MessageBody(text: content, isMine: widget.isMine, style: theme.contentStyle),
           const SizedBox(height: 4),
           Row(

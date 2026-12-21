@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +58,13 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
   });
 
-  Future<void> pumpTile(WidgetTester tester, String lastMessage) async {
+  Future<void> pumpTile(
+    WidgetTester tester,
+    String lastMessage, {
+    List<MessageAttachment> attachments = const [],
+    AttachmentsRepository? cache,
+    AttachmentsOnScreenRepository? onScreen,
+  }) async {
     final contacts = _MockContactsRepository();
     when(
       () =>
@@ -83,8 +92,12 @@ void main() {
               hybridPresenceSupport: false,
               blfViaSipSupport: false,
               presenceViaSipSupport: false,
-              child: RepositoryProvider<ContactsRepository>.value(
-                value: contacts,
+              child: MultiRepositoryProvider(
+                providers: [
+                  RepositoryProvider<ContactsRepository>.value(value: contacts),
+                  if (cache != null) RepositoryProvider<AttachmentsRepository>.value(value: cache),
+                  if (onScreen != null) RepositoryProvider<AttachmentsOnScreenRepository>.value(value: onScreen),
+                ],
                 child: BlocProvider<UnreadCountCubit>.value(
                   value: unreadCount,
                   child: Scaffold(
@@ -114,6 +127,7 @@ void main() {
                         updatedAt: now,
                         editedAt: null,
                         deletedAt: null,
+                        attachments: attachments,
                       ),
                       userId: 'me',
                     ),
@@ -143,4 +157,98 @@ void main() {
 
     expect(find.textContaining('see https://example.com', findRichText: true), findsOneWidget);
   });
+
+  group('the thumbnail of the last message', () {
+    const video = MessageAttachment(id: 'v1', position: 0, kindName: 'video', statusName: 'ready');
+    late Directory root;
+
+    setUp(() => root = Directory.systemTemp.createTempSync('chat_conversations_tile_test_'));
+    tearDown(() => root.deleteSync(recursive: true));
+
+    AttachmentsRepository cacheIn(String path) =>
+        AttachmentsRepository.withLinks(path, AttachmentLinks((ids) async => {}));
+
+    testWidgets('is drawn before the text when it is on the device, as decoration', (tester) async {
+      final cache = cacheIn('${root.path}/cache');
+      File('${root.path}/cache/v1.thumb')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(_png);
+      final semantics = tester.ensureSemantics();
+
+      await pumpTile(tester, '', attachments: const [video], cache: cache);
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('Video'), findsOneWidget);
+      // The row says what it is in words; the picture adds nothing to read.
+      expect(find.bySemanticsLabel(RegExp('Video')), findsWidgets);
+      expect((tester.widget(find.byType(Image)) as Image).excludeFromSemantics, isTrue);
+      semantics.dispose();
+      cache.dispose();
+    });
+
+    testWidgets('is not drawn while it is not there, and the row tells that it is on screen', (tester) async {
+      final cache = cacheIn('${root.path}/cache');
+      final onScreen = AttachmentsOnScreenRepositoryInMemoryImpl();
+
+      await pumpTile(tester, '', attachments: const [video], cache: cache, onScreen: onScreen);
+
+      expect(find.byType(Image), findsNothing);
+      expect(onScreen.getState().conversations, {(kind: ConversationKind.chat, id: 1)});
+
+      await tester.pumpWidget(const SizedBox());
+      expect(onScreen.getState().conversations, isEmpty);
+      cache.dispose();
+    });
+
+    testWidgets('comes in without moving the row or its text', (tester) async {
+      const picture = MessageAttachment(id: 'p1', position: 0, kindName: 'image', statusName: 'ready');
+      final cache = AttachmentsRepository.withLinks(
+        '${root.path}/cache',
+        AttachmentLinks((ids) async => {}),
+        pictureThumbnail: (source, target) => target.writeAsBytes(_png),
+      );
+      File('${root.path}/cache/p1')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(_png);
+
+      await pumpTile(tester, '', attachments: const [picture], cache: cache);
+      final row = tester.getSize(find.byType(ChatConversationsTile));
+      final text = tester.getRect(find.text('Photo'));
+
+      await tester.runAsync(() => cache.ownThumbnail('p1', AttachmentKind.image));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.getSize(find.byType(ChatConversationsTile)), row);
+      expect(tester.getRect(find.text('Photo')), text);
+      // No taller than the line of text beside it.
+      expect(tester.getSize(find.byType(Image)).height, lessThanOrEqualTo(text.height + 2));
+      cache.dispose();
+    });
+
+    testWidgets('comes into the row once it is made, whoever made it', (tester) async {
+      const picture = MessageAttachment(id: 'p1', position: 0, kindName: 'image', statusName: 'ready');
+      final cache = AttachmentsRepository.withLinks(
+        '${root.path}/cache',
+        AttachmentLinks((ids) async => {}),
+        pictureThumbnail: (source, target) => target.writeAsBytes(_png),
+      );
+      File('${root.path}/cache/p1')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(_png);
+
+      await pumpTile(tester, '', attachments: const [picture], cache: cache);
+      expect(find.byType(Image), findsNothing);
+
+      await tester.runAsync(() => cache.ownThumbnail('p1', AttachmentKind.image));
+      await tester.pumpAndSettle();
+      expect(find.byType(Image), findsOneWidget);
+      cache.dispose();
+    });
+  });
 }
+
+/// A picture of one pixel.
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
