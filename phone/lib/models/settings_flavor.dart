@@ -10,6 +10,7 @@ enum SettingsFlavor {
   embedded,
   mediaSettings,
   cacheManagement,
+  attachments,
   voicemail,
   callCenter,
   callerId,

@@ -13,12 +13,16 @@ import 'package:webtrit_phone/utils/view_params/view_params.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 class GroupChatInfo extends StatefulWidget {
-  const GroupChatInfo(this.userId, {required this.isMuteEnabled, super.key});
+  const GroupChatInfo(this.userId, {required this.isMuteEnabled, this.isMediaEnabled = false, super.key});
 
   final String userId;
 
   /// Whether the core can answer a mute at all; see [DialogChatInfo.isMuteEnabled].
   final bool isMuteEnabled;
+
+  /// Whether files are offered in chats; see [DialogChatInfo.isMediaEnabled].
+  final bool isMediaEnabled;
+
   @override
   State<GroupChatInfo> createState() => _GroupChatInfoState();
 }
@@ -185,6 +189,12 @@ class _GroupChatInfoState extends State<GroupChatInfo> {
                           onChoice: onMuteChoice,
                           timeFormat: appTime.hourMinuteFormat(locale),
                           dateFormat: appTime.dayMonthFormat(locale),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      if (widget.isMediaEnabled) ...[
+                        ConversationMediaEntryRow(
+                          onTap: () => openConversationMedia(context, ConversationKind.chat, chat.id),
                         ),
                         const SizedBox(height: 8),
                       ],

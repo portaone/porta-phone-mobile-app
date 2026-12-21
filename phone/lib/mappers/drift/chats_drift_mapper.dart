@@ -1,9 +1,11 @@
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import 'attachments_drift_mapper.dart';
+
 typedef ChatWithLastMessage = (Chat, ChatMessage?);
 
-mixin ChatsDriftMapper {
+mixin ChatsDriftMapper on AttachmentsDriftMapper {
   Chat chatFromDrift(ChatDataWithMembers data) {
     final chatData = data.chatData;
     final chatMembers = data.members;
@@ -55,8 +57,9 @@ mixin ChatsDriftMapper {
     );
   }
 
-  ChatMessage messageFromDrift(ChatMessageData data) {
+  ChatMessage messageFromDrift(ChatMessageData data, {List<MessageAttachmentData> attachments = const []}) {
     return ChatMessage(
+      attachments: attachments.map(messageAttachmentFromDrift).toList(),
       id: data.id,
       idKey: data.idKey,
       senderId: data.senderId,
@@ -72,6 +75,17 @@ mixin ChatsDriftMapper {
           ? DateTime.fromMicrosecondsSinceEpoch(data.deletedAtRemoteUsec!)
           : null,
     );
+  }
+
+  /// The attachments of [message] as rows, for the write that replaces them
+  /// in the transaction of the message; null when the core said nothing of
+  /// them, which keeps those stored.
+  List<MessageAttachmentData>? messageAttachmentsToDrift(ChatMessage message) {
+    final attachments = message.knownAttachments;
+    if (attachments == null) return null;
+    return [
+      for (final attachment in attachments) messageAttachmentToDrift(ConversationKind.chat, message.id, attachment),
+    ];
   }
 
   ChatMessageData messageToDrift(ChatMessage message) {

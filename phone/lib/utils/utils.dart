@@ -3,6 +3,7 @@ export 'backoff_retries.dart';
 export 'badge_layout.dart';
 export 'bloc_concurrency.dart';
 export 'buffer_transformer.dart';
+export 'connection_failure.dart';
 export 'connectivity_checker.dart';
 export 'core_support.dart';
 export 'crash_keys_writer.dart';

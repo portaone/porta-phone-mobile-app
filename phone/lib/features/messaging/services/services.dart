@@ -1,3 +1,5 @@
+export 'attachments_outbox_worker.dart';
+export 'attachments_preload_worker.dart';
 export 'chats_sync_worker.dart';
 export 'conversation_outbox_worker.dart';
 export 'chats_outbox_worker.dart';
