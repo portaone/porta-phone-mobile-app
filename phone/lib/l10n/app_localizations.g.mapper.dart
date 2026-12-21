@@ -1038,6 +1038,26 @@ extension AppLocalizationsExtension on AppLocalizations {
         notifications_messageSnackBar_appOffline,
       'notifications_successSnackBar_appOnline' =>
         notifications_successSnackBar_appOnline,
+      'notifications_call_incomingVideoTitle' =>
+        notifications_call_incomingVideoTitle,
+      'notifications_call_answerButton' => notifications_call_answerButton,
+      'notifications_call_declineButton' => notifications_call_declineButton,
+      'notifications_call_hangUpButton' => notifications_call_hangUpButton,
+      'notifications_call_unknownCaller' => notifications_call_unknownCaller,
+      'notifications_call_activeTitle' => notifications_call_activeTitle,
+      'notifications_call_activeSeveralTitle' =>
+        notifications_call_activeSeveralTitle,
+      'notifications_call_queuedTitle' => notifications_call_queuedTitle,
+      'notifications_call_declineRingingButton' =>
+        notifications_call_declineRingingButton,
+      'notifications_call_screenShareTitle' =>
+        notifications_call_screenShareTitle,
+      'notifications_call_screenShareDescription' =>
+        notifications_call_screenShareDescription,
+      'notifications_call_outgoingTitle' => notifications_call_outgoingTitle,
+      'notifications_signaling_title' => notifications_signaling_title,
+      'notifications_signaling_description' =>
+        notifications_signaling_description,
       'notifications_missedCall_title' => notifications_missedCall_title,
       'notifications_missedCall_unknownCaller' =>
         notifications_missedCall_unknownCaller,
@@ -2645,6 +2665,29 @@ extension AppLocalizationsExtension on AppLocalizations {
             'notifications_errorSnackBar_sipRegistrationFailed_WithSystemReason requires 1 arguments',
           ),
         },
+      'notifications_call_incomingDescription' => switch (args) {
+        [final String callerName] => notifications_call_incomingDescription(
+          callerName,
+        ),
+        _ => throw ArgumentError(
+          'notifications_call_incomingDescription requires 1 arguments',
+        ),
+      },
+      'notifications_call_incomingVideoDescription' => switch (args) {
+        [final String callerName] =>
+          notifications_call_incomingVideoDescription(callerName),
+        _ => throw ArgumentError(
+          'notifications_call_incomingVideoDescription requires 1 arguments',
+        ),
+      },
+      'notifications_call_queuedDescription' => switch (args) {
+        [final String callerName] => notifications_call_queuedDescription(
+          callerName,
+        ),
+        _ => throw ArgumentError(
+          'notifications_call_queuedDescription requires 1 arguments',
+        ),
+      },
       'numberActions_callFrom' => switch (args) {
         [final String number] => numberActions_callFrom(number),
         _ => throw ArgumentError('numberActions_callFrom requires 1 arguments'),

@@ -87,23 +87,23 @@ class QueuedCallNotificationBuilder(
             .apply {
                 setSmallIcon(content.smallIcon)
                 setCategory(NotificationCompat.CATEGORY_CALL)
-                setContentTitle(context.getString(R.string.queued_call_title))
-                setContentText(context.getString(R.string.queued_call_description, content.callerName))
+                setContentTitle(NotificationText.QUEUED_CALL_TITLE.get(context))
+                setContentText(NotificationText.QUEUED_CALL_DESCRIPTION.get(context, content.callerName))
                 setOngoing(true)
                 setOnlyAlertOnce(true)
                 setVisibility(Notification.VISIBILITY_PUBLIC)
                 setContentIntent(buildOpenAppIntent(context))
-                addAction(action(R.drawable.ic_call_hungup, R.string.queued_call_decline_ringing_button_text, declineRinging))
-                addAction(action(R.drawable.ic_call_answer, R.string.queued_call_answer_button_text, answer))
+                addAction(action(R.drawable.ic_call_hungup, NotificationText.DECLINE_RINGING_BUTTON, declineRinging))
+                addAction(action(R.drawable.ic_call_answer, NotificationText.ANSWER_BUTTON, answer))
             }.build()
     }
 
     private fun action(
         iconRes: Int,
-        textRes: Int,
+        text: NotificationText,
         intent: PendingIntent,
     ): Notification.Action =
         Notification.Action
-            .Builder(Icon.createWithResource(context, iconRes), context.getString(textRes), intent)
+            .Builder(Icon.createWithResource(context, iconRes), text.get(context), intent)
             .build()
 }

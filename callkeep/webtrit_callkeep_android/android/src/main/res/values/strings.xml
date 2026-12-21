@@ -6,7 +6,7 @@
     <string name="incoming_video_call_description">You have an incoming video call from %1$s</string>
     <string name="answer_call_button_text">Answer</string>
     <string name="decline_button_text">Decline</string>
-    <string name="hang_up_button_text">Hung up</string>
+    <string name="hang_up_button_text">Hang up</string>
     <string name="push_notification_incoming_call_channel_title">Incoming call</string>
     <string name="push_notification_active_call_channel_title">Active call</string>
     <string name="push_notification_active_calls_channel_title">Active calls</string>
@@ -23,7 +23,6 @@
     <string name="push_notification_queued_call_channel_description">Calls waiting while another call rings</string>
     <string name="queued_call_title">Call waiting</string>
     <string name="queued_call_description">%1$s is waiting while another call rings</string>
-    <string name="queued_call_answer_button_text">Answer</string>
     <string name="queued_call_decline_ringing_button_text">Decline current</string>
     <string name="screen_share_channel_title">Screen sharing</string>
     <string name="screen_share_channel_description">Shown while your screen is shared in a call</string>

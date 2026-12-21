@@ -2432,6 +2432,63 @@ class AppLocalizationsPt extends AppLocalizations {
   String get notifications_successSnackBar_appOnline => 'Seu aplicativo está online';
 
   @override
+  String notifications_call_incomingDescription(String callerName) {
+    return 'Você está recebendo uma chamada de $callerName';
+  }
+
+  @override
+  String get notifications_call_incomingVideoTitle => 'Videochamada recebida';
+
+  @override
+  String notifications_call_incomingVideoDescription(String callerName) {
+    return 'Você está recebendo uma videochamada de $callerName';
+  }
+
+  @override
+  String get notifications_call_answerButton => 'Atender';
+
+  @override
+  String get notifications_call_declineButton => 'Recusar';
+
+  @override
+  String get notifications_call_hangUpButton => 'Desligar';
+
+  @override
+  String get notifications_call_unknownCaller => 'Desconhecido';
+
+  @override
+  String get notifications_call_activeTitle => 'Chamada ativa';
+
+  @override
+  String get notifications_call_activeSeveralTitle => 'Chamadas ativas';
+
+  @override
+  String get notifications_call_queuedTitle => 'Chamada em espera';
+
+  @override
+  String notifications_call_queuedDescription(String callerName) {
+    return '$callerName está aguardando enquanto outra chamada toca';
+  }
+
+  @override
+  String get notifications_call_declineRingingButton => 'Recusar a atual';
+
+  @override
+  String get notifications_call_screenShareTitle => 'Compartilhando sua tela';
+
+  @override
+  String get notifications_call_screenShareDescription => 'A outra pessoa na chamada vê sua tela';
+
+  @override
+  String get notifications_call_outgoingTitle => 'Chamada efetuada';
+
+  @override
+  String get notifications_signaling_title => 'Serviço de chamadas';
+
+  @override
+  String get notifications_signaling_description => 'Aguardando chamadas recebidas';
+
+  @override
   String get notifications_missedCall_title => 'Chamada perdida';
 
   @override

@@ -2415,6 +2415,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifications_successSnackBar_appOnline => 'Your application is online';
 
   @override
+  String notifications_call_incomingDescription(String callerName) {
+    return 'You have an incoming call from $callerName';
+  }
+
+  @override
+  String get notifications_call_incomingVideoTitle => 'Incoming video call';
+
+  @override
+  String notifications_call_incomingVideoDescription(String callerName) {
+    return 'You have an incoming video call from $callerName';
+  }
+
+  @override
+  String get notifications_call_answerButton => 'Answer';
+
+  @override
+  String get notifications_call_declineButton => 'Decline';
+
+  @override
+  String get notifications_call_hangUpButton => 'Hang up';
+
+  @override
+  String get notifications_call_unknownCaller => 'Unknown caller';
+
+  @override
+  String get notifications_call_activeTitle => 'Active call';
+
+  @override
+  String get notifications_call_activeSeveralTitle => 'Active calls';
+
+  @override
+  String get notifications_call_queuedTitle => 'Call waiting';
+
+  @override
+  String notifications_call_queuedDescription(String callerName) {
+    return '$callerName is waiting while another call rings';
+  }
+
+  @override
+  String get notifications_call_declineRingingButton => 'Decline current';
+
+  @override
+  String get notifications_call_screenShareTitle => 'Sharing your screen';
+
+  @override
+  String get notifications_call_screenShareDescription => 'The other side of the call sees your screen';
+
+  @override
+  String get notifications_call_outgoingTitle => 'Outgoing call';
+
+  @override
+  String get notifications_signaling_title => 'Call service';
+
+  @override
+  String get notifications_signaling_description => 'Waiting for incoming calls';
+
+  @override
   String get notifications_missedCall_title => 'Missed Call';
 
   @override

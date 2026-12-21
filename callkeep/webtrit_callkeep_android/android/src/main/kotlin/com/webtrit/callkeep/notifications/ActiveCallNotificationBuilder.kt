@@ -21,15 +21,15 @@ class ActiveCallNotificationBuilder : NotificationBuilder() {
     }
 
     override fun build(): Notification {
-        val title = context.getString(titleResource(callsMetaData))
+        val title = title(callsMetaData).get(context)
 
-        val text = callsMetaData.joinToString { it.name ?: context.getString(R.string.unknown_caller) }
+        val text = callsMetaData.joinToString { it.name ?: NotificationText.UNKNOWN_CALLER.get(context) }
 
         val hungUpAction: Notification.Action =
             Notification.Action
                 .Builder(
                     Icon.createWithResource(context, R.drawable.ic_call_hungup),
-                    context.getString(R.string.hang_up_button_text),
+                    NotificationText.HANG_UP_BUTTON.get(context),
                     getHungUpCallIntent(callsMetaData.firstOrNull()),
                 ).build()
 
@@ -74,18 +74,18 @@ class ActiveCallNotificationBuilder : NotificationBuilder() {
          * side has not answered yet - its metadata says DIALING - is shown as an outgoing call
          * rather than as an active one; several calls are always "active calls".
          */
-        internal fun titleResource(callsMetaData: List<CallMetadata>): Int =
+        internal fun title(callsMetaData: List<CallMetadata>): NotificationText =
             when {
                 callsMetaData.size > 1 -> {
-                    R.string.push_notification_active_calls_channel_title
+                    NotificationText.ACTIVE_CALLS_TITLE
                 }
 
                 callsMetaData.singleOrNull()?.connectionState == CallConnectionState.DIALING -> {
-                    R.string.push_notification_outgoing_call_title
+                    NotificationText.OUTGOING_CALL_TITLE
                 }
 
                 else -> {
-                    R.string.push_notification_active_call_channel_title
+                    NotificationText.ACTIVE_CALL_TITLE
                 }
             }
 

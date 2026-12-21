@@ -21,7 +21,7 @@ class ScreenShareNotificationBuilder : NotificationBuilder() {
             Notification.Action
                 .Builder(
                     Icon.createWithResource(context, R.drawable.ic_call_hungup),
-                    context.getString(R.string.screen_share_stop_button_text),
+                    NotificationText.SCREEN_SHARE_STOP_BUTTON.get(context),
                     stopIntent(),
                 ).build()
 
@@ -31,8 +31,8 @@ class ScreenShareNotificationBuilder : NotificationBuilder() {
                 setSmallIcon(R.drawable.ic_notification)
                 setOngoing(true)
                 setOnlyAlertOnce(true)
-                setContentTitle(context.getString(R.string.screen_share_notification_title))
-                setContentText(context.getString(R.string.screen_share_notification_text))
+                setContentTitle(NotificationText.SCREEN_SHARE_TITLE.get(context))
+                setContentText(NotificationText.SCREEN_SHARE_DESCRIPTION.get(context))
                 setContentIntent(buildOpenAppIntent(context))
                 setAutoCancel(false)
                 setCategory(Notification.CATEGORY_SERVICE)

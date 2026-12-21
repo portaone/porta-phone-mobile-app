@@ -117,6 +117,16 @@ Implemented by: `SoundApi`
 
 ---
 
+### `PHostNotificationTextsApi`
+
+Implemented by: `NotificationTextsApi`
+
+| Method                        | Description                                                                                    |
+|-------------------------------|------------------------------------------------------------------------------------------------|
+| `setNotificationTexts(texts)` | Store the call notification texts in the app's language (notifications.md, Notification texts) |
+
+---
+
 ### `PHostBackgroundPushNotificationIsolateBootstrapApi`
 
 Implemented by: `BackgroundPushNotificationIsolateBootstrapApi`

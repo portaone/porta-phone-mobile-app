@@ -93,6 +93,13 @@ abstract class SignalingServicePlatform extends PlatformInterface {
   /// do not run a persistent background service (e.g. iOS).
   Future<void> stopService() async {}
 
+  /// Sets the title and the description of the notification the persistent background service
+  /// shows, in the language the app shows. They are stored, so the service says the same when it
+  /// is started without the app (after a boot or a restart); a running service shows them at
+  /// once. Call it again whenever that language changes. No-op on platforms without a persistent
+  /// background service (e.g. iOS).
+  Future<void> setNotificationTexts({required String title, required String description}) async {}
+
   /// Restores the persistent foreground service if it was killed by the OS.
   ///
   /// Called from the push-notification callback after the temporary push

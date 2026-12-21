@@ -2449,6 +2449,63 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notifications_successSnackBar_appOnline => 'Votre application est en ligne';
 
   @override
+  String notifications_call_incomingDescription(String callerName) {
+    return 'Vous avez un appel entrant de $callerName';
+  }
+
+  @override
+  String get notifications_call_incomingVideoTitle => 'Appel vidéo entrant';
+
+  @override
+  String notifications_call_incomingVideoDescription(String callerName) {
+    return 'Vous avez un appel vidéo entrant de $callerName';
+  }
+
+  @override
+  String get notifications_call_answerButton => 'Répondre';
+
+  @override
+  String get notifications_call_declineButton => 'Refuser';
+
+  @override
+  String get notifications_call_hangUpButton => 'Raccrocher';
+
+  @override
+  String get notifications_call_unknownCaller => 'Appelant inconnu';
+
+  @override
+  String get notifications_call_activeTitle => 'Appel en cours';
+
+  @override
+  String get notifications_call_activeSeveralTitle => 'Appels en cours';
+
+  @override
+  String get notifications_call_queuedTitle => 'Appel en attente';
+
+  @override
+  String notifications_call_queuedDescription(String callerName) {
+    return '$callerName attend pendant qu\'un autre appel sonne';
+  }
+
+  @override
+  String get notifications_call_declineRingingButton => 'Refuser l\'appel actuel';
+
+  @override
+  String get notifications_call_screenShareTitle => 'Partage de votre écran';
+
+  @override
+  String get notifications_call_screenShareDescription => 'Votre interlocuteur voit votre écran';
+
+  @override
+  String get notifications_call_outgoingTitle => 'Appel sortant';
+
+  @override
+  String get notifications_signaling_title => 'Service d\'appels';
+
+  @override
+  String get notifications_signaling_description => 'En attente d\'appels entrants';
+
+  @override
   String get notifications_missedCall_title => 'Appel manqué';
 
   @override

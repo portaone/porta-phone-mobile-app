@@ -4360,6 +4360,108 @@ abstract class AppLocalizations {
   /// **'Your application is online'**
   String get notifications_successSnackBar_appOnline;
 
+  /// Body of the Android notification of a ringing audio call. {callerName} is the caller's name or number.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an incoming call from {callerName}'**
+  String notifications_call_incomingDescription(String callerName);
+
+  /// Title of the Android notification of a ringing video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call'**
+  String get notifications_call_incomingVideoTitle;
+
+  /// Body of the Android notification of a ringing video call. {callerName} is the caller's name or number.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an incoming video call from {callerName}'**
+  String notifications_call_incomingVideoDescription(String callerName);
+
+  /// Button of an Android call notification that answers a ringing or a waiting call.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get notifications_call_answerButton;
+
+  /// Button of an Android call notification that declines a ringing call.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get notifications_call_declineButton;
+
+  /// Button of the Android notification of a call in progress that ends the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Hang up'**
+  String get notifications_call_hangUpButton;
+
+  /// Shown in an Android call notification in place of a caller without a name or number.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown caller'**
+  String get notifications_call_unknownCaller;
+
+  /// Title of the Android notification of one call in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Active call'**
+  String get notifications_call_activeTitle;
+
+  /// Title of the Android notification of several calls in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Active calls'**
+  String get notifications_call_activeSeveralTitle;
+
+  /// Title of the Android notification of a call that waits while another incoming call rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Call waiting'**
+  String get notifications_call_queuedTitle;
+
+  /// Body of the Android notification of a call that waits while another incoming call rings. {callerName} is the waiting caller's name or number.
+  ///
+  /// In en, this message translates to:
+  /// **'{callerName} is waiting while another call rings'**
+  String notifications_call_queuedDescription(String callerName);
+
+  /// Button of the notification of a waiting call: declines the call ringing now, so the waiting one rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline current'**
+  String get notifications_call_declineRingingButton;
+
+  /// Title of the Android notification shown while the screen is shared in a call.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your screen'**
+  String get notifications_call_screenShareTitle;
+
+  /// Body of the Android notification shown while the screen is shared in a call.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side of the call sees your screen'**
+  String get notifications_call_screenShareDescription;
+
+  /// Title of the Android notification of an outgoing call the other side has not answered yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing call'**
+  String get notifications_call_outgoingTitle;
+
+  /// Title of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode).
+  ///
+  /// In en, this message translates to:
+  /// **'Call service'**
+  String get notifications_signaling_title;
+
+  /// Body of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode).
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for incoming calls'**
+  String get notifications_signaling_description;
+
   /// No description provided for @notifications_missedCall_title.
   ///
   /// In en, this message translates to:

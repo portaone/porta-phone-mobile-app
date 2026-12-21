@@ -137,14 +137,14 @@ internal class StandaloneIncomingCallNotificationBuilder : NotificationBuilder()
                     Notification.Action
                         .Builder(
                             Icon.createWithResource(context, R.drawable.ic_call_hungup),
-                            context.getString(R.string.decline_button_text),
+                            NotificationText.DECLINE_BUTTON.get(context),
                             declineIntent,
                         ).build(),
                 ).addAction(
                     Notification.Action
                         .Builder(
                             Icon.createWithResource(context, R.drawable.ic_call_answer),
-                            context.getString(R.string.answer_call_button_text),
+                            NotificationText.ANSWER_BUTTON.get(context),
                             answerIntent,
                         ).build(),
                 ).build()

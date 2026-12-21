@@ -2398,6 +2398,63 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notifications_successSnackBar_appOnline => 'แอปพลิเคชันของคุณออนไลน์อยู่';
 
   @override
+  String notifications_call_incomingDescription(String callerName) {
+    return 'คุณมีสายเรียกเข้าจาก $callerName';
+  }
+
+  @override
+  String get notifications_call_incomingVideoTitle => 'สายวิดีโอเรียกเข้า';
+
+  @override
+  String notifications_call_incomingVideoDescription(String callerName) {
+    return 'คุณมีสายวิดีโอเรียกเข้าจาก $callerName';
+  }
+
+  @override
+  String get notifications_call_answerButton => 'รับสาย';
+
+  @override
+  String get notifications_call_declineButton => 'ปฏิเสธ';
+
+  @override
+  String get notifications_call_hangUpButton => 'วางสาย';
+
+  @override
+  String get notifications_call_unknownCaller => 'ผู้โทรที่ไม่รู้จัก';
+
+  @override
+  String get notifications_call_activeTitle => 'สายที่กำลังสนทนา';
+
+  @override
+  String get notifications_call_activeSeveralTitle => 'สายที่กำลังสนทนาหลายสาย';
+
+  @override
+  String get notifications_call_queuedTitle => 'สายที่รออยู่';
+
+  @override
+  String notifications_call_queuedDescription(String callerName) {
+    return '$callerName กำลังรอขณะที่มีสายอื่นเรียกเข้า';
+  }
+
+  @override
+  String get notifications_call_declineRingingButton => 'ปฏิเสธสายปัจจุบัน';
+
+  @override
+  String get notifications_call_screenShareTitle => 'กำลังแชร์หน้าจอของคุณ';
+
+  @override
+  String get notifications_call_screenShareDescription => 'คู่สนทนาเห็นหน้าจอของคุณ';
+
+  @override
+  String get notifications_call_outgoingTitle => 'สายโทรออก';
+
+  @override
+  String get notifications_signaling_title => 'บริการโทร';
+
+  @override
+  String get notifications_signaling_description => 'กำลังรอสายเรียกเข้า';
+
+  @override
   String get notifications_missedCall_title => 'สายที่ไม่ได้รับ';
 
   @override

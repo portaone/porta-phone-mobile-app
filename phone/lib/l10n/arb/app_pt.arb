@@ -2459,6 +2459,89 @@
   },
   "notifications_successSnackBar_appOnline": "Seu aplicativo está online",
   "@notifications_successSnackBar_appOnline": {},
+  "notifications_call_incomingDescription": "Você está recebendo uma chamada de {callerName}",
+  "@notifications_call_incomingDescription": {
+    "description": "Body of the Android notification of a ringing audio call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_incomingVideoTitle": "Videochamada recebida",
+  "@notifications_call_incomingVideoTitle": {
+    "description": "Title of the Android notification of a ringing video call."
+  },
+  "notifications_call_incomingVideoDescription": "Você está recebendo uma videochamada de {callerName}",
+  "@notifications_call_incomingVideoDescription": {
+    "description": "Body of the Android notification of a ringing video call. {callerName} is the caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_answerButton": "Atender",
+  "@notifications_call_answerButton": {
+    "description": "Button of an Android call notification that answers a ringing or a waiting call."
+  },
+  "notifications_call_declineButton": "Recusar",
+  "@notifications_call_declineButton": {
+    "description": "Button of an Android call notification that declines a ringing call."
+  },
+  "notifications_call_hangUpButton": "Desligar",
+  "@notifications_call_hangUpButton": {
+    "description": "Button of the Android notification of a call in progress that ends the call."
+  },
+  "notifications_call_unknownCaller": "Desconhecido",
+  "@notifications_call_unknownCaller": {
+    "description": "Shown in an Android call notification in place of a caller without a name or number."
+  },
+  "notifications_call_activeTitle": "Chamada ativa",
+  "@notifications_call_activeTitle": {
+    "description": "Title of the Android notification of one call in progress."
+  },
+  "notifications_call_activeSeveralTitle": "Chamadas ativas",
+  "@notifications_call_activeSeveralTitle": {
+    "description": "Title of the Android notification of several calls in progress."
+  },
+  "notifications_call_queuedTitle": "Chamada em espera",
+  "@notifications_call_queuedTitle": {
+    "description": "Title of the Android notification of a call that waits while another incoming call rings."
+  },
+  "notifications_call_queuedDescription": "{callerName} está aguardando enquanto outra chamada toca",
+  "@notifications_call_queuedDescription": {
+    "description": "Body of the Android notification of a call that waits while another incoming call rings. {callerName} is the waiting caller's name or number.",
+    "placeholders": {
+      "callerName": {
+        "type": "String"
+      }
+    }
+  },
+  "notifications_call_declineRingingButton": "Recusar a atual",
+  "@notifications_call_declineRingingButton": {
+    "description": "Button of the notification of a waiting call: declines the call ringing now, so the waiting one rings."
+  },
+  "notifications_call_screenShareTitle": "Compartilhando sua tela",
+  "@notifications_call_screenShareTitle": {
+    "description": "Title of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_screenShareDescription": "A outra pessoa na chamada vê sua tela",
+  "@notifications_call_screenShareDescription": {
+    "description": "Body of the Android notification shown while the screen is shared in a call."
+  },
+  "notifications_call_outgoingTitle": "Chamada efetuada",
+  "@notifications_call_outgoingTitle": {
+    "description": "Title of the Android notification of an outgoing call the other side has not answered yet."
+  },
+  "notifications_signaling_title": "Serviço de chamadas",
+  "@notifications_signaling_title": {
+    "description": "Title of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
+  "notifications_signaling_description": "Aguardando chamadas recebidas",
+  "@notifications_signaling_description": {
+    "description": "Body of the Android notification shown while the app keeps its connection open to receive calls (persistent incoming-call mode)."
+  },
   "notifications_missedCall_title": "Chamada perdida",
   "@notifications_missedCall_title": {},
   "notifications_missedCall_unknownCaller": "Desconhecido",

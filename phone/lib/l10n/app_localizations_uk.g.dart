@@ -2449,6 +2449,63 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notifications_successSnackBar_appOnline => 'Ваш застосунок онлайн';
 
   @override
+  String notifications_call_incomingDescription(String callerName) {
+    return 'Вхідний дзвінок від $callerName';
+  }
+
+  @override
+  String get notifications_call_incomingVideoTitle => 'Вхідний відеодзвінок';
+
+  @override
+  String notifications_call_incomingVideoDescription(String callerName) {
+    return 'Вхідний відеодзвінок від $callerName';
+  }
+
+  @override
+  String get notifications_call_answerButton => 'Відповісти';
+
+  @override
+  String get notifications_call_declineButton => 'Відхилити';
+
+  @override
+  String get notifications_call_hangUpButton => 'Завершити';
+
+  @override
+  String get notifications_call_unknownCaller => 'Невідомий абонент';
+
+  @override
+  String get notifications_call_activeTitle => 'Активний дзвінок';
+
+  @override
+  String get notifications_call_activeSeveralTitle => 'Активні дзвінки';
+
+  @override
+  String get notifications_call_queuedTitle => 'Дзвінок очікує';
+
+  @override
+  String notifications_call_queuedDescription(String callerName) {
+    return '$callerName очікує, поки дзвонить інший дзвінок';
+  }
+
+  @override
+  String get notifications_call_declineRingingButton => 'Відхилити поточний';
+
+  @override
+  String get notifications_call_screenShareTitle => 'Ви показуєте екран';
+
+  @override
+  String get notifications_call_screenShareDescription => 'Співрозмовник бачить ваш екран';
+
+  @override
+  String get notifications_call_outgoingTitle => 'Вихідний дзвінок';
+
+  @override
+  String get notifications_signaling_title => 'Служба дзвінків';
+
+  @override
+  String get notifications_signaling_description => 'Очікування вхідних дзвінків';
+
+  @override
   String get notifications_missedCall_title => 'Пропущений дзвінок';
 
   @override

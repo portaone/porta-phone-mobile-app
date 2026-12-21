@@ -326,6 +326,11 @@ abstract class WebtritCallkeepPlatform extends PlatformInterface {
     throw UnimplementedError('getDiagnosticReport() has not been implemented.');
   }
 
+  /// Stores the [texts] of the call notifications on Android; see [CallkeepNotificationTexts].
+  Future<void> setNotificationTexts(CallkeepNotificationTexts texts) {
+    throw UnimplementedError('setNotificationTexts() has not been implemented.');
+  }
+
   /// Play the ringback sound.
   /// Returns [Future] that resolves on sound was successfully played.
   Future<void> playRingbackSound() {
