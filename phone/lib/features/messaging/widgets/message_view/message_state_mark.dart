@@ -30,8 +30,9 @@ class MessageStateMark extends StatelessWidget {
 }
 
 /// Why a message did not get there, in words the user can act on; null where
-/// there is nothing to add to the mark. A refusal of the core is worded only
-/// for the codes a user can do something about ([kRefusedCodes]).
+/// there is nothing to add to the mark. A message that did not leave is
+/// worded only for the codes a user can do something about: the core's
+/// ([kRefusedCodes]) and the device's own, about its files.
 /// A number that cannot get a message is worded by the [kind] of conversation,
 /// since the provider reports a landline the same way for both.
 String? sendingFailureText(AppLocalizations l10n, SendingFailure? failure, {required ConversationKind kind}) {
@@ -42,6 +43,15 @@ String? sendingFailureText(AppLocalizations l10n, SendingFailure? failure, {requ
       kSmsTollFreeCode => l10n.messaging_MessageView_notSentSmsTollFree,
       kGroupMmsTooLargeCode => l10n.messaging_MessageListView_groupMmsReadOnly,
       kGroupMmsNotSupportedCode => l10n.messaging_MessageView_notSentGroupMmsNotSupported,
+      kAttachmentFailedCode => l10n.messaging_MessageView_notSentAttachmentFailed,
+      kAttachmentNotFoundCode => l10n.messaging_MessageView_notSentAttachmentGone,
+      OutboxAttachment.pendingUploadsFailure => l10n.messaging_MessageView_notSentPendingUploadsTooLarge,
+      // Refusals of the files of a message that an Edit can put right.
+      kFilesTooLargeCode => l10n.messaging_MessageView_notSentMmsMediaTooLarge,
+      kMmsNotSupportedCode => l10n.messaging_MessageView_notSentMmsNotSupported,
+      kTooManyAttachmentsCode => l10n.messaging_MessageView_notSentTooManyAttachments,
+      kAttachmentKindNotAllowedCode => l10n.messaging_MessageView_notSentAttachmentKindNotAllowed,
+      kAttachmentTooLargeCode => l10n.messaging_MessageView_notSentAttachmentTooLarge,
       _ => null,
     },
     DeliveryFailure(:final reason) => switch (reason) {

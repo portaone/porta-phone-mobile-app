@@ -194,7 +194,7 @@ void main() {
                 readCursors: const [],
                 fetchingHistory: false,
                 historyEndReached: true,
-                onSendMessage: (content, fromNumber) async => true,
+                onSendMessage: (content, fromNumber, files) async => true,
                 userReadUntilUpdate: (_) {},
                 onFetchHistory: () async {},
                 onRetry: (_) {},
