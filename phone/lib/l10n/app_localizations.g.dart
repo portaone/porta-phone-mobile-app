@@ -157,6 +157,132 @@ abstract class AppLocalizations {
   /// **'Yes'**
   String get alertDialogActions_yes;
 
+  /// A part of the space the files of messages take on the device, in the list under their size on the settings screen of message attachments, followed by its size. Voice messages and audio files of messages kept on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get attachmentsSettings_CachePart_audio;
+
+  /// A part of the space the files of messages take on the device, in the list under their size on the settings screen of message attachments, followed by its size. Documents, contacts and files of any other kind kept on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get attachmentsSettings_CachePart_files;
+
+  /// A part of the space the files of messages take on the device, in the list under their size on the settings screen of message attachments, followed by its size. What is kept beside the files themselves: thumbnails, and files whose message is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get attachmentsSettings_CachePart_other;
+
+  /// A part of the space the files of messages take on the device, in the list under their size on the settings screen of message attachments, followed by its size. Parts of files that were played without being downloaded in full, kept so the rest alone is fetched next time.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly downloaded'**
+  String get attachmentsSettings_CachePart_partlyDownloaded;
+
+  /// A part of the space the files of messages take on the device, in the list under their size on the settings screen of message attachments, followed by its size. Pictures of messages kept on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get attachmentsSettings_CachePart_photos;
+
+  /// A part of the space the files of messages take on the device, in the list under their size on the settings screen of message attachments, followed by its size. Videos of messages kept on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get attachmentsSettings_CachePart_videos;
+
+  /// Under the row of the files kept on the device, on the settings screen of message attachments: what they are and what Clear means.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, videos and files of messages kept on this device, with their thumbnails. Clearing frees space; a file is downloaded again when it is shown or opened.'**
+  String get attachmentsSettings_Cache_description;
+
+  /// The row of the settings of message attachments that shows how much the downloaded files take on the device, with Clear under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Files on this device'**
+  String get attachmentsSettings_Cache_title;
+
+  /// Heading of the rows of the settings of message attachments that say how large a received file is downloaded ahead on each network.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic download'**
+  String get attachmentsSettings_Heading_autoDownload;
+
+  /// Heading of the rows of the settings of message attachments about the files kept on the device: their size, Clear, how long and how much is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get attachmentsSettings_Heading_storage;
+
+  /// A row of the settings of message attachments: after how long without use a downloaded file is removed from the device. The value is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove files not opened for'**
+  String get attachmentsSettings_Tile_keepDays;
+
+  /// A row of the settings of message attachments: the largest file of a received message downloaded ahead while on mobile data. The value is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Download automatically on mobile data'**
+  String get attachmentsSettings_Tile_mobileLimit;
+
+  /// A row of the settings of message attachments: the size the cache is kept under by removing the files used longest ago. The value is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache size limit'**
+  String get attachmentsSettings_Tile_sizeLimit;
+
+  /// A row of the settings of message attachments: the largest file of a received message downloaded ahead while on Wi-Fi. The value is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Download automatically on Wi-Fi'**
+  String get attachmentsSettings_Tile_wifiLimit;
+
+  /// A period of the setting how long an unused attachment is kept, in days, where it is not a week, months or a year.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{{days} day} other{{days} days}}'**
+  String attachmentsSettings_Value_days(int days);
+
+  /// A period of the setting how long an unused attachment is kept, in months.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, one{{months} month} other{{months} months}}'**
+  String attachmentsSettings_Value_months(int months);
+
+  /// The value of the size limit of the cache of attachments that sets no limit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get attachmentsSettings_Value_noLimit;
+
+  /// The value of an automatic download row that downloads nothing ahead.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get attachmentsSettings_Value_off;
+
+  /// The value of an automatic download row: files up to this size are downloaded ahead. The size is already formatted, such as 25 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'Files up to {size}'**
+  String attachmentsSettings_Value_upTo(String size);
+
+  /// A period of the setting how long an unused attachment is kept: one week.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get attachmentsSettings_Value_week;
+
+  /// A period of the setting how long an unused attachment is kept: one year.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get attachmentsSettings_Value_year;
+
   /// Shown when a user opens an autoprovisioning link that contains an invalid or expired token. The server rejects the credentials and the user must request a new configuration link.
   ///
   /// In en, this message translates to:
@@ -3508,6 +3634,48 @@ abstract class AppLocalizations {
   /// **'New chat'**
   String get messaging_ConversationBuilders_title_new;
 
+  /// The entry in a conversation's menu or info that opens the screen of all pictures, videos and files sent in the conversation, and the title of that screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Media and files'**
+  String get messaging_ConversationMedia_title;
+
+  /// The tab of the media screen of a conversation that shows its pictures and videos as a grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get messaging_ConversationMedia_tabMedia;
+
+  /// The tab of the media screen of a conversation that lists its documents, audio files, contacts and other files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get messaging_ConversationMedia_tabFiles;
+
+  /// Shown in the Media tab of a conversation's media screen when no picture or video was sent in the conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos or videos in this conversation yet'**
+  String get messaging_ConversationMedia_emptyMedia;
+
+  /// Shown in the Files tab of a conversation's media screen when no document, audio file, contact or other file was sent in the conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'No files in this conversation yet'**
+  String get messaging_ConversationMedia_emptyFiles;
+
+  /// Shown in a tab of a conversation's media screen in place of the list when the attachments could not be loaded from the server, mostly for want of a connection; a Retry button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the attachments. Check the connection and try again.'**
+  String get messaging_ConversationMedia_failure;
+
+  /// Shown at the end of a tab of a conversation's media screen when the next, older page of attachments could not be loaded; a Retry button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more'**
+  String get messaging_ConversationMedia_moreFailed;
+
   /// Shown when a conversation fails to load in the messaging screen. Condition: an error occurs while retrieving or displaying conversation data.
   ///
   /// In en, this message translates to:
@@ -3771,6 +3939,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Group messages are not available'**
   String get messaging_MessageView_notSentGroupMmsNotSupported;
+
+  /// Under "Not sent" on a message with files when one of its files could not be prepared or uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'A file could not be sent'**
+  String get messaging_MessageView_notSentAttachmentFailed;
+
+  /// Under "Not sent" on a forwarded message whose attached file is no longer on the server, or may no longer be read by the user.
+  ///
+  /// In en, this message translates to:
+  /// **'The attachment is no longer available'**
+  String get messaging_MessageView_notSentAttachmentGone;
+
+  /// Under "Not sent" on an SMS or a group message whose files together are larger than one multimedia message may be; the user can take a file off with Edit and send again.
+  ///
+  /// In en, this message translates to:
+  /// **'The files are too large for one message'**
+  String get messaging_MessageView_notSentMmsMediaTooLarge;
+
+  /// Under "Not sent" on an SMS or a group message with files when the server no longer takes files in such messages; the user can take the files off with Edit and send the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Files cannot be sent in this conversation'**
+  String get messaging_MessageView_notSentMmsNotSupported;
+
+  /// Under "Not sent" on a message with more files than one message may carry; the user can take files off with Edit and send again.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many files for one message'**
+  String get messaging_MessageView_notSentTooManyAttachments;
+
+  /// Under "Not sent" on a message with a file of a kind the conversation does not take; the user can take that file off with Edit and send again.
+  ///
+  /// In en, this message translates to:
+  /// **'A file of this kind cannot be sent here'**
+  String get messaging_MessageView_notSentAttachmentKindNotAllowed;
+
+  /// Under "Not sent" on a message with a file larger than one file of a message may be; the user can take that file off with Edit and send again.
+  ///
+  /// In en, this message translates to:
+  /// **'A file is too large to send'**
+  String get messaging_MessageView_notSentAttachmentTooLarge;
+
+  /// Under "Not sent" on a message with a file the server did not take because the files this user has uploaded and not sent yet are too large together; sending again later can pass.
+  ///
+  /// In en, this message translates to:
+  /// **'Files waiting to be sent are too large together, try again later'**
+  String get messaging_MessageView_notSentPendingUploadsTooLarge;
+
+  /// Entry of the menu of a message with attached files: hand the files to another app through the share sheet of the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get messaging_MessageView_share;
+
+  /// Notice shown when the user picks a file of a kind this conversation does not take.
+  ///
+  /// In en, this message translates to:
+  /// **'This kind of file cannot be sent here'**
+  String get messaging_MessageListView_attachmentKindNotAllowed;
+
+  /// Notice shown when the user picks a file larger than one file of a message may be.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large to send'**
+  String get messaging_MessageListView_attachmentTooLarge;
+
+  /// Notice shown when a voice message the user has just recorded lasts longer than a message may carry; it is not sent.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is too long to send'**
+  String get messaging_MessageListView_attachmentTooLong;
+
+  /// Notice shown when the user picks a video or an audio file that lasts longer than a message may carry; the file is not taken.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too long to send'**
+  String get messaging_MessageListView_attachmentFileTooLong;
+
+  /// Notice shown when the user picks an audio file for an SMS or a group message and the device cannot convert it to the form such a message carries sound in; the file is not taken.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio format is not supported here'**
+  String get messaging_MessageListView_attachmentFormatNotSupported;
+
+  /// Title of the question asked when the user sends an SMS or a group message whose files do not fit one multimedia message: the files would go as several messages, each charged for, so the user agrees first. count is the number of messages, always two or more.
+  ///
+  /// In en, this message translates to:
+  /// **'Send as {count} messages?'**
+  String messaging_MessageListView_splitConfirmTitle(int count);
+
+  /// Text of the question asked when the files picked for an SMS or a group message do not fit one multimedia message, under the title that says how many messages they would go as.
+  ///
+  /// In en, this message translates to:
+  /// **'These files do not fit in one message.'**
+  String get messaging_MessageListView_splitConfirmContent;
+
+  /// Button of the question asked when the files of an SMS or a group message do not fit one multimedia message: agrees to send them as several messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get messaging_MessageListView_splitConfirmSend;
+
+  /// Button of the question asked when the files of an SMS or a group message do not fit one multimedia message: sends nothing and leaves the text and the files in the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get messaging_MessageListView_splitConfirmCancel;
+
+  /// Notice shown when a file the user picked could not be read by the device, or the picker or the camera could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be read'**
+  String get messaging_MessageListView_attachmentUnreadable;
+
+  /// Entry of the menu of the attach button of a conversation: pick photos and videos from the gallery of the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and videos'**
+  String get messaging_AttachMenu_gallery;
+
+  /// Entry of the menu of the attach button of a conversation: take a photo with the camera and attach it.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get messaging_AttachMenu_cameraPhoto;
+
+  /// Entry of the menu of the attach button of a conversation: record a video with the camera and attach it.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a video'**
+  String get messaging_AttachMenu_cameraVideo;
+
+  /// Entry of the menu of the attach button of a conversation: pick any file with the file picker of the device; it is sent as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get messaging_AttachMenu_file;
+
+  /// Entry of the menu of the attach button of a conversation: choose a contact and send it.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get messaging_AttachMenu_contact;
+
+  /// Name of a picture attached to a message, where the file has no name of its own; also its accessibility name.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get messaging_Attachment_photo;
+
+  /// Mark on an animated picture (a GIF) attached to a message while it is shown still; also the accessibility name of such a picture. The name of the format, not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'GIF'**
+  String get messaging_Attachment_gif;
+
+  /// Name of a video attached to a message, where the file has no name of its own; also its accessibility name.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get messaging_Attachment_video;
+
+  /// Name of a voice message recorded in the app and sent in a conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get messaging_Attachment_voice;
+
+  /// Name of an audio file attached to a message, where the file has no name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get messaging_Attachment_audio;
+
+  /// Name of a document attached to a message, where the file has no name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get messaging_Attachment_document;
+
+  /// Name of a contact sent in a message, shown until the name of the contact itself is read from the file.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get messaging_Attachment_contact;
+
+  /// Name of a file attached to a message, where the file has no name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get messaging_Attachment_file;
+
+  /// What a message with several attached files is shown as where the files themselves are not drawn: in the list of conversations, in a quote, on a watch. Always two or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attachments'**
+  String messaging_Attachment_several(int count);
+
+  /// Shown under the name of a file in a message after a tap, when the device has no app that opens files of this type.
+  ///
+  /// In en, this message translates to:
+  /// **'No app can open this file'**
+  String get messaging_Attachment_noAppToOpen;
+
+  /// Shown under the name of a file in a message after a tap, when the file could not be downloaded; another tap tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be downloaded'**
+  String get messaging_Attachment_downloadFailed;
+
+  /// Shown in a received message in place of a file the server is still fetching from the mobile operator.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the attachment'**
+  String get messaging_Attachment_importing;
+
+  /// Shown in a received message in place of a file the server could not fetch from the mobile operator.
+  ///
+  /// In en, this message translates to:
+  /// **'The attachment was not received'**
+  String get messaging_Attachment_importFailed;
+
+  /// Shown under the name of a file in the user's own message when that file could not be prepared or uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be sent'**
+  String get messaging_Attachment_notSent;
+
+  /// Notice shown when the user presses the button that records a voice message and the app may not use the microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone to record a voice message'**
+  String get messaging_MessageListView_microphoneDenied;
+
+  /// Notice shown when the user chooses to take a photo or record a video for a message and the app may not use the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the camera to take a photo or record a video'**
+  String get messaging_MessageListView_cameraDenied;
+
+  /// Notice shown when the recording of a voice message could not be started or was not kept.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice message could not be recorded'**
+  String get messaging_MessageListView_voiceFailed;
+
+  /// Accessibility name of the button of the voice message panel that throws the recording away and brings the message field back.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the recording'**
+  String get messaging_VoicePanel_cancel;
+
+  /// Accessibility name of the button of the voice message panel that ends the recording and sends it as a voice message.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the voice message'**
+  String get messaging_VoicePanel_send;
+
+  /// What a screen reader says for the timer of the voice message panel while the recording runs; duration arrives already worded, e.g. '12 seconds'.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, {duration}'**
+  String messaging_VoicePanel_recording(String duration);
+
+  /// What a screen reader says for the timer of the voice message panel once the recording has stopped, at its limit or because a call came, and waits to be sent; duration arrives already worded, e.g. '2 minutes'.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded, {duration}'**
+  String messaging_VoicePanel_recorded(String duration);
+
+  /// Shown under a voice message or an audio file in a message after a tap on play, when it could not be downloaded or played; another tap tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be played'**
+  String get messaging_Attachment_playFailed;
+
+  /// Accessibility name of the button that closes the full-screen view of a picture of a message.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get messaging_AttachmentViewer_close;
+
+  /// Header of the full-screen viewer of the pictures and videos of a message or a conversation: which item is shown, of how many, e.g. '2 of 4'.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}'**
+  String messaging_AttachmentViewer_position(int position, int count);
+
+  /// Shown in the full-screen view of a picture of a message when the picture could not be downloaded; a retry button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture could not be loaded'**
+  String get messaging_AttachmentViewer_failure;
+
+  /// Shown in the full-screen view of a video of a message when the video could not be played; a retry button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be played'**
+  String get messaging_AttachmentViewer_videoFailure;
+
+  /// Accessibility name and tooltip of the menu button in the full-screen view of a picture or a video of a message; the menu holds download, save to gallery and share.
+  ///
+  /// In en, this message translates to:
+  /// **'File actions'**
+  String get messaging_AttachmentViewer_menu;
+
+  /// Menu entry in the full-screen view of a picture or a video of a message: download the file and keep it on the device, inside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get messaging_AttachmentViewer_download;
+
+  /// Menu entry in the full-screen view of a picture or a video of a message: save the file into the photo gallery of the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to gallery'**
+  String get messaging_AttachmentViewer_saveToGallery;
+
+  /// Menu entry in the full-screen view of a picture or a video of a message: hand the file to another app through the share sheet of the system.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get messaging_AttachmentViewer_share;
+
+  /// Notice shown in the full-screen view of a picture or a video of a message after its file was downloaded to the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get messaging_AttachmentViewer_downloaded;
+
+  /// Notice shown in the full-screen view of a picture or a video of a message after the file was saved into the photo gallery of the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to gallery'**
+  String get messaging_AttachmentViewer_savedToGallery;
+
+  /// Notice shown in the full-screen view of a picture or a video of a message when downloading, saving to the gallery or sharing the file did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That could not be done. Try again'**
+  String get messaging_AttachmentViewer_actionFailed;
 
   /// Under "Not sent" on a group message the SMS provider refused from this sender number (toll-free numbers cannot send group messages).
   ///
@@ -6706,6 +7216,12 @@ abstract class AppLocalizations {
   /// **'Delete account'**
   String get settings_ListViewTileTitle_accountDelete;
 
+  /// A row of the settings list that opens the settings of message attachments: automatic download and the files kept on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Message attachments'**
+  String get settings_ListViewTileTitle_attachments;
+
   /// No description provided for @settings_ListViewTileTitle_call_codecs.
   ///
   /// In en, this message translates to:
@@ -8763,6 +9279,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send'**
   String get messaging_SemanticsLabel_send;
+
+  /// Accessibility name of the button, beside the field a message is written in, that lets the user pick files to send with the message.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a file'**
+  String get messaging_SemanticsLabel_attach;
+
+  /// Accessibility name of the button on a picked file, above the message field, that takes the file off the message before it is sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String messaging_SemanticsLabel_removeAttachment(String name);
+
+  /// Accessibility name of a file in a message; pressing it downloads the file and opens it in another app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String messaging_SemanticsLabel_attachmentOpen(String name);
+
+  /// Accessibility name of a phone number on a contact received in a message; pressing it calls the number.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}'**
+  String messaging_SemanticsLabel_attachmentCall(String number);
+
+  /// Accessibility name of the microphone button beside the message field; pressing it starts recording a voice message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get messaging_SemanticsLabel_recordVoice;
+
+  /// Accessibility name of a voice message in a conversation; duration arrives already worded, e.g. '12 seconds'. The play button beside it has a name of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message, {duration}'**
+  String messaging_SemanticsLabel_attachmentVoice(String duration);
+
+  /// Accessibility name of the button that starts or resumes the playback of a voice message, an audio file or a video of a conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get messaging_SemanticsLabel_attachmentPlay;
+
+  /// Accessibility name of the button that pauses the playback of a voice message, an audio file or a video of a conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get messaging_SemanticsLabel_attachmentPause;
+
+  /// What a screen reader says for the playback slider of a voice message, an audio file or a video of a conversation: how far into it, of how long. Both arrive already worded, e.g. '5 seconds' and '10 seconds'.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {duration}'**
+  String messaging_SemanticsValue_attachmentPlaybackPosition(String position, String duration);
+
+  /// Accessibility name of the placeholder shown in a message for a file the server has not made available yet.
+  ///
+  /// In en, this message translates to:
+  /// **'The attachment is not available yet'**
+  String get messaging_SemanticsLabel_attachmentUnavailable;
+
+  /// Accessibility name of a file in the user's own message that is still being prepared or uploaded; kind is the name of the kind of file, as "Photo" or "Video".
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, being sent'**
+  String messaging_SemanticsLabel_attachmentSending(String kind);
+
+  /// Accessibility name of a file in the user's own message that could not be prepared or uploaded; the message was not sent because of it. Kind is the name of the kind of file, as "Photo" or "Video".
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, could not be sent'**
+  String messaging_SemanticsLabel_attachmentFailed(String kind);
 
   /// Accessibility name of the button that opens who the chat is with, or the members of a group.
   ///

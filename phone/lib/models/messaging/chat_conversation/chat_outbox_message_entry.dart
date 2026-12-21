@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/outbox_attachment.dart';
 import '../outbox_thread.dart';
 import 'chat_message.dart';
 
@@ -29,6 +30,12 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
   @override
   final DateTime? createdAt;
 
+  /// The files it carries, with how far each has come. They are rows of their
+  /// own, written by the attachments outbox worker one at a time, and are read with the
+  /// entry: writing the entry never writes them.
+  @override
+  final List<OutboxAttachment> attachments;
+
   const ChatOutboxMessageEntry({
     required this.idKey,
     required this.content,
@@ -41,6 +48,7 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
     this.state = ChatOutboxState.pending,
     this.failureCode,
     this.createdAt,
+    this.attachments = const [],
   });
 
   @override
@@ -56,6 +64,7 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
     state,
     failureCode,
     createdAt,
+    attachments,
   ];
 
   @override
@@ -72,6 +81,7 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
     int? sendAttempts,
     ChatOutboxState? state,
     DateTime? createdAt,
+    List<OutboxAttachment>? attachments,
   }) {
     return ChatOutboxMessageEntry(
       idKey: idKey ?? this.idKey,
@@ -84,6 +94,7 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
       createdAt: createdAt ?? this.createdAt,
+      attachments: attachments ?? this.attachments,
       // Set only by toFailed and retry: any other change keeps the refusal.
       failureCode: failureCode,
     );
@@ -119,6 +130,7 @@ class ChatOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
       state: state,
       failureCode: failureCode,
       createdAt: createdAt,
+      attachments: attachments,
     );
   }
 

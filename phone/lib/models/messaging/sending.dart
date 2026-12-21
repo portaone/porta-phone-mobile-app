@@ -33,14 +33,17 @@ sealed class SendingFailure extends Equatable {
   const SendingFailure();
 }
 
-/// The core refused the message: it never left the server. [code] is the
-/// core's refusal code, kept by the outbox.
+/// The message did not leave: the core refused it, or the device gave up on
+/// it before the core had it, as when one of its files failed. [code] says
+/// which and why - the core's refusal code or the device's own word, kept by
+/// the outbox in the one place; what a code means to the user and whether
+/// sending again can help is told by the code alone.
 final class NotSent extends SendingFailure {
   const NotSent(this.code);
 
   final String code;
 
-  /// The refusal an outbox entry kept, if it has one.
+  /// What an outbox entry kept of why it was given up on, if anything.
   static NotSent? of(String? code) => code == null ? null : NotSent(code);
 
   @override
@@ -59,7 +62,7 @@ final class DeliveryFailure extends SendingFailure {
 }
 
 /// Where a message still in the outbox stands: on its way, or given up on
-/// (it never reached the server), with the core's refusal when there was one.
+/// (it never left), with the code of why when there was one.
 /// A stored message says the rest itself.
 extension ThreadOutboxEntrySending on ThreadOutboxEntry {
   SendingStatus get sendingStatus => isFailed ? SendingStatus.notSent : SendingStatus.pending;

@@ -118,6 +118,7 @@ class _AppState extends State<App> {
         encodingPresetRepository: context.read<EncodingPresetRepository>(),
         iceSettingsRepository: context.read<IceSettingsRepository>(),
         callAudioSettingsRepository: context.read<CallAudioSettingsRepository>(),
+        attachmentsSettingsRepository: context.read<AttachmentsSettingsRepository>(),
         incomingCallTypeRepository: context.read<IncomingCallTypeRepository>(),
         peerConnectionSettingsRepository: context.read<PeerConnectionSettingsRepository>(),
         videoCapturingSettingsRepository: context.read<VideoCapturingSettingsRepository>(),
@@ -126,6 +127,8 @@ class _AppState extends State<App> {
         themeModeRepository: context.read<ThemeModeRepository>(),
         userLocalDatasource: context.read<UserLocalDatasource>(),
         appDatabase: context.read<AppDatabase>(),
+        attachmentFolders: [context.read<AppPath>().outboxAttachmentsPath],
+        attachmentsCachePath: context.read<AppPath>().attachmentsCachePath,
       ),
     );
 

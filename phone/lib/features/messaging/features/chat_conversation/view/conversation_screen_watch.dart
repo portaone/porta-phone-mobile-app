@@ -95,7 +95,8 @@ class ConversationWatchChat extends StatelessWidget {
 
     ConversationWatchMessage sending(ChatOutboxMessageEntry entry) => ConversationWatchMessage(
       key: entry.idKey,
-      text: entry.content,
+      // A watch shows no files: they are a line of text above the message's own.
+      text: [?entry.attachments.line(l10n), if (entry.content.isNotEmpty) entry.content].join('\n'),
       mine: true,
       time: entry.isFailed ? entry.createdAt : null,
       mark: entry.isFailed ? null : ConversationWatchMark.pending,
@@ -106,7 +107,10 @@ class ConversationWatchChat extends StatelessWidget {
       key: message.idKey,
       text: message.deletedAt != null || deletes[message.idKey]?.isFailed == false
           ? l10n.messaging_MessageView_deleted
-          : edits[message.idKey]?.newContent ?? message.content,
+          : [
+              ?message.attachments.line(l10n),
+              if ((edits[message.idKey]?.newContent ?? message.content) case final text when text.isNotEmpty) text,
+            ].join('\n'),
       mine: message.senderId == userId,
       time: message.createdAt,
       senderId: group ? message.senderId : null,

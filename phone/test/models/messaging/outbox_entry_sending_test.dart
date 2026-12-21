@@ -14,6 +14,8 @@ class _Entry implements ThreadOutboxEntry {
   @override
   int get sendAttempts => 0;
   @override
+  List<OutboxAttachment> get attachments => const [];
+  @override
   DateTime? get createdAt => null;
 }
 
