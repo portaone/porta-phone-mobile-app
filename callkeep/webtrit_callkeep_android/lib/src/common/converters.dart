@@ -183,6 +183,30 @@ extension CallkeepAndroidOptionsConverter on CallkeepAndroidOptions {
   }
 }
 
+extension CallkeepNotificationTextsConverter on CallkeepNotificationTexts {
+  PNotificationTexts toPigeon() {
+    return PNotificationTexts(
+      incomingCallTitle: incomingCallTitle,
+      incomingCallDescription: incomingCallDescription,
+      incomingVideoCallTitle: incomingVideoCallTitle,
+      incomingVideoCallDescription: incomingVideoCallDescription,
+      answerButton: answerButton,
+      declineButton: declineButton,
+      hangUpButton: hangUpButton,
+      unknownCaller: unknownCaller,
+      outgoingCallTitle: outgoingCallTitle,
+      activeCallTitle: activeCallTitle,
+      activeCallsTitle: activeCallsTitle,
+      queuedCallTitle: queuedCallTitle,
+      queuedCallDescription: queuedCallDescription,
+      declineRingingButton: declineRingingButton,
+      screenShareTitle: screenShareTitle,
+      screenShareDescription: screenShareDescription,
+      screenShareStopButton: screenShareStopButton,
+    );
+  }
+}
+
 extension CallkeepIncomingCallWhileRingingConverter on CallkeepIncomingCallWhileRinging {
   PIncomingCallWhileRinging toPigeon() {
     switch (this) {

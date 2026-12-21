@@ -277,6 +277,30 @@ projection. Details:
 
 ---
 
+## Android: notification texts
+
+Android only. The plugin builds the call notifications (ringing, ongoing, waiting and
+screen-sharing calls) in native code, where Android would pick texts by the phone's system
+language, and its own resources are English. Give it the texts in the language the app shows,
+and again whenever that language changes:
+
+```dart
+await AndroidCallkeepUtils.notifications.setTexts(
+  CallkeepNotificationTexts(
+    incomingCallTitle: l10n.incomingCall,
+    incomingCallDescription: l10n.incomingCallFrom(CallkeepNotificationTexts.callerNamePlaceholder),
+    // ... every other text
+  ),
+);
+```
+
+The texts are stored, so a call a push brings while the app is not running is shown in the last
+language given; before the first call the English resources stand in. The names of the
+notification channels stay the plugin's. Details:
+[`webtrit_callkeep_android/docs/notifications.md`](webtrit_callkeep_android/docs/notifications.md#notification-texts).
+
+---
+
 ## Required permissions
 
 ### Android (`AndroidManifest.xml`)

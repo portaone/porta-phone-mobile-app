@@ -95,6 +95,9 @@ class WebtritCallkeepPlugin :
         SoundApi(context).let {
             PHostSoundApi.setUp(messenger, it)
         }
+        NotificationTextsApi(context).let {
+            PHostNotificationTextsApi.setUp(messenger, it)
+        }
         ConnectionsApi().let {
             PHostConnectionsApi.setUp(messenger, it)
         }
@@ -112,6 +115,7 @@ class WebtritCallkeepPlugin :
 
         PHostDiagnosticsApi.setUp(messenger, null)
         PHostSoundApi.setUp(messenger, null)
+        PHostNotificationTextsApi.setUp(messenger, null)
         PHostConnectionsApi.setUp(messenger, null)
     }
 

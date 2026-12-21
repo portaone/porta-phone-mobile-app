@@ -35,6 +35,8 @@ class WebtritCallkeepAndroid extends WebtritCallkeepPlatform {
 
   final _diagnosticsApi = PHostDiagnosticsApi();
 
+  final _notificationTextsApi = PHostNotificationTextsApi();
+
   @override
   void setDelegate(CallkeepDelegate? delegate) {
     if (delegate != null) {
@@ -230,6 +232,11 @@ class WebtritCallkeepAndroid extends WebtritCallkeepPlatform {
   @override
   Future<CallkeepAndroidCallDeliveryMode> getCallDeliveryMode() {
     return _permissionsApi.getCallDeliveryMode().then((value) => value.toCallkeep());
+  }
+
+  @override
+  Future<void> setNotificationTexts(CallkeepNotificationTexts texts) {
+    return _notificationTextsApi.setNotificationTexts(texts.toPigeon());
   }
 
   @override

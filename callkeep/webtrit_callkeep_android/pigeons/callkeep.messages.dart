@@ -393,6 +393,35 @@ abstract class PHostSoundApi {
   void stopRingbackSound();
 }
 
+/// The texts of the call notifications in the language the app shows. A description carries the
+/// caller's name where the marker `{callerName}` stands.
+class PNotificationTexts {
+  late String incomingCallTitle;
+  late String incomingCallDescription;
+  late String incomingVideoCallTitle;
+  late String incomingVideoCallDescription;
+  late String answerButton;
+  late String declineButton;
+  late String hangUpButton;
+  late String unknownCaller;
+  late String outgoingCallTitle;
+  late String activeCallTitle;
+  late String activeCallsTitle;
+  late String queuedCallTitle;
+  late String queuedCallDescription;
+  late String declineRingingButton;
+  late String screenShareTitle;
+  late String screenShareDescription;
+  late String screenShareStopButton;
+}
+
+@HostApi()
+abstract class PHostNotificationTextsApi {
+  /// Stores [texts] for every call notification built from now on, also in a process a push
+  /// starts while the app is not running.
+  void setNotificationTexts(PNotificationTexts texts);
+}
+
 @FlutterApi()
 abstract class PDelegateBackgroundRegisterFlutterApi {
   @async

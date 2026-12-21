@@ -24,6 +24,31 @@ icon), so the ringing, silent and standalone variants stay in sync.
 
 ---
 
+## Notification texts
+
+**File**: `kotlin/com/webtrit/callkeep/notifications/NotificationText.kt`
+
+Every text a call notification shows - titles, bodies, button labels, the unknown caller - is a
+`NotificationText`. Android picks string resources by the phone's system language, while the app
+lets a person choose another language inside it, and the plugin carries no translations. So the
+app hands the texts over in the language it shows (`AndroidCallkeepUtils.notifications.setTexts`,
+the host API `PHostNotificationTextsApi`), again each time that language changes.
+
+- The texts are stored in the plugin's shared preferences, so a call that a push brings while the
+  app is not running is shown in the last language the app gave.
+- A text the app has not given yet falls back to the English resource in `res/values/strings.xml`:
+  before the first `setTexts`, and in a host app that never calls it.
+- A body marks the caller's name with `{callerName}`. It is replaced as plain text, so a `%` in a
+  translation is never read as a format; the English resources keep their `%1$s`.
+- The names and descriptions of the notification channels are not notification texts: they stay
+  the plugin's English resources.
+- On API 31+ the incoming-call notification is a `Notification.CallStyle`: the system draws its
+  Answer and Decline buttons itself, in the phone's system language, and shows the caller's name as
+  the title. The texts given here appear there only as the body; the buttons and titles of API
+  26-30, and every other notification, are the app's.
+
+---
+
 ## NotificationChannelManager
 
 **File**: `kotlin/com/webtrit/callkeep/managers/NotificationChannelManager.kt`

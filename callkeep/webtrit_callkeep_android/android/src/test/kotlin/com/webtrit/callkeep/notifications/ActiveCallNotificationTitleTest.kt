@@ -4,7 +4,6 @@ import android.app.Notification
 import android.content.Context
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
-import com.webtrit.callkeep.R
 import com.webtrit.callkeep.common.ContextHolder
 import com.webtrit.callkeep.models.CallConnectionState
 import com.webtrit.callkeep.models.CallMetadata
@@ -42,8 +41,8 @@ class ActiveCallNotificationTitleTest {
     @Test
     fun `a single call with no state in its metadata is an active call`() {
         assertEquals(
-            R.string.push_notification_active_call_channel_title,
-            ActiveCallNotificationBuilder.titleResource(listOf(call("a", null))),
+            NotificationText.ACTIVE_CALL_TITLE,
+            ActiveCallNotificationBuilder.title(listOf(call("a", null))),
         )
     }
 
@@ -52,8 +51,8 @@ class ActiveCallNotificationTitleTest {
         listOf(CallConnectionState.ACTIVE, CallConnectionState.HOLDING).forEach { state ->
             assertEquals(
                 "state $state",
-                R.string.push_notification_active_call_channel_title,
-                ActiveCallNotificationBuilder.titleResource(listOf(call("a", state))),
+                NotificationText.ACTIVE_CALL_TITLE,
+                ActiveCallNotificationBuilder.title(listOf(call("a", state))),
             )
         }
     }
@@ -61,8 +60,8 @@ class ActiveCallNotificationTitleTest {
     @Test
     fun `a single dialing call is an outgoing call`() {
         assertEquals(
-            R.string.push_notification_outgoing_call_title,
-            ActiveCallNotificationBuilder.titleResource(listOf(call("a", CallConnectionState.DIALING))),
+            NotificationText.OUTGOING_CALL_TITLE,
+            ActiveCallNotificationBuilder.title(listOf(call("a", CallConnectionState.DIALING))),
         )
     }
 
@@ -76,8 +75,8 @@ class ActiveCallNotificationTitleTest {
         ).forEach { calls ->
             assertEquals(
                 "calls ${calls.map { it.connectionState }}",
-                R.string.push_notification_active_calls_channel_title,
-                ActiveCallNotificationBuilder.titleResource(calls),
+                NotificationText.ACTIVE_CALLS_TITLE,
+                ActiveCallNotificationBuilder.title(calls),
             )
         }
     }

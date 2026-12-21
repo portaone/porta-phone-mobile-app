@@ -106,13 +106,13 @@ class IncomingCallNotificationBuilder : NotificationBuilder() {
 
     private fun createNotificationAction(
         iconRes: Int,
-        textRes: Int,
+        text: NotificationText,
         intent: PendingIntent,
     ): Notification.Action =
         Notification.Action
             .Builder(
                 Icon.createWithResource(context, iconRes),
-                context.getString(textRes),
+                text.get(context),
                 intent,
             ).build()
 
@@ -128,8 +128,8 @@ class IncomingCallNotificationBuilder : NotificationBuilder() {
 
         val content = incomingCallContent(meta)
 
-        val answerButton = R.string.answer_call_button_text
-        val declineButton = R.string.decline_button_text
+        val answerButton = NotificationText.ANSWER_BUTTON
+        val declineButton = NotificationText.DECLINE_BUTTON
 
         val builder =
             baseNotificationBuilder(content.title, content.description, content.smallIcon).apply {

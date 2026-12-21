@@ -1025,6 +1025,133 @@ class PCallkeepConnection {
   }
 }
 
+/// The texts of the call notifications in the language the app shows. A description carries the
+/// caller's name where the marker `{callerName}` stands.
+class PNotificationTexts {
+  PNotificationTexts({
+    required this.incomingCallTitle,
+    required this.incomingCallDescription,
+    required this.incomingVideoCallTitle,
+    required this.incomingVideoCallDescription,
+    required this.answerButton,
+    required this.declineButton,
+    required this.hangUpButton,
+    required this.unknownCaller,
+    required this.outgoingCallTitle,
+    required this.activeCallTitle,
+    required this.activeCallsTitle,
+    required this.queuedCallTitle,
+    required this.queuedCallDescription,
+    required this.declineRingingButton,
+    required this.screenShareTitle,
+    required this.screenShareDescription,
+    required this.screenShareStopButton,
+  });
+
+  String incomingCallTitle;
+
+  String incomingCallDescription;
+
+  String incomingVideoCallTitle;
+
+  String incomingVideoCallDescription;
+
+  String answerButton;
+
+  String declineButton;
+
+  String hangUpButton;
+
+  String unknownCaller;
+
+  String outgoingCallTitle;
+
+  String activeCallTitle;
+
+  String activeCallsTitle;
+
+  String queuedCallTitle;
+
+  String queuedCallDescription;
+
+  String declineRingingButton;
+
+  String screenShareTitle;
+
+  String screenShareDescription;
+
+  String screenShareStopButton;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      incomingCallTitle,
+      incomingCallDescription,
+      incomingVideoCallTitle,
+      incomingVideoCallDescription,
+      answerButton,
+      declineButton,
+      hangUpButton,
+      unknownCaller,
+      outgoingCallTitle,
+      activeCallTitle,
+      activeCallsTitle,
+      queuedCallTitle,
+      queuedCallDescription,
+      declineRingingButton,
+      screenShareTitle,
+      screenShareDescription,
+      screenShareStopButton,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PNotificationTexts decode(Object result) {
+    result as List<Object?>;
+    return PNotificationTexts(
+      incomingCallTitle: result[0]! as String,
+      incomingCallDescription: result[1]! as String,
+      incomingVideoCallTitle: result[2]! as String,
+      incomingVideoCallDescription: result[3]! as String,
+      answerButton: result[4]! as String,
+      declineButton: result[5]! as String,
+      hangUpButton: result[6]! as String,
+      unknownCaller: result[7]! as String,
+      outgoingCallTitle: result[8]! as String,
+      activeCallTitle: result[9]! as String,
+      activeCallsTitle: result[10]! as String,
+      queuedCallTitle: result[11]! as String,
+      queuedCallDescription: result[12]! as String,
+      declineRingingButton: result[13]! as String,
+      screenShareTitle: result[14]! as String,
+      screenShareDescription: result[15]! as String,
+      screenShareStopButton: result[16]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PNotificationTexts || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(incomingCallTitle, other.incomingCallTitle) && _deepEquals(incomingCallDescription, other.incomingCallDescription) && _deepEquals(incomingVideoCallTitle, other.incomingVideoCallTitle) && _deepEquals(incomingVideoCallDescription, other.incomingVideoCallDescription) && _deepEquals(answerButton, other.answerButton) && _deepEquals(declineButton, other.declineButton) && _deepEquals(hangUpButton, other.hangUpButton) && _deepEquals(unknownCaller, other.unknownCaller) && _deepEquals(outgoingCallTitle, other.outgoingCallTitle) && _deepEquals(activeCallTitle, other.activeCallTitle) && _deepEquals(activeCallsTitle, other.activeCallsTitle) && _deepEquals(queuedCallTitle, other.queuedCallTitle) && _deepEquals(queuedCallDescription, other.queuedCallDescription) && _deepEquals(declineRingingButton, other.declineRingingButton) && _deepEquals(screenShareTitle, other.screenShareTitle) && _deepEquals(screenShareDescription, other.screenShareDescription) && _deepEquals(screenShareStopButton, other.screenShareStopButton);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PNotificationTexts(incomingCallTitle: $incomingCallTitle, incomingCallDescription: $incomingCallDescription, incomingVideoCallTitle: $incomingVideoCallTitle, incomingVideoCallDescription: $incomingVideoCallDescription, answerButton: $answerButton, declineButton: $declineButton, hangUpButton: $hangUpButton, unknownCaller: $unknownCaller, outgoingCallTitle: $outgoingCallTitle, activeCallTitle: $activeCallTitle, activeCallsTitle: $activeCallsTitle, queuedCallTitle: $queuedCallTitle, queuedCallDescription: $queuedCallDescription, declineRingingButton: $declineRingingButton, screenShareTitle: $screenShareTitle, screenShareDescription: $screenShareDescription, screenShareStopButton: $screenShareStopButton)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1117,6 +1244,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PCallkeepConnection) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
+    }    else if (value is PNotificationTexts) {
+      buffer.putUint8(157);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1196,6 +1326,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PCallkeepDisconnectCause.decode(readValue(buffer)!);
       case 156:
         return PCallkeepConnection.decode(readValue(buffer)!);
+      case 157:
+        return PNotificationTexts.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1725,6 +1857,44 @@ class PHostSoundApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+}
+
+class PHostNotificationTextsApi {
+  /// Constructor for [PHostNotificationTextsApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  PHostNotificationTextsApi({
+      BinaryMessenger? binaryMessenger,
+      String messageChannelSuffix = '',
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Stores [texts] for every call notification built from now on, also in a process a push
+  /// starts while the app is not running.
+  Future<void> setNotificationTexts(PNotificationTexts texts) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.webtrit_callkeep_android.PHostNotificationTextsApi.setNotificationTexts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[texts]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(

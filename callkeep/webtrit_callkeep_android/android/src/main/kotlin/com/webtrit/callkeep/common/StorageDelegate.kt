@@ -124,6 +124,30 @@ object StorageDelegate {
         fun getOutgoingCallTimeoutMs(context: Context): Long = sharedPreferences(context).getLong(OUTGOING_CALL_TIMEOUT_MS, DEFAULT_TIMEOUT_MS)
     }
 
+    /**
+     * The texts of the call notifications the app gave last, one entry per text, keyed by name.
+     * They outlive the process, so a call a push brings while the app is not running is shown in
+     * the app's language too.
+     */
+    object NotificationTexts {
+        private const val PREFIX = "NOTIFICATION_TEXT_"
+
+        fun save(
+            context: Context,
+            texts: Map<String, String>,
+        ) {
+            sharedPreferences(context)
+                .edit()
+                .apply { texts.forEach { (name, text) -> putString(PREFIX + name, text) } }
+                .apply()
+        }
+
+        fun get(
+            context: Context,
+            name: String,
+        ): String? = sharedPreferences(context).getString(PREFIX + name, null)
+    }
+
     object Logging {
         private const val LOG_FILE_PATH = "LOG_FILE_PATH_KEY"
 
