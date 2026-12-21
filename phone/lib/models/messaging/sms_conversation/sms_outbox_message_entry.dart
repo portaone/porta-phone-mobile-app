@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/outbox_attachment.dart';
 import '../chat_conversation/chat_outbox_message_entry.dart';
 import '../outbox_thread.dart';
 import 'sms_message.dart';
@@ -17,6 +18,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
   final int? conversationId;
   @override
   final int sendAttempts;
+
   final ChatOutboxState state;
 
   @override
@@ -27,6 +29,12 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
   /// was kept.
   @override
   final DateTime? createdAt;
+
+  /// The files it carries, with how far each has come: rows of their own,
+  /// read with the entry and never written with it, as
+  /// [ChatOutboxMessageEntry.attachments].
+  @override
+  final List<OutboxAttachment> attachments;
 
   const SmsOutboxMessageEntry({
     required this.idKey,
@@ -39,6 +47,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
     this.state = ChatOutboxState.pending,
     this.failureCode,
     this.createdAt,
+    this.attachments = const [],
   });
 
   @override
@@ -53,6 +62,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
     state,
     failureCode,
     createdAt,
+    attachments,
   ];
 
   @override
@@ -68,6 +78,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
     int? sendAttempts,
     ChatOutboxState? state,
     DateTime? createdAt,
+    List<OutboxAttachment>? attachments,
   }) {
     return SmsOutboxMessageEntry(
       idKey: idKey ?? this.idKey,
@@ -79,6 +90,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
       createdAt: createdAt ?? this.createdAt,
+      attachments: attachments ?? this.attachments,
       // Set only by toFailed and retry: any other change keeps the refusal.
       failureCode: failureCode,
     );
@@ -113,6 +125,7 @@ class SmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry {
       state: state,
       failureCode: failureCode,
       createdAt: createdAt,
+      attachments: attachments,
     );
   }
 }

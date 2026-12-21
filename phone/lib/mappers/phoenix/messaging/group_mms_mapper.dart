@@ -1,5 +1,6 @@
 import 'package:webtrit_phone/models/messaging/group_mms/group_mms.dart';
 
+import 'message_attachment_mapper.dart';
 import 'notification_mute_mapper.dart';
 import 'sending_mapper.dart';
 
@@ -43,12 +44,13 @@ class GroupMmsPhxMapper {
             sendingFailure: sendingFailureFromWire(r['sending_failure']),
           ),
       ],
-      // A message without text (media of a later stage) is shown empty rather
-      // than failing the page it came in.
+      // A message of files alone may come without text: shown by its files
+      // rather than failing the page it came in.
       content: map['content'] as String? ?? '',
       createdAt: DateTime.parse(map['inserted_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
       deletedAt: deletedAt is String ? DateTime.parse(deletedAt) : null,
+      attachments: MessageAttachmentPhxMapper.ofMessage(map),
     );
   }
 

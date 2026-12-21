@@ -194,18 +194,45 @@ class ChatsDao extends DatabaseAccessor<AppDatabase> with _$ChatsDaoMixin {
     return q.get();
   }
 
-  Future<int?> upsertChatMessage(ChatMessageData chatMessage) {
+  /// Stores [chatMessage] with [attachments], its files as the core last sent
+  /// them, and answers the ids of the attachments the message no longer has.
+  /// The two are written in one transaction: a message is never read with the
+  /// files of its earlier state. Null [attachments] - the core said nothing of
+  /// files, as one of a release before them does - keeps those stored; an
+  /// empty list removes them.
+  Future<List<String>> upsertChatMessage(ChatMessageData chatMessage, {List<MessageAttachmentData>? attachments}) {
     return transaction(() async {
-      final rowId = await into(chatMessagesTable).insertOnConflictUpdate(chatMessage);
+      await into(chatMessagesTable).insertOnConflictUpdate(chatMessage);
+      final removed = attachments == null
+          ? const <String>[]
+          : await attachedDatabase.attachmentsDao.replaceOfMessage(
+              ConversationKindEnum.chat,
+              chatMessage.id,
+              attachments,
+            );
       await _settleOutbox([chatMessage]);
-      return rowId;
+      return removed;
     });
   }
 
-  Future upsertChatMessages(Iterable<ChatMessageData> chatMessages) {
+  /// As [upsertChatMessage] for several messages, [attachments] by message id;
+  /// a message with no entry there keeps the attachments stored for it.
+  Future<List<String>> upsertChatMessages(
+    Iterable<ChatMessageData> chatMessages, {
+    Map<int, List<MessageAttachmentData>> attachments = const {},
+  }) {
     return transaction(() async {
       await batch((batch) => batch.insertAllOnConflictUpdate(chatMessagesTable, chatMessages));
+      final removed = <String>[];
+      for (final message in chatMessages) {
+        final of = attachments[message.id];
+        if (of == null) continue;
+        removed.addAll(
+          await attachedDatabase.attachmentsDao.replaceOfMessage(ConversationKindEnum.chat, message.id, of),
+        );
+      }
       await _settleOutbox(chatMessages);
+      return removed;
     });
   }
 
