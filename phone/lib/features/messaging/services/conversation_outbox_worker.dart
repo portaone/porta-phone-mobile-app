@@ -12,9 +12,9 @@ import '../models/outbox_attempts.dart';
 
 final _logger = Logger('ConversationOutboxWorker');
 
-/// Sends the deletes and leaves of whole conversations - chats, SMS - the user
-/// made while the core could not be told, by the rule the message outboxes
-/// follow ([OutboxAttempts]): a send the connection took
+/// Sends the deletes, leaves and clears of whole conversations - chats, SMS,
+/// group MMS - the user made while the core could not be told, by the rule the
+/// message outboxes follow ([OutboxAttempts]): a send the connection took
 /// away spends no attempt. Once the core carries an action out, the conversation
 /// goes from this device too. The last attempt, or a refusal, drops the action
 /// and the conversation is listed again; nothing waits for the user here.
@@ -23,6 +23,7 @@ class ConversationOutboxWorker {
     this._client,
     this._chatsRepository,
     this._smsRepository,
+    this._groupMmsRepository,
     this._outboxRepository, {
     OutboxAttempts attempts = const OutboxAttempts(),
     Duration pause = const Duration(seconds: 1),
@@ -32,6 +33,7 @@ class ConversationOutboxWorker {
   final PhoenixSocket _client;
   final ChatsRepository _chatsRepository;
   final SmsRepository _smsRepository;
+  final GroupMmsRepository _groupMmsRepository;
   final ConversationOutboxRepository _outboxRepository;
   final OutboxAttempts _attempts;
 
@@ -67,6 +69,7 @@ class ConversationOutboxWorker {
     final channel = switch (entry.kind) {
       ConversationKind.chat => _client.getChatChannel(entry.conversationId),
       ConversationKind.sms => _client.getSmsConversationChannel(entry.conversationId),
+      ConversationKind.groupMms => _client.getGroupMmsChannel(entry.conversationId),
     };
     // Not joined yet: it waits, as it does offline, and spends nothing.
     if (channel == null || channel.state != PhoenixChannelState.joined) return;
@@ -105,6 +108,9 @@ class ConversationOutboxWorker {
       case (ConversationKind.sms, _):
         await channel.deleteSmsConversation();
         await _smsRepository.deleteConversationById(id);
+      case (ConversationKind.groupMms, _):
+        final clearedBefore = await channel.clearGroupMmsConversation();
+        await _groupMmsRepository.clearConversation(id, clearedBefore, deleted: true);
     }
   }
 }

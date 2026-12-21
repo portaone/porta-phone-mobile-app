@@ -232,6 +232,12 @@ class MainShellRepositories extends StatelessWidget {
         RepositoryProvider<SmsOutboxRepository>(
           create: (context) => SmsOutboxRepository(appDatabase: context.read<AppDatabase>()),
         ),
+        RepositoryProvider<GroupMmsRepository>(
+          create: (context) => GroupMmsRepository(appDatabase: context.read<AppDatabase>()),
+        ),
+        RepositoryProvider<GroupMmsOutboxRepository>(
+          create: (context) => GroupMmsOutboxRepository(appDatabase: context.read<AppDatabase>()),
+        ),
         RepositoryProvider<ConversationOutboxRepository>(
           create: (context) => ConversationOutboxRepository(appDatabase: context.read<AppDatabase>()),
         ),

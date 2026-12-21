@@ -18,6 +18,20 @@ class _AnyNotification extends MessageNotification {
 void main() {
   bool Function(String) activeRoutes(Set<String> names) => names.contains;
 
+  test('and so does a conversation, opened over the main screen and beside it in the stack', () {
+    // What a conversation says - a mute that did not go through - was
+    // dropped without a word.
+    for (final conversation in [
+      ChatConversationScreenPageRoute.name,
+      SmsConversationScreenPageRoute.name,
+      GroupMmsConversationScreenPageRoute.name,
+    ]) {
+      final active = activeRoutes({MainShellRoute.name, conversation});
+
+      expect(AppShell.isNotificationInScope(const _AnyNotification(), active), isTrue, reason: conversation);
+    }
+  });
+
   test('a notification is in scope on the screens of the app and nowhere else', () {
     for (final (names, inScope, why) in [
       // The case that was silently dropping everything: voicemail is reached
@@ -30,10 +44,6 @@ void main() {
       ),
       ({MainShellRoute.name, SettingsRouterPageRoute.name, SettingsScreenPageRoute.name}, true, 'the settings screen'),
       ({MainShellRoute.name, MainScreenPageRoute.name}, true, 'a bottom-menu section'),
-      // A conversation is opened over the main screen, beside it in the stack:
-      // what it says - a mute that did not go through - was dropped.
-      ({MainShellRoute.name, ChatConversationScreenPageRoute.name}, true, 'a chat'),
-      ({MainShellRoute.name, SmsConversationScreenPageRoute.name}, true, 'an SMS conversation'),
       ({WatchTextScreenPageRoute.name}, true, 'the text page a watch opens over any screen'),
       // Nothing of the app's own is on screen - a notification here would land on
       // whatever the person is looking at instead.

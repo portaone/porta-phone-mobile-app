@@ -67,7 +67,7 @@ void main() {
   );
   final failed = pending.incAttempt().toFailed().copyWith(createdAt: DateTime(2026, 9, 1, 9, 41));
 
-  testWidgets('a message the carrier did not deliver says so, with no read tick', (tester) async {
+  testWidgets('a message the carrier did not deliver says why, when the core knows', (tester) async {
     final undelivered = SmsMessage(
       id: 502,
       idKey: 'sent-2',
@@ -76,6 +76,7 @@ void main() {
       fromPhoneNumber: us,
       toPhoneNumber: '+12025550103',
       sendingStatus: SendingStatus.notDelivered,
+      sendingFailure: const DeliveryFailure(DeliveryFailureReason.cannotReceive),
       content: 'to a landline',
       createdAt: created,
       updatedAt: created,
@@ -85,6 +86,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('not delivered'), findsOneWidget);
+    expect(find.text('This number cannot receive texts'), findsOneWidget);
     // A read tick would say it got there.
     expect(find.byIcon(Icons.done), findsNothing);
     expect(find.byIcon(Icons.done_all), findsNothing);

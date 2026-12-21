@@ -131,7 +131,7 @@ class _ChatMessageViewState extends State<ChatMessageView> {
       delete: outboxDeleteEntry,
     );
     // A refusal of the message itself can say why, and one a retry would only
-    // repeat offers no Retry.
+    // repeat offers no Retry, as for group messages.
     final failureCode = failure is ChatOutboxMessageFailure ? outboxMessage?.failureCode : null;
     final canRetry = OutboxAttempts.canRetry(failureCode);
     // A chat message on the server has no further status of its own: its

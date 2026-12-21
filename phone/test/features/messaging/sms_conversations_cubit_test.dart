@@ -9,7 +9,11 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 
 class _MockSmsRepository extends Mock implements SmsRepository {}
 
+class _MockGroupMmsRepository extends Mock implements GroupMmsRepository {}
+
 class _MockSmsOutboxRepository extends Mock implements SmsOutboxRepository {}
+
+class _MockGroupMmsOutboxRepository extends Mock implements GroupMmsOutboxRepository {}
 
 class _MockConversationOutboxRepository extends Mock implements ConversationOutboxRepository {}
 
@@ -23,46 +27,75 @@ final _conversation = SmsConversation(
   updatedAt: _at,
 );
 
+final _group = GroupMmsConversation(
+  id: 2,
+  phoneNumbers: const ['+1202', '+1404'],
+  readOnly: false,
+  createdAt: _at,
+  updatedAt: _at,
+);
+
+final _groupMessage = GroupMmsMessage(
+  id: 3,
+  idKey: 'g3',
+  externalId: null,
+  conversationId: 2,
+  fromPhoneNumber: '+1404',
+  sendingStatus: SendingStatus.values.first,
+  content: 'hi',
+  createdAt: _at,
+  updatedAt: _at,
+  deletedAt: null,
+);
+
 void main() {
   late _MockSmsRepository sms;
+  late _MockGroupMmsRepository groups;
   late _MockSmsOutboxRepository smsOutbox;
+  late _MockGroupMmsOutboxRepository groupOutbox;
   late _MockConversationOutboxRepository conversationOutbox;
 
   setUp(() {
     sms = _MockSmsRepository();
+    groups = _MockGroupMmsRepository();
     smsOutbox = _MockSmsOutboxRepository();
+    groupOutbox = _MockGroupMmsOutboxRepository();
     when(() => smsOutbox.watchOutboxMessages()).thenAnswer((_) => Stream.value(const []));
+    when(() => groupOutbox.watchOutboxMessages()).thenAnswer((_) => Stream.value(const []));
     conversationOutbox = _MockConversationOutboxRepository();
     when(() => conversationOutbox.watchActions()).thenAnswer((_) => Stream.value(const []));
   });
 
-  SmsConversationsCubit cubit() => SmsConversationsCubit(sms, smsOutbox, conversationOutbox);
+  SmsConversationsCubit cubit() => SmsConversationsCubit(sms, groups, smsOutbox, groupOutbox, conversationOutbox);
 
   test('the list waits for every source, then follows each', () async {
     final smsLists = StreamController<List<(SmsConversation, SmsMessage?)>>();
-    final actions = StreamController<List<ConversationOutboxAction>>();
+    final groupLists = StreamController<List<(GroupMmsConversation, GroupMmsMessage?)>>();
     when(() => sms.watchConversationsWithLastMessages()).thenAnswer((_) => smsLists.stream);
-    when(() => conversationOutbox.watchActions()).thenAnswer((_) => actions.stream);
+    when(() => groups.watchConversationsWithLastMessages()).thenAnswer((_) => groupLists.stream);
     final subject = cubit();
 
     smsLists.add([(_conversation, null)]);
     await pumpEventQueue();
     expect(subject.state.initialising, isTrue);
 
-    actions.add(const []);
+    groupLists.add([(_group, _groupMessage)]);
     await pumpEventQueue();
     expect(subject.state.initialising, isFalse);
     expect(subject.state.conversations.map((e) => e.conversation.id), [1]);
+    expect(subject.state.groups.map((e) => e.conversation.id), [2]);
 
     smsLists.add(const []);
     await pumpEventQueue();
     expect(subject.state.conversations, isEmpty);
+    expect(subject.state.groups, hasLength(1));
 
     await subject.close();
   });
 
   test('a conversation with a delete queued is out of the list', () async {
     when(() => sms.watchConversationsWithLastMessages()).thenAnswer((_) => Stream.value([(_conversation, null)]));
+    when(() => groups.watchConversationsWithLastMessages()).thenAnswer((_) => Stream.value([(_group, _groupMessage)]));
     when(() => conversationOutbox.watchActions()).thenAnswer(
       (_) => Stream.value(const [
         ConversationOutboxAction(
@@ -77,6 +110,7 @@ void main() {
     await pumpEventQueue();
 
     expect(subject.state.conversations, isEmpty);
+    expect(subject.state.groups.map((e) => e.conversation.id), [2]);
     await subject.close();
   });
 }

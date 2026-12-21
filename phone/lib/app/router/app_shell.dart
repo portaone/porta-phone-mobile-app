@@ -42,6 +42,7 @@ class AppShell extends StatelessWidget {
       SettingsRouterPageRoute.name,
       ChatConversationScreenPageRoute.name,
       SmsConversationScreenPageRoute.name,
+      GroupMmsConversationScreenPageRoute.name,
       WatchTextScreenPageRoute.name,
     ],
     NotificationScope.call: [CallScreenPageRoute.name],

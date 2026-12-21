@@ -1,9 +1,9 @@
 import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
 
 /// The rule for an outbox entry whose send has just failed: send it again on a
-/// later pass of the worker, or stop. One rule for every outbox - chats and
-/// SMS, messages, edits, deletes, read cursors and whole-conversation actions -
-/// so the count and the codes live here once.
+/// later pass of the worker, or stop. One rule for every outbox - chats, SMS
+/// and group MMS, messages, edits, deletes, read cursors and whole-conversation
+/// actions - so the count and the codes live here once.
 class OutboxAttempts {
   const OutboxAttempts({this.limit = 7});
 
@@ -17,6 +17,12 @@ class OutboxAttempts {
     'chat_not_found',
     'sms_conversation_not_found',
     'sms_message_not_found',
+    'group_mms_conversation_not_found',
+    'group_mms_message_not_found',
+    'group_mms_not_supported',
+    'group_mms_toll_free',
+    'group_mms_too_small',
+    'group_mms_too_large',
     'invalid_phone_number',
     'empty_content',
     'idempotency_key_reused',
@@ -24,8 +30,8 @@ class OutboxAttempts {
 
   /// Refusals a retry by the user would only repeat: the same text, under the
   /// same idempotency key, is refused the same way. A failed message refused
-  /// so offers no Retry, only Delete. The others can pass later - the user
-  /// given the number back.
+  /// so offers no Retry, only Delete. The others can pass later - groups
+  /// switched on, the user given the number back.
   static const unretryableCodes = {'idempotency_key_reused', 'empty_content'};
 
   /// A send the connection took from under it: the socket or the channel

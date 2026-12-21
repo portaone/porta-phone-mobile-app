@@ -53,6 +53,13 @@ extension PhoenixSocketExt on PhoenixSocket {
   PhoenixChannel? getSmsConversationChannel(int conversationId) =>
       channels.values.firstWhereOrNull((c) => c.topic == 'chat:sms:$conversationId');
 
+  /// Create the channel of group MMS conversation [conversationId], if already exists returns it.
+  PhoenixChannel createGroupMmsChannel(int conversationId) => addChannel(topic: 'chat:group_mms:$conversationId');
+
+  /// Get the channel of group MMS conversation [conversationId] if exists.
+  PhoenixChannel? getGroupMmsChannel(int conversationId) =>
+      channels.values.firstWhereOrNull((c) => c.topic == 'chat:group_mms:$conversationId');
+
   static PhoenixSocket createMessagingSocket() {
     final socket = PhoenixSocket('ws://localhost:4000/socket/websocket');
     socket.connect();
@@ -78,6 +85,9 @@ extension PhoenixChannelExt on PhoenixChannel {
   ///
   /// Returns a [Stream] of [SmsChannelEvent] objects.
   Stream<SmsChannelEvent> get smsEvents => incomingMessages.map((m) => SmsChannelEvent.fromMessage(m));
+
+  /// A stream of [GroupMmsChannelEvent]s of a group MMS conversation channel.
+  Stream<GroupMmsChannelEvent> get groupMmsEvents => incomingMessages.map((m) => GroupMmsChannelEvent.fromMessage(m));
 
   /// Attempts to connect to the Phoenix socket channel asynchronously.
   /// It will wait until the connection is successfully established or an error occurs.
@@ -882,6 +892,218 @@ extension PhoenixChannelExt on PhoenixChannel {
     }
   }
 
+  /// The ids of the user's group MMS conversations, the last written to first,
+  /// asked on the user channel. A group the user cleared is left out until someone
+  /// writes to it again.
+  Future<Iterable<int>> get groupMmsConversationIds async {
+    try {
+      final req = await push('group_mms:conversation:get_all', {}).future;
+      final response = req.response;
+
+      if (req.isOk && response is Iterable) return response.cast<int>();
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error fetching group mms conversation ids',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  /// The group of this channel with the requesting user's own state on it.
+  Future<GroupMmsConversationSnapshot> get groupMmsConversation async {
+    try {
+      final req = await push('group_mms:conversation:get', {}).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) return GroupMmsPhxMapper.snapshotFromMap(response);
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error fetching group mms conversation',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  /// The read cursors of every user of the group of this channel.
+  Future<Iterable<GroupMmsMessageReadCursor>> get groupMmsCursors async {
+    try {
+      final req = await push('group_mms:conversation:cursor:get', {}).future;
+      final response = req.response;
+
+      if (req.isOk && response is Iterable) {
+        return response.map((e) => GroupMmsPhxMapper.readCursorFromMap(e as Map<String, dynamic>));
+      }
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException('Error fetching group mms cursors', details: _mapPhxErrorDetails(e), topic: topic);
+    }
+  }
+
+  /// Up to [limit] messages of the group, newest first, older than
+  /// [createdBefore] when given. Unlike SMS the reply is the list itself.
+  Future<List<GroupMmsMessage>> groupMmsMessageHistory(int limit, {DateTime? createdBefore}) async {
+    try {
+      final payload = <String, dynamic>{'limit': limit};
+      if (createdBefore != null) payload['created_before'] = createdBefore.toUtc().toIso8601String();
+
+      final req = await push('group_mms:message:history', payload).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) {
+        return (response['data'] as Iterable)
+            .map((e) => GroupMmsPhxMapper.messageFromMap(e as Map<String, dynamic>))
+            .toList();
+      }
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error fetching group mms message history $limit $createdBefore',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  /// Up to [limit] messages of the group changed after [updatedAfter], oldest first.
+  Future<List<GroupMmsMessage>> groupMmsMessageUpdates(DateTime updatedAfter, int limit) async {
+    try {
+      final payload = {'updated_after': updatedAfter.toUtc().toIso8601String(), 'limit': limit};
+      final req = await push('group_mms:message:updates', payload).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) {
+        return (response['data'] as Iterable)
+            .map((e) => GroupMmsPhxMapper.messageFromMap(e as Map<String, dynamic>))
+            .toList();
+      }
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error fetching group mms message updates $updatedAfter $limit',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  /// Sends [outboxEntry] on this channel: on the user channel it finds or makes
+  /// the group of its numbers and is answered with the group and the message;
+  /// on a group's channel it is a reply, answered with the message alone. The
+  /// recipients go either way: a group's channel does not read them.
+  Future<(GroupMmsMessage, GroupMmsConversation?)> newGroupMmsMessage(GroupMmsOutboxMessageEntry outboxEntry) async {
+    try {
+      final payload = {
+        'from_phone_number': outboxEntry.fromPhoneNumber,
+        'to_phone_numbers': outboxEntry.toPhoneNumbers,
+        'content': outboxEntry.content,
+        'idempotency_key': outboxEntry.idKey,
+      };
+      final req = await push('group_mms:message:new', payload).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) {
+        if (response['message'] is Map<String, dynamic> && response['conversation'] is Map<String, dynamic>) {
+          return (
+            GroupMmsPhxMapper.messageFromMap(response['message']),
+            GroupMmsPhxMapper.conversationFromMap(response['conversation']),
+          );
+        }
+        if (response.containsKey('id')) return (GroupMmsPhxMapper.messageFromMap(response), null);
+      }
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException('Error processing $outboxEntry', details: _mapPhxErrorDetails(e), topic: topic);
+    }
+  }
+
+  /// Moves the user's read cursor of the group of this channel. The reply is
+  /// the cursor as the core keys it, its tenant included.
+  Future<GroupMmsMessageReadCursor> setGroupMmsReadCursor(GroupMmsOutboxReadCursorEntry readCursor) async {
+    try {
+      final payload = {'last_read_at': readCursor.time.toUtc().toIso8601String()};
+      final req = await push('group_mms:conversation:cursor:set', payload).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) return GroupMmsPhxMapper.readCursorFromMap(response);
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error setting group mms read cursor: $readCursor',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  /// Mutes the group of this channel for the current user until [until], or
+  /// indefinitely when it is null.
+  Future<NotificationMute> muteGroupMmsConversation(DateTime? until) async {
+    try {
+      final req = await push('group_mms:conversation:mute', NotificationMutePhxMapper.toMuteRequest(until)).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) return NotificationMutePhxMapper.fromMap(response);
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error muting group mms conversation until $until',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  Future<NotificationMute> unmuteGroupMmsConversation() async {
+    try {
+      final req = await push('group_mms:conversation:unmute', {}).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic>) return NotificationMutePhxMapper.fromMap(response);
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error unmuting group mms conversation',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
+  /// "Delete" of the group for the current user only: its history up to now
+  /// is hidden for them, the others keep theirs. Answers the moment it holds
+  /// from, which is the core's clock, not this device's.
+  Future<DateTime> clearGroupMmsConversation() async {
+    try {
+      final req = await push('group_mms:conversation:clear', {}).future;
+      final response = req.response;
+
+      if (req.isOk && response is Map<String, dynamic> && response['cleared_before'] is String) {
+        return DateTime.parse(response['cleared_before'] as String);
+      }
+
+      throw req;
+    } catch (e) {
+      throw MessagingSocketException(
+        'Error clearing group mms conversation',
+        details: _mapPhxErrorDetails(e),
+        topic: topic,
+      );
+    }
+  }
+
   /// Remap Phoenix specific errors
   /// such as [ChannelTimeoutException], [PhoenixException] or [ChannelClosedError]
   /// or wrong responses [PushResponse] and other objects
@@ -947,6 +1169,20 @@ sealed class UserChannelEvent {
         return SmsConversationMuteUpdate(
           int.parse(payload['conversation_id'].toString()),
           NotificationMutePhxMapper.fromMap(payload),
+        );
+      case 'group_mms_conversation_join':
+        return GroupMmsConversationJoin(int.parse(m.payload!['conversation_id'].toString()));
+      case 'group_mms_conversation_mute_update':
+        final payload = m.payload as Map<String, dynamic>;
+        return GroupMmsConversationMuteUpdate(
+          int.parse(payload['conversation_id'].toString()),
+          NotificationMutePhxMapper.fromMap(payload),
+        );
+      case 'group_mms_conversation_cleared':
+        final payload = m.payload as Map<String, dynamic>;
+        return GroupMmsConversationClearUpdate(
+          int.parse(payload['conversation_id'].toString()),
+          DateTime.parse(payload['cleared_before'] as String),
         );
       case 'phx_error':
         return UserChannelDisconnect();
@@ -1033,6 +1269,48 @@ class SmsConversationMuteUpdate extends UserChannelEvent with Equatable {
 
   @override
   List<Object?> get props => [conversationId, mute];
+
+  @override
+  bool get stringify => true;
+}
+
+/// A group MMS conversation of the user appeared: made by them or by someone
+/// writing to a set holding one of their numbers.
+class GroupMmsConversationJoin extends UserChannelEvent with Equatable {
+  GroupMmsConversationJoin(this.conversationId);
+
+  final int conversationId;
+
+  @override
+  List<Object?> get props => [conversationId];
+
+  @override
+  bool get stringify => true;
+}
+
+/// A group's mute changed for this user, on this device or another one.
+class GroupMmsConversationMuteUpdate extends UserChannelEvent with Equatable {
+  GroupMmsConversationMuteUpdate(this.conversationId, this.mute);
+
+  final int conversationId;
+  final NotificationMute mute;
+
+  @override
+  List<Object?> get props => [conversationId, mute];
+
+  @override
+  bool get stringify => true;
+}
+
+/// The user deleted a group for themselves, on this device or another one.
+class GroupMmsConversationClearUpdate extends UserChannelEvent with Equatable {
+  GroupMmsConversationClearUpdate(this.conversationId, this.clearedBefore);
+
+  final int conversationId;
+  final DateTime clearedBefore;
+
+  @override
+  List<Object?> get props => [conversationId, clearedBefore];
 
   @override
   bool get stringify => true;
@@ -1204,6 +1482,59 @@ class SmsChannelUnknown extends SmsChannelEvent {
 
   @override
   String toString() => 'SmsChannelUnknown: $event';
+}
+
+sealed class GroupMmsChannelEvent {
+  const GroupMmsChannelEvent();
+
+  factory GroupMmsChannelEvent.fromMessage(Message m) {
+    switch (m.event.value) {
+      case 'group_mms_message_update':
+        return GroupMmsChannelMessageUpdate(GroupMmsPhxMapper.messageFromMap(m.payload as Map<String, dynamic>));
+      case 'group_mms_conversation_cursor_set':
+        return GroupMmsChannelCursorSet(GroupMmsPhxMapper.readCursorFromMap(m.payload as Map<String, dynamic>));
+      case 'phx_error':
+        return GroupMmsChannelDisconnect();
+      default:
+        return GroupMmsChannelUnknown(event: m.event.value);
+    }
+  }
+}
+
+/// A message of the group, new or changed (its status, mostly).
+class GroupMmsChannelMessageUpdate extends GroupMmsChannelEvent with Equatable {
+  GroupMmsChannelMessageUpdate(this.message);
+
+  final GroupMmsMessage message;
+
+  @override
+  List<Object?> get props => [message];
+
+  @override
+  bool get stringify => true;
+}
+
+class GroupMmsChannelCursorSet extends GroupMmsChannelEvent with Equatable {
+  GroupMmsChannelCursorSet(this.cursor);
+
+  final GroupMmsMessageReadCursor cursor;
+
+  @override
+  List<Object?> get props => [cursor];
+
+  @override
+  bool get stringify => true;
+}
+
+class GroupMmsChannelDisconnect extends GroupMmsChannelEvent {}
+
+class GroupMmsChannelUnknown extends GroupMmsChannelEvent {
+  GroupMmsChannelUnknown({this.event = 'unknown'});
+
+  final String event;
+
+  @override
+  String toString() => 'GroupMmsChannelUnknown: $event';
 }
 
 class MessagingSocketException with Equatable implements Exception {

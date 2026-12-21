@@ -1859,6 +1859,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get messaging_ChooseContact_title => 'Escolha o contato:';
 
   @override
+  String get messaging_ConversationBuilders_add => 'Adicionar';
+
+  @override
   String get messaging_ConversationBuilders_back => 'Voltar';
 
   @override
@@ -1931,6 +1934,27 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'Formato do número de telefone: ';
+
+  @override
+  String messaging_ConversationBuilders_addNumber(String number) {
+    return 'Adicionar $number';
+  }
+
+  @override
+  String get messaging_ConversationBuilders_groupFull => 'O grupo está cheio';
+
+  @override
+  String get messaging_ConversationBuilders_numbers_heading => 'Números:';
+
+  @override
+  String messaging_ConversationBuilders_recipientsLimit(int count, int max) {
+    return '$count de $max destinatários';
+  }
+
+  @override
+  String messaging_ConversationBuilders_removeRecipient(String number) {
+    return 'Remover $number';
+  }
 
   @override
   String messaging_ConversationBuilders_writeToNumber(String number) {
@@ -2066,6 +2090,71 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get messaging_Conversation_actionFailed =>
       'Não foi possível fazê-lo agora. Tente novamente quando tiver ligação.';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAsk => 'Eliminar esta conversa de grupo?';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAskContent =>
+      'As mensagens são eliminadas apenas para si; os outros participantes mantêm as suas. Uma nova mensagem traz a conversa de volta.';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteForMe => 'Eliminar para mim';
+
+  @override
+  String get messaging_MessageListView_groupMmsNotMember => 'Já não faz parte deste grupo';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsNotSupported => 'As mensagens de grupo não estão disponíveis';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsTollFree => 'Este número não pode enviar mensagens de grupo';
+
+  @override
+  String messaging_MessageView_notDeliveredTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'não entregue a $count destinatários',
+      one: 'não entregue a $count destinatário',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messaging_MessageView_deliveryDetails => 'Detalhes de entrega';
+
+  @override
+  String get messaging_GroupMmsDeliverySheet_title => 'Entrega';
+
+  @override
+  String get messaging_MessageView_failureCannotReceiveSms => 'Este número não pode receber SMS';
+
+  @override
+  String get messaging_MessageView_failureCannotReceiveGroup => 'Não pode receber mensagens de grupo';
+
+  @override
+  String get messaging_MessageView_failureOptedOut => 'Cancelou a inscrição do seu número';
+
+  @override
+  String get messaging_MessageView_failureBlocked => 'Bloqueado pela operadora';
+
+  @override
+  String get messaging_MessageView_failureSenderNotAllowed =>
+      'Seu número não tem permissão para enviar SMS. Contate o administrador.';
+
+  @override
+  String get messaging_GroupMmsInfo_oneToOneRepliesNote =>
+      'Os participantes com as mensagens de grupo desativadas no telefone respondem-lhe numa conversa individual.';
+
+  @override
+  String get messaging_GroupMmsInfo_participantsHeadline => 'Participantes';
+
+  @override
+  String get messaging_MessageListView_groupMmsReadOnly => 'Este grupo é demasiado grande para responder.';
+
+  @override
+  String get messaging_GroupMmsInfo_yourNumber => 'O seu número';
 
   @override
   String get messaging_MessageField_hint => 'Digite uma mensagem';
@@ -4849,6 +4938,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_forwarding => 'Encaminhando';
+
+  @override
+  String get messaging_SemanticsLabel_groupMms => 'Grupo';
 
   @override
   String get messaging_SemanticsLabel_stopReplying => 'Cancelar resposta';

@@ -277,6 +277,8 @@ class MainShellBlocs extends StatelessWidget {
               context.read<ChatsOutboxRepository>(),
               context.read<SmsRepository>(),
               context.read<SmsOutboxRepository>(),
+              context.read<GroupMmsRepository>(),
+              context.read<GroupMmsOutboxRepository>(),
               context.read<ConversationOutboxRepository>(),
               context.read<SessionRepository>(),
             );
@@ -292,6 +294,7 @@ class MainShellBlocs extends StatelessWidget {
             return ConversationUserSettingsCubit(
               chatsRepository: context.read<ChatsRepository>(),
               smsRepository: context.read<SmsRepository>(),
+              groupMmsRepository: context.read<GroupMmsRepository>(),
               appLifecycle: context.read<AppLifecycle>(),
             )..init();
           },
@@ -301,6 +304,7 @@ class MainShellBlocs extends StatelessWidget {
             return UnreadCountCubit(
               chatsRepository: context.read<ChatsRepository>(),
               smsRepository: context.read<SmsRepository>(),
+              groupMmsRepository: context.read<GroupMmsRepository>(),
               sessionRepository: context.read<SessionRepository>(),
               userSettings: context.read<ConversationUserSettingsCubit>(),
               messagingConfig: featureAccess.messagingConfig,

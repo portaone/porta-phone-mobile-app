@@ -26,7 +26,16 @@ mixin SystemInfoApiMapper {
           : null,
       conferenceVideo: coreInfo.conferenceVideo ?? false,
       declineUpdate: coreInfo.declineUpdate ?? false,
+      messaging: coreInfo.messaging != null ? messagingInfoFromApi(coreInfo.messaging!) : MessagingInfo.none,
     );
+  }
+
+  MessagingInfo messagingInfoFromApi(api.MessagingInfo info) {
+    return MessagingInfo(groupMms: info.groupMms != null ? groupMmsInfoFromApi(info.groupMms!) : GroupMmsInfo.none);
+  }
+
+  GroupMmsInfo groupMmsInfoFromApi(api.GroupMmsInfo info) {
+    return GroupMmsInfo(available: info.available ?? false, maxRecipients: info.maxRecipients);
   }
 
   MobileRemoteLoggingInfo mobileRemoteLoggingInfoFromApi(api.MobileRemoteLoggingInfo info) {

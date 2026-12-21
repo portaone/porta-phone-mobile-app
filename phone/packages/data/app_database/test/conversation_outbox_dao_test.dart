@@ -27,13 +27,13 @@ void main() {
 
   test('attempts are written only to an action still queued, and a kind is wiped alone', () async {
     await dao().upsertAction(action(ConversationKindEnum.chat, 7, ConversationOutboxActionEnum.delete));
-    await dao().upsertAction(action(ConversationKindEnum.sms, 3, ConversationOutboxActionEnum.delete));
+    await dao().upsertAction(action(ConversationKindEnum.groupMms, 3, ConversationOutboxActionEnum.clear));
 
     expect(await dao().updateActionAttempts(ConversationKindEnum.chat, 7, 2), 1);
     await dao().deleteAction(ConversationKindEnum.chat, 7);
     expect(await dao().updateActionAttempts(ConversationKindEnum.chat, 7, 3), 0);
 
-    await dao().deleteActionsOfKind(ConversationKindEnum.sms);
+    await dao().deleteActionsOfKind(ConversationKindEnum.groupMms);
     expect(await dao().getActions(), isEmpty);
   });
 }

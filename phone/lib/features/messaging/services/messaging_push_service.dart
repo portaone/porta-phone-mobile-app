@@ -17,6 +17,7 @@ class MessagingPushService {
     this.userId,
     this.chatsRepository,
     this.smsRepository,
+    this.groupMmsRepository,
     this.contactsRepository,
     this.remotePushRepository,
     this.localPushRepository,
@@ -27,11 +28,13 @@ class MessagingPushService {
     this.openChat,
     this.openConversation,
     this.openSmsConversation,
+    this.openGroupMmsConversation,
   );
 
   final String userId;
   final ChatsRepository chatsRepository;
   final SmsRepository smsRepository;
+  final GroupMmsRepository groupMmsRepository;
   final ContactsRepository contactsRepository;
   final RemotePushRepository remotePushRepository;
   final LocalPushRepository localPushRepository;
@@ -44,12 +47,18 @@ class MessagingPushService {
   final Function(String participantId) openConversation;
   final Function(String firstNumber, String secondNumber) openSmsConversation;
 
+  /// A core without groups sends no group pushes, so nothing reaches this
+  /// there.
+  final void Function(int conversationId) openGroupMmsConversation;
+
   final List<StreamSubscription> _subs = [];
 
   void init() async {
     _logger.info('Initialising...');
     _subs.add(chatsRepository.eventBus.listen(_handleMessagingChatsEvents));
     _subs.add(smsRepository.eventBus.listen(_handleMessagingSmsEvents));
+    // Without groups their tables are empty, and so is this stream.
+    _subs.add(groupMmsRepository.eventBus.listen(_handleGroupMmsEvents));
     _subs.add(localPushRepository.messagingActions.listen(_localActionHandler));
     _subs.add(remotePushRepository.messagingOpenedPushs.listen(_handleOpenedPush));
     _subs.add(remotePushRepository.messagingForegroundPushs.listen(_handleForegroundPush));
@@ -118,6 +127,25 @@ class MessagingPushService {
     }
   }
 
+  Future<void> _handleGroupMmsEvents(GroupMmsEvent e) async {
+    final notifications = await activeMessagePushsRepository.getAllByConversation(
+      ConversationKind.groupMms,
+      e.conversationId,
+    );
+
+    // The conversation went for this user - deleted here or on another device -
+    // or they read it somewhere: its notifications say nothing new any more.
+    // By the user id alone: where tenants share chats the cursor's tenant is
+    // the group's, which this service does not know (see userReadUntil).
+    final readHere = e is GroupMmsReadCursorUpdate && e.cursor.userId == userId;
+    if (e is GroupMmsConversationRemove || e is GroupMmsConversationCleared || readHere) {
+      await activeMessagePushsRepository.deleteByConversation(ConversationKind.groupMms, e.conversationId);
+      for (final notification in notifications) {
+        await _dismissByContent(notification.title, notification.body);
+      }
+    }
+  }
+
   Future<void> _localActionHandler(AppLocalPushAction action) async {
     _logger.info('onActionReceivedMethod');
     try {
@@ -126,6 +154,9 @@ class MessagingPushService {
 
       final conversationId = int.tryParse(action.payload['smsConversationId'] ?? '');
       if (conversationId != null) await _routeToSmsConversation(conversationId);
+
+      final groupId = int.tryParse(action.payload['groupMmsConversationId'] ?? '');
+      if (groupId != null) await _routeToGroupMmsConversation(groupId);
 
       _logger.info('Action handle result: chatId - $chatId, conversationId- $conversationId');
     } on Exception catch (e) {
@@ -188,6 +219,39 @@ class MessagingPushService {
 
         activeMessagePushsRepository.set(activeMessagePush);
       }
+
+      if (notification is GroupMmsMessagePush) {
+        final group = await groupMmsRepository.getConversation(notification.conversationId);
+        final open = mainShellRouteStateRepository.isGroupMmsConversationScreenActive(
+          notification.conversationId,
+          numbers: group?.phoneNumbers ?? const [],
+        );
+        if (open) return;
+        if (await _isGroupMmsConversationMuted(notification.conversationId)) return;
+
+        final localPush = AppLocalPush(
+          ActiveMessagePush.localPushId(ConversationKind.groupMms, notification.messageId),
+          notification.title!,
+          notification.body!,
+          payload: {
+            'source': kLocalPushSourceMessaging,
+            'groupMmsConversationId': notification.conversationId.toString(),
+          },
+        );
+        localPushRepository.displayPush(localPush);
+
+        activeMessagePushsRepository.set(
+          ActiveMessagePush(
+            notificationId: notification.id,
+            kind: ConversationKind.groupMms,
+            messageId: notification.messageId,
+            conversationId: notification.conversationId,
+            title: notification.title!,
+            body: notification.body!,
+            time: DateTime.now(),
+          ),
+        );
+      }
     } on Exception catch (e) {
       _logger.severe('Error handling foreground remote message: $e');
     }
@@ -198,6 +262,7 @@ class MessagingPushService {
     try {
       if (notification is ChatsMessagePush) await _routeToChat(notification.conversationId);
       if (notification is SmsMessagePush) await _routeToSmsConversation(notification.conversationId);
+      if (notification is GroupMmsMessagePush) await _routeToGroupMmsConversation(notification.conversationId);
     } on Exception catch (e) {
       _logger.severe('Error handling foreground remote message: $e');
     }
@@ -233,6 +298,18 @@ class MessagingPushService {
     openSmsConversation(firstNumber, secondNumber);
   }
 
+  /// Opens the group, or the list when it is not on this device yet, as for
+  /// chats and SMS.
+  Future<void> _routeToGroupMmsConversation(int conversationId) async {
+    final group = await groupMmsRepository.getConversation(conversationId);
+    _logger.fine('Found group mms conversation: $group');
+
+    if (group == null) return openChatList();
+
+    _logger.info('Opening group mms conversation $conversationId');
+    openGroupMmsConversation(conversationId);
+  }
+
   /// The core sends no push for a muted conversation, so in the ordinary case
   /// this never answers true. It is the window that matters: a mute made on
   /// another device reaches this one as an event, and a push already on its
@@ -249,6 +326,13 @@ class MessagingPushService {
     final settings = await smsRepository.getConversationUserSettings(conversationId);
     final muted = settings.mute.isActiveAt(clock.now());
     if (muted) _logger.info('Sms conversation $conversationId is muted, skipping the push');
+    return muted;
+  }
+
+  Future<bool> _isGroupMmsConversationMuted(int conversationId) async {
+    final settings = await groupMmsRepository.getConversationUserSettings(conversationId);
+    final muted = settings.mute.isActiveAt(clock.now());
+    if (muted) _logger.info('Group mms conversation $conversationId is muted, skipping the push');
     return muted;
   }
 

@@ -145,7 +145,13 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
   }
 
   /// The cubit of a new SMS, for the phone's sheet and the watch's page.
-  SmsConversationBuilderCubit _createSmsBuilder(BuildContext context) {
+  ///
+  /// With [groups], where the core offers them, it takes several recipients and
+  /// more than one makes a group; the watch's page picks one, as before.
+  SmsConversationBuilderCubit _createSmsBuilder(BuildContext context, {bool groups = false}) {
+    final config = messagingBloc.state.messagingConfig;
+    final withGroups = groups && config.groupMmsPresent;
+
     return SmsConversationBuilderCubit(
       smsRepository,
       contactsRepository,
@@ -154,7 +160,16 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
         await Future.delayed(const Duration(milliseconds: 300));
         openSmsDialog(userNumber, recipientNumber, recipientId);
       },
+      maxRecipients: withGroups ? config.groupMmsMaxRecipients : 1,
+      openGroupDraft: withGroups ? (numbers) => _onGroupDraft(context, numbers) : null,
     );
+  }
+
+  Future<void> _onGroupDraft(BuildContext context, List<String> numbers) async {
+    Navigator.of(context).pop();
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (!mounted) return;
+    this.context.router.navigate(GroupMmsConversationScreenPageRoute(numbers: numbers));
   }
 
   Future<void> onNewChatConversation() async {
@@ -169,7 +184,10 @@ class _ConversationsScreenState extends State<ConversationsScreen> with SingleTi
     context.showModalBottomSheet(
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (context) => BlocProvider(create: _createSmsBuilder, child: const SmsConversationBuilderView()),
+      builder: (context) => BlocProvider(
+        create: (context) => _createSmsBuilder(context, groups: true),
+        child: const SmsConversationBuilderView(),
+      ),
     );
   }
 

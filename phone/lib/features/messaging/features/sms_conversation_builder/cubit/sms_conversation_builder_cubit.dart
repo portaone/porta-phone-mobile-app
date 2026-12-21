@@ -23,6 +23,8 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
     this.smsRepository,
     this.contactsRepository, {
     required this.openSmsDialog,
+    this.openGroupDraft,
+    this.maxRecipients = 1,
     this.contactfilter = _defaultFilter,
   }) : super(SmsCBState.initializing()) {
     // Initialize the contacts subscription.
@@ -41,6 +43,17 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
   /// Calls when user decided to start dialog with the given [recipientNumber].
   /// and app should route user to appropriate dialog screen.
   final void Function(String userNumber, String recipientNumber, String? recipientId) openSmsDialog;
+
+  /// Calls when the user chose several recipients: a group MMS conversation of
+  /// [numbers], the user's sender number included. Null where groups are not offered.
+  final void Function(List<String> numbers)? openGroupDraft;
+
+  /// The most recipients the user may pick; above one, picking adds a recipient
+  /// instead of opening the conversation, and one recipient is still an SMS.
+  final int maxRecipients;
+
+  /// Whether several recipients may be picked, which makes a group.
+  bool get groupsEnabled => openGroupDraft != null && maxRecipients >= 2;
 
   /// The filter of contact that able to involve in the sms conversation.
   final bool Function(Contact) contactfilter;
@@ -119,14 +132,16 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
       final recipientE164 = recipientNumber.e164Phone!;
       final userNumbers = await smsRepository.getUserSmsNumbers();
 
-      // The state read before the wait may be gone: the contacts or the search
-      // changed meanwhile, or the sheet closed.
+      // The state read before the wait may be gone: a recipient added or
+      // removed meanwhile, or the sheet closed.
       if (isClosed) return;
       final state = this.state;
       if (state is! SmsCBCommon) return;
 
       if (userNumbers.contains(recipientE164)) {
         emit(state.toWrongNumberSelected(recipientE164));
+      } else if (groupsEnabled && state.groupMode) {
+        _addRecipient(state, (number: recipientE164, id: recipientId));
       } else if (userNumbers.length != 1) {
         emit(state.toUserNumberConfirmationNeeded((number: recipientE164, id: recipientId), userNumbers));
       } else {
@@ -136,6 +151,63 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
       final state = this.state as SmsCBCommon;
       emit(state.toWrongNumberSelected(recipientNumber));
     }
+  }
+
+  /// Adds a recipient once, up to [maxRecipients]; the view stops offering more
+  /// at the limit, so one past it is ignored rather than refused.
+  void _addRecipient(SmsCBCommon state, RecipientCreds recipient) {
+    final recipients = state.recipients;
+    if (recipients.any((r) => r.number == recipient.number)) return;
+    if (recipients.length >= maxRecipients) return;
+    emit(state.copyWith(recipients: [...recipients, recipient], searchFilter: '', parsedNumber: ''));
+  }
+
+  /// "Create group": from now on a tap adds a recipient.
+  void onCreateGroupChosen() {
+    final state = this.state;
+    if (state is! SmsCBCommon || !groupsEnabled) return;
+    // What is typed stays, as on the way back: the field keeps showing it, and a
+    // typed number is then one tap from being the first recipient.
+    emit(state.copyWith(groupMode: true, recipients: const []));
+  }
+
+  /// Back from picking a group's recipients to the plain new SMS.
+  void onBackFromGroup() {
+    final state = this.state;
+    if (state is! SmsCBCommon) return;
+    emit(state.copyWith(groupMode: false, recipients: const []));
+  }
+
+  void removeRecipient(String number) {
+    final state = this.state;
+    if (state is! SmsCBCommon) return;
+    emit(state.copyWith(recipients: state.recipients.where((r) => r.number != number).toList()));
+  }
+
+  /// Goes on with the recipients picked for a group, which is made by its first
+  /// message; a single one is an SMS conversation after all.
+  Future<void> onConfirmRecipients() async {
+    final before = this.state;
+    if (before is! SmsCBCommon || before.recipients.isEmpty) return;
+
+    final userNumbers = await smsRepository.getUserSmsNumbers();
+
+    // Read again after the wait, as in [onConfirm].
+    if (isClosed) return;
+    final state = this.state;
+    if (state is! SmsCBCommon) return;
+    final recipients = state.recipients;
+    if (recipients.isEmpty) return;
+
+    if (recipients.length == 1) {
+      final recipient = recipients.single;
+      if (userNumbers.length == 1) return openSmsDialog(userNumbers.single, recipient.number, recipient.id);
+      return emit(state.toUserNumberConfirmationNeeded(recipient, userNumbers));
+    }
+
+    final numbers = [for (final r in recipients) r.number];
+    if (userNumbers.length == 1) return openGroupDraft?.call([userNumbers.single, ...numbers]);
+    emit(state.toUserNumberConfirmationNeeded(recipients.first, userNumbers, groupRecipients: numbers));
   }
 
   /// Handles the back action to the common state from [SmsCBCommon] substates.
@@ -156,6 +228,7 @@ class SmsConversationBuilderCubit extends Cubit<SmsCBState> {
     final state = this.state;
     if (state is! SmsCBUserNumberConfirmationNeeded) return;
 
+    if (state.groupRecipients.isNotEmpty) return openGroupDraft?.call([selectedNumber, ...state.groupRecipients]);
     openSmsDialog(selectedNumber, state.recipientCreds.number, state.recipientCreds.id);
   }
 

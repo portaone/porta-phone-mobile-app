@@ -27,14 +27,14 @@ $SmsConversationsStateCopyWith<SmsConversationsState> get copyWith => _$SmsConve
 @override
 bool operator ==(Object other) {
   final _this = this as SmsConversationsState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SmsConversationsState&&const DeepCollectionEquality().equals(other.conversations, _this.conversations)&&const DeepCollectionEquality().equals(other.smsOutbox, _this.smsOutbox)&&(identical(other.initialising, _this.initialising) || other.initialising == _this.initialising)&&const DeepCollectionEquality().equals(other._items, _this._items)&&const DeepCollectionEquality().equals(other._drafts, _this._drafts));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SmsConversationsState&&const DeepCollectionEquality().equals(other.conversations, _this.conversations)&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&const DeepCollectionEquality().equals(other.smsOutbox, _this.smsOutbox)&&const DeepCollectionEquality().equals(other.groupOutbox, _this.groupOutbox)&&(identical(other.initialising, _this.initialising) || other.initialising == _this.initialising)&&const DeepCollectionEquality().equals(other._items, _this._items)&&const DeepCollectionEquality().equals(other._drafts, _this._drafts));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SmsConversationsState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.conversations),const DeepCollectionEquality().hash(_this.smsOutbox),_this.initialising,const DeepCollectionEquality().hash(_this._items),const DeepCollectionEquality().hash(_this._drafts));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.conversations),const DeepCollectionEquality().hash(_this.groups),const DeepCollectionEquality().hash(_this.smsOutbox),const DeepCollectionEquality().hash(_this.groupOutbox),_this.initialising,const DeepCollectionEquality().hash(_this._items),const DeepCollectionEquality().hash(_this._drafts));
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $SmsConversationsStateCopyWith<$Res>  {
   factory $SmsConversationsStateCopyWith(SmsConversationsState value, $Res Function(SmsConversationsState) _then) = _$SmsConversationsStateCopyWithImpl;
 @useResult
 $Res call({
- List<SmsListConversation> conversations, List<SmsOutboxMessageEntry> smsOutbox, bool initialising
+ List<SmsListConversation> conversations, List<SmsListGroup> groups, List<SmsOutboxMessageEntry> smsOutbox, List<GroupMmsOutboxMessageEntry> groupOutbox, bool initialising
 });
 
 
@@ -63,11 +63,13 @@ class _$SmsConversationsStateCopyWithImpl<$Res>
 
 /// Create a copy of SmsConversationsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? conversations = null,Object? smsOutbox = null,Object? initialising = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? conversations = null,Object? groups = null,Object? smsOutbox = null,Object? groupOutbox = null,Object? initialising = null,}) {
   return _then(SmsConversationsState(
 conversations: null == conversations ? _self.conversations : conversations // ignore: cast_nullable_to_non_nullable
-as List<SmsListConversation>,smsOutbox: null == smsOutbox ? _self.smsOutbox : smsOutbox // ignore: cast_nullable_to_non_nullable
-as List<SmsOutboxMessageEntry>,initialising: null == initialising ? _self.initialising : initialising // ignore: cast_nullable_to_non_nullable
+as List<SmsListConversation>,groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
+as List<SmsListGroup>,smsOutbox: null == smsOutbox ? _self.smsOutbox : smsOutbox // ignore: cast_nullable_to_non_nullable
+as List<SmsOutboxMessageEntry>,groupOutbox: null == groupOutbox ? _self.groupOutbox : groupOutbox // ignore: cast_nullable_to_non_nullable
+as List<GroupMmsOutboxMessageEntry>,initialising: null == initialising ? _self.initialising : initialising // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

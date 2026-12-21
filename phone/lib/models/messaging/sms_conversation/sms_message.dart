@@ -12,6 +12,9 @@ class SmsMessage extends Equatable implements ThreadMessage {
   final String fromPhoneNumber;
   final String toPhoneNumber;
   final SendingStatus sendingStatus;
+
+  /// Why a message was not delivered; null when the core does not know.
+  final DeliveryFailure? sendingFailure;
   final String content;
   @override
   final DateTime createdAt;
@@ -30,6 +33,7 @@ class SmsMessage extends Equatable implements ThreadMessage {
     required this.createdAt,
     required this.updatedAt,
     required this.deletedAt,
+    this.sendingFailure,
   });
 
   @override
@@ -41,6 +45,7 @@ class SmsMessage extends Equatable implements ThreadMessage {
     fromPhoneNumber,
     toPhoneNumber,
     sendingStatus,
+    sendingFailure,
     content,
     createdAt,
     updatedAt,
@@ -49,7 +54,7 @@ class SmsMessage extends Equatable implements ThreadMessage {
 
   @override
   String toString() {
-    return 'SmsMessage(id: $id, idKey: $idKey, externalId: $externalId, conversationId: $conversationId, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, sendingStatus: $sendingStatus, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
+    return 'SmsMessage(id: $id, idKey: $idKey, externalId: $externalId, conversationId: $conversationId, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, sendingStatus: $sendingStatus, sendingFailure: $sendingFailure, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
   }
 }
 

@@ -45,7 +45,9 @@ class ConversationsScreenPage extends StatelessWidget {
             key: const Key('sms_conversations_cubit'),
             create: (context) => SmsConversationsCubit(
               context.read<SmsRepository>(),
+              context.read<GroupMmsRepository>(),
               context.read<SmsOutboxRepository>(),
+              context.read<GroupMmsOutboxRepository>(),
               context.read<ConversationOutboxRepository>(),
             ),
           ),

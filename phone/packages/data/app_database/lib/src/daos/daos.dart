@@ -10,6 +10,7 @@ export 'conversation_outbox_dao.dart';
 export 'dialog_info_dao.dart';
 export 'favorites_dao.dart';
 export 'favorites_v2_dao.dart';
+export 'group_mms_dao.dart';
 export 'presence_info_dao.dart';
 export 'recents_dao.dart';
 export 'sms_dao.dart';
