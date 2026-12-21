@@ -258,66 +258,7 @@ class WebtritApiClient {
             ResponseType.raw => httpResponse,
           };
         } else {
-          // An error status with a non-JSON body (e.g. a bare "404 page not found"
-          // from an ingress in front of a dead backend) is still a definitive
-          // server response: it must surface as RequestFailure with the real
-          // status code, not as a FormatException the retry loop below would
-          // treat as a transport error and pointlessly retry.
-          ErrorResponse? error;
-          String? rawErrorBody;
-          Map<String, dynamic>? errorBody;
-          try {
-            final responseDataJson = responseData.isEmpty ? {} : jsonDecode(responseData);
-            if (responseDataJson is Map<String, dynamic>) errorBody = responseDataJson;
-            error = switch (responseDataJson) {
-              Map(isEmpty: true) => null,
-              {'errors': {'detail': _}} => null,
-              _ => ErrorResponse.fromJson(responseDataJson),
-            };
-            // Anything at all: a body in a shape this does not know must not
-            // take the failure with it. The status code is the part the caller
-            // acts on, and it is already known here - throwing instead hands
-            // them a cast error from inside a parse and no status at all.
-          } catch (_) {
-            rawErrorBody = responseData.length > _rawErrorBodyLimit
-                ? '${responseData.substring(0, _rawErrorBodyLimit)}...'
-                : responseData;
-          }
-
-          final failure = FailureContext(
-            url: tenantUrl,
-            requestId: xRequestId,
-            statusCode: httpResponse.statusCode,
-            token: token,
-            error: error,
-            rawBody: rawErrorBody,
-            body: errorBody,
-          );
-
-          // For endpoints declared optional in the adapter contract, "not
-          // implemented" is a 501 or a 404 without a backend error code (absent
-          // route); a 404 carrying an error code is a domain rejection produced
-          // by a live endpoint. This reads the absence of a code rather than a
-          // code, which is why it is a flag rather than one of the rules below.
-          if (responseOptions.optionalEndpoint &&
-              (httpResponse.statusCode == 501 || (httpResponse.statusCode == 404 && error?.code == null))) {
-            throw EndpointNotSupportedException(
-              url: tenantUrl,
-              requestId: xRequestId,
-              statusCode: httpResponse.statusCode,
-              recognizedNotSupportedCodes: ['404', '501'],
-            );
-          }
-
-          // What this one endpoint knows about first, then what holds for every
-          // call. The order is the point: a rule about one endpoint is declared
-          // on it and wins there, instead of being added to a chain that every
-          // other request also walks.
-          for (final rule in [...responseOptions.failures, ...defaultFailureRules]) {
-            if (rule.matches(failure)) throw rule.build(failure);
-          }
-
-          throw failure.unrecognised;
+          throw _failureOf(httpResponse.statusCode, responseData, xRequestId, token, responseOptions);
         }
       } catch (e) {
         if (e is! VoicemailNotConfiguredException && e is! EndpointNotSupportedException) {
@@ -340,6 +281,77 @@ class WebtritApiClient {
         await Future.delayed(requestOptions.retryDelay);
       }
     }
+  }
+
+  /// What an error status with [responseData] as its body is thrown as: the
+  /// failure of an optional endpoint, of a rule of the endpoint or of every
+  /// call, else a plain [RequestFailure].
+  Object _failureOf(
+    int statusCode,
+    String responseData,
+    String xRequestId,
+    String? token,
+    ResponseOptions responseOptions,
+  ) {
+    // An error status with a non-JSON body (e.g. a bare "404 page not found"
+    // from an ingress in front of a dead backend) is still a definitive
+    // server response: it must surface as RequestFailure with the real
+    // status code, not as a FormatException the retry loop below would
+    // treat as a transport error and pointlessly retry.
+    ErrorResponse? error;
+    String? rawErrorBody;
+    Map<String, dynamic>? errorBody;
+    try {
+      final responseDataJson = responseData.isEmpty ? {} : jsonDecode(responseData);
+      if (responseDataJson is Map<String, dynamic>) errorBody = responseDataJson;
+      error = switch (responseDataJson) {
+        Map(isEmpty: true) => null,
+        {'errors': {'detail': _}} => null,
+        _ => ErrorResponse.fromJson(responseDataJson),
+      };
+      // Anything at all: a body in a shape this does not know must not
+      // take the failure with it. The status code is the part the caller
+      // acts on, and it is already known here - throwing instead hands
+      // them a cast error from inside a parse and no status at all.
+    } catch (_) {
+      rawErrorBody = responseData.length > _rawErrorBodyLimit
+          ? '${responseData.substring(0, _rawErrorBodyLimit)}...'
+          : responseData;
+    }
+
+    final failure = FailureContext(
+      url: tenantUrl,
+      requestId: xRequestId,
+      statusCode: statusCode,
+      token: token,
+      error: error,
+      rawBody: rawErrorBody,
+      body: errorBody,
+    );
+
+    // For endpoints declared optional in the adapter contract, "not
+    // implemented" is a 501 or a 404 without a backend error code (absent
+    // route); a 404 carrying an error code is a domain rejection produced
+    // by a live endpoint. This reads the absence of a code rather than a
+    // code, which is why it is a flag rather than one of the rules below.
+    if (responseOptions.optionalEndpoint && (statusCode == 501 || (statusCode == 404 && error?.code == null))) {
+      return EndpointNotSupportedException(
+        url: tenantUrl,
+        requestId: xRequestId,
+        statusCode: statusCode,
+        recognizedNotSupportedCodes: ['404', '501'],
+      );
+    }
+
+    // What this one endpoint knows about first, then what holds for every
+    // call. The order is the point: a rule about one endpoint is declared
+    // on it and wins there, instead of being added to a chain that every
+    // other request also walks.
+    for (final rule in [...responseOptions.failures, ...defaultFailureRules]) {
+      if (rule.matches(failure)) return rule.build(failure);
+    }
+
+    return failure.unrecognised;
   }
 
   Future<dynamic> _httpClientExecuteGet(
