@@ -9,6 +9,8 @@ import 'package:webtrit_phone/features/messaging/features/chat_conversation/cubi
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
+import 'attachments_fixtures.dart';
+
 class _MockPhoenixSocket extends Mock implements PhoenixSocket {}
 
 void main() {
@@ -30,6 +32,7 @@ void main() {
       chats,
       outbox,
       ConversationOutboxRepository(appDatabase: db),
+      attachmentsOutboxRepositoryWithoutFiles(db),
     );
   });
 

@@ -70,6 +70,9 @@ sealed class SmsListDraft extends Equatable {
 
   String get content;
 
+  /// Its files, by which a message of files alone is said.
+  List<OutboxAttachment> get attachments;
+
   /// The outbox gave up on it: it waits for the user.
   bool get failed;
 }
@@ -84,6 +87,9 @@ final class SmsListSmsDraft extends SmsListDraft {
 
   @override
   String get content => entry.content;
+
+  @override
+  List<OutboxAttachment> get attachments => entry.attachments;
 
   @override
   bool get failed => entry.isFailed;
@@ -102,6 +108,9 @@ final class SmsListGroupDraft extends SmsListDraft {
 
   @override
   String get content => entry.content;
+
+  @override
+  List<OutboxAttachment> get attachments => entry.attachments;
 
   @override
   bool get failed => entry.isFailed;

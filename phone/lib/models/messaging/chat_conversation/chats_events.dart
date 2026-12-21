@@ -62,3 +62,20 @@ class ChatReadCursorUpdate extends ChatsEvent with Equatable {
   @override
   bool get stringify => true;
 }
+
+/// Attachments of stored messages of the chat are gone: their message was
+/// deleted, or the core no longer sends them with it. What the device keeps
+/// of their files goes too.
+class ChatAttachmentsRemove extends ChatsEvent with Equatable {
+  const ChatAttachmentsRemove(this.chatId, this.attachmentIds);
+
+  @override
+  final int chatId;
+  final List<String> attachmentIds;
+
+  @override
+  List<Object?> get props => [chatId, attachmentIds];
+
+  @override
+  bool get stringify => true;
+}

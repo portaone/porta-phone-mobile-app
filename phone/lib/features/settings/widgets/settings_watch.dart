@@ -118,10 +118,11 @@ class SettingsWatchList extends StatelessWidget {
     );
   }
 
-  /// Whether the row of [item] is shown: the log console never on a watch,
-  /// the rest where the phone shows them.
+  /// Whether the row of [item] is shown: the log console and the settings of
+  /// attachments never on a watch, which shows no files; the rest where the
+  /// phone shows them.
   static bool _isShown(BuildContext context, SettingItem item) => switch (item.flavor) {
-    SettingsFlavor.log => false,
+    SettingsFlavor.log || SettingsFlavor.attachments => false,
     SettingsFlavor.callerId => context.select<CallRoutingCubit, bool>(
       (cubit) => cubit.state?.additionalNumbers.isNotEmpty ?? false,
     ),

@@ -14,8 +14,10 @@ import 'package:webtrit_phone/features/messaging/services/outbox/sms_outbox_work
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
+import '../../attachments_fixtures.dart';
+
 /// How the fake server answers a push.
-enum _Answer { ok, error, forbidden, silent, drop }
+enum _Answer { ok, error, forbidden, attachmentGone, mmsTooLarge, silent, drop }
 
 /// A Phoenix server (v2 frames) on a local port that joins every topic and
 /// answers every other push as the test says, as in the chat and group outbox
@@ -74,6 +76,10 @@ class _FakeCore {
             return reply('error', {'code': 'internal_server_error'});
           case _Answer.forbidden:
             return reply('error', {'code': 'forbidden'});
+          case _Answer.attachmentGone:
+            return reply('error', {'code': 'attachment_not_found'});
+          case _Answer.mmsTooLarge:
+            return reply('error', {'code': 'mms_media_too_large'});
           case _Answer.ok:
             return reply('ok', _answer(topic, event, payload.cast<String, dynamic>()));
         }
@@ -99,7 +105,10 @@ class _FakeCore {
     final key = payload['idempotency_key'] as String;
     final message = _storedByKey.putIfAbsent(
       key,
-      () => _stored(_nextId++, key, conversationId, to, payload['content'] as String, now),
+      () => {
+        ..._stored(_nextId++, key, conversationId, to, payload['content'] as String, now),
+        'attachments': _attachments(payload),
+      },
     );
     if (!onUserTopic) return message;
     return {
@@ -113,6 +122,21 @@ class _FakeCore {
       },
     };
   }
+
+  /// The core answers the files of a message by the ids it was sent.
+  List<Map<String, dynamic>> _attachments(Map<String, dynamic> payload) => [
+    for (final (position, id) in ((payload['attachment_ids'] as List?) ?? const []).indexed)
+      {
+        'id': id,
+        'position': position,
+        'kind': 'image',
+        'status': 'ready',
+        'content_type': 'image/jpeg',
+        'size': 100,
+        'metadata': {'width': 2048, 'height': 1536},
+        'thumbnail': {'content_type': 'image/jpeg', 'width': 320, 'height': 240},
+      },
+  ];
 
   Map<String, dynamic> _stored(int id, String key, int conversationId, String to, String content, String now) => {
     'id': id,
@@ -223,7 +247,13 @@ void main() {
     await socket.createUserChannel('me').join().future;
     final conversation = socket.createSmsConversationChannel(_conversationId);
     if (join) await conversation.join().future;
-    worker = SmsOutboxWorker(socket, sms, outbox, pause: const Duration(milliseconds: 10));
+    worker = SmsOutboxWorker(
+      socket,
+      sms,
+      outbox,
+      attachmentsOutboxRepositoryWithoutFiles(db),
+      pause: const Duration(milliseconds: 10),
+    );
   }
 
   setUp(() {
@@ -418,7 +448,13 @@ void main() {
     expect(await eventually(() async => (await outbox.getOutboxMessages()).single.isFailed), isTrue);
 
     worker.dispose();
-    worker = SmsOutboxWorker(socket, sms, outbox, pause: const Duration(milliseconds: 10))..init();
+    worker = SmsOutboxWorker(
+      socket,
+      sms,
+      outbox,
+      attachmentsOutboxRepositoryWithoutFiles(db),
+      pause: const Duration(milliseconds: 10),
+    )..init();
 
     expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
     expect((await outbox.getOutboxMessages()).single.isFailed, isTrue);
@@ -530,7 +566,13 @@ void main() {
   test('a sent message whose answer cannot be stored leaves the outbox and is not sent again', () async {
     await start((_) => _Answer.ok);
     final flaky = _FlakySms(appDatabase: db)..failWrites = 1;
-    worker = SmsOutboxWorker(socket, flaky, outbox, pause: const Duration(milliseconds: 10));
+    worker = SmsOutboxWorker(
+      socket,
+      flaky,
+      outbox,
+      attachmentsOutboxRepositoryWithoutFiles(db),
+      pause: const Duration(milliseconds: 10),
+    );
     // To a new number, so the entry hangs on no conversation and outlives
     // whatever happens to the store.
     await outbox.upsertOutboxMessage(message('k1', to: _stranger, conversationId: null));
@@ -591,7 +633,13 @@ void main() {
   test('a pass that fails is reported and the next pass sends the outbox', () async {
     await start((_) => _Answer.ok);
     final flaky = _FlakyOutbox(appDatabase: db)..failReads = 1;
-    worker = SmsOutboxWorker(socket, sms, flaky, pause: const Duration(milliseconds: 10));
+    worker = SmsOutboxWorker(
+      socket,
+      sms,
+      flaky,
+      attachmentsOutboxRepositoryWithoutFiles(db),
+      pause: const Duration(milliseconds: 10),
+    );
     await outbox.upsertOutboxMessage(message('k1'));
     worker.init();
 
@@ -611,5 +659,184 @@ void main() {
 
     expect(await pushesDuring(const Duration(milliseconds: 200)), 0);
     expect((await outbox.getOutboxMessages()).single.sendAttempts, 0);
+  });
+
+  group('a message with files', () {
+    late Directory root;
+    late String outboxPath;
+    late AttachmentsRepository cache;
+    late AttachmentsOutboxRepository files;
+
+    setUp(() {
+      root = Directory.systemTemp.createTempSync('sms_outbox_files_test_');
+      outboxPath = '${root.path}/outbox';
+      cache = attachmentsRepositoryAt('${root.path}/cache');
+    });
+
+    tearDown(() {
+      cache.dispose();
+      if (root.existsSync()) root.deleteSync(recursive: true);
+    });
+
+    /// A message of two pictures as the attachments outbox worker would have
+    /// left them, prepared in their folders.
+    Future<void> startWithFiles(_Answer Function(String event) answerFor) async {
+      await start(answerFor);
+      files = attachmentsOutboxRepositoryAt(db, outboxPath, cache);
+      worker = SmsOutboxWorker(socket, sms, outbox, files, pause: const Duration(milliseconds: 10));
+      final attachments = <OutboxAttachment>[];
+      for (final (position, id) in ['f1', 'f2'].indexed) {
+        final folder = Directory('$outboxPath/$id')..createSync(recursive: true);
+        File('${folder.path}/source.jpg').writeAsBytesSync([1, 2, 3]);
+        File('${folder.path}/prepared.jpg').writeAsBytesSync([1, 2]);
+        File('${folder.path}/thumbnail.jpg').writeAsBytesSync([1]);
+        attachments.add(
+          OutboxAttachment(
+            id: id,
+            position: position,
+            kind: AttachmentKind.image,
+            sourcePath: '$id/source.jpg',
+            preparedPath: '$id/prepared.jpg',
+            thumbnailPath: '$id/thumbnail.jpg',
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+      await outbox.upsertOutboxMessage(
+        SmsOutboxMessageEntry(
+          idKey: 'k1',
+          fromPhoneNumber: _us,
+          toPhoneNumber: _them,
+          content: '',
+          conversationId: _conversationId,
+          createdAt: DateTime.now(),
+          attachments: attachments,
+        ),
+      );
+    }
+
+    test('waits, unsent and with no attempt spent, until every file is on the core', () async {
+      await startWithFiles((_) => _Answer.ok);
+      await files.setUploaded('f1', 'core-1');
+      worker.init();
+
+      expect(await pushesDuring(const Duration(milliseconds: 300)), 0);
+      final waiting = (await outbox.getOutboxMessages()).single;
+      expect(waiting.sendAttempts, 0);
+      expect(waiting.isFailed, isFalse);
+    });
+
+    test(
+      'goes as one message with the ids of its files in their order, the sent files kept as the cached ones',
+      () async {
+        await startWithFiles((_) => _Answer.ok);
+        await files.setUploaded('f1', 'core-1');
+        await files.setUploaded('f2', 'core-2');
+        worker.init();
+
+        expect(await eventually(outboxIsEmpty), isTrue);
+        final push = core.pushes.single;
+        expect(push.payload['content'], '');
+        expect(push.payload['attachment_ids'], ['core-1', 'core-2']);
+
+        final stored = (await sms.getMessageHistory(_conversationId)).firstWhere((m) => m.idKey == 'k1');
+        expect(stored.attachments.map((a) => a.id), ['core-1', 'core-2']);
+        // The sender downloads nothing of what it has just sent.
+        expect(cache.file('core-1')?.readAsBytesSync(), [1, 2]);
+        expect(cache.thumbnail('core-2')?.readAsBytesSync(), [1]);
+        expect(Directory('$outboxPath/f1').existsSync(), isFalse);
+        expect(Directory('$outboxPath/f2').existsSync(), isFalse);
+        expect(await files.getFiles(), isEmpty);
+      },
+    );
+
+    test('a text goes without the key of files, as before attachments', () async {
+      await start((_) => _Answer.ok);
+      await outbox.upsertOutboxMessage(message('k1'));
+      worker.init();
+
+      expect(await eventually(outboxIsEmpty), isTrue);
+      expect(core.pushes.single.payload.containsKey('attachment_ids'), isFalse);
+    });
+
+    test('is given up on, unsent, once a file has failed for good and no step runs on the others', () async {
+      await startWithFiles((_) => _Answer.ok);
+      await files.setFailure('f1', 'not_prepared');
+      await files.setStage('f2', OutboxAttachmentStage.uploading, 0.5);
+      worker.init();
+
+      // The upload of the other file is still running: it is let finish.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect((await outbox.getOutboxMessages()).single.isFailed, isFalse);
+
+      await files.setUploaded('f2', 'core-2');
+
+      expect(await eventually(() async => (await outbox.getOutboxMessages()).single.isFailed), isTrue);
+      expect((await outbox.getOutboxMessages()).single.failureCode, 'attachment_failed');
+      expect(core.pushes, isEmpty);
+    });
+
+    test('is given up on as too large once a file could not be made to fit, which an Edit puts right', () async {
+      await startWithFiles((_) => _Answer.ok);
+      await files.setUploaded('f1', 'core-1');
+      await files.setFailure('f2', OutboxAttachment.tooLargeFailure);
+      worker.init();
+
+      expect(await eventually(() async => (await outbox.getOutboxMessages()).single.isFailed), isTrue);
+      // The word the core has for such a message: the same text, the same Edit.
+      expect((await outbox.getOutboxMessages()).single.failureCode, 'mms_media_too_large');
+      expect(core.pushes, isEmpty);
+    });
+
+    test('sent again by the user, its files go on from their last finished steps', () async {
+      await startWithFiles((_) => _Answer.ok);
+      await files.setUploaded('f2', 'core-2');
+      await files.setFailure('f1', 'attempts_spent');
+      worker.init();
+      expect(await eventually(() async => (await outbox.getOutboxMessages()).single.isFailed), isTrue);
+
+      await outbox.retryOutboxMessage((await outbox.getOutboxMessages()).single);
+
+      final retried = (await outbox.getOutboxMessages()).single;
+      expect(retried.isFailed, isFalse);
+      expect(retried.attachments.map((f) => f.failure), [null, null]);
+      expect(retried.attachments.map((f) => f.attachmentId), [null, 'core-2']);
+    });
+
+    test('whose uploads the core no longer has takes them back to be made again', () async {
+      await startWithFiles((_) => _Answer.attachmentGone);
+      await files.setUploaded('f1', 'core-1');
+      await files.setUploaded('f2', 'core-2');
+      worker.init();
+
+      expect(await eventually(() async => core.count(_newEvent) == 1), isTrue);
+      expect(
+        await eventually(() async {
+          final entry = (await outbox.getOutboxMessages()).single;
+          return entry.attachments.every((f) => f.attachmentId == null);
+        }),
+        isTrue,
+      );
+      final entry = (await outbox.getOutboxMessages()).single;
+      expect(entry.isFailed, isFalse);
+      expect(entry.sendAttempts, 1);
+      // It waits for the files again and is not sent without them.
+      expect(await pushesDuring(const Duration(milliseconds: 200)), 0);
+    });
+
+    test('refused for files too large for one message is failed at its first send, keeping the code', () async {
+      await startWithFiles((_) => _Answer.mmsTooLarge);
+      await files.setUploaded('f1', 'core-1');
+      await files.setUploaded('f2', 'core-2');
+      worker.init();
+
+      expect(await eventually(() async => (await outbox.getOutboxMessages()).single.isFailed), isTrue);
+      final entry = (await outbox.getOutboxMessages()).single;
+      expect(entry.failureCode, 'mms_media_too_large');
+      expect(core.count(_newEvent), 1);
+      // Taking a file off with Edit puts it right: the user may send it again.
+      expect(canRetryFailure(entry.failureCode), isTrue);
+      expect(severe, isEmpty);
+    });
   });
 }
