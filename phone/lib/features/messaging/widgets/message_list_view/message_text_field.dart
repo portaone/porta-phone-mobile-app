@@ -9,12 +9,33 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 /// The arrow follows what is in the field, whoever put it there: typing shows
 /// it, choosing to edit a message shows it, sending takes it away.
 class MessageTextField extends StatefulWidget {
-  const MessageTextField({required this.controller, required this.onSend, this.onChanged, this.maxLength, super.key});
+  const MessageTextField({
+    required this.controller,
+    required this.onSend,
+    this.onChanged,
+    this.maxLength,
+    this.sendableEmpty = false,
+    this.leading,
+    this.trailing,
+    super.key,
+  });
 
   final TextEditingController controller;
   final Function() onSend;
   final void Function(String)? onChanged;
   final int? maxLength;
+
+  /// Whether the message can go with no text: it carries files.
+  final bool sendableEmpty;
+
+  /// What stands before the field: the control that attaches files.
+  final Widget? leading;
+
+  /// What stands after the field while there is nothing to send, in the place
+  /// the send arrow takes once there is: the control that records a voice
+  /// message. The two are never there together. As wide and as tall as the
+  /// arrow with its gap, so the bar does not jump between them.
+  final Widget? trailing;
 
   @override
   State<MessageTextField> createState() => _MessageTextFieldState();
@@ -40,6 +61,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
       widget.controller.addListener(_syncSendArrow);
       _syncSendArrow();
     }
+    if (oldWidget.sendableEmpty != widget.sendableEmpty) _syncSendArrow();
   }
 
   @override
@@ -50,7 +72,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
 
   /// Whitespace alone is nothing to send - the conversation trims it away
   /// before it goes out, so the arrow must not promise otherwise.
-  bool get _fieldHasMessage => widget.controller.text.trim().isNotEmpty;
+  bool get _fieldHasMessage => widget.sendableEmpty || widget.controller.text.trim().isNotEmpty;
 
   void _syncSendArrow() {
     if (_hasMessage == _fieldHasMessage) return;
@@ -72,6 +94,7 @@ class _MessageTextFieldState extends State<MessageTextField> {
         color: colorScheme.surface.withAlpha(200),
         child: Row(
           children: [
+            ?widget.leading,
             Expanded(
               // The hint is the only name the field has, and it is gone as
               // soon as there is something to read out. Merged, so the name
@@ -109,14 +132,10 @@ class _MessageTextFieldState extends State<MessageTextField> {
                 ),
               ),
             ),
-            AnimatedCrossFade(
-              duration: const Duration(milliseconds: 600),
-              sizeCurve: Curves.elasticOut,
-              // The empty side keeps the height of the arrow, so the bar does
-              // not jump on the first letter typed and back down when the
-              // message goes out - only the width changes.
-              firstChild: const SizedBox(width: 8, height: _sendSide),
-              secondChild: Padding(
+            _TrailingSwitch(
+              showSend: _hasMessage,
+              trailing: widget.trailing,
+              send: Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: SemanticAction(
                   label: context.l10n.messaging_SemanticsLabel_send,
@@ -130,11 +149,72 @@ class _MessageTextFieldState extends State<MessageTextField> {
                   ),
                 ),
               ),
-              crossFadeState: _hasMessage ? CrossFadeState.showSecond : CrossFadeState.showFirst,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What stands after the field: the send arrow while there is something to
+/// send, else [trailing].
+///
+/// With no [trailing] the arrow grows out of an empty slot, slowly and with a
+/// bounce. With one - the microphone - the two swap in the same place, and
+/// that way of changing made a long muddy blend of two icons; they swap
+/// quickly instead, one shrinking away as the other pops in.
+class _TrailingSwitch extends StatelessWidget {
+  const _TrailingSwitch({required this.showSend, required this.send, this.trailing});
+
+  final bool showSend;
+  final Widget send;
+  final Widget? trailing;
+
+  static const _swap = Duration(milliseconds: 140);
+
+  static Widget _pop(Widget child, Animation<double> animation) {
+    return ScaleTransition(
+      scale: Tween<double>(begin: 0.6, end: 1).animate(animation),
+      child: FadeTransition(opacity: animation, child: child),
+    );
+  }
+
+  /// The default layout, with the control on its way out taken out of
+  /// touch and of the semantics tree while it fades: only the one coming in
+  /// can be pressed, and a screen reader or a test never finds both.
+  static Widget _layout(Widget? current, List<Widget> previous) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        for (final child in previous) IgnorePointer(child: ExcludeSemantics(child: child)),
+        ?current,
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    if (trailing == null) {
+      return AnimatedCrossFade(
+        duration: const Duration(milliseconds: 600),
+        sizeCurve: Curves.elasticOut,
+        // The empty side keeps the height of the arrow, so the bar does
+        // not jump on the first letter typed and back down when the
+        // message goes out - only the width changes.
+        firstChild: const SizedBox(width: 8, height: _sendSide),
+        secondChild: send,
+        crossFadeState: showSend ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+      );
+    }
+    return AnimatedSwitcher(
+      duration: _swap,
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: _pop,
+      layoutBuilder: _layout,
+      child: KeyedSubtree(key: ValueKey(showSend), child: showSend ? send : trailing),
     );
   }
 }

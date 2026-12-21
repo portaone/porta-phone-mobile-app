@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../attachments/outbox_attachment.dart';
 import '../chat_conversation/chat_outbox_message_entry.dart';
 import '../outbox_thread.dart';
 import 'group_mms_message.dart';
@@ -18,6 +19,7 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
     this.state = ChatOutboxState.pending,
     this.failureCode,
     this.createdAt,
+    this.attachments = const [],
   });
 
   @override
@@ -30,6 +32,7 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
   final int? conversationId;
   @override
   final int sendAttempts;
+
   final ChatOutboxState state;
 
   @override
@@ -40,6 +43,12 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
   @override
   final DateTime? createdAt;
 
+  /// The files it carries, with how far each has come: rows of their own,
+  /// read with the entry and never written with it, as
+  /// [ChatOutboxMessageEntry.attachments].
+  @override
+  final List<OutboxAttachment> attachments;
+
   /// The core refused it or the outbox gave up: it waits for the user to send
   /// it again or discard it, and the worker leaves it alone.
   @override
@@ -48,17 +57,24 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
   /// Every number of the group this entry is for, the sender's included.
   List<String> get phoneNumbers => [fromPhoneNumber, ...toPhoneNumbers];
 
-  GroupMmsOutboxMessageEntry copyWith({int? conversationId, int? sendAttempts, DateTime? createdAt}) {
+  GroupMmsOutboxMessageEntry copyWith({
+    String? content,
+    int? conversationId,
+    int? sendAttempts,
+    DateTime? createdAt,
+    List<OutboxAttachment>? attachments,
+  }) {
     return GroupMmsOutboxMessageEntry(
       idKey: idKey,
       fromPhoneNumber: fromPhoneNumber,
       toPhoneNumbers: toPhoneNumbers,
-      content: content,
+      content: content ?? this.content,
       conversationId: conversationId ?? this.conversationId,
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state,
       failureCode: failureCode,
       createdAt: createdAt ?? this.createdAt,
+      attachments: attachments ?? this.attachments,
     );
   }
 
@@ -90,6 +106,7 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
       state: state,
       failureCode: failureCode,
       createdAt: createdAt,
+      attachments: attachments,
     );
   }
 
@@ -104,6 +121,7 @@ class GroupMmsOutboxMessageEntry extends Equatable implements ThreadOutboxEntry 
     state,
     failureCode,
     createdAt,
+    attachments,
   ];
 
   @override

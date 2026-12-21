@@ -3,6 +3,7 @@ export 'active_main_tab/active_main_tab_repository.dart';
 export 'active_recents_visibility_filter/active_recents_visibility_filter_repository.dart';
 export 'app/app_repository.dart';
 export 'app_analytics/app_analytics_repository.dart';
+export 'attachments_settings/attachments_settings_repository.dart';
 export 'audio_processing_settings/audio_processing_settings_repository.dart';
 export 'auth/auth.dart';
 export 'autocomplete_history/autocomplete_history_repository.dart';

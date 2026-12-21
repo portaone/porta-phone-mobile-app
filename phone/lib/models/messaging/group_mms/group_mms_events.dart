@@ -72,3 +72,17 @@ class GroupMmsReadCursorUpdate extends GroupMmsEvent {
   @override
   List<Object?> get props => [cursor];
 }
+
+/// Attachments of stored messages of the group are gone, as
+/// [ChatAttachmentsRemove] says for a chat: what the device keeps of their
+/// files goes too.
+class GroupMmsAttachmentsRemove extends GroupMmsEvent {
+  const GroupMmsAttachmentsRemove(this.conversationId, this.attachmentIds);
+
+  @override
+  final int conversationId;
+  final List<String> attachmentIds;
+
+  @override
+  List<Object?> get props => [conversationId, attachmentIds];
+}

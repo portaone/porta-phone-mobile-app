@@ -59,20 +59,104 @@ Map<String, dynamic> _$CoreInfoToJson(CoreInfo instance) => <String, dynamic>{
 
 MessagingInfo _$MessagingInfoFromJson(Map<String, dynamic> json) =>
     MessagingInfo(
+      chat: _chatFromJson(json['chat']),
       sms: _smsFromJson(json['sms']),
       groupMms: _groupMmsFromJson(json['group_mms']),
     );
 
 Map<String, dynamic> _$MessagingInfoToJson(MessagingInfo instance) =>
     <String, dynamic>{
+      'chat': instance.chat?.toJson(),
       'sms': instance.sms?.toJson(),
       'group_mms': instance.groupMms?.toJson(),
+    };
+
+ChatMessagingInfo _$ChatMessagingInfoFromJson(Map<String, dynamic> json) =>
+    ChatMessagingInfo(attachments: _attachmentsFromJson(json['attachments']));
+
+Map<String, dynamic> _$ChatMessagingInfoToJson(ChatMessagingInfo instance) =>
+    <String, dynamic>{'attachments': instance.attachments?.toJson()};
+
+AttachmentsInfo _$AttachmentsInfoFromJson(Map<String, dynamic> json) =>
+    AttachmentsInfo(
+      kinds:
+          (json['kinds'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+          const [],
+      maxCount: (json['max_count'] as num?)?.toInt(),
+      maxFileSize: (json['max_file_size'] as num?)?.toInt(),
+      maxMessageSize: (json['max_message_size'] as num?)?.toInt(),
+      tollFreeMaxMessageSize: (json['toll_free_max_message_size'] as num?)
+          ?.toInt(),
+      maxVideoDurationMs: (json['max_video_duration_ms'] as num?)?.toInt(),
+      maxAudioDurationMs: (json['max_audio_duration_ms'] as num?)?.toInt(),
+      encoding: json['encoding'] == null
+          ? null
+          : AttachmentsEncodingInfo.fromJson(
+              json['encoding'] as Map<String, dynamic>,
+            ),
+    );
+
+Map<String, dynamic> _$AttachmentsInfoToJson(AttachmentsInfo instance) =>
+    <String, dynamic>{
+      'kinds': instance.kinds,
+      'max_count': instance.maxCount,
+      'max_file_size': instance.maxFileSize,
+      'max_message_size': instance.maxMessageSize,
+      'toll_free_max_message_size': instance.tollFreeMaxMessageSize,
+      'max_video_duration_ms': instance.maxVideoDurationMs,
+      'max_audio_duration_ms': instance.maxAudioDurationMs,
+      'encoding': instance.encoding?.toJson(),
+    };
+
+AttachmentsEncodingInfo _$AttachmentsEncodingInfoFromJson(
+  Map<String, dynamic> json,
+) => AttachmentsEncodingInfo(
+  image: json['image'] == null
+      ? null
+      : ImageEncodingInfo.fromJson(json['image'] as Map<String, dynamic>),
+  video: json['video'] == null
+      ? null
+      : VideoEncodingInfo.fromJson(json['video'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$AttachmentsEncodingInfoToJson(
+  AttachmentsEncodingInfo instance,
+) => <String, dynamic>{
+  'image': instance.image?.toJson(),
+  'video': instance.video?.toJson(),
+};
+
+ImageEncodingInfo _$ImageEncodingInfoFromJson(Map<String, dynamic> json) =>
+    ImageEncodingInfo(
+      maxSide: (json['max_side'] as num?)?.toInt(),
+      quality: (json['quality'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$ImageEncodingInfoToJson(ImageEncodingInfo instance) =>
+    <String, dynamic>{
+      'max_side': instance.maxSide,
+      'quality': instance.quality,
+    };
+
+VideoEncodingInfo _$VideoEncodingInfoFromJson(Map<String, dynamic> json) =>
+    VideoEncodingInfo(
+      maxSide: (json['max_side'] as num?)?.toInt(),
+      videoBitrate: (json['video_bitrate'] as num?)?.toInt(),
+      audioBitrate: (json['audio_bitrate'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$VideoEncodingInfoToJson(VideoEncodingInfo instance) =>
+    <String, dynamic>{
+      'max_side': instance.maxSide,
+      'video_bitrate': instance.videoBitrate,
+      'audio_bitrate': instance.audioBitrate,
     };
 
 GroupMmsInfo _$GroupMmsInfoFromJson(Map<String, dynamic> json) => GroupMmsInfo(
   available: json['available'] as bool?,
   maxRecipients: (json['max_recipients'] as num?)?.toInt(),
   tollFreeSenders: _lenientBoolFromJson(json['toll_free_senders']),
+  attachments: _attachmentsFromJson(json['attachments']),
 );
 
 Map<String, dynamic> _$GroupMmsInfoToJson(GroupMmsInfo instance) =>
@@ -80,13 +164,17 @@ Map<String, dynamic> _$GroupMmsInfoToJson(GroupMmsInfo instance) =>
       'available': instance.available,
       'max_recipients': instance.maxRecipients,
       'toll_free_senders': instance.tollFreeSenders,
+      'attachments': instance.attachments?.toJson(),
     };
 
-SmsInfo _$SmsInfoFromJson(Map<String, dynamic> json) =>
-    SmsInfo(tollFreeSenders: json['toll_free_senders'] as bool?);
+SmsInfo _$SmsInfoFromJson(Map<String, dynamic> json) => SmsInfo(
+  tollFreeSenders: json['toll_free_senders'] as bool?,
+  attachments: _attachmentsFromJson(json['attachments']),
+);
 
 Map<String, dynamic> _$SmsInfoToJson(SmsInfo instance) => <String, dynamic>{
   'toll_free_senders': instance.tollFreeSenders,
+  'attachments': instance.attachments?.toJson(),
 };
 
 MobileRemoteLoggingInfo _$MobileRemoteLoggingInfoFromJson(

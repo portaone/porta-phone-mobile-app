@@ -8,6 +8,8 @@ import 'components/janus_info.dart';
 import 'components/postgres_info.dart';
 
 export 'components/adapter_info.dart';
+export 'components/attachments_info.dart';
+export 'components/chat_messaging_info.dart';
 export 'components/core_info.dart';
 export 'components/gorush_info.dart';
 export 'components/group_mms_info.dart';

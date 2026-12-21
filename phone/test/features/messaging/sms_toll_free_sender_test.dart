@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
+import 'package:webtrit_phone/features/messaging/widgets/message_list_view/compose_bar.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -23,8 +24,13 @@ class _MockGroupMmsConversationCubit extends MockCubit<GroupMmsConversationState
 
 class _MockSessionRepository extends Mock implements SessionRepository {}
 
-/// What the messaging bloc says about the core, with [senderRules].
-MessagingState _messagingState(SmsSenderRules senderRules) => MessagingState.initial(
+/// What the messaging bloc says about the core, with [senderRules] and what
+/// an SMS and a group message may carry.
+MessagingState _messagingState(
+  SmsSenderRules senderRules, {
+  AttachmentsInfo? smsAttachments,
+  AttachmentsInfo? groupMmsAttachments,
+}) => MessagingState.initial(
   'user-1',
   MockPhoenixSocket(),
   MessagingConfig(
@@ -37,6 +43,8 @@ MessagingState _messagingState(SmsSenderRules senderRules) => MessagingState.ini
     coreGroupMmsAvailable: true,
     groupMmsMaxRecipients: 10,
     senderRules: senderRules,
+    smsAttachments: smsAttachments,
+    groupMmsAttachments: groupMmsAttachments,
   ),
 ).copyWith(status: ConnectionStatus.connected);
 
@@ -91,7 +99,7 @@ void main() {
                 readCursors: const [],
                 fetchingHistory: false,
                 historyEndReached: true,
-                onSendMessage: (_) {},
+                onSendMessage: (_, _) {},
                 onDelete: (_) {},
                 onRetryFailed: (_) {},
                 onDiscardFailed: (_) {},
@@ -263,6 +271,102 @@ void main() {
       await tester.pump();
 
       verify(() => groupCubit.sendMessage('hello all', local)).called(1);
+
+      handle.dispose();
+    });
+  });
+
+  // A provider takes less from a toll-free number: the screen hands the bar
+  // and the cubit the size of the number the message goes from.
+  group('the size of a message a conversation screen reads', () {
+    late ConversationScreenHarness harness;
+    late _MockGroupMmsConversationCubit groupCubit;
+    late _MockSessionRepository sessionRepository;
+
+    setUp(() {
+      harness = ConversationScreenHarness();
+      groupCubit = _MockGroupMmsConversationCubit();
+      sessionRepository = _MockSessionRepository();
+      when(() => sessionRepository.getCurrent()).thenReturn(const Session());
+      when(() => harness.smsRepository.watchUserSmsNumbers())
+          .thenAnswer((_) => Stream<List<String>>.value(const [_tollFree]));
+      when(() => harness.smsConversationCubit.state)
+          .thenReturn(const SCSReady((firstNumber: _tollFree, secondNumber: '+12025550103', recipientId: null)));
+      when(() => groupCubit.state).thenReturn(
+        const GroupMmsConversationState(
+          numbers: ['+12025550103', '+12025550104', _tollFree],
+          status: GroupMmsConversationStatus.ready,
+        ),
+      );
+      when(() => harness.messagingBloc.state).thenReturn(
+        _messagingState(
+          const SmsSenderRules(),
+          smsAttachments: const AttachmentsInfo(
+            kinds: ['image'],
+            maxMessageSize: 500000,
+            tollFreeMaxMessageSize: 300000,
+          ),
+          groupMmsAttachments: const AttachmentsInfo(
+            kinds: ['image'],
+            maxMessageSize: 400000,
+            tollFreeMaxMessageSize: 200000,
+          ),
+        ),
+      );
+    });
+
+    AttachmentsInfo? barLimits(WidgetTester tester) => tester.widget<ComposeBar>(find.byType(ComposeBar)).attachments;
+
+    testWidgets('an SMS from a toll-free number has the toll-free size in its bar', (tester) async {
+      await tester.pumpWidget(harness.wrap(const SmsConversationScreen()));
+      await tester.pump();
+
+      expect(barLimits(tester)?.maxMessageSize, 300000);
+    });
+
+    testWidgets('a group message from a toll-free number has the toll-free size, in the bar and at send', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      when(
+        () => groupCubit.sendMessage(
+          any(),
+          any(),
+          files: any(named: 'files'),
+          limits: any(named: 'limits'),
+        ),
+      ).thenAnswer((_) async => true);
+      await tester.pumpWidget(
+        harness.wrap(
+          RepositoryProvider<SessionRepository>.value(
+            value: sessionRepository,
+            child: BlocProvider<GroupMmsConversationCubit>.value(
+              value: groupCubit,
+              child: const GroupMmsConversationScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(barLimits(tester)?.maxMessageSize, 200000);
+
+      await tester.enterText(find.byType(TextField), 'hello all');
+      await tester.pumpAndSettle();
+      await tapViaSemantics(tester, find.bySemanticsIdentifier(messageSendId));
+      await tester.pump();
+
+      final limits =
+          verify(
+                () => groupCubit.sendMessage(
+                  'hello all',
+                  _tollFree,
+                  files: any(named: 'files'),
+                  limits: captureAny(named: 'limits'),
+                ),
+              ).captured.single
+              as AttachmentsInfo?;
+      expect(limits?.maxMessageSize, 200000);
 
       handle.dispose();
     });

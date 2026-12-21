@@ -8,3 +8,4 @@ export 'notification_mute_mapper.dart';
 export 'sms_message_read_cursor_mapper.dart';
 export 'group_mms_mapper.dart';
 export 'sending_mapper.dart';
+export 'message_attachment_mapper.dart';

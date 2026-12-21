@@ -27,9 +27,10 @@ class ChatConversationScreenPage extends StatelessWidget {
         context.read<ChatsRepository>(),
         context.read<ChatsOutboxRepository>(),
         context.read<ConversationOutboxRepository>(),
+        context.read<AttachmentsOutboxRepository>(),
         submitNotification: (n) => context.read<NotificationsBloc>().add(NotificationsSubmitted(n)),
       )..init(),
-      child: const ChatConversationScreen(),
+      child: const AttachmentPlaybackScope(child: ChatConversationScreen()),
     );
 
     return screen;
