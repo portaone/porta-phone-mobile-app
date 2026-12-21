@@ -1,11 +1,13 @@
 import 'package:equatable/equatable.dart';
 
+import 'attachments_info.dart';
+
 /// What the core says about group MMS conversations: whether its SMS provider
 /// sends them, and to how many recipients at most.
 ///
 /// A core that predates groups reports nothing, which reads as [none].
 class GroupMmsInfo with Equatable {
-  const GroupMmsInfo({this.available = false, this.maxRecipients, this.tollFreeSenders = true});
+  const GroupMmsInfo({this.available = false, this.maxRecipients, this.tollFreeSenders = true, this.attachments});
 
   static const none = GroupMmsInfo();
 
@@ -22,12 +24,16 @@ class GroupMmsInfo with Equatable {
   /// offering what would be refused.
   final bool tollFreeSenders;
 
+  /// What a group message may carry; null when groups carry no files, for
+  /// the reasons [SmsInfo.attachments] gives.
+  final AttachmentsInfo? attachments;
+
   /// Whether a new group can be started: a group has at least two recipients,
   /// so a limit below that leaves nothing to offer.
   bool get canStartGroups => available && (maxRecipients ?? 0) >= 2;
 
   @override
-  List<Object?> get props => [available, maxRecipients, tollFreeSenders];
+  List<Object?> get props => [available, maxRecipients, tollFreeSenders, attachments];
 
   @override
   bool get stringify => true;

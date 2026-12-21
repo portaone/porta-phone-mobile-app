@@ -228,6 +228,39 @@ class MainShellRepositories extends StatelessWidget {
         RepositoryProvider<ChatsOutboxRepository>(
           create: (context) => ChatsOutboxRepository(appDatabase: context.read<AppDatabase>()),
         ),
+        RepositoryProvider<AttachmentPreparer>(create: (context) => const AttachmentPreparer()),
+        // The attachments of messages: those of stored messages, and those
+        // waiting to be sent. A thumbnail the core has none of is made by the
+        // same code that makes one before sending.
+        RepositoryProvider<AttachmentsRepository>(
+          create: (context) => AttachmentsRepository(
+            apiClient: context.read<WebtritApiClient>(),
+            token: context.read<AppBloc>().state.session.token!,
+            root: context.read<AppPath>().attachmentsCachePath,
+            pictureThumbnail: context.read<AttachmentPreparer>().thumbnailOfPicture,
+            videoThumbnail: context.read<AttachmentPreparer>().thumbnailOfVideoLink,
+            videoFileThumbnail: context.read<AttachmentPreparer>().thumbnailOfVideo,
+            appDatabase: context.read<AppDatabase>(),
+          ),
+          dispose: (repository) => repository.dispose(),
+        ),
+        // What of the messages is on screen now, told by their tiles and rows
+        // and read by what fetches files ahead.
+        RepositoryProvider<AttachmentsOnScreenRepository>(
+          create: (context) => AttachmentsOnScreenRepositoryInMemoryImpl(),
+        ),
+        RepositoryProvider<AttachmentsOutboxRepository>(
+          create: (context) => AttachmentsOutboxRepository(
+            appDatabase: context.read<AppDatabase>(),
+            apiClient: context.read<WebtritApiClient>(),
+            token: context.read<AppBloc>().state.session.token!,
+            filesPath: context.read<AppPath>().outboxAttachmentsPath,
+            attachmentsRepository: context.read<AttachmentsRepository>(),
+          ),
+        ),
+        RepositoryProvider<AttachmentPicker>(create: (context) => AttachmentPicker()),
+        RepositoryProvider<VoiceRecorder>(create: (context) => VoiceRecorder()),
+        RepositoryProvider<AttachmentActions>(create: (context) => const AttachmentActions()),
         RepositoryProvider<SmsRepository>(create: (context) => SmsRepository(appDatabase: context.read<AppDatabase>())),
         RepositoryProvider<SmsOutboxRepository>(
           create: (context) => SmsOutboxRepository(appDatabase: context.read<AppDatabase>()),

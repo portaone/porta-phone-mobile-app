@@ -107,4 +107,20 @@ void main() {
     expect(retried.state, ChatOutboxDataState.pending);
     expect(retried.failureCode, isNull);
   });
+
+  test('an outbox entry is read alone by its key, and is none once it is gone', () async {
+    for (final key in ['k1', 'k2']) {
+      await dao().upsertOutboxMessage(
+        SmsOutboxMessageDataCompanion.insert(
+          idKey: key,
+          fromPhoneNumber: '+19404060052',
+          toPhoneNumber: '+12125550101',
+          content: key,
+        ),
+      );
+    }
+
+    expect((await dao().getOutboxMessage('k2'))?.content, 'k2');
+    expect(await dao().getOutboxMessage('nothing'), isNull);
+  });
 }

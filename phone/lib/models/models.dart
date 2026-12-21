@@ -1,5 +1,6 @@
 export 'active_session.dart';
 export 'agreement_status.dart';
+export 'attachments_settings.dart';
 export 'audio_processing_settings.dart';
 export 'auth/auth.dart';
 export 'cache/cache_section.dart';

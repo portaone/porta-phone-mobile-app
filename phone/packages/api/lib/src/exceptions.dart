@@ -378,3 +378,57 @@ class PendingLoginSessionNotFoundException extends RequestFailure {
   String toString() =>
       'PendingLoginSessionNotFoundException(statusCode: $statusCode, requestId: $requestId, url: $url)';
 }
+
+/// The file is over the largest attachment this instance takes.
+class AttachmentTooLargeException extends RequestFailure {
+  AttachmentTooLargeException({
+    required super.url,
+    required super.requestId,
+    required super.statusCode,
+    super.token,
+    super.error,
+  });
+
+  @override
+  String toString() => 'AttachmentTooLargeException(requestId: $requestId, url: $url)';
+}
+
+/// The core refused the upload for something other than the file's own size:
+/// the thumbnail (`invalid_thumbnail`) or the metadata (`invalid_metadata`)
+/// sent beside it, which sending again does not change, or the uploads the
+/// user has not sent yet being too large together
+/// (`pending_uploads_too_large`), which passes once they are sent or removed.
+class AttachmentRejectedException extends RequestFailure {
+  AttachmentRejectedException({
+    required super.url,
+    required super.requestId,
+    required super.statusCode,
+    super.token,
+    super.error,
+  });
+
+  @override
+  String toString() => 'AttachmentRejectedException(requestId: $requestId, url: $url, code: $errorCode)';
+}
+
+/// The instance has no file store: it takes no attachments at all.
+class AttachmentsNotSupportedException extends RequestFailure {
+  AttachmentsNotSupportedException({
+    required super.url,
+    required super.requestId,
+    required super.statusCode,
+    super.token,
+    super.error,
+  });
+
+  @override
+  String toString() => 'AttachmentsNotSupportedException(requestId: $requestId, url: $url)';
+}
+
+/// An upload the caller called off before it ended. Nothing was refused.
+class AttachmentUploadCancelledException implements Exception {
+  const AttachmentUploadCancelledException();
+
+  @override
+  String toString() => 'AttachmentUploadCancelledException()';
+}

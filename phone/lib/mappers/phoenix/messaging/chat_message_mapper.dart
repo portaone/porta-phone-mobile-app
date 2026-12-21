@@ -1,5 +1,7 @@
 import 'package:webtrit_phone/models/messaging/chat_conversation/chat_message.dart';
 
+import 'message_attachment_mapper.dart';
+
 class ChatMessagePhxMapper {
   static ChatMessage fromMap(Map<String, dynamic> map) {
     return ChatMessage(
@@ -15,6 +17,7 @@ class ChatMessagePhxMapper {
       updatedAt: DateTime.parse(map['updated_at'] as String),
       editedAt: map['edited_at'] != null ? DateTime.parse(map['edited_at'] as String) : null,
       deletedAt: map['deleted_at'] != null ? DateTime.parse(map['deleted_at'] as String) : null,
+      attachments: MessageAttachmentPhxMapper.ofMessage(map),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:webtrit_phone/models/messaging/sms_sender_rules.dart';
+import 'package:webtrit_phone/models/system_info/components/attachments_info.dart';
 
 /// Represents the calculated feature flags for the messaging module.
 class MessagingConfig extends Equatable {
@@ -14,6 +15,9 @@ class MessagingConfig extends Equatable {
     this.coreGroupMmsAvailable = false,
     this.groupMmsMaxRecipients = 0,
     this.senderRules = SmsSenderRules.any,
+    this.chatAttachments,
+    this.smsAttachments,
+    this.groupMmsAttachments,
   });
 
   final bool coreSmsSupport;
@@ -36,6 +40,19 @@ class MessagingConfig extends Equatable {
   /// Which of the user's numbers may send an SMS or a group message
   /// (`toll_free_senders` of `core.messaging.sms` and `core.messaging.group_mms`).
   final SmsSenderRules senderRules;
+
+  /// What a chat message may carry and its limits, as system-info gives them
+  /// (`core.messaging.chat.attachments`); null when chats carry no files, and
+  /// the app then offers no attach control.
+  final AttachmentsInfo? chatAttachments;
+
+  /// What an SMS may carry and its limits (`core.messaging.sms.attachments`);
+  /// null when an SMS carries no files, as [chatAttachments].
+  final AttachmentsInfo? smsAttachments;
+
+  /// What a group message may carry and its limits
+  /// (`core.messaging.group_mms.attachments`); null as [chatAttachments].
+  final AttachmentsInfo? groupMmsAttachments;
 
   /// Check if any messaging feature is enabled.
   /// This is used to determine if messaging services should be initialized or can be skipped.
@@ -65,5 +82,8 @@ class MessagingConfig extends Equatable {
     coreGroupMmsAvailable,
     groupMmsMaxRecipients,
     senderRules,
+    chatAttachments,
+    smsAttachments,
+    groupMmsAttachments,
   ];
 }

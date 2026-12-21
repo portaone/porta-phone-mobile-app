@@ -70,9 +70,12 @@ class SmsConversationScreenWatch extends StatelessWidget {
   List<ConversationWatchMessage> _messages(BuildContext context, SCSReady state) {
     final deletes = {for (final entry in state.outboxMessageDeletes) entry.idKey: entry};
 
+    final l10n = context.l10n;
+
     ConversationWatchMessage sending(SmsOutboxMessageEntry entry) => ConversationWatchMessage(
       key: entry.idKey,
-      text: entry.content,
+      // A watch shows no files: they are a line of text above the message's own.
+      text: [?entry.attachments.line(l10n), if (entry.content.isNotEmpty) entry.content].join('\n'),
       mine: true,
       time: entry.isFailed ? entry.createdAt : null,
       mark: entry.isFailed ? null : ConversationWatchMark.pending,
@@ -82,8 +85,8 @@ class SmsConversationScreenWatch extends StatelessWidget {
     ConversationWatchMessage stored(SmsMessage message) => ConversationWatchMessage(
       key: message.idKey,
       text: message.deletedAt != null || deletes[message.idKey]?.isFailed == false
-          ? context.l10n.messaging_MessageView_deleted
-          : message.content,
+          ? l10n.messaging_MessageView_deleted
+          : [?message.attachments.line(l10n), if (message.content.isNotEmpty) message.content].join('\n'),
       mine: message.fromPhoneNumber == userNumber,
       time: message.createdAt,
       mark: message.fromPhoneNumber != userNumber
