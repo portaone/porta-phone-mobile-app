@@ -24,7 +24,8 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
     this._creds,
     this._client,
     this._repository,
-    this._outboxRepository, {
+    this._outboxRepository,
+    this._conversationOutbox, {
     void Function(Notification notification)? submitNotification,
   }) : _submitNotification = submitNotification,
        super(SmsConversationState.init(_creds)) {
@@ -36,6 +37,7 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
   final PhoenixSocket _client;
   final SmsRepository _repository;
   final SmsOutboxRepository _outboxRepository;
+  final ConversationOutboxRepository _conversationOutbox;
 
   /// Says to the user what did not go through; absent where nothing shows it.
   final void Function(Notification notification)? _submitNotification;
@@ -66,6 +68,7 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
       toPhoneNumber: recipientNumber,
       recepientId: _creds.recipientId,
       content: content,
+      createdAt: DateTime.now(),
     );
     _outboxRepository.upsertOutboxMessage(outboxEntry);
   }
@@ -83,6 +86,25 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
       conversationId: conversationId,
     );
     _outboxRepository.upsertOutboxMessageDelete(outboxEntry);
+  }
+
+  /// Hands a failed send back to the outbox worker, with a fresh set of
+  /// attempts. A new message keeps its idempotency key, so a copy the server
+  /// already stored is answered back instead of stored twice.
+  Future retryFailed(SmsOutboxFailure failure) {
+    return switch (failure) {
+      SmsOutboxMessageFailure(:final entry) => _outboxRepository.upsertOutboxMessage(entry.retry()),
+      SmsOutboxDeleteFailure(:final entry) => _outboxRepository.upsertOutboxMessageDelete(entry.retry()),
+    };
+  }
+
+  /// Throws a failed send away: an unsent message is gone, a failed delete
+  /// leaves the message as the server has it.
+  Future discardFailed(SmsOutboxFailure failure) {
+    return switch (failure) {
+      SmsOutboxMessageFailure(:final entry) => _outboxRepository.deleteOutboxMessage(entry.idKey),
+      SmsOutboxDeleteFailure(:final entry) => _outboxRepository.deleteOutboxMessageDelete(entry.id),
+    };
   }
 
   Future userReadedUntilUpdate(DateTime time) async {
@@ -103,21 +125,10 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
     final conversationId = state.conversation?.id;
     if (conversationId == null) return false;
 
-    final channel = _client.getSmsConversationChannel(conversationId);
-    if (channel == null || channel.state != PhoenixChannelState.joined) return false;
-
-    final busy = _acquireBusy();
-    if (busy == false) return;
-
-    try {
-      await channel.deleteSmsConversation();
-      emit(SmsConversationState.left(_creds));
-    } catch (e, s) {
-      _logger.warning('deleteConversation failed', e, s);
-
-      CrashlyticsUtils.recordError(e, stack: s, reason: 'SmsConversationCubit.deleteConversation');
-      _releaseBusy();
-    }
+    // Queued: the conversation closes at once and is out of the list; the
+    // core is told when it can be.
+    await _conversationOutbox.enqueue(ConversationKind.sms, conversationId, ConversationOutboxActionType.delete);
+    if (!isClosed) emit(SmsConversationState.left(_creds));
   }
 
   /// Mutes this conversation's notifications for [duration], or for good

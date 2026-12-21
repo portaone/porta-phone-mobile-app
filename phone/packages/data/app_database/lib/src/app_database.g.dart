@@ -5681,6 +5681,17 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
       ).withConverter<ChatOutboxDataState>(
         $ChatOutboxMessageTableTable.$converterstate,
       );
+  static const VerificationMeta _failureCodeMeta = const VerificationMeta(
+    'failureCode',
+  );
+  @override
+  late final GeneratedColumn<String> failureCode = GeneratedColumn<String>(
+    'failure_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5703,6 +5714,7 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
     content,
     sendAttempts,
     state,
+    failureCode,
     createdAt,
   ];
   @override
@@ -5778,6 +5790,15 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
         ),
       );
     }
+    if (data.containsKey('failure_code')) {
+      context.handle(
+        _failureCodeMeta,
+        failureCode.isAcceptableOrUnknown(
+          data['failure_code']!,
+          _failureCodeMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5831,6 +5852,10 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
           data['${effectivePrefix}state'],
         )!,
       ),
+      failureCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_code'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -5861,6 +5886,10 @@ class ChatOutboxMessageData extends DataClass
   final int sendAttempts;
   final ChatOutboxDataState state;
 
+  /// The core's code of the refusal of a failed message, which says why; null
+  /// for one the outbox gave up on after its attempts.
+  final String? failureCode;
+
   /// When the user sent the message, by the device's clock.
   final DateTime? createdAt;
   const ChatOutboxMessageData({
@@ -5873,6 +5902,7 @@ class ChatOutboxMessageData extends DataClass
     required this.content,
     required this.sendAttempts,
     required this.state,
+    this.failureCode,
     this.createdAt,
   });
   @override
@@ -5901,6 +5931,9 @@ class ChatOutboxMessageData extends DataClass
         $ChatOutboxMessageTableTable.$converterstate.toSql(state),
       );
     }
+    if (!nullToAbsent || failureCode != null) {
+      map['failure_code'] = Variable<String>(failureCode);
+    }
     if (!nullToAbsent || createdAt != null) {
       map['created_at'] = Variable<DateTime>(createdAt);
     }
@@ -5928,6 +5961,9 @@ class ChatOutboxMessageData extends DataClass
       content: Value(content),
       sendAttempts: Value(sendAttempts),
       state: Value(state),
+      failureCode: failureCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureCode),
       createdAt: createdAt == null && nullToAbsent
           ? const Value.absent()
           : Value(createdAt),
@@ -5951,6 +5987,7 @@ class ChatOutboxMessageData extends DataClass
       state: $ChatOutboxMessageTableTable.$converterstate.fromJson(
         serializer.fromJson<String>(json['state']),
       ),
+      failureCode: serializer.fromJson<String?>(json['failureCode']),
       createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
     );
   }
@@ -5969,6 +6006,7 @@ class ChatOutboxMessageData extends DataClass
       'state': serializer.toJson<String>(
         $ChatOutboxMessageTableTable.$converterstate.toJson(state),
       ),
+      'failureCode': serializer.toJson<String?>(failureCode),
       'createdAt': serializer.toJson<DateTime?>(createdAt),
     };
   }
@@ -5983,6 +6021,7 @@ class ChatOutboxMessageData extends DataClass
     String? content,
     int? sendAttempts,
     ChatOutboxDataState? state,
+    Value<String?> failureCode = const Value.absent(),
     Value<DateTime?> createdAt = const Value.absent(),
   }) => ChatOutboxMessageData(
     idKey: idKey ?? this.idKey,
@@ -5998,6 +6037,7 @@ class ChatOutboxMessageData extends DataClass
     content: content ?? this.content,
     sendAttempts: sendAttempts ?? this.sendAttempts,
     state: state ?? this.state,
+    failureCode: failureCode.present ? failureCode.value : this.failureCode,
     createdAt: createdAt.present ? createdAt.value : this.createdAt,
   );
   ChatOutboxMessageData copyWithCompanion(ChatOutboxMessageDataCompanion data) {
@@ -6017,6 +6057,9 @@ class ChatOutboxMessageData extends DataClass
           ? data.sendAttempts.value
           : this.sendAttempts,
       state: data.state.present ? data.state.value : this.state,
+      failureCode: data.failureCode.present
+          ? data.failureCode.value
+          : this.failureCode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -6033,6 +6076,7 @@ class ChatOutboxMessageData extends DataClass
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
           ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -6049,6 +6093,7 @@ class ChatOutboxMessageData extends DataClass
     content,
     sendAttempts,
     state,
+    failureCode,
     createdAt,
   );
   @override
@@ -6064,6 +6109,7 @@ class ChatOutboxMessageData extends DataClass
           other.content == this.content &&
           other.sendAttempts == this.sendAttempts &&
           other.state == this.state &&
+          other.failureCode == this.failureCode &&
           other.createdAt == this.createdAt);
 }
 
@@ -6078,6 +6124,7 @@ class ChatOutboxMessageDataCompanion
   final Value<String> content;
   final Value<int> sendAttempts;
   final Value<ChatOutboxDataState> state;
+  final Value<String?> failureCode;
   final Value<DateTime?> createdAt;
   final Value<int> rowid;
   const ChatOutboxMessageDataCompanion({
@@ -6090,6 +6137,7 @@ class ChatOutboxMessageDataCompanion
     this.content = const Value.absent(),
     this.sendAttempts = const Value.absent(),
     this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6103,6 +6151,7 @@ class ChatOutboxMessageDataCompanion
     required String content,
     this.sendAttempts = const Value.absent(),
     this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : idKey = Value(idKey),
@@ -6117,6 +6166,7 @@ class ChatOutboxMessageDataCompanion
     Expression<String>? content,
     Expression<int>? sendAttempts,
     Expression<String>? state,
+    Expression<String>? failureCode,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6130,6 +6180,7 @@ class ChatOutboxMessageDataCompanion
       if (content != null) 'content': content,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
       if (state != null) 'state': state,
+      if (failureCode != null) 'failure_code': failureCode,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6145,6 +6196,7 @@ class ChatOutboxMessageDataCompanion
     Value<String>? content,
     Value<int>? sendAttempts,
     Value<ChatOutboxDataState>? state,
+    Value<String?>? failureCode,
     Value<DateTime?>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6158,6 +6210,7 @@ class ChatOutboxMessageDataCompanion
       content: content ?? this.content,
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
+      failureCode: failureCode ?? this.failureCode,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6195,6 +6248,9 @@ class ChatOutboxMessageDataCompanion
         $ChatOutboxMessageTableTable.$converterstate.toSql(state.value),
       );
     }
+    if (failureCode.present) {
+      map['failure_code'] = Variable<String>(failureCode.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6216,6 +6272,7 @@ class ChatOutboxMessageDataCompanion
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
           ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8021,7 +8078,7 @@ class $SmsMessagesTableTable extends SmsMessagesTable
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<SmsSendingStatusEnum, String>
+  late final GeneratedColumnWithTypeConverter<SendingStatusEnum, String>
   sendingStatus =
       GeneratedColumn<String>(
         'sending_status',
@@ -8029,7 +8086,7 @@ class $SmsMessagesTableTable extends SmsMessagesTable
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<SmsSendingStatusEnum>(
+      ).withConverter<SendingStatusEnum>(
         $SmsMessagesTableTable.$convertersendingStatus,
       );
   static const VerificationMeta _contentMeta = const VerificationMeta(
@@ -8251,9 +8308,9 @@ class $SmsMessagesTableTable extends SmsMessagesTable
     return $SmsMessagesTableTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<SmsSendingStatusEnum, String, String>
-  $convertersendingStatus = const EnumNameConverter<SmsSendingStatusEnum>(
-    SmsSendingStatusEnum.values,
+  static JsonTypeConverter2<SendingStatusEnum, String, String>
+  $convertersendingStatus = const EnumNameConverter<SendingStatusEnum>(
+    SendingStatusEnum.values,
   );
 }
 
@@ -8264,7 +8321,7 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
   final int conversationId;
   final String fromPhoneNumber;
   final String toPhoneNumber;
-  final SmsSendingStatusEnum sendingStatus;
+  final SendingStatusEnum sendingStatus;
   final String content;
   final int createdAtRemoteUsec;
   final int updatedAtRemoteUsec;
@@ -8381,7 +8438,7 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
     int? conversationId,
     String? fromPhoneNumber,
     String? toPhoneNumber,
-    SmsSendingStatusEnum? sendingStatus,
+    SendingStatusEnum? sendingStatus,
     String? content,
     int? createdAtRemoteUsec,
     int? updatedAtRemoteUsec,
@@ -8489,7 +8546,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
   final Value<int> conversationId;
   final Value<String> fromPhoneNumber;
   final Value<String> toPhoneNumber;
-  final Value<SmsSendingStatusEnum> sendingStatus;
+  final Value<SendingStatusEnum> sendingStatus;
   final Value<String> content;
   final Value<int> createdAtRemoteUsec;
   final Value<int> updatedAtRemoteUsec;
@@ -8514,7 +8571,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
     required int conversationId,
     required String fromPhoneNumber,
     required String toPhoneNumber,
-    required SmsSendingStatusEnum sendingStatus,
+    required SendingStatusEnum sendingStatus,
     required String content,
     required int createdAtRemoteUsec,
     required int updatedAtRemoteUsec,
@@ -8565,7 +8622,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
     Value<int>? conversationId,
     Value<String>? fromPhoneNumber,
     Value<String>? toPhoneNumber,
-    Value<SmsSendingStatusEnum>? sendingStatus,
+    Value<SendingStatusEnum>? sendingStatus,
     Value<String>? content,
     Value<int>? createdAtRemoteUsec,
     Value<int>? updatedAtRemoteUsec,
@@ -9328,6 +9385,41 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<ChatOutboxDataState, String>
+  state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ChatOutboxDataState.pending.name),
+      ).withConverter<ChatOutboxDataState>(
+        $SmsOutboxMessagesTableTable.$converterstate,
+      );
+  static const VerificationMeta _failureCodeMeta = const VerificationMeta(
+    'failureCode',
+  );
+  @override
+  late final GeneratedColumn<String> failureCode = GeneratedColumn<String>(
+    'failure_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     idKey,
     conversationId,
@@ -9336,6 +9428,9 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
     recepientId,
     content,
     sendAttempts,
+    state,
+    failureCode,
+    createdAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9414,6 +9509,21 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
         ),
       );
     }
+    if (data.containsKey('failure_code')) {
+      context.handle(
+        _failureCodeMeta,
+        failureCode.isAcceptableOrUnknown(
+          data['failure_code']!,
+          _failureCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
     return context;
   }
 
@@ -9451,6 +9561,20 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
         DriftSqlType.int,
         data['${effectivePrefix}send_attempts'],
       )!,
+      state: $SmsOutboxMessagesTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      failureCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_code'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
     );
   }
 
@@ -9458,6 +9582,11 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
   $SmsOutboxMessagesTableTable createAlias(String alias) {
     return $SmsOutboxMessagesTableTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ChatOutboxDataState, String, String>
+  $converterstate = const EnumNameConverter<ChatOutboxDataState>(
+    ChatOutboxDataState.values,
+  );
 }
 
 class SmsOutboxMessageData extends DataClass
@@ -9469,6 +9598,17 @@ class SmsOutboxMessageData extends DataClass
   final String? recepientId;
   final String content;
   final int sendAttempts;
+
+  /// Pending while the worker sends it; failed once it gave up, until the user
+  /// sends it again or throws it away.
+  final ChatOutboxDataState state;
+
+  /// The core's code of the refusal of a failed message, which says why; null
+  /// for one the outbox gave up on after its attempts.
+  final String? failureCode;
+
+  /// When the user sent the message, by the device's clock.
+  final DateTime? createdAt;
   const SmsOutboxMessageData({
     required this.idKey,
     this.conversationId,
@@ -9477,6 +9617,9 @@ class SmsOutboxMessageData extends DataClass
     this.recepientId,
     required this.content,
     required this.sendAttempts,
+    required this.state,
+    this.failureCode,
+    this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9492,6 +9635,17 @@ class SmsOutboxMessageData extends DataClass
     }
     map['content'] = Variable<String>(content);
     map['send_attempts'] = Variable<int>(sendAttempts);
+    {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessagesTableTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || failureCode != null) {
+      map['failure_code'] = Variable<String>(failureCode);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
     return map;
   }
 
@@ -9508,6 +9662,13 @@ class SmsOutboxMessageData extends DataClass
           : Value(recepientId),
       content: Value(content),
       sendAttempts: Value(sendAttempts),
+      state: Value(state),
+      failureCode: failureCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureCode),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
     );
   }
 
@@ -9524,6 +9685,11 @@ class SmsOutboxMessageData extends DataClass
       recepientId: serializer.fromJson<String?>(json['recepientId']),
       content: serializer.fromJson<String>(json['content']),
       sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+      state: $SmsOutboxMessagesTableTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      failureCode: serializer.fromJson<String?>(json['failureCode']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
     );
   }
   @override
@@ -9537,6 +9703,11 @@ class SmsOutboxMessageData extends DataClass
       'recepientId': serializer.toJson<String?>(recepientId),
       'content': serializer.toJson<String>(content),
       'sendAttempts': serializer.toJson<int>(sendAttempts),
+      'state': serializer.toJson<String>(
+        $SmsOutboxMessagesTableTable.$converterstate.toJson(state),
+      ),
+      'failureCode': serializer.toJson<String?>(failureCode),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
     };
   }
 
@@ -9548,6 +9719,9 @@ class SmsOutboxMessageData extends DataClass
     Value<String?> recepientId = const Value.absent(),
     String? content,
     int? sendAttempts,
+    ChatOutboxDataState? state,
+    Value<String?> failureCode = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
   }) => SmsOutboxMessageData(
     idKey: idKey ?? this.idKey,
     conversationId: conversationId.present
@@ -9558,6 +9732,9 @@ class SmsOutboxMessageData extends DataClass
     recepientId: recepientId.present ? recepientId.value : this.recepientId,
     content: content ?? this.content,
     sendAttempts: sendAttempts ?? this.sendAttempts,
+    state: state ?? this.state,
+    failureCode: failureCode.present ? failureCode.value : this.failureCode,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
   );
   SmsOutboxMessageData copyWithCompanion(SmsOutboxMessageDataCompanion data) {
     return SmsOutboxMessageData(
@@ -9578,6 +9755,11 @@ class SmsOutboxMessageData extends DataClass
       sendAttempts: data.sendAttempts.present
           ? data.sendAttempts.value
           : this.sendAttempts,
+      state: data.state.present ? data.state.value : this.state,
+      failureCode: data.failureCode.present
+          ? data.failureCode.value
+          : this.failureCode,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
@@ -9590,7 +9772,10 @@ class SmsOutboxMessageData extends DataClass
           ..write('toPhoneNumber: $toPhoneNumber, ')
           ..write('recepientId: $recepientId, ')
           ..write('content: $content, ')
-          ..write('sendAttempts: $sendAttempts')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -9604,6 +9789,9 @@ class SmsOutboxMessageData extends DataClass
     recepientId,
     content,
     sendAttempts,
+    state,
+    failureCode,
+    createdAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -9615,7 +9803,10 @@ class SmsOutboxMessageData extends DataClass
           other.toPhoneNumber == this.toPhoneNumber &&
           other.recepientId == this.recepientId &&
           other.content == this.content &&
-          other.sendAttempts == this.sendAttempts);
+          other.sendAttempts == this.sendAttempts &&
+          other.state == this.state &&
+          other.failureCode == this.failureCode &&
+          other.createdAt == this.createdAt);
 }
 
 class SmsOutboxMessageDataCompanion
@@ -9627,6 +9818,9 @@ class SmsOutboxMessageDataCompanion
   final Value<String?> recepientId;
   final Value<String> content;
   final Value<int> sendAttempts;
+  final Value<ChatOutboxDataState> state;
+  final Value<String?> failureCode;
+  final Value<DateTime?> createdAt;
   final Value<int> rowid;
   const SmsOutboxMessageDataCompanion({
     this.idKey = const Value.absent(),
@@ -9636,6 +9830,9 @@ class SmsOutboxMessageDataCompanion
     this.recepientId = const Value.absent(),
     this.content = const Value.absent(),
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SmsOutboxMessageDataCompanion.insert({
@@ -9646,6 +9843,9 @@ class SmsOutboxMessageDataCompanion
     this.recepientId = const Value.absent(),
     required String content,
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : idKey = Value(idKey),
        fromPhoneNumber = Value(fromPhoneNumber),
@@ -9659,6 +9859,9 @@ class SmsOutboxMessageDataCompanion
     Expression<String>? recepientId,
     Expression<String>? content,
     Expression<int>? sendAttempts,
+    Expression<String>? state,
+    Expression<String>? failureCode,
+    Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9669,6 +9872,9 @@ class SmsOutboxMessageDataCompanion
       if (recepientId != null) 'recepient_id': recepientId,
       if (content != null) 'content': content,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (state != null) 'state': state,
+      if (failureCode != null) 'failure_code': failureCode,
+      if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9681,6 +9887,9 @@ class SmsOutboxMessageDataCompanion
     Value<String?>? recepientId,
     Value<String>? content,
     Value<int>? sendAttempts,
+    Value<ChatOutboxDataState>? state,
+    Value<String?>? failureCode,
+    Value<DateTime?>? createdAt,
     Value<int>? rowid,
   }) {
     return SmsOutboxMessageDataCompanion(
@@ -9691,6 +9900,9 @@ class SmsOutboxMessageDataCompanion
       recepientId: recepientId ?? this.recepientId,
       content: content ?? this.content,
       sendAttempts: sendAttempts ?? this.sendAttempts,
+      state: state ?? this.state,
+      failureCode: failureCode ?? this.failureCode,
+      createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9719,6 +9931,17 @@ class SmsOutboxMessageDataCompanion
     if (sendAttempts.present) {
       map['send_attempts'] = Variable<int>(sendAttempts.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessagesTableTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (failureCode.present) {
+      map['failure_code'] = Variable<String>(failureCode.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9735,6 +9958,9 @@ class SmsOutboxMessageDataCompanion
           ..write('recepientId: $recepientId, ')
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
+          ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9796,11 +10022,25 @@ class $SmsOutboxMessageDeleteTableTable extends SmsOutboxMessageDeleteTable
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<ChatOutboxDataState, String>
+  state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ChatOutboxDataState.pending.name),
+      ).withConverter<ChatOutboxDataState>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate,
+      );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     idKey,
     conversationId,
     sendAttempts,
+    state,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9873,6 +10113,12 @@ class $SmsOutboxMessageDeleteTableTable extends SmsOutboxMessageDeleteTable
         DriftSqlType.int,
         data['${effectivePrefix}send_attempts'],
       )!,
+      state: $SmsOutboxMessageDeleteTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
     );
   }
 
@@ -9880,6 +10126,11 @@ class $SmsOutboxMessageDeleteTableTable extends SmsOutboxMessageDeleteTable
   $SmsOutboxMessageDeleteTableTable createAlias(String alias) {
     return $SmsOutboxMessageDeleteTableTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ChatOutboxDataState, String, String>
+  $converterstate = const EnumNameConverter<ChatOutboxDataState>(
+    ChatOutboxDataState.values,
+  );
 }
 
 class SmsOutboxMessageDeleteData extends DataClass
@@ -9888,11 +10139,16 @@ class SmsOutboxMessageDeleteData extends DataClass
   final String idKey;
   final int conversationId;
   final int sendAttempts;
+
+  /// Pending while the worker sends it; failed once it gave up, until the user
+  /// sends it again or throws it away.
+  final ChatOutboxDataState state;
   const SmsOutboxMessageDeleteData({
     required this.id,
     required this.idKey,
     required this.conversationId,
     required this.sendAttempts,
+    required this.state,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9901,6 +10157,11 @@ class SmsOutboxMessageDeleteData extends DataClass
     map['id_key'] = Variable<String>(idKey);
     map['conversation_id'] = Variable<int>(conversationId);
     map['send_attempts'] = Variable<int>(sendAttempts);
+    {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate.toSql(state),
+      );
+    }
     return map;
   }
 
@@ -9910,6 +10171,7 @@ class SmsOutboxMessageDeleteData extends DataClass
       idKey: Value(idKey),
       conversationId: Value(conversationId),
       sendAttempts: Value(sendAttempts),
+      state: Value(state),
     );
   }
 
@@ -9923,6 +10185,9 @@ class SmsOutboxMessageDeleteData extends DataClass
       idKey: serializer.fromJson<String>(json['idKey']),
       conversationId: serializer.fromJson<int>(json['conversationId']),
       sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+      state: $SmsOutboxMessageDeleteTableTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
     );
   }
   @override
@@ -9933,6 +10198,9 @@ class SmsOutboxMessageDeleteData extends DataClass
       'idKey': serializer.toJson<String>(idKey),
       'conversationId': serializer.toJson<int>(conversationId),
       'sendAttempts': serializer.toJson<int>(sendAttempts),
+      'state': serializer.toJson<String>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate.toJson(state),
+      ),
     };
   }
 
@@ -9941,11 +10209,13 @@ class SmsOutboxMessageDeleteData extends DataClass
     String? idKey,
     int? conversationId,
     int? sendAttempts,
+    ChatOutboxDataState? state,
   }) => SmsOutboxMessageDeleteData(
     id: id ?? this.id,
     idKey: idKey ?? this.idKey,
     conversationId: conversationId ?? this.conversationId,
     sendAttempts: sendAttempts ?? this.sendAttempts,
+    state: state ?? this.state,
   );
   SmsOutboxMessageDeleteData copyWithCompanion(
     SmsOutboxMessageDeleteDataCompanion data,
@@ -9959,6 +10229,7 @@ class SmsOutboxMessageDeleteData extends DataClass
       sendAttempts: data.sendAttempts.present
           ? data.sendAttempts.value
           : this.sendAttempts,
+      state: data.state.present ? data.state.value : this.state,
     );
   }
 
@@ -9968,13 +10239,15 @@ class SmsOutboxMessageDeleteData extends DataClass
           ..write('id: $id, ')
           ..write('idKey: $idKey, ')
           ..write('conversationId: $conversationId, ')
-          ..write('sendAttempts: $sendAttempts')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, idKey, conversationId, sendAttempts);
+  int get hashCode =>
+      Object.hash(id, idKey, conversationId, sendAttempts, state);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9982,7 +10255,8 @@ class SmsOutboxMessageDeleteData extends DataClass
           other.id == this.id &&
           other.idKey == this.idKey &&
           other.conversationId == this.conversationId &&
-          other.sendAttempts == this.sendAttempts);
+          other.sendAttempts == this.sendAttempts &&
+          other.state == this.state);
 }
 
 class SmsOutboxMessageDeleteDataCompanion
@@ -9991,17 +10265,20 @@ class SmsOutboxMessageDeleteDataCompanion
   final Value<String> idKey;
   final Value<int> conversationId;
   final Value<int> sendAttempts;
+  final Value<ChatOutboxDataState> state;
   const SmsOutboxMessageDeleteDataCompanion({
     this.id = const Value.absent(),
     this.idKey = const Value.absent(),
     this.conversationId = const Value.absent(),
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
   });
   SmsOutboxMessageDeleteDataCompanion.insert({
     this.id = const Value.absent(),
     required String idKey,
     required int conversationId,
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
   }) : idKey = Value(idKey),
        conversationId = Value(conversationId);
   static Insertable<SmsOutboxMessageDeleteData> custom({
@@ -10009,12 +10286,14 @@ class SmsOutboxMessageDeleteDataCompanion
     Expression<String>? idKey,
     Expression<int>? conversationId,
     Expression<int>? sendAttempts,
+    Expression<String>? state,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (idKey != null) 'id_key': idKey,
       if (conversationId != null) 'conversation_id': conversationId,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (state != null) 'state': state,
     });
   }
 
@@ -10023,12 +10302,14 @@ class SmsOutboxMessageDeleteDataCompanion
     Value<String>? idKey,
     Value<int>? conversationId,
     Value<int>? sendAttempts,
+    Value<ChatOutboxDataState>? state,
   }) {
     return SmsOutboxMessageDeleteDataCompanion(
       id: id ?? this.id,
       idKey: idKey ?? this.idKey,
       conversationId: conversationId ?? this.conversationId,
       sendAttempts: sendAttempts ?? this.sendAttempts,
+      state: state ?? this.state,
     );
   }
 
@@ -10047,6 +10328,11 @@ class SmsOutboxMessageDeleteDataCompanion
     if (sendAttempts.present) {
       map['send_attempts'] = Variable<int>(sendAttempts.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate.toSql(state.value),
+      );
+    }
     return map;
   }
 
@@ -10056,7 +10342,8 @@ class SmsOutboxMessageDeleteDataCompanion
           ..write('id: $id, ')
           ..write('idKey: $idKey, ')
           ..write('conversationId: $conversationId, ')
-          ..write('sendAttempts: $sendAttempts')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
@@ -10339,6 +10626,370 @@ class SmsOutboxReadCursorDataCompanion
           ..write('conversationId: $conversationId, ')
           ..write('timestampUsec: $timestampUsec, ')
           ..write('sendAttempts: $sendAttempts')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConversationOutboxActionsTableTable
+    extends ConversationOutboxActionsTable
+    with
+        TableInfo<
+          $ConversationOutboxActionsTableTable,
+          ConversationOutboxActionData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConversationOutboxActionsTableTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<ConversationKindEnum, String>
+  kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ConversationKindEnum>(
+        $ConversationOutboxActionsTableTable.$converterkind,
+      );
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<
+    ConversationOutboxActionEnum,
+    String
+  >
+  action =
+      GeneratedColumn<String>(
+        'action',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ConversationOutboxActionEnum>(
+        $ConversationOutboxActionsTableTable.$converteraction,
+      );
+  static const VerificationMeta _sendAttemptsMeta = const VerificationMeta(
+    'sendAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> sendAttempts = GeneratedColumn<int>(
+    'send_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    kind,
+    conversationId,
+    action,
+    sendAttempts,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conversation_outbox_actions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConversationOutboxActionData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('send_attempts')) {
+      context.handle(
+        _sendAttemptsMeta,
+        sendAttempts.isAcceptableOrUnknown(
+          data['send_attempts']!,
+          _sendAttemptsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, conversationId};
+  @override
+  ConversationOutboxActionData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConversationOutboxActionData(
+      kind: $ConversationOutboxActionsTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      action: $ConversationOutboxActionsTableTable.$converteraction.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}action'],
+        )!,
+      ),
+      sendAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}send_attempts'],
+      )!,
+    );
+  }
+
+  @override
+  $ConversationOutboxActionsTableTable createAlias(String alias) {
+    return $ConversationOutboxActionsTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ConversationKindEnum, String, String>
+  $converterkind = const EnumNameConverter<ConversationKindEnum>(
+    ConversationKindEnum.values,
+  );
+  static JsonTypeConverter2<ConversationOutboxActionEnum, String, String>
+  $converteraction = const EnumNameConverter<ConversationOutboxActionEnum>(
+    ConversationOutboxActionEnum.values,
+  );
+}
+
+class ConversationOutboxActionData extends DataClass
+    implements Insertable<ConversationOutboxActionData> {
+  final ConversationKindEnum kind;
+  final int conversationId;
+  final ConversationOutboxActionEnum action;
+  final int sendAttempts;
+  const ConversationOutboxActionData({
+    required this.kind,
+    required this.conversationId,
+    required this.action,
+    required this.sendAttempts,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['kind'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converterkind.toSql(kind),
+      );
+    }
+    map['conversation_id'] = Variable<int>(conversationId);
+    {
+      map['action'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converteraction.toSql(action),
+      );
+    }
+    map['send_attempts'] = Variable<int>(sendAttempts);
+    return map;
+  }
+
+  ConversationOutboxActionDataCompanion toCompanion(bool nullToAbsent) {
+    return ConversationOutboxActionDataCompanion(
+      kind: Value(kind),
+      conversationId: Value(conversationId),
+      action: Value(action),
+      sendAttempts: Value(sendAttempts),
+    );
+  }
+
+  factory ConversationOutboxActionData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConversationOutboxActionData(
+      kind: $ConversationOutboxActionsTableTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      action: $ConversationOutboxActionsTableTable.$converteraction.fromJson(
+        serializer.fromJson<String>(json['action']),
+      ),
+      sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(
+        $ConversationOutboxActionsTableTable.$converterkind.toJson(kind),
+      ),
+      'conversationId': serializer.toJson<int>(conversationId),
+      'action': serializer.toJson<String>(
+        $ConversationOutboxActionsTableTable.$converteraction.toJson(action),
+      ),
+      'sendAttempts': serializer.toJson<int>(sendAttempts),
+    };
+  }
+
+  ConversationOutboxActionData copyWith({
+    ConversationKindEnum? kind,
+    int? conversationId,
+    ConversationOutboxActionEnum? action,
+    int? sendAttempts,
+  }) => ConversationOutboxActionData(
+    kind: kind ?? this.kind,
+    conversationId: conversationId ?? this.conversationId,
+    action: action ?? this.action,
+    sendAttempts: sendAttempts ?? this.sendAttempts,
+  );
+  ConversationOutboxActionData copyWithCompanion(
+    ConversationOutboxActionDataCompanion data,
+  ) {
+    return ConversationOutboxActionData(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      action: data.action.present ? data.action.value : this.action,
+      sendAttempts: data.sendAttempts.present
+          ? data.sendAttempts.value
+          : this.sendAttempts,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationOutboxActionData(')
+          ..write('kind: $kind, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('action: $action, ')
+          ..write('sendAttempts: $sendAttempts')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, conversationId, action, sendAttempts);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConversationOutboxActionData &&
+          other.kind == this.kind &&
+          other.conversationId == this.conversationId &&
+          other.action == this.action &&
+          other.sendAttempts == this.sendAttempts);
+}
+
+class ConversationOutboxActionDataCompanion
+    extends UpdateCompanion<ConversationOutboxActionData> {
+  final Value<ConversationKindEnum> kind;
+  final Value<int> conversationId;
+  final Value<ConversationOutboxActionEnum> action;
+  final Value<int> sendAttempts;
+  final Value<int> rowid;
+  const ConversationOutboxActionDataCompanion({
+    this.kind = const Value.absent(),
+    this.conversationId = const Value.absent(),
+    this.action = const Value.absent(),
+    this.sendAttempts = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConversationOutboxActionDataCompanion.insert({
+    required ConversationKindEnum kind,
+    required int conversationId,
+    required ConversationOutboxActionEnum action,
+    this.sendAttempts = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       conversationId = Value(conversationId),
+       action = Value(action);
+  static Insertable<ConversationOutboxActionData> custom({
+    Expression<String>? kind,
+    Expression<int>? conversationId,
+    Expression<String>? action,
+    Expression<int>? sendAttempts,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (action != null) 'action': action,
+      if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConversationOutboxActionDataCompanion copyWith({
+    Value<ConversationKindEnum>? kind,
+    Value<int>? conversationId,
+    Value<ConversationOutboxActionEnum>? action,
+    Value<int>? sendAttempts,
+    Value<int>? rowid,
+  }) {
+    return ConversationOutboxActionDataCompanion(
+      kind: kind ?? this.kind,
+      conversationId: conversationId ?? this.conversationId,
+      action: action ?? this.action,
+      sendAttempts: sendAttempts ?? this.sendAttempts,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converteraction.toSql(
+          action.value,
+        ),
+      );
+    }
+    if (sendAttempts.present) {
+      map['send_attempts'] = Variable<int>(sendAttempts.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationOutboxActionDataCompanion(')
+          ..write('kind: $kind, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('action: $action, ')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -15919,6 +16570,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SmsOutboxMessageDeleteTableTable(this);
   late final $SmsOutboxReadCursorsTableTable smsOutboxReadCursorsTable =
       $SmsOutboxReadCursorsTableTable(this);
+  late final $ConversationOutboxActionsTableTable
+  conversationOutboxActionsTable = $ConversationOutboxActionsTableTable(this);
   late final $SipSubscriptionsTableTable sipSubscriptionsTable =
       $SipSubscriptionsTableTable(this);
   late final $SipSubscriptionsOutboxTableTable sipSubscriptionsOutboxTable =
@@ -15940,6 +16593,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CdrTableTable cdrTable = $CdrTableTable(this);
   late final $CdrSyncCursorTableTable cdrSyncCursorTable =
       $CdrSyncCursorTableTable(this);
+  late final Index chatMembersChat = Index(
+    'chat_members_chat',
+    'CREATE INDEX chat_members_chat ON chat_members (chat_id)',
+  );
+  late final Index chatMessagesChatCreated = Index(
+    'chat_messages_chat_created',
+    'CREATE INDEX chat_messages_chat_created ON chat_messages (chat_id, created_at_remote_usec)',
+  );
+  late final Index smsMessagesConversationCreated = Index(
+    'sms_messages_conversation_created',
+    'CREATE INDEX sms_messages_conversation_created ON sms_messages (conversation_id, created_at_remote_usec)',
+  );
+  late final ConversationOutboxDao conversationOutboxDao =
+      ConversationOutboxDao(this as AppDatabase);
   late final ContactsDao contactsDao = ContactsDao(this as AppDatabase);
   late final ContactPhonesDao contactPhonesDao = ContactPhonesDao(
     this as AppDatabase,
@@ -15998,6 +16665,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     smsOutboxMessagesTable,
     smsOutboxMessageDeleteTable,
     smsOutboxReadCursorsTable,
+    conversationOutboxActionsTable,
     sipSubscriptionsTable,
     sipSubscriptionsOutboxTable,
     userSmsNumbersTable,
@@ -16009,6 +16677,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dialogInfoTable,
     cdrTable,
     cdrSyncCursorTable,
+    chatMembersChat,
+    chatMessagesChatCreated,
+    smsMessagesConversationCreated,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -21481,6 +22152,7 @@ typedef $$ChatOutboxMessageTableTableCreateCompanionBuilder =
       required String content,
       Value<int> sendAttempts,
       Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
       Value<DateTime?> createdAt,
       Value<int> rowid,
     });
@@ -21495,6 +22167,7 @@ typedef $$ChatOutboxMessageTableTableUpdateCompanionBuilder =
       Value<String> content,
       Value<int> sendAttempts,
       Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
       Value<DateTime?> createdAt,
       Value<int> rowid,
     });
@@ -21584,6 +22257,11 @@ class $$ChatOutboxMessageTableTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnFilters<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -21662,6 +22340,11 @@ class $$ChatOutboxMessageTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -21729,6 +22412,11 @@ class $$ChatOutboxMessageTableTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -21805,6 +22493,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
                 Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatOutboxMessageDataCompanion(
@@ -21817,6 +22506,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 content: content,
                 sendAttempts: sendAttempts,
                 state: state,
+                failureCode: failureCode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -21831,6 +22521,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 required String content,
                 Value<int> sendAttempts = const Value.absent(),
                 Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatOutboxMessageDataCompanion.insert(
@@ -21843,6 +22534,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 content: content,
                 sendAttempts: sendAttempts,
                 state: state,
+                failureCode: failureCode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -24246,7 +24938,7 @@ typedef $$SmsMessagesTableTableCreateCompanionBuilder =
       required int conversationId,
       required String fromPhoneNumber,
       required String toPhoneNumber,
-      required SmsSendingStatusEnum sendingStatus,
+      required SendingStatusEnum sendingStatus,
       required String content,
       required int createdAtRemoteUsec,
       required int updatedAtRemoteUsec,
@@ -24260,7 +24952,7 @@ typedef $$SmsMessagesTableTableUpdateCompanionBuilder =
       Value<int> conversationId,
       Value<String> fromPhoneNumber,
       Value<String> toPhoneNumber,
-      Value<SmsSendingStatusEnum> sendingStatus,
+      Value<SendingStatusEnum> sendingStatus,
       Value<String> content,
       Value<int> createdAtRemoteUsec,
       Value<int> updatedAtRemoteUsec,
@@ -24330,11 +25022,7 @@ class $$SmsMessagesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<
-    SmsSendingStatusEnum,
-    SmsSendingStatusEnum,
-    String
-  >
+  ColumnWithTypeConverterFilters<SendingStatusEnum, SendingStatusEnum, String>
   get sendingStatus => $composableBuilder(
     column: $table.sendingStatus,
     builder: (column) => ColumnWithTypeConverterFilters(column),
@@ -24499,7 +25187,7 @@ class $$SmsMessagesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumnWithTypeConverter<SmsSendingStatusEnum, String>
+  GeneratedColumnWithTypeConverter<SendingStatusEnum, String>
   get sendingStatus => $composableBuilder(
     column: $table.sendingStatus,
     builder: (column) => column,
@@ -24584,8 +25272,7 @@ class $$SmsMessagesTableTableTableManager
                 Value<int> conversationId = const Value.absent(),
                 Value<String> fromPhoneNumber = const Value.absent(),
                 Value<String> toPhoneNumber = const Value.absent(),
-                Value<SmsSendingStatusEnum> sendingStatus =
-                    const Value.absent(),
+                Value<SendingStatusEnum> sendingStatus = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> createdAtRemoteUsec = const Value.absent(),
                 Value<int> updatedAtRemoteUsec = const Value.absent(),
@@ -24611,7 +25298,7 @@ class $$SmsMessagesTableTableTableManager
                 required int conversationId,
                 required String fromPhoneNumber,
                 required String toPhoneNumber,
-                required SmsSendingStatusEnum sendingStatus,
+                required SendingStatusEnum sendingStatus,
                 required String content,
                 required int createdAtRemoteUsec,
                 required int updatedAtRemoteUsec,
@@ -25343,6 +26030,9 @@ typedef $$SmsOutboxMessagesTableTableCreateCompanionBuilder =
       Value<String?> recepientId,
       required String content,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
+      Value<DateTime?> createdAt,
       Value<int> rowid,
     });
 typedef $$SmsOutboxMessagesTableTableUpdateCompanionBuilder =
@@ -25354,6 +26044,9 @@ typedef $$SmsOutboxMessagesTableTableUpdateCompanionBuilder =
       Value<String?> recepientId,
       Value<String> content,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
+      Value<DateTime?> createdAt,
       Value<int> rowid,
     });
 
@@ -25429,6 +26122,26 @@ class $$SmsOutboxMessagesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<
+    ChatOutboxDataState,
+    ChatOutboxDataState,
+    String
+  >
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$SmsConversationsTableTableFilterComposer get conversationId {
     final $$SmsConversationsTableTableFilterComposer composer =
         $composerBuilder(
@@ -25493,6 +26206,21 @@ class $$SmsOutboxMessagesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SmsConversationsTableTableOrderingComposer get conversationId {
     final $$SmsConversationsTableTableOrderingComposer composer =
         $composerBuilder(
@@ -25552,6 +26280,17 @@ class $$SmsOutboxMessagesTableTableAnnotationComposer
     column: $table.sendAttempts,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   $$SmsConversationsTableTableAnnotationComposer get conversationId {
     final $$SmsConversationsTableTableAnnotationComposer composer =
@@ -25624,6 +26363,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 Value<String?> recepientId = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsOutboxMessageDataCompanion(
                 idKey: idKey,
@@ -25633,6 +26375,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 recepientId: recepientId,
                 content: content,
                 sendAttempts: sendAttempts,
+                state: state,
+                failureCode: failureCode,
+                createdAt: createdAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25644,6 +26389,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 Value<String?> recepientId = const Value.absent(),
                 required String content,
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsOutboxMessageDataCompanion.insert(
                 idKey: idKey,
@@ -25653,6 +26401,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 recepientId: recepientId,
                 content: content,
                 sendAttempts: sendAttempts,
+                state: state,
+                failureCode: failureCode,
+                createdAt: createdAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -25733,6 +26484,7 @@ typedef $$SmsOutboxMessageDeleteTableTableCreateCompanionBuilder =
       required String idKey,
       required int conversationId,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
     });
 typedef $$SmsOutboxMessageDeleteTableTableUpdateCompanionBuilder =
     SmsOutboxMessageDeleteDataCompanion Function({
@@ -25740,6 +26492,7 @@ typedef $$SmsOutboxMessageDeleteTableTableUpdateCompanionBuilder =
       Value<String> idKey,
       Value<int> conversationId,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
     });
 
 final class $$SmsOutboxMessageDeleteTableTableReferences
@@ -25799,6 +26552,16 @@ class $$SmsOutboxMessageDeleteTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<
+    ChatOutboxDataState,
+    ChatOutboxDataState,
+    String
+  >
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   $$SmsConversationsTableTableFilterComposer get conversationId {
     final $$SmsConversationsTableTableFilterComposer composer =
         $composerBuilder(
@@ -25848,6 +26611,11 @@ class $$SmsOutboxMessageDeleteTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SmsConversationsTableTableOrderingComposer get conversationId {
     final $$SmsConversationsTableTableOrderingComposer composer =
         $composerBuilder(
@@ -25892,6 +26660,9 @@ class $$SmsOutboxMessageDeleteTableTableAnnotationComposer
     column: $table.sendAttempts,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
 
   $$SmsConversationsTableTableAnnotationComposer get conversationId {
     final $$SmsConversationsTableTableAnnotationComposer composer =
@@ -25964,11 +26735,13 @@ class $$SmsOutboxMessageDeleteTableTableTableManager
                 Value<String> idKey = const Value.absent(),
                 Value<int> conversationId = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
               }) => SmsOutboxMessageDeleteDataCompanion(
                 id: id,
                 idKey: idKey,
                 conversationId: conversationId,
                 sendAttempts: sendAttempts,
+                state: state,
               ),
           createCompanionCallback:
               ({
@@ -25976,11 +26749,13 @@ class $$SmsOutboxMessageDeleteTableTableTableManager
                 required String idKey,
                 required int conversationId,
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
               }) => SmsOutboxMessageDeleteDataCompanion.insert(
                 id: id,
                 idKey: idKey,
                 conversationId: conversationId,
                 sendAttempts: sendAttempts,
+                state: state,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -26363,6 +27138,234 @@ typedef $$SmsOutboxReadCursorsTableTableProcessedTableManager =
       (SmsOutboxReadCursorData, $$SmsOutboxReadCursorsTableTableReferences),
       SmsOutboxReadCursorData,
       PrefetchHooks Function({bool conversationId})
+    >;
+typedef $$ConversationOutboxActionsTableTableCreateCompanionBuilder =
+    ConversationOutboxActionDataCompanion Function({
+      required ConversationKindEnum kind,
+      required int conversationId,
+      required ConversationOutboxActionEnum action,
+      Value<int> sendAttempts,
+      Value<int> rowid,
+    });
+typedef $$ConversationOutboxActionsTableTableUpdateCompanionBuilder =
+    ConversationOutboxActionDataCompanion Function({
+      Value<ConversationKindEnum> kind,
+      Value<int> conversationId,
+      Value<ConversationOutboxActionEnum> action,
+      Value<int> sendAttempts,
+      Value<int> rowid,
+    });
+
+class $$ConversationOutboxActionsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $ConversationOutboxActionsTableTable> {
+  $$ConversationOutboxActionsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<
+    ConversationKindEnum,
+    ConversationKindEnum,
+    String
+  >
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ConversationOutboxActionEnum,
+    ConversationOutboxActionEnum,
+    String
+  >
+  get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConversationOutboxActionsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConversationOutboxActionsTableTable> {
+  $$ConversationOutboxActionsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConversationOutboxActionsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConversationOutboxActionsTableTable> {
+  $$ConversationOutboxActionsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<ConversationKindEnum, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ConversationOutboxActionEnum, String>
+  get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => column,
+  );
+}
+
+class $$ConversationOutboxActionsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConversationOutboxActionsTableTable,
+          ConversationOutboxActionData,
+          $$ConversationOutboxActionsTableTableFilterComposer,
+          $$ConversationOutboxActionsTableTableOrderingComposer,
+          $$ConversationOutboxActionsTableTableAnnotationComposer,
+          $$ConversationOutboxActionsTableTableCreateCompanionBuilder,
+          $$ConversationOutboxActionsTableTableUpdateCompanionBuilder,
+          (
+            ConversationOutboxActionData,
+            BaseReferences<
+              _$AppDatabase,
+              $ConversationOutboxActionsTableTable,
+              ConversationOutboxActionData
+            >,
+          ),
+          ConversationOutboxActionData,
+          PrefetchHooks Function()
+        > {
+  $$ConversationOutboxActionsTableTableTableManager(
+    _$AppDatabase db,
+    $ConversationOutboxActionsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConversationOutboxActionsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ConversationOutboxActionsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ConversationOutboxActionsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<ConversationKindEnum> kind = const Value.absent(),
+                Value<int> conversationId = const Value.absent(),
+                Value<ConversationOutboxActionEnum> action =
+                    const Value.absent(),
+                Value<int> sendAttempts = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConversationOutboxActionDataCompanion(
+                kind: kind,
+                conversationId: conversationId,
+                action: action,
+                sendAttempts: sendAttempts,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required ConversationKindEnum kind,
+                required int conversationId,
+                required ConversationOutboxActionEnum action,
+                Value<int> sendAttempts = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConversationOutboxActionDataCompanion.insert(
+                kind: kind,
+                conversationId: conversationId,
+                action: action,
+                sendAttempts: sendAttempts,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ConversationOutboxActionsTableTable,
+                    ConversationOutboxActionData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConversationOutboxActionsTableTable,
+                    ConversationOutboxActionData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConversationOutboxActionsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ConversationOutboxActionsTableTable,
+      ConversationOutboxActionData,
+      $$ConversationOutboxActionsTableTableFilterComposer,
+      $$ConversationOutboxActionsTableTableOrderingComposer,
+      $$ConversationOutboxActionsTableTableAnnotationComposer,
+      $$ConversationOutboxActionsTableTableCreateCompanionBuilder,
+      $$ConversationOutboxActionsTableTableUpdateCompanionBuilder,
+      (
+        ConversationOutboxActionData,
+        BaseReferences<
+          _$AppDatabase,
+          $ConversationOutboxActionsTableTable,
+          ConversationOutboxActionData
+        >,
+      ),
+      ConversationOutboxActionData,
+      PrefetchHooks Function()
     >;
 typedef $$SipSubscriptionsTableTableCreateCompanionBuilder =
     SipSubscriptionDataCompanion Function({
@@ -29716,6 +30719,12 @@ class $AppDatabaseManager {
       $$SmsOutboxReadCursorsTableTableTableManager(
         _db,
         _db.smsOutboxReadCursorsTable,
+      );
+  $$ConversationOutboxActionsTableTableTableManager
+  get conversationOutboxActionsTable =>
+      $$ConversationOutboxActionsTableTableTableManager(
+        _db,
+        _db.conversationOutboxActionsTable,
       );
   $$SipSubscriptionsTableTableTableManager get sipSubscriptionsTable =>
       $$SipSubscriptionsTableTableTableManager(_db, _db.sipSubscriptionsTable);

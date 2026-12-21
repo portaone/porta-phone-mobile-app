@@ -919,12 +919,10 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_NotificationMute_unmute' => messaging_NotificationMute_unmute,
       'messaging_ParticipantName_unknown' => messaging_ParticipantName_unknown,
       'messaging_ParticipantName_you' => messaging_ParticipantName_you,
-      'messaging_SmsSendingStatus_delivered' =>
-        messaging_SmsSendingStatus_delivered,
-      'messaging_SmsSendingStatus_failed' => messaging_SmsSendingStatus_failed,
-      'messaging_SmsSendingStatus_sent' => messaging_SmsSendingStatus_sent,
-      'messaging_SmsSendingStatus_waiting' =>
-        messaging_SmsSendingStatus_waiting,
+      'messaging_SendingStatus_delivered' => messaging_SendingStatus_delivered,
+      'messaging_SendingStatus_failed' => messaging_SendingStatus_failed,
+      'messaging_SendingStatus_sent' => messaging_SendingStatus_sent,
+      'messaging_SendingStatus_waiting' => messaging_SendingStatus_waiting,
       'messaging_StateBar_connecting' => messaging_StateBar_connecting,
       'messaging_Watch_search' => messaging_Watch_search,
       'messaging_Watch_searchSms' => messaging_Watch_searchSms,
@@ -2549,6 +2547,14 @@ extension AppLocalizationsExtension on AppLocalizations {
           messaging_ConversationBuilders_contactExtension(extension),
         _ => throw ArgumentError(
           'messaging_ConversationBuilders_contactExtension requires 1 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_writeToNumber' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_writeToNumber(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_writeToNumber requires 1 arguments',
         ),
       },
       'messaging_GroupInfo_titlePrefix' => switch (args) {

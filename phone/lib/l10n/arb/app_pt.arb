@@ -1932,6 +1932,15 @@
   },
   "messaging_ConversationBuilders_numberSearch_errorHint": "Formato do número de telefone: ",
   "@messaging_ConversationBuilders_numberSearch_errorHint": {},
+  "messaging_ConversationBuilders_writeToNumber": "Escrever para {number}",
+  "@messaging_ConversationBuilders_writeToNumber": {
+    "description": "Under the number field of a new SMS: opens the conversation with the typed number.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "messaging_ConversationBuilders_title_group": "Criar grupo",
   "@messaging_ConversationBuilders_title_group": {},
   "messaging_ConversationBuilders_title_new": "Nova conversa",
@@ -2108,16 +2117,16 @@
   },
   "messaging_ParticipantName_you": "Você",
   "@messaging_ParticipantName_you": {},
-  "messaging_SmsSendingStatus_delivered": "entregue",
-  "@messaging_SmsSendingStatus_delivered": {},
-  "messaging_SmsSendingStatus_failed": "falhou",
-  "@messaging_SmsSendingStatus_failed": {
-    "description": "Shown as the status for an SMS message that failed to send or deliver. Condition: the message could not be transmitted due to network, server, or recipient issues."
+  "messaging_SendingStatus_delivered": "entregue",
+  "@messaging_SendingStatus_delivered": {},
+  "messaging_SendingStatus_failed": "não entregue",
+  "@messaging_SendingStatus_failed": {
+    "description": "Status of the user's own SMS the server sent but the SMS provider or the carrier did not deliver. Not the same as \"Not sent\", which means the message never reached the server."
   },
-  "messaging_SmsSendingStatus_sent": "enviada",
-  "@messaging_SmsSendingStatus_sent": {},
-  "messaging_SmsSendingStatus_waiting": "aguardando",
-  "@messaging_SmsSendingStatus_waiting": {},
+  "messaging_SendingStatus_sent": "enviada",
+  "@messaging_SendingStatus_sent": {},
+  "messaging_SendingStatus_waiting": "aguardando",
+  "@messaging_SendingStatus_waiting": {},
   "messaging_StateBar_connecting": "CONECTANDO",
   "@messaging_StateBar_connecting": {},
   "messaging_Watch_search": "Pesquisar conversas",

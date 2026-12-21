@@ -10,8 +10,9 @@ import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
+import 'compose_bar.dart';
+import 'compose_controller.dart';
 import 'conversation_layout.dart';
-import 'message_text_field.dart';
 import 'typing_indicator.dart';
 import '../message_view/sms_message_view.dart';
 
@@ -27,6 +28,8 @@ class SmsMessageListView extends StatefulWidget {
     required this.historyEndReached,
     required this.onSendMessage,
     required this.onDelete,
+    required this.onRetryFailed,
+    required this.onDiscardFailed,
     required this.userReadedUntilUpdate,
     required this.onFetchHistory,
     super.key,
@@ -41,6 +44,10 @@ class SmsMessageListView extends StatefulWidget {
   final bool historyEndReached;
   final Function(String content) onSendMessage;
   final Function(SmsMessage refMessage) onDelete;
+
+  /// A send the outbox gave up on, sent again or thrown away.
+  final Function(SmsOutboxFailure failure) onRetryFailed;
+  final Function(SmsOutboxFailure failure) onDiscardFailed;
   final Function(DateTime until) userReadedUntilUpdate;
   final Future Function() onFetchHistory;
 
@@ -49,7 +56,7 @@ class SmsMessageListView extends StatefulWidget {
 }
 
 class _SmsMessageListViewState extends State<SmsMessageListView> {
-  late final inputController = TextEditingController();
+  late final compose = ComposeController();
   late final scrollController = ScrollController();
 
   List<_SmsMessageListViewEntry> viewEntries = [];
@@ -80,7 +87,7 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   @override
   void dispose() {
     scrollController.dispose();
-    inputController.dispose();
+    compose.dispose();
     super.dispose();
   }
 
@@ -116,12 +123,12 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   }
 
   void handleSend() {
-    final content = inputController.text.trim();
-    if (content.isEmpty) return;
+    final content = compose.content;
+    if (content == null) return;
 
     widget.onSendMessage(content);
 
-    inputController.text = '';
+    compose.clearText();
     scrollToBottom();
   }
 
@@ -133,8 +140,8 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   Widget build(BuildContext context) {
     return ConversationLayout(
       list: list(),
-      bar: MessageTextField(
-        controller: inputController,
+      bar: ComposeBar(
+        compose: compose,
         onSend: handleSend,
         onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
         maxLength: kSmsMessagingMaxLength,
@@ -181,6 +188,8 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
                   avatarViewMode: AvatarViewMode.none,
                   nameViewMode: (entry.firstInSequence == true) ? NameViewMode.show : NameViewMode.none,
                   handleDelete: handleDelete,
+                  handleRetryFailed: widget.onRetryFailed,
+                  handleDiscardFailed: widget.onDiscardFailed,
                   onRendered: () {
                     final message = entry.message;
                     if (message == null) return;
@@ -272,50 +281,47 @@ _ComputeResult _computeList(_ComputeParams params) {
 
   final entries = <_SmsMessageListViewEntry>[];
 
-  for (final entry in outboxMessages.reversed) {
+  // A failed send stays at the time it was sent, among the stored messages.
+  final thread = OutboxThread.of(messages: messages, outbox: outboxMessages);
+  for (final entry in thread.sending) {
     entries.add(_MessageViewEntry(outboxEntry: entry));
   }
 
-  for (var i = 0; i <= messages.length - 1; i++) {
-    final message = messages[i];
-    final newEntry = outboxMessages.firstWhereOrNull((element) => element.idKey == message.idKey);
-    final deleteEntry = outboxMessageDeletes.firstWhereOrNull((element) => element.idKey == message.idKey);
-
-    if (newEntry != null) continue;
+  final rows = thread.rows;
+  for (var i = 0; i <= rows.length - 1; i++) {
+    final row = rows[i];
+    final message = row.message;
+    final deleteEntry = message == null
+        ? null
+        : outboxMessageDeletes.firstWhereOrNull((element) => element.idKey == message.idKey);
 
     final isLast = i == 0;
-    final nextMessage = isLast ? null : messages[i - 1];
+    final nextRow = isLast ? null : rows[i - 1];
 
     var lastMsgOfTheDay = false;
     var firstMsgOfTheDay = false;
 
-    if (nextMessage != null) {
-      final nextMsgDate = nextMessage.createdAt;
-      final msgDate = message.createdAt;
-      lastMsgOfTheDay = nextMsgDate.day != msgDate.day;
+    if (nextRow != null) {
+      lastMsgOfTheDay = nextRow.time.day != row.time.day;
     }
 
-    if (i == messages.length - 1) {
+    if (i == rows.length - 1) {
       firstMsgOfTheDay = true;
     } else {
-      final prevMessage = messages[i + 1];
-      final prevMsgDate = prevMessage.createdAt;
-      final msgDate = message.createdAt;
-      firstMsgOfTheDay = prevMsgDate.day != msgDate.day;
+      firstMsgOfTheDay = rows[i + 1].time.day != row.time.day;
     }
 
     if (lastMsgOfTheDay) {
-      entries.add(_DateViewEntry(date: message.createdAt));
+      entries.add(_DateViewEntry(date: row.time));
     }
 
-    final lastInSequence = isLast || nextMessage!.fromPhoneNumber != message.fromPhoneNumber || lastMsgOfTheDay;
-
-    final firstInSequence =
-        i == messages.length - 1 || messages[i + 1].fromPhoneNumber != message.fromPhoneNumber || firstMsgOfTheDay;
+    final lastInSequence = isLast || nextRow!.senderNumber != row.senderNumber || lastMsgOfTheDay;
+    final firstInSequence = i == rows.length - 1 || rows[i + 1].senderNumber != row.senderNumber || firstMsgOfTheDay;
 
     entries.add(
       _MessageViewEntry(
         message: message,
+        outboxEntry: row.outbox,
         outboxDeleteEntry: deleteEntry,
         userReadedUntil: userReadedUntil,
         membersReadedUntil: membersReadedUntil,
@@ -324,5 +330,6 @@ _ComputeResult _computeList(_ComputeParams params) {
       ),
     );
   }
+
   return (entries: entries, dueTime: dueTime);
 }

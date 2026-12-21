@@ -9,7 +9,7 @@ import 'package:phoenix_socket/phoenix_socket.dart';
 
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
-import 'package:webtrit_phone/features/messaging/services/chat_outbox_attempts.dart';
+import 'package:webtrit_phone/features/messaging/models/outbox_attempts.dart';
 import 'package:webtrit_phone/features/messaging/services/chats_outbox_worker.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
@@ -531,7 +531,7 @@ void main() {
       socket,
       chats,
       outbox,
-      attempts: const ChatOutboxAttempts(limit: 1),
+      attempts: const OutboxAttempts(limit: 1),
       pause: const Duration(milliseconds: 10),
     );
     await outbox.upsertOutboxMessage(const ChatOutboxMessageEntry(idKey: 'k1', content: 'hello', chatId: _chatId));

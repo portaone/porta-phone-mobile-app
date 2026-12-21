@@ -34,6 +34,7 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     this._chatsOutboxRepository,
     this._smsRepository,
     this._smsOutboxRepository,
+    this._conversationOutboxRepository,
     this._sessionRepository,
   ) : super(MessagingState.initial(_sessionRepository.getCurrent().userId, _client, _messagingConfig)) {
     on<Connect>(_connect);
@@ -54,15 +55,21 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
   final ChatsOutboxRepository _chatsOutboxRepository;
   final SmsRepository _smsRepository;
   final SmsOutboxRepository _smsOutboxRepository;
+  final ConversationOutboxRepository _conversationOutboxRepository;
   final SessionRepository _sessionRepository;
   final List<StreamSubscription> _subs = [];
 
+  ConversationOutboxWorker? _conversationOutboxWorker;
   ChatsSyncWorker? _chatsSyncWorker;
   ChatsOutboxWorker? _chatsOutboxWorker;
   SmsSyncWorker? _smsSyncWorker;
   SmsOutboxWorker? _smsOutboxWorker;
 
   void _connect(Connect event, Emitter<MessagingState> emit) async {
+    // Before the check below: a core that offers nothing at all any more
+    // leaves the most behind.
+    unawaited(_wipeWhatTheCoreDoesNotOffer());
+
     if (_messagingConfig.anyMessagingEnabled == false) return;
 
     // -
@@ -128,6 +135,14 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
         _smsSyncWorker ??= SmsSyncWorker(_client, _smsRepository)..init();
         _smsOutboxWorker ??= SmsOutboxWorker(_client, _smsRepository, _smsOutboxRepository)..init();
       }
+      // One queue for the deletes and leaves of every kind; a kind the core
+      // does not offer has none there, the wipe on connect saw to that.
+      _conversationOutboxWorker ??= ConversationOutboxWorker(
+        _client,
+        _chatsRepository,
+        _smsRepository,
+        _conversationOutboxRepository,
+      )..init();
 
       emit(state.copyWith(status: ConnectionStatus.connected));
     } on Exception catch (e, s) {
@@ -159,9 +174,45 @@ class MessagingBloc extends Bloc<MessagingEvent, MessagingState> {
     await _chatsOutboxRepository.wipeOutboxData();
     await _smsRepository.wipeData();
     await _smsOutboxRepository.wipeOutboxData();
+    for (final kind in ConversationKind.values) {
+      await _conversationOutboxRepository.wipeKind(kind);
+    }
+  }
+
+  /// Empties what this device keeps of each kind of conversation the core
+  /// does not offer now - chats, SMS - with its outbox, decided by
+  /// what the core supports, not by whether the app shows the tab: a hidden tab
+  /// keeps its data for when it is shown again.
+  ///
+  /// Decided on purpose, and not to be reopened in review:
+  /// - The stored conversations come back by sync if the kind returns; the
+  ///   outbox does not, and is emptied all the same. With the kind off its
+  ///   outbox worker does not run, so nothing queued can be sent anyway.
+  /// - The support flags are settings of the core and its adapter, not values
+  ///   that change while the user writes. A flag that reads wrong - a stale
+  ///   cached system-info, an incomplete answer - is a fault of the flags and is
+  ///   fixed there, not guarded against here.
+  Future<void> _wipeWhatTheCoreDoesNotOffer() async {
+    final config = _messagingConfig;
+    try {
+      if (!config.coreChatsSupport) {
+        await _chatsRepository.wipeChatsData();
+        await _chatsOutboxRepository.wipeOutboxData();
+        await _conversationOutboxRepository.wipeKind(ConversationKind.chat);
+      }
+      if (!config.coreSmsSupport) {
+        await _smsRepository.wipeData();
+        await _smsOutboxRepository.wipeOutboxData();
+        await _conversationOutboxRepository.wipeKind(ConversationKind.sms);
+      }
+    } catch (e, s) {
+      _logger.warning('Wiping the data of a kind the core does not offer failed', e, s);
+    }
   }
 
   void _disposeWorkers() {
+    _conversationOutboxWorker?.dispose();
+    _conversationOutboxWorker = null;
     _chatsSyncWorker?.dispose();
     _chatsSyncWorker = null;
     _chatsOutboxWorker?.dispose();

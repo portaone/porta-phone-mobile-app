@@ -2,182 +2,60 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:logging/logging.dart';
-import 'package:phoenix_socket/phoenix_socket.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:stream_transform/stream_transform.dart';
 
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
-import 'package:webtrit_phone/features/messaging/extensions/phoenix_socket.dart';
+
+import 'conversations_search_cubit.dart';
+import '../../../models/models.dart';
 
 part 'sms_conversations_state.dart';
 
-final _logger = Logger('SmsConversationsCubit');
+part 'sms_conversations_cubit.freezed.dart';
 
+/// The SMS tab's list. It only puts what its sources give into the state;
+/// what the tab shows, sorted, the state derives, for the query of
+/// [ConversationsSearchCubit].
 class SmsConversationsCubit extends Cubit<SmsConversationsState> {
   SmsConversationsCubit(
-    this._client,
-    this._repository, {
-    Duration searchDebounceDuration = const Duration(milliseconds: 100),
-  }) : _searchDebounceDuration = searchDebounceDuration,
-       super(SmsConversationsState.initial());
-
-  final PhoenixSocket _client;
-  final SmsRepository _repository;
-  final Duration _searchDebounceDuration;
-
-  StreamSubscription? _conversationsSub;
-  String _searchString = '';
-  Timer? _searchDebounceTimer;
-
-  void init() async {
-    _conversationsSub?.cancel();
-    _conversationsSub = _actionsStream
-        .asyncMap((event) async {
-          if (event is List<(SmsConversation, SmsMessage?)>) {
-            final (raw, toShow) = await compute((data) {
-              final (conversations, search) = data;
-              final sorted = List<(SmsConversation, SmsMessage?)>.from(conversations);
-              sorted.sort(_comparator);
-              final filtered = filterBySearch(search, sorted);
-              return (sorted, filtered);
-            }, (event, _searchString));
-
-            return SmsConversationsState(raw, toShow, false);
-          }
-          if (event is SmsConversationUpdate) {
-            final (raw, toShow) = await compute((data) {
-              final (conversation, conversations, search) = data;
-              final newList = _mergeWithChatUpdate(conversation, conversations);
-              final filtered = filterBySearch(search, newList);
-              return (newList, filtered);
-            }, (event.conversation, state.conversations, _searchString));
-
-            return SmsConversationsState(raw, toShow, false);
-          }
-          if (event is SmsConversationRemove) {
-            final (raw, toShow) = await compute((data) {
-              final (conversationId, conversations, search) = data;
-              final newList = _removeChat(conversationId, conversations);
-              final filtered = filterBySearch(search, newList);
-              return (newList, filtered);
-            }, (event.conversationId, state.conversations, _searchString));
-
-            return SmsConversationsState(raw, toShow, false);
-          }
-          if (event is SmsMessageUpdate) {
-            final (raw, toShow) = await compute((data) {
-              final (message, conversations, search) = data;
-              final newList = _mergeWithMessageUpdate(message, conversations);
-              final filtered = filterBySearch(search, newList);
-              return (newList, filtered);
-            }, (event.message, state.conversations, _searchString));
-
-            return SmsConversationsState(raw, toShow, false);
-          }
-          _logger.info('list recomputed ${state.conversationsToShow.length} / ${state.conversations.length}');
+    SmsRepository smsRepository,
+    SmsOutboxRepository smsOutboxRepository,
+    ConversationOutboxRepository conversationOutboxRepository,
+  ) : super(SmsConversationsState()) {
+    // The first state is built once every source has given its first list. A
+    // conversation the user deleted is out of the list from that moment, while
+    // the core is still to be told.
+    _sourcesSub = smsRepository
+        .watchConversationsWithLastMessages()
+        .combineLatest(conversationOutboxRepository.watchActions(), (conversations, going) {
+          final goingSms = going.idsOf(ConversationKind.sms);
+          return state.copyWith(
+            conversations: [
+              for (final (c, m) in conversations)
+                if (!goingSms.contains(c.id)) SmsListConversation(c, m),
+            ]..sort(SmsListItem.byActivity),
+            initialising: false,
+          );
         })
-        .listen((newState) {
-          if (!isClosed && newState != null) emit(newState);
-        });
+        .listen(emit);
+
+    // The unsent first messages come on top once they arrive; the list does
+    // not wait for them.
+    _smsOutboxSub = smsOutboxRepository.watchOutboxMessages().listen(
+      (outbox) => emit(state.copyWith(smsOutbox: outbox)),
+    );
   }
 
-  Future<void> updateSearch(String value) async {
-    _searchString = value;
-    _searchDebounceTimer?.cancel();
-    _searchDebounceTimer = Timer(_searchDebounceDuration, () => _doUpdateSearch());
-  }
-
-  Future<bool> deleteConversation(int id) async {
-    final channel = _client.getSmsConversationChannel(id);
-    if (channel == null || channel.state != PhoenixChannelState.joined) return false;
-    return channel.deleteSmsConversation();
-  }
-
-  Stream get _actionsStream async* {
-    yield await _repository.getConversationsWithLastMessages();
-    yield* _repository.eventBus;
-  }
-
-  Future<void> _doUpdateSearch() async {
-    final conversationsToShow = await compute((data) {
-      final (search, conversations) = data;
-      return filterBySearch(search, conversations);
-    }, (_searchString, state.conversations));
-    if (isClosed) return;
-    emit(state.copyWith(conversationsToShow: conversationsToShow));
-  }
-
-  /// Sort conversations list by last message if available, otherwise by conversations update time
-  static int _comparator((SmsConversation, SmsMessage?) a, (SmsConversation, SmsMessage?) b) {
-    final aLastActivity = a.$2?.createdAt ?? a.$1.updatedAt;
-    final bLastActivity = b.$2?.createdAt ?? b.$1.updatedAt;
-    return bLastActivity.compareTo(aLastActivity);
-  }
-
-  static List<(SmsConversation, SmsMessage?)> _mergeWithChatUpdate(
-    SmsConversation conversation,
-    List<(SmsConversation, SmsMessage?)> conversations,
-  ) {
-    List<(SmsConversation, SmsMessage?)> newList;
-    final index = conversations.indexWhere((e) => e.$1.id == conversation.id);
-    if (index == -1) {
-      newList = conversations + [(conversation, null)];
-    } else {
-      newList = List.of(conversations);
-      newList[index] = (conversation, newList[index].$2);
-    }
-    newList.sort(_comparator);
-    return newList;
-  }
-
-  static List<(SmsConversation, SmsMessage?)> _mergeWithMessageUpdate(
-    SmsMessage message,
-    List<(SmsConversation, SmsMessage?)> conversations,
-  ) {
-    final index = conversations.indexWhere((e) => e.$1.id == message.conversationId);
-    if (index == -1) return conversations;
-    final oldMessage = conversations[index].$2;
-    final isOldMessageNewer = oldMessage != null && oldMessage.createdAt.isAfter(message.createdAt);
-
-    if (!isOldMessageNewer) {
-      final newList = List.of(conversations);
-      newList[index] = (newList[index].$1, message);
-      newList.sort(_comparator);
-      return newList;
-    }
-
-    return conversations;
-  }
-
-  static List<(SmsConversation, SmsMessage?)> _removeChat(int id, List<(SmsConversation, SmsMessage?)> conversations) {
-    return conversations.where((e) => e.$1.id != id).toList();
-  }
-
-  @visibleForTesting
-  static List<(SmsConversation, SmsMessage?)> filterBySearch(
-    String search,
-    List<(SmsConversation, SmsMessage?)> conversations,
-  ) {
-    if (search.isEmpty) return conversations;
-    // Any case finds a message: a watch keyboard capitalises the first letter.
-    final query = search.toLowerCase();
-
-    return conversations.where((e) {
-      final (conversation, lastMessage) = e;
-      // Apart, so a query is not found across the end of one number and the
-      // start of the other.
-      final phones = '${conversation.firstPhoneNumber} ${conversation.secondPhoneNumber}'.toLowerCase();
-      final lastMessageText = lastMessage?.content.toLowerCase() ?? '';
-
-      return phones.contains(query) || lastMessageText.contains(query);
-    }).toList();
-  }
+  late final StreamSubscription _sourcesSub;
+  late final StreamSubscription _smsOutboxSub;
 
   @override
-  Future<void> close() {
-    _conversationsSub?.cancel();
+  Future<void> close() async {
+    await _sourcesSub.cancel();
+    await _smsOutboxSub.cancel();
     return super.close();
   }
 }

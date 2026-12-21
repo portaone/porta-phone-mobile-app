@@ -24,7 +24,13 @@ void main() {
     await chats.upsertChat(
       Chat(id: 7, type: ChatType.direct, name: null, createdAt: now, updatedAt: now, members: const []),
     );
-    cubit = ConversationCubit((chatId: 7, participantId: null), _MockPhoenixSocket(), chats, outbox);
+    cubit = ConversationCubit(
+      (chatId: 7, participantId: null),
+      _MockPhoenixSocket(),
+      chats,
+      outbox,
+      ConversationOutboxRepository(appDatabase: db),
+    );
   });
 
   tearDown(() async {

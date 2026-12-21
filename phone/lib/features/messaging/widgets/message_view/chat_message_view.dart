@@ -14,6 +14,8 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import 'message_body.dart';
 import 'message_bubble.dart';
 
+import 'package:webtrit_phone/features/messaging/widgets/message_view/message_state_mark.dart';
+
 enum AvatarViewMode { none, space, show }
 
 enum NameViewMode { none, show }
@@ -128,6 +130,13 @@ class _ChatMessageViewState extends State<ChatMessageView> {
       edit: isDeleted ? null : outboxEditEntry,
       delete: outboxDeleteEntry,
     );
+    // A refusal of the message itself can say why, and one a retry would only
+    // repeat offers no Retry.
+    final failureCode = failure is ChatOutboxMessageFailure ? outboxMessage?.failureCode : null;
+    final canRetry = OutboxAttempts.canRetry(failureCode);
+    // A chat message on the server has no further status of its own: its
+    // read marks say the rest. Before that, the outbox says where it stands.
+    final sendingStatus = isMine && !isSended ? outboxMessage?.sendingStatus ?? SendingStatus.pending : null;
 
     // A failed message stands among the stored ones at the time it was sent,
     // so it says that time; one on its way is the newest and says none yet.
@@ -186,7 +195,7 @@ class _ChatMessageViewState extends State<ChatMessageView> {
             dense: true,
           ),
         ),
-      if (failure != null)
+      if (failure != null && canRetry)
         MessagingPopupMenuItem(
           identifier: chatMessageMenuRetryId,
           onTap: () => widget.handleRetryFailed(failure),
@@ -283,26 +292,25 @@ class _ChatMessageViewState extends State<ChatMessageView> {
             mainAxisSize: MainAxisSize.max,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              if (failure != null) ...[
-                _MessageState(
+              // A failed edit or delete is about that action, not about where
+              // the message went.
+              if (failure != null && failure is! ChatOutboxMessageFailure) ...[
+                MessageStateMark(
                   identifier: chatMessageStateFailedId,
                   child: Icon(Icons.error_outline, color: colorScheme.error, size: 12),
                 ),
                 const SizedBox(width: 2),
                 Text(failure.nameL10n(context), style: theme.subContentStyle.copyWith(color: colorScheme.error)),
                 const SizedBox(width: 4),
-              ] else if (isMine && isSended == false)
-                _MessageState(
-                  identifier: chatMessageStatePendingId,
-                  child: CircularProgressTemplate(color: colorScheme.onSurface, size: 12, width: 1),
-                ),
+              ] else if (sendingStatus != null)
+                MessageSendingMark(status: sendingStatus),
               if (isMine && isSended && !isViewedByMembers)
-                _MessageState(
+                MessageStateMark(
                   identifier: chatMessageStateSentId,
                   child: Icon(Icons.done, color: colorScheme.tertiary, size: 12),
                 ),
               if (isMine && isViewedByMembers)
-                _MessageState(
+                MessageStateMark(
                   identifier: chatMessageStateReadId,
                   child: Icon(Icons.done_all, color: colorScheme.tertiary, size: 12),
                 ),
@@ -310,29 +318,10 @@ class _ChatMessageViewState extends State<ChatMessageView> {
               if (time != null) Text(widget.timeFormat.format(time.toLocal()), style: theme.subContentStyle),
             ],
           ),
+          if (isMine && !isSended)
+            MessageSendingReason(failure: outboxMessage?.sendingFailure, kind: ConversationKind.chat),
         ],
       ),
-    );
-  }
-}
-
-/// The mark of where one of the user's own messages stands, as an empty node
-/// of the bubble's whose id is that state: a flow on the device waits for a
-/// message to go out or to fail by it, without reading a translation. The
-/// words of a failed mark stay beside it and are read out with the bubble.
-class _MessageState extends StatelessWidget {
-  const _MessageState({required this.identifier, required this.child});
-
-  final String identifier;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      key: ValueKey(identifier),
-      container: true,
-      identifier: identifier,
-      child: ExcludeSemantics(child: child),
     );
   }
 }
