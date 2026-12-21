@@ -23,8 +23,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 class WebtritSignalingServicePlugin : FlutterPlugin, PSignalingServiceHostApi {
 
     private lateinit var context: Context
-    private var notificationTitle: String = "Signaling Service"
-    private var notificationDescription: String = "Maintaining connection"
 
     // ---------------------------------------------------------------------------
     // FlutterPlugin
@@ -73,8 +71,8 @@ class WebtritSignalingServicePlugin : FlutterPlugin, PSignalingServiceHostApi {
 
     override fun configureService(notificationTitle: String, notificationDescription: String) {
         Log.d(TAG, "configureService title=$notificationTitle")
-        this.notificationTitle = notificationTitle
-        this.notificationDescription = notificationDescription
+        StorageDelegate.saveNotificationTexts(context, notificationTitle, notificationDescription)
+        SignalingForegroundService.instance?.updateNotification()
     }
 
     override fun startService() {
