@@ -1053,7 +1053,9 @@ pictures is seen when each covers its tile - the sum over the tiles of min(tile,
 max(tile, picture) of their proportions - and the widest tiles go to the most landscape pictures
 (`widgets/conference_tile_grid.dart`). More columns are taken only where they show at least 10%
 more than fewer: two tall phone cameras on an upright phone show about as much side by side as one
-over the other, and side by side they are two narrow strips. A picture's proportions are its renderer's once the first
+over the other, and side by side they are two narrow strips. Nor is a layout of more columns taken
+where a tile would be narrower than half its height: on a short screen two tall phone cameras show
+more of them side by side by the sum, as strips a third as wide as high. A picture's proportions are its renderer's once the first
 frame is drawn; before that, and for a tile with no picture, an upright phone camera's (3:4). The
 grid lays itself out again when a picture changes its proportions (a phone turned, a share started),
 but keeps a layout at least 3 s before the next, so the tiles do not jump; a new tile count or

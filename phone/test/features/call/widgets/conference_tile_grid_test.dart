@@ -35,6 +35,15 @@ void main() {
           choose([tall, tall], size: const Size(400, 700)),
           ConferenceGridLayout.inOrder(2, columns: 1),
         ),
+        'two tall phone cameras on a short phone go one over the other, not as two strips': (
+          // Side by side shows a third more of them by the sum, as strips a third as wide as high.
+          choose([tall, tall], size: const Size(343, 523)),
+          ConferenceGridLayout.inOrder(2, columns: 1),
+        ),
+        'four phone cameras on a short phone still make two by two': (
+          choose([tall, tall, tall, tall], size: const Size(343, 523)),
+          ConferenceGridLayout.inOrder(4, columns: 2),
+        ),
       };
       for (final MapEntry(key: name, value: (actual, expected)) in cases.entries) {
         expect(actual, expected, reason: name);
