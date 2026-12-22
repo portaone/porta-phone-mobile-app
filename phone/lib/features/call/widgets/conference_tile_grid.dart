@@ -6,8 +6,9 @@
 // picture seen when it covers its tile, summed; the layout with the most wins - more columns only
 // by a clear margin and never as tiles narrower than half their height - its widest tiles given
 // to the most landscape pictures. ConferenceGridHold keeps a layout on screen for a while before
-// the next, so tiles do not jump while pictures change their shape. ConferenceTileGrid lays the
-// tiles out by both. The tiles themselves, their pictures and menus are the full screen's.
+// the next, so tiles do not jump while pictures change their shape; the last of the pictures to
+// become known is no such change. ConferenceTileGrid lays the tiles out by both. The tiles themselves,
+// their pictures and menus are the full screen's.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -134,7 +135,8 @@ int _stable(int byValue, int a, int b) => byValue != 0 ? byValue : a.compareTo(b
 
 /// Keeps a layout on screen for at least [hold] before the next one, so tiles do not jump while
 /// pictures change their proportions one after another. A change of what is laid out - the
-/// number of tiles, the size of the place - takes effect at once: the layout held would not fit.
+/// number of tiles, the size of the place, whether all the pictures are known - takes effect at
+/// once: the layout held would not fit, or was made from proportions only assumed.
 class ConferenceGridHold {
   ConferenceGridHold({this.hold = const Duration(seconds: 3)});
 
@@ -145,7 +147,8 @@ class ConferenceGridHold {
   DateTime? _since;
 
   /// The layout to show at [now] when [wanted] is the best one for [frame] (what is laid out:
-  /// the tile count and the place), and how long until [wanted] may be shown when it is held back.
+  /// the tile count, the place and whether all pictures are known), and how long until [wanted]
+  /// may be shown when it is held back.
   ({ConferenceGridLayout layout, Duration? retryIn}) next(ConferenceGridLayout wanted, Object frame, DateTime now) {
     final shown = _shown;
     final since = _since;
@@ -213,7 +216,9 @@ class _ConferenceTileGridState extends State<ConferenceTileGrid> {
           gap: gap,
           minRowHeight: widget.minRowHeight,
         );
-        final next = _hold.next(wanted, (tiles.length, area), clock.now());
+        // Pictures arrive one by one: the layout moves once, when the last is known.
+        final allKnown = widget.aspects.every((aspect) => aspect != null);
+        final next = _hold.next(wanted, (tiles.length, area, allKnown), clock.now());
         _retryIn(next.retryIn);
         final layout = next.layout;
         final rows = <Widget>[];

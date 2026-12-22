@@ -154,5 +154,25 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(tile(tester, 1).top, greaterThan(tile(tester, 0).bottom), reason: 'past the hold: one column');
     });
+
+    testWidgets('the first frames move the tiles at once: the layout before them was assumed', (tester) async {
+      await tester.pumpWidget(grid([null, null, null, null]));
+      expect(tile(tester, 1).top, tile(tester, 0).top, reason: 'pictures not known: two by two');
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(grid([landscape, landscape, landscape, landscape]));
+      expect(tile(tester, 1).top, greaterThan(tile(tester, 0).bottom), reason: 'known landscape: one column');
+    });
+
+    testWidgets('pictures known one by one move the tiles once, when the last is known', (tester) async {
+      await tester.pumpWidget(grid([null, null, null, null]));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(grid([landscape, landscape, null, null]));
+      expect(tile(tester, 1).top, tile(tester, 0).top, reason: 'some pictures still assumed: held');
+
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(grid([landscape, landscape, landscape, landscape]));
+      expect(tile(tester, 1).top, greaterThan(tile(tester, 0).bottom), reason: 'all known: one column at once');
+    });
   });
 }
