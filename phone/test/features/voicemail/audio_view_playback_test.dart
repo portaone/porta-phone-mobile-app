@@ -53,7 +53,6 @@ void main() {
   testWidgets('a message that starts playing keeps its clip', (tester) async {
     final screenContext = _MockScreenContext();
     when(() => screenContext.mediaHeaders).thenReturn(const {});
-    when(() => screenContext.mediaCacheBasePath).thenReturn('/tmp/vm-cache');
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),

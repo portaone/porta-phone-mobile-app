@@ -54,7 +54,7 @@ class AudioMiniBar extends StatelessWidget {
     required this.speed,
     required this.onSpeed,
     required this.loudspeaker,
-    required this.onLoudspeaker,
+    this.onLoudspeaker,
     this.subtitle,
     this.position = Duration.zero,
     this.duration,
@@ -111,8 +111,9 @@ class AudioMiniBar extends StatelessWidget {
   /// Whether the clip is heard on the loudspeaker; the earpiece otherwise.
   final bool loudspeaker;
 
-  /// Switches between the loudspeaker and the earpiece.
-  final VoidCallback onLoudspeaker;
+  /// Switches between the loudspeaker and the earpiece; null where there is
+  /// no earpiece to switch to (a browser, a desktop), and no switch is drawn.
+  final VoidCallback? onLoudspeaker;
 
   /// Stable automation id of the bar.
   final String? identifier;
@@ -221,27 +222,28 @@ class AudioMiniBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SemanticAction(
-                      identifier: loudspeakerIdentifier,
-                      child: Semantics(
-                        toggled: loudspeaker,
-                        child: IconButton(
-                          constraints: _controlConstraints,
-                          padding: EdgeInsets.zero,
-                          onPressed: onLoudspeaker,
-                          isSelected: loudspeaker,
-                          tooltip: labels.loudspeaker,
-                          color: colors.primary,
-                          icon: const Icon(Icons.volume_up_outlined),
-                          selectedIcon: const Icon(Icons.volume_up_rounded),
-                          style: IconButton.styleFrom(
-                            backgroundColor: loudspeaker ? colors.primaryContainer : null,
-                            foregroundColor: loudspeaker ? colors.onPrimaryContainer : null,
-                            tapTargetSize: MaterialTapTargetSize.padded,
+                    if (onLoudspeaker != null)
+                      SemanticAction(
+                        identifier: loudspeakerIdentifier,
+                        child: Semantics(
+                          toggled: loudspeaker,
+                          child: IconButton(
+                            constraints: _controlConstraints,
+                            padding: EdgeInsets.zero,
+                            onPressed: onLoudspeaker,
+                            isSelected: loudspeaker,
+                            tooltip: labels.loudspeaker,
+                            color: colors.primary,
+                            icon: const Icon(Icons.volume_up_outlined),
+                            selectedIcon: const Icon(Icons.volume_up_rounded),
+                            style: IconButton.styleFrom(
+                              backgroundColor: loudspeaker ? colors.primaryContainer : null,
+                              foregroundColor: loudspeaker ? colors.onPrimaryContainer : null,
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     SemanticAction(
                       identifier: playPauseIdentifier,
                       child: IconButton(

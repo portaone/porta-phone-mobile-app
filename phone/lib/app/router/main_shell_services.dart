@@ -92,7 +92,8 @@ class MainShellServices extends StatelessWidget {
         // One player for the session: one clip at a time across every screen
         // that plays audio, released with the session.
         ChangeNotifierProvider<AudioPlaybackService>(
-          create: (context) => AudioPlaybackService(appLifecycle: context.read<AppLifecycle>()),
+          create: (context) =>
+              AudioPlaybackService(appLifecycle: context.read<AppLifecycle>(), store: context.read<AudioClipStore>()),
         ),
         if (featureAccess.voicemailAvailable)
           Provider<VoicemailSync>(

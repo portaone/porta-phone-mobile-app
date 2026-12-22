@@ -44,7 +44,6 @@ void main() {
 
     screenContext = _MockScreenContext();
     when(() => screenContext.mediaHeaders).thenReturn(const {});
-    when(() => screenContext.mediaCacheBasePath).thenReturn('/tmp/vm-cache');
   });
 
   Widget wrap({Duration? length}) {
@@ -82,7 +81,7 @@ void main() {
         id: any(named: 'id'),
         uri: any(named: 'uri'),
         headers: any(named: 'headers'),
-        cacheBasePath: any(named: 'cacheBasePath'),
+        shelf: any(named: 'shelf'),
         cacheKey: any(named: 'cacheKey'),
         isLocal: any(named: 'isLocal'),
       ),
@@ -98,7 +97,7 @@ void main() {
         id: any(named: 'id'),
         uri: any(named: 'uri'),
         headers: any(named: 'headers'),
-        cacheBasePath: any(named: 'cacheBasePath'),
+        shelf: any(named: 'shelf'),
         cacheKey: any(named: 'cacheKey'),
         isLocal: any(named: 'isLocal'),
       ),
@@ -141,7 +140,7 @@ void main() {
         id: any(named: 'id'),
         uri: any(named: 'uri'),
         headers: any(named: 'headers'),
-        cacheBasePath: any(named: 'cacheBasePath'),
+        shelf: any(named: 'shelf'),
         cacheKey: any(named: 'cacheKey'),
         isLocal: any(named: 'isLocal'),
         caption: any(named: 'caption'),
@@ -160,7 +159,7 @@ void main() {
         id: any(named: 'id'),
         uri: any(named: 'uri'),
         headers: any(named: 'headers'),
-        cacheBasePath: any(named: 'cacheBasePath'),
+        shelf: any(named: 'shelf'),
         cacheKey: any(named: 'cacheKey'),
         isLocal: any(named: 'isLocal'),
         caption: any(named: 'caption'),
@@ -198,7 +197,7 @@ void main() {
         id: any(named: 'id'),
         uri: any(named: 'uri'),
         headers: any(named: 'headers'),
-        cacheBasePath: any(named: 'cacheBasePath'),
+        shelf: any(named: 'shelf'),
         cacheKey: any(named: 'cacheKey'),
         isLocal: any(named: 'isLocal'),
       ),
@@ -214,7 +213,7 @@ void main() {
         id: any(named: 'id'),
         uri: any(named: 'uri'),
         headers: any(named: 'headers'),
-        cacheBasePath: any(named: 'cacheBasePath'),
+        shelf: any(named: 'shelf'),
         cacheKey: any(named: 'cacheKey'),
         isLocal: any(named: 'isLocal'),
       ),
@@ -337,7 +336,7 @@ void main() {
         () => controller.loadPeaks(
           id: path,
           uri: any(named: 'uri'),
-          cacheBasePath: any(named: 'cacheBasePath'),
+          shelf: any(named: 'shelf'),
           cacheKey: any(named: 'cacheKey'),
         ),
       ).called(greaterThan(0));

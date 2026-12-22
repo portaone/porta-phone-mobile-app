@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,8 +122,7 @@ void main() {
     when(() => contactsRepository.watchContactByPhoneNumber(any())).thenAnswer((_) => Stream.value(null));
     when(() => smsRepository.watchUserSmsNumbers()).thenAnswer((_) => Stream.value(const []));
 
-    when(() => recordings.peaksFile(any())).thenReturn(File('/nonexistent/36495.peaks'));
-    when(() => recordings.file(any())).thenAnswer((_) async => File('/cache/call_recordings/36495/000_recording.mp3'));
+    when(() => recordings.recording(any())).thenAnswer((_) async => Uint8List.fromList([1, 2, 3]));
 
     when(() => player.playerStateStream).thenAnswer((_) => playerStates.stream);
     when(() => player.playing).thenReturn(false);
@@ -228,13 +227,13 @@ void main() {
     await tester.tap(row(0));
     await settle(tester);
     expect(playButton(), findsOneWidget);
-    verifyNever(() => recordings.file(any()));
+    verifyNever(() => recordings.recording(any()));
 
     await tester.tap(playButton());
     await tester.pump();
     await tester.pump();
 
-    verify(() => recordings.file('36495')).called(1);
+    verify(() => recordings.recording('36495')).called(1);
     expect(playback.activeId, CallRecordingClip.clipIdOf('36495'));
     semantics.dispose();
   });

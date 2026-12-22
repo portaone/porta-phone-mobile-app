@@ -34,6 +34,7 @@ void main() {
     bool loudspeaker = false,
     VoidCallback? onSpeed,
     VoidCallback? onLoudspeaker,
+    bool noLoudspeaker = false,
     bool loading = false,
   }) => AudioMiniBar(
     title: title,
@@ -47,7 +48,7 @@ void main() {
     speed: '1.5x',
     onSpeed: onSpeed ?? () {},
     loudspeaker: loudspeaker,
-    onLoudspeaker: onLoudspeaker ?? () {},
+    onLoudspeaker: noLoudspeaker ? null : onLoudspeaker ?? () {},
     loading: loading,
   );
 
@@ -143,6 +144,14 @@ void main() {
     await tester.tap(speed);
     expect(presses, 1);
     semantics.dispose();
+  });
+
+  testWidgets('with nowhere else to hear the clip there is no loudspeaker switch', (tester) async {
+    await tester.pumpWidget(wrap(bar(noLoudspeaker: true)));
+
+    expect(find.byTooltip('Speaker'), findsNothing);
+    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.text('1.5x'), findsOneWidget);
   });
 
   testWidgets('the loudspeaker is a switch that says whether it is on', (tester) async {

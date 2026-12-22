@@ -63,12 +63,8 @@ class AudioView extends StatelessWidget {
         error: l10n.voicemail_Label_playbackError,
       ),
       positionValue: l10n.audioClip_SemanticsValue_position,
-      onLoadPeaks: (service) => service.loadPeaks(
-        id: _id,
-        uri: Uri.parse(path),
-        cacheBasePath: vmContext.mediaCacheBasePath,
-        cacheKey: cacheKey,
-      ),
+      onLoadPeaks: (service) =>
+          service.loadPeaks(id: _id, uri: Uri.parse(path), shelf: AudioClipShelf.voicemail, cacheKey: cacheKey),
       onPlay: (service) => _play(service, vmContext),
       buttonIdentifier: voicemailPlaybackId,
       retryIdentifier: voicemailRetryId,
@@ -84,7 +80,7 @@ class AudioView extends StatelessWidget {
         id: _id,
         uri: Uri.parse(path),
         headers: vmContext.mediaHeaders,
-        cacheBasePath: vmContext.mediaCacheBasePath,
+        shelf: AudioClipShelf.voicemail,
         cacheKey: cacheKey,
         isLocal: path.isLocalPath,
         caption: caption,
