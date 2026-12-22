@@ -446,7 +446,7 @@ class VoicemailWatchPlayer extends StatelessWidget {
         id: voicemail.id,
         uri: Uri.parse(url),
         headers: screenContext.mediaHeaders,
-        cacheBasePath: screenContext.mediaCacheBasePath,
+        shelf: AudioClipShelf.voicemail,
         cacheKey: voicemail.id,
         isLocal: url.isLocalPath,
       ),

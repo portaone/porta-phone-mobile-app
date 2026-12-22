@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -284,21 +283,35 @@ class MainShellRepositories extends StatelessWidget {
           create: (context) => CallRecordingsRepositoryImpl(
             context.read<WebtritApiClient>(),
             context.read<AppBloc>().state.session.token!,
-            cacheBasePath: context.read<AppPath>().callRecordingsCacheBasePath,
           ),
+        ),
+        // Where the session's player takes its clips from and keeps them, the
+        // one place that knows it: the player plays from it, the cache
+        // settings size and clear it.
+        RepositoryProvider<AudioClipStore>(
+          create: (context) {
+            final appPath = context.read<AppPath>();
+            return AudioClipStore.forPlatform(
+              shelves: {
+                AudioClipShelf.voicemail: appPath.mediaCacheBasePath,
+                AudioClipShelf.callRecordings: appPath.callRecordingsCacheBasePath,
+              },
+              playerCache: '${appPath.temporaryPath}/just_audio_cache',
+            );
+          },
+          dispose: (store) => store.dispose(),
         ),
         RepositoryProvider<AppCacheManager>(
           create: (context) {
-            final appPath = context.read<AppPath>();
+            final store = context.read<AudioClipStore>();
 
             return AppCacheManager(
               sections: [
-                if (!kIsWeb && featureAccess.voicemailAvailable)
-                  VoicemailCacheSection(
-                    mediaCacheBasePath: appPath.mediaCacheBasePath,
-                    temporaryPath: appPath.temporaryPath,
-                  ),
-                if (featureAccess.recordingsAvailable) CallRecordingsCacheSection(appPath.callRecordingsCacheBasePath),
+                for (final (shelf, available) in [
+                  (AudioClipShelf.voicemail, featureAccess.voicemailAvailable),
+                  (AudioClipShelf.callRecordings, featureAccess.recordingsAvailable),
+                ])
+                  if (available && store.keeps(shelf)) KeptClipsCacheSection(store, shelf),
                 DatabaseCacheSection(context.read<AppDatabase>(), context.read<CdrsLocalRepository>()),
               ],
             );
