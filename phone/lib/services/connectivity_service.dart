@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:webtrit_phone/common/common.dart';
+import 'package:webtrit_phone/data/app_lifecycle.dart';
 
 import 'package:webtrit_phone/utils/utils.dart';
 
@@ -43,12 +44,15 @@ class ConnectivityServiceImpl implements ConnectivityService {
   ConnectivityServiceImpl._({
     required Connectivity connectivity,
     required ConnectivityChecker connectivityChecker,
+    required AppLifecycle appLifecycle,
     required List<ConnectivityResult> initialResults,
   }) : _connectivity = connectivity,
        _connectivityChecker = connectivityChecker,
+       _appLifecycle = appLifecycle,
        _lastResults = _normalized(initialResults),
        _lastResult = initialResults.firstOrNull ?? ConnectivityResult.none {
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen(_handleConnectivityChange);
+    _appLifecycle.foreground.addListener(_rereadInFront);
   }
 
   /// Creates a fully-initialised service. Reads the current OS connectivity
@@ -63,10 +67,14 @@ class ConnectivityServiceImpl implements ConnectivityService {
   /// platform result is treated as `ConnectivityResult.none` rather than
   /// throwing, so startup is never blocked by a missing entry.
   ///
+  /// [appLifecycle] tells when the app comes in front, where the state is read
+  /// again (see [_rereadInFront]).
+  ///
   /// [connectivity] is an injection seam for deterministic tests. Production
   /// callers use the default platform plugin instance.
   static Future<ConnectivityServiceImpl> create({
     required ConnectivityChecker connectivityChecker,
+    required AppLifecycle appLifecycle,
     Connectivity? connectivity,
   }) async {
     final connectivitySource = connectivity ?? Connectivity();
@@ -74,12 +82,14 @@ class ConnectivityServiceImpl implements ConnectivityService {
     return ConnectivityServiceImpl._(
       connectivity: connectivitySource,
       connectivityChecker: connectivityChecker,
+      appLifecycle: appLifecycle,
       initialResults: initialResults,
     );
   }
 
   final Connectivity _connectivity;
   final ConnectivityChecker _connectivityChecker;
+  final AppLifecycle _appLifecycle;
   final StreamController<bool> _onlineController = StreamController<bool>.broadcast();
   final StreamController<ConnectivityResult> _resultController = StreamController<ConnectivityResult>.broadcast();
   final StreamController<List<ConnectivityResult>> _resultsController =
@@ -117,10 +127,9 @@ class ConnectivityServiceImpl implements ConnectivityService {
     // value equality alone cannot distinguish an old wifi probe from the
     // current one. Every event supersedes all probes started before it.
     final probeGeneration = ++_probeGeneration;
-    final all = _normalized(result);
-    if (!const ListEquality<ConnectivityResult>().equals(all, _lastResults)) {
-      _lastResults = all;
-      _resultsController.add(all);
+    if (!_isLast(result)) {
+      _lastResults = _normalized(result);
+      _resultsController.add(_lastResults);
     }
     final next = result.firstOrNull ?? ConnectivityResult.none;
     if (next != _lastResult) {
@@ -133,6 +142,21 @@ class ConnectivityServiceImpl implements ConnectivityService {
     }
   }
 
+  /// Reads the state again when the app comes in front. A lost network seen while
+  /// Android blocked the app in the background reads as none, and its unblock
+  /// may bring no change event (Android < 10, connectivity_plus <= 7.3.2).
+  /// An unchanged read is dropped; an event during the read is newer and wins.
+  Future<void> _rereadInFront() async {
+    if (!_appLifecycle.foreground.value) return;
+    final generation = _probeGeneration;
+    final results = await _connectivity.checkConnectivity();
+    if (_disposed || generation != _probeGeneration || _isLast(results)) return;
+    await _handleConnectivityChange(results);
+  }
+
+  bool _isLast(List<ConnectivityResult> results) =>
+      const ListEquality<ConnectivityResult>().equals(_normalized(results), _lastResults);
+
   Future<bool> _checkConnection(ConnectivityResult current) async {
     if (current == ConnectivityResult.none) return false;
     return _connectivityChecker.checkConnection();
@@ -141,6 +165,7 @@ class ConnectivityServiceImpl implements ConnectivityService {
   @override
   Future<void> dispose() async {
     _disposed = true;
+    _appLifecycle.foreground.removeListener(_rereadInFront);
     _connectivityChecker.dispose();
     _connectivitySubscription.cancel();
     _resultController.close();
