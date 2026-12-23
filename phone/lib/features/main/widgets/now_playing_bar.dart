@@ -73,13 +73,15 @@ class _NowPlayingBarState extends State<NowPlayingBar> {
         onSpeed: () => unawaited(service.cycleSpeed()),
         speedIdentifier: audioClipSpeedId,
         loudspeaker: service.route == AudioPlaybackRoute.loudspeaker,
-        onLoudspeaker: () => unawaited(
-          service.setRoute(
-            service.route == AudioPlaybackRoute.loudspeaker
-                ? AudioPlaybackRoute.earpiece
-                : AudioPlaybackRoute.loudspeaker,
-          ),
-        ),
+        onLoudspeaker: !service.hasEarpiece
+            ? null
+            : () => unawaited(
+                service.setRoute(
+                  service.route == AudioPlaybackRoute.loudspeaker
+                      ? AudioPlaybackRoute.earpiece
+                      : AudioPlaybackRoute.loudspeaker,
+                ),
+              ),
         loudspeakerIdentifier: audioClipSpeakerId,
         onPlayPause: () => unawaited(service.isPlaying ? service.pause() : service.resume()),
         playPauseIdentifier: nowPlayingPlayPauseId,

@@ -266,6 +266,9 @@ class MainShellHarness {
 
     when(() => appLogger.updateRemoteLabels()).thenReturn(null);
     when(() => appPath.nativeLogFilePath).thenReturn('/tmp/webtrit-test-native.log');
+    when(() => appPath.mediaCacheBasePath).thenReturn('/tmp/webtrit-test-media');
+    when(() => appPath.temporaryPath).thenReturn('/tmp/webtrit-test-temp');
+    when(() => appPath.callRecordingsCacheBasePath).thenReturn('/tmp/webtrit-test-recordings');
     when(() => appCertificates.trustedCertificates).thenReturn(TrustedCertificates.empty);
     when(() => appMetadataProvider.userAgent).thenReturn('webtrit-test');
     when(() => contactsAgreementStatusRepository.getContactsAgreementStatus()).thenReturn(AgreementStatus.accepted);

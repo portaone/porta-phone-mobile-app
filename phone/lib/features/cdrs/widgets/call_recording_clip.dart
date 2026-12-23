@@ -11,7 +11,7 @@ import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/services/services.dart';
 
 /// The player of a recorded call, in its opened row: an [AudioClipView] whose
-/// recording is fetched on its first play and kept on the phone.
+/// recording is fetched on its first play; the player keeps it where it can.
 class CallRecordingClip extends StatelessWidget {
   const CallRecordingClip({
     required this.recordingId,
@@ -45,6 +45,7 @@ class CallRecordingClip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final recordings = context.read<CallRecordingsRepository>();
+    final key = '$recordingId.mp3';
     final id = clipIdOf(recordingId);
     return AudioClipView(
       id: id,
@@ -58,12 +59,13 @@ class CallRecordingClip extends StatelessWidget {
         error: l10n.audioClip_Label_playbackError,
       ),
       positionValue: l10n.audioClip_SemanticsValue_position,
-      onLoadPeaks: (service) => service.loadKeptPeaks(id: id, peaksFile: recordings.peaksFile(recordingId)),
+      onLoadPeaks: (service) => service.loadPeaks(id: id, shelf: AudioClipShelf.callRecordings, cacheKey: key),
       onPlay: (service) => unawaited(
         service.playFetched(
           id: id,
-          fetch: () => recordings.file(recordingId),
-          peaksFile: recordings.peaksFile(recordingId),
+          fetch: () => recordings.recording(recordingId),
+          shelf: AudioClipShelf.callRecordings,
+          cacheKey: key,
           caption: caption,
         ),
       ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
@@ -8,7 +9,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:webtrit_phone/services/audio_playback/audio_playback_service.dart';
+import 'package:webtrit_phone/services/audio_playback/audio_playback.dart';
 
 import '../../mocks/fake_app_lifecycle.dart';
 
@@ -418,12 +419,15 @@ void main() {
           appLifecycle: lifecycle,
           player: player,
           setupAudioSession: (_) async {},
-          extractPeaks: (file) async {
-            extracted.add(file.path);
-            return (peaks: [0.2, 1.0, 0.5], length: readLength);
-          },
-          readPeaks: (file) async => kept[file.path],
-          writePeaks: (file, peaks) async => kept[file.path] = peaks,
+          store: DeviceAudioClipStore(
+            shelves: const {AudioClipShelf.voicemail: dir},
+            extractPeaks: (file) async {
+              extracted.add(file.path);
+              return (peaks: [0.2, 1.0, 0.5], length: readLength);
+            },
+            readPeaks: (file) async => kept[file.path],
+            writePeaks: (file, peaks) async => kept[file.path] = peaks,
+          ),
         );
       });
 
@@ -435,7 +439,7 @@ void main() {
         final local = Uri.file('$dir/vm_1.mp3');
         expect(service.peaksOf('track1'), isNull);
 
-        await service.play(id: 'track1', uri: local, isLocal: true, cacheBasePath: dir, cacheKey: 'vm_1');
+        await service.play(id: 'track1', uri: local, isLocal: true, shelf: AudioClipShelf.voicemail, cacheKey: 'vm_1');
         await pumpEventQueue();
 
         expect(extracted, [local.toFilePath()]);
@@ -458,7 +462,7 @@ void main() {
       test('a read cut short of the clip is not kept, and the next play reads it again', () async {
         final local = Uri.file('$dir/vm_1.mp3');
         readLength = const Duration(seconds: 12);
-        await service.play(id: 'track1', uri: local, isLocal: true, cacheBasePath: dir, cacheKey: 'vm_1');
+        await service.play(id: 'track1', uri: local, isLocal: true, shelf: AudioClipShelf.voicemail, cacheKey: 'vm_1');
         await pumpEventQueue();
 
         expect(extracted, hasLength(1));
@@ -467,7 +471,7 @@ void main() {
 
         readLength = const Duration(seconds: 30);
         await service.stop();
-        await service.play(id: 'track1', uri: local, isLocal: true, cacheBasePath: dir, cacheKey: 'vm_1');
+        await service.play(id: 'track1', uri: local, isLocal: true, shelf: AudioClipShelf.voicemail, cacheKey: 'vm_1');
         await pumpEventQueue();
 
         expect(extracted, hasLength(2));
@@ -480,7 +484,7 @@ void main() {
         var heard = 0;
         service.addListener(() => heard++);
 
-        service.loadPeaks(id: 'track2', uri: uri, cacheBasePath: dir, cacheKey: 'vm_2');
+        service.loadPeaks(id: 'track2', uri: uri, shelf: AudioClipShelf.voicemail, cacheKey: 'vm_2');
         await pumpEventQueue();
 
         expect(service.peaksOf('track2'), [0.1, 0.9]);
@@ -488,29 +492,51 @@ void main() {
         expect(extracted, isEmpty);
       });
 
-      test('a fetched clip plays its file and keeps its peaks where it was told', () async {
-        final recording = File('$dir/r1/000_recording.mp3');
-        final peaksFile = File('$dir/r1.peaks');
+      test('a fetched clip plays from its file and keeps its peaks beside it', () async {
+        final shelf = Directory.systemTemp.createTempSync('recordings');
+        addTearDown(() => shelf.deleteSync(recursive: true));
+        final recordings = AudioPlaybackService(
+          appLifecycle: lifecycle,
+          player: player,
+          setupAudioSession: (_) async {},
+          store: DeviceAudioClipStore(
+            shelves: {AudioClipShelf.callRecordings: shelf.path},
+            extractPeaks: (file) async {
+              extracted.add(file.path);
+              return (peaks: [0.2, 1.0, 0.5], length: readLength);
+            },
+            readPeaks: (file) async => kept[file.path],
+            writePeaks: (file, peaks) async => kept[file.path] = peaks,
+          ),
+        );
+        addTearDown(recordings.dispose);
+        final recording = File('${shelf.path}/r1.mp3');
 
-        await service.playFetched(id: 'rec-1', fetch: () async => recording, peaksFile: peaksFile);
+        await recordings.playFetched(
+          id: 'rec-1',
+          fetch: () async => Uint8List.fromList([1, 2, 3]),
+          shelf: AudioClipShelf.callRecordings,
+          cacheKey: 'r1.mp3',
+        );
         await pumpEventQueue();
 
         final source = verify(() => player.setAudioSource(captureAny())).captured.single as UriAudioSource;
         expect(source.uri, Uri.file(recording.path));
+        expect(recording.readAsBytesSync(), [1, 2, 3]);
         expect(extracted, [recording.path]);
-        expect(kept[peaksFile.path], [0.2, 1, 0.5]);
+        expect(kept['${recording.path}.peaks'], [0.2, 1, 0.5]);
 
-        kept['$dir/r2.peaks'] = [0.3];
-        service.loadKeptPeaks(id: 'rec-2', peaksFile: File('$dir/r2.peaks'));
+        kept['${shelf.path}/r2.mp3.peaks'] = [0.3];
+        recordings.loadPeaks(id: 'rec-2', shelf: AudioClipShelf.callRecordings, cacheKey: 'r2.mp3');
         await pumpEventQueue();
-        expect(service.peaksOf('rec-2'), [0.3]);
+        expect(recordings.peaksOf('rec-2'), [0.3]);
       });
 
       test('a clip with nothing kept stays without peaks, and is not read again', () async {
-        service.loadPeaks(id: 'track3', uri: uri, cacheBasePath: dir, cacheKey: 'vm_3');
+        service.loadPeaks(id: 'track3', uri: uri, shelf: AudioClipShelf.voicemail, cacheKey: 'vm_3');
         await pumpEventQueue();
         kept['$dir/vm_3.peaks'] = [0.5];
-        service.loadPeaks(id: 'track3', uri: uri, cacheBasePath: dir, cacheKey: 'vm_3');
+        service.loadPeaks(id: 'track3', uri: uri, shelf: AudioClipShelf.voicemail, cacheKey: 'vm_3');
         await pumpEventQueue();
 
         expect(service.peaksOf('track3'), isNull);
@@ -519,15 +545,29 @@ void main() {
 
     group('a clip fetched before it plays', () {
       setUp(() {
+        // Held in memory: what is asked here is the player's, not where the
+        // clip is kept.
+        controller.dispose();
+        controller = AudioPlaybackService(
+          appLifecycle: lifecycle,
+          player: player,
+          setupAudioSession: (_) async {},
+          store: WebAudioClipStore(),
+        );
         when(() => player.setAudioSource(any())).thenAnswer((_) async => null);
         when(() => player.play()).thenAnswer((_) async {});
       });
 
       test('is loading while its file comes, then plays', () {
         fakeAsync((async) {
-          final file = Completer<File>();
+          final bytes = Completer<Uint8List>();
           unawaited(
-            controller.playFetched(id: 'rec-1', fetch: () => file.future, peaksFile: File('/none/rec-1.peaks')),
+            controller.playFetched(
+              id: 'rec-1',
+              fetch: () => bytes.future,
+              shelf: AudioClipShelf.callRecordings,
+              cacheKey: 'rec-1',
+            ),
           );
           async.elapse(const Duration(seconds: 1));
 
@@ -535,7 +575,7 @@ void main() {
           expect(controller.isLoading, isTrue);
           verifyNever(() => player.setAudioSource(any()));
 
-          file.complete(File('/tmp/rec-1.mp3'));
+          bytes.complete(Uint8List.fromList([1]));
           async.flushMicrotasks();
 
           expect(controller.isLoading, isFalse);
@@ -545,15 +585,25 @@ void main() {
 
       test('a fetch that fails is the clip failing, and the next press fetches again', () async {
         var fetches = 0;
-        Future<File> fetch() async {
+        Future<Uint8List> fetch() async {
           if (fetches++ == 0) throw const SocketException('offline');
-          return File('/tmp/rec-1.mp3');
+          return Uint8List.fromList([1]);
         }
 
-        await controller.playFetched(id: 'rec-1', fetch: fetch, peaksFile: File('/none/rec-1.peaks'));
+        await controller.playFetched(
+          id: 'rec-1',
+          fetch: fetch,
+          shelf: AudioClipShelf.callRecordings,
+          cacheKey: 'rec-1',
+        );
         expect(controller.error, isA<SocketException>());
 
-        await controller.playFetched(id: 'rec-1', fetch: fetch, peaksFile: File('/none/rec-1.peaks'));
+        await controller.playFetched(
+          id: 'rec-1',
+          fetch: fetch,
+          shelf: AudioClipShelf.callRecordings,
+          cacheKey: 'rec-1',
+        );
         expect(controller.error, isNull);
         expect(fetches, 2);
         verify(() => player.play()).called(1);
@@ -607,14 +657,21 @@ void main() {
 
     group('app lifecycle', () {
       test('a clip still on its way is dropped, not played in the background', () async {
-        final file = Completer<File>();
-        unawaited(controller.playFetched(id: 'rec-1', fetch: () => file.future, peaksFile: File('/none/rec-1.peaks')));
+        final bytes = Completer<Uint8List>();
+        unawaited(
+          controller.playFetched(
+            id: 'rec-1',
+            fetch: () => bytes.future,
+            shelf: AudioClipShelf.callRecordings,
+            cacheKey: 'rec-1',
+          ),
+        );
         await Future<void>.delayed(Duration.zero);
 
         lifecycle.current = AppLifecycleState.inactive;
         lifecycle.current = AppLifecycleState.hidden;
         lifecycle.current = AppLifecycleState.paused;
-        file.complete(File('/none/rec-1.mp3'));
+        bytes.complete(Uint8List.fromList([1]));
         await Future<void>.delayed(Duration.zero);
 
         expect(controller.activeId, isNull);
@@ -663,31 +720,6 @@ void main() {
 
           completer.complete(null);
         });
-      });
-    });
-
-    group('resolveCacheFile -- path traversal', () {
-      const base = '/var/cache/voicemail';
-      final remote = Uri.parse('https://example.com/vm/audio.mp3');
-
-      test('keeps the file under the cache, and nothing that could leave it', () {
-        // A cacheKey of ".." would escape via path.join.
-        final cases = <String?, String?>{
-          'vm-42': '$base/vm-42',
-          '../../etc/passwd': '$base/.._.._etc_passwd',
-          '..': null,
-          '.': null,
-          // Without a key the uri path segments are used, sanitized.
-          null: '$base/vm_audio.mp3',
-        };
-        cases.forEach((key, path) {
-          expect(
-            controller.resolveCacheFile(cacheBasePath: base, uri: remote, cacheKey: key)?.path,
-            path,
-            reason: 'key $key',
-          );
-        });
-        expect(controller.resolveCacheFile(cacheBasePath: null, uri: remote, cacheKey: 'k'), isNull);
       });
     });
   });

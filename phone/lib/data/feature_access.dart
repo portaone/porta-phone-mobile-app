@@ -151,10 +151,8 @@ class FeatureAccess extends Equatable {
   ///
   /// Recordings come with the call history the server keeps: a Recents that
   /// lists the calls of this phone alone has no recording ids to play, so the
-  /// capability is asked together with that. The web build has no files to
-  /// keep a recording in, and a recording is played from one.
+  /// capability is asked together with that.
   bool get recordingsAvailable =>
-      !kIsWeb &&
       coreSupport.supportsRecordings &&
       (bottomMenuConfig.getTabEnabled<RecentsBottomMenuTab>()?.supportsCallHistory ?? false);
 

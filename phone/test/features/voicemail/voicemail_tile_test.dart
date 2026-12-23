@@ -95,11 +95,7 @@ void main() {
             providers: [
               ChangeNotifierProvider<AudioPlaybackService>.value(value: controller),
               Provider<VoicemailScreenContext>.value(
-                value: VoicemailScreenContext(
-                  mediaCacheBasePath: '/tmp/vm-cache',
-                  dateFormat: DateFormat('MMM d, y HH:mm'),
-                  mediaHeaders: const {},
-                ),
+                value: VoicemailScreenContext(dateFormat: DateFormat('MMM d, y HH:mm'), mediaHeaders: const {}),
               ),
             ],
             child: VoicemailTile(
