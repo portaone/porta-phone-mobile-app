@@ -8,13 +8,12 @@ import 'package:async/async.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:logging/logging.dart';
-import 'package:path/path.dart' as path;
 
 import 'package:webtrit_phone/data/app_lifecycle.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 
-import 'audio_peaks.dart' as audio_peaks;
+import 'audio_clip_store.dart';
 
 final _logger = Logger('AudioPlaybackService');
 
@@ -54,13 +53,10 @@ class AudioPlaybackService extends ChangeNotifier {
     AudioPlayer? player,
     Future<void> Function(AudioPlaybackRoute route)? setupAudioSession,
     Future<void> Function()? releaseAudioRoute,
-    Future<audio_peaks.ReadPeaks?> Function(File audio)? extractPeaks,
-    Future<List<double>?> Function(File file)? readPeaks,
-    Future<void> Function(File file, List<double> peaks)? writePeaks,
+    AudioClipStore? store,
     Stream<void>? interruptions,
-  }) : _extractPeaks = extractPeaks ?? audio_peaks.extractPeaks,
-       _readPeaks = readPeaks ?? audio_peaks.readPeaks,
-       _writePeaks = writePeaks ?? audio_peaks.writePeaks,
+  }) : _store = store ?? AudioClipStore.forPlatform(),
+       _ownsStore = store == null,
        _appLifecycleState = appLifecycle.state,
        // Interruptions are handled here, not by the player: it would resume
        // the clip by itself once a call ends.
@@ -140,9 +136,13 @@ class AudioPlaybackService extends ChangeNotifier {
   final AudioPlayer _player;
   final Future<void> Function(AudioPlaybackRoute route) _setupAudioSession;
   final Future<void> Function() _releaseAudioRoute;
-  final Future<audio_peaks.ReadPeaks?> Function(File audio) _extractPeaks;
-  final Future<List<double>?> Function(File file) _readPeaks;
-  final Future<void> Function(File file, List<double> peaks) _writePeaks;
+
+  /// Where clips come from and what is kept of them on this platform.
+  final AudioClipStore _store;
+
+  /// A store given to the player belongs to whoever gave it, and is
+  /// released there.
+  final bool _ownsStore;
   final Map<String, List<double>> _peaks = {};
   final Set<String> _peaksAsked = {};
   StreamSubscription<PlayerState>? _playerStateSub;
@@ -182,6 +182,10 @@ class AudioPlaybackService extends ChangeNotifier {
   /// Where clips are heard; it stays for the session, across clips.
   AudioPlaybackRoute get route => _route;
 
+  /// Whether clips can be heard on the earpiece here, so whether a switch
+  /// between [AudioPlaybackRoute]s is worth offering.
+  bool get hasEarpiece => _store.hasEarpiece;
+
   /// The playback speed; it stays for the session, across clips.
   double get speed => _speed;
 
@@ -191,62 +195,31 @@ class AudioPlaybackService extends ChangeNotifier {
 
   /// Reads the peaks kept for clip [id] by an earlier play, once, so a row
   /// that is not playing shows its waveform too; listeners hear when they
-  /// arrive. Nothing is read without a [cacheBasePath], where they are kept.
-  void loadPeaks({required String id, required Uri uri, String? cacheBasePath, String? cacheKey}) =>
-      _loadKeptPeaks(id, _peaksFileFor(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey));
-
-  /// [loadPeaks] for a clip played with [playFetched], from the [peaksFile]
-  /// it was given.
-  void loadKeptPeaks({required String id, required File peaksFile}) => _loadKeptPeaks(id, peaksFile);
-
-  void _loadKeptPeaks(String id, File? file) {
+  /// arrive. [uri], [shelf] and [cacheKey] are what the clip is played with.
+  void loadPeaks({required String id, Uri? uri, AudioClipShelf? shelf, String? cacheKey}) {
     if (_peaks.containsKey(id) || !_peaksAsked.add(id)) return;
-    if (file == null) return;
     unawaited(
-      _readPeaks(file).then((peaks) {
-        if (peaks == null || _disposed) return;
-        _peaks[id] = peaks;
-        notifyListeners();
-      }),
+      _store
+          .keptPeaks((shelf: shelf, cacheKey: cacheKey, uri: uri))
+          .then((peaks) {
+            if (peaks == null || _disposed) return;
+            _peaks[id] = peaks;
+            notifyListeners();
+          })
+          .catchError((Object e, StackTrace s) => _logger.info('No kept waveform for $id', e, s)),
     );
   }
 
-  File? _peaksFileFor({required String? cacheBasePath, required Uri uri, required String? cacheKey}) {
-    final recording = resolveCacheFile(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey);
-    return recording == null ? null : audio_peaks.peaksFileOf(recording);
-  }
-
-  /// Reads the peaks of clip [id] once its recording is complete on the
-  /// phone, and keeps them for the next time. [length] is how long the
-  /// player found the clip to be.
-  Future<void> _collectPeaks(String id, AudioSource source, File? keepIn, {required Duration? length}) async {
+  /// Reads the peaks of clip [id] once it is all on the device, and keeps
+  /// them at [place] for the next time. [length] is how long the player
+  /// found the clip to be.
+  Future<void> _collectPeaks(String id, AudioSource source, AudioClipPlace place, {required Duration? length}) async {
     if (_peaks.containsKey(id)) return;
     try {
-      final File recording;
-      switch (source) {
-        case UriAudioSource(:final uri) when uri.isScheme('file'):
-          recording = File(uri.toFilePath());
-        // ignore: experimental_member_use
-        case LockCachingAudioSource():
-          await source.downloadProgressStream.firstWhere((progress) => progress >= 1);
-          recording = await source.cacheFile;
-        default:
-          return;
-      }
-      final read = await _extractPeaks(recording);
-      if (read == null || read.peaks.isEmpty || _disposed) return;
-      // A download is reported whole a moment before its last bytes are on
-      // the phone, so the first read can cover only the start of the
-      // message, stretched over the whole waveform. Such peaks are not kept;
-      // the next play reads the recording again.
-      if (length == null || read.length < length * 0.95) {
-        _logger.info('Waveform of $id read ${read.length} of $length; not kept');
-        return;
-      }
-      final peaks = read.peaks;
+      final peaks = await _store.collectPeaks(source, place: place, length: length);
+      if (peaks == null || _disposed) return;
       _peaks[id] = peaks;
       notifyListeners();
-      if (keepIn != null) await _writePeaks(keepIn, peaks);
     } catch (e, s) {
       _logger.info('No waveform for $id', e, s);
     }
@@ -327,40 +300,54 @@ class AudioPlaybackService extends ChangeNotifier {
 
   /// Plays the clip [id] from [uri], or resumes it if it is the active one.
   ///
-  /// [caption] is what a view away from the row says about the clip.
+  /// [headers] authorise the request; [shelf] is the kind of clip, kept
+  /// with its kind where clips are kept, and [cacheKey] the clip's name
+  /// there, made of [uri] when not given. [caption] is what a view away from the row says
+  /// about the clip.
   Future<void> play({
     required String id,
     required Uri uri,
     Map<String, String>? headers,
-    String? cacheBasePath,
+    AudioClipShelf? shelf,
     String? cacheKey,
     bool isLocal = false,
     AudioClipCaption? caption,
-  }) => _play(
-    id: id,
-    caption: caption,
-    load: () =>
-        _buildSource(uri: uri, headers: headers, cacheBasePath: cacheBasePath, cacheKey: cacheKey, isLocal: isLocal),
-    keepPeaksIn: _peaksFileFor(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey),
-  );
+  }) {
+    final place = (shelf: shelf, cacheKey: cacheKey, uri: uri);
+    return _play(
+      id: id,
+      caption: caption,
+      load: () async => isLocal ? AudioSource.uri(uri) : _store.remote(uri: uri, headers: headers, place: place),
+      place: place,
+    );
+  }
 
-  /// Plays the clip [id] from the file [fetch] brings to the phone, or
-  /// resumes it if it is the active one. The clip is loading while the file
-  /// comes - a recording the server sends whole rather than streams - and its
-  /// waveform is kept in [peaksFile] once read.
+  /// Plays the clip [id] that [fetch] brings whole - a recording the server
+  /// sends at once rather than streams - or resumes it if it is the active
+  /// one. The clip is loading while it comes. [shelf] and [cacheKey] are
+  /// where it is kept, as for [play]; a clip already kept is not fetched
+  /// again.
   Future<void> playFetched({
     required String id,
-    required Future<File> Function() fetch,
-    required File peaksFile,
+    required Future<Uint8List> Function() fetch,
+    required AudioClipShelf shelf,
+    required String cacheKey,
     AudioClipCaption? caption,
-  }) =>
-      _play(id: id, caption: caption, load: () async => AudioSource.file((await fetch()).path), keepPeaksIn: peaksFile);
+  }) {
+    final place = (shelf: shelf, cacheKey: cacheKey, uri: null);
+    return _play(
+      id: id,
+      caption: caption,
+      load: () => _store.fetched(fetch: fetch, place: place),
+      place: place,
+    );
+  }
 
   Future<void> _play({
     required String id,
     required AudioClipCaption? caption,
     required Future<AudioSource> Function() load,
-    required File? keepPeaksIn,
+    required AudioClipPlace place,
   }) async {
     _activeCaption = caption;
     // Resume same track -- but fall through if previous attempt left an error.
@@ -402,7 +389,7 @@ class AudioPlaybackService extends ChangeNotifier {
       await _player.setAudioSource(source);
       if (_generation != generation) return;
       _sourcePending = false;
-      unawaited(_collectPeaks(id, source, keepPeaksIn, length: _player.duration));
+      unawaited(_collectPeaks(id, source, place, length: _player.duration));
 
       _loadingDebounce.cancel();
       if (_isLoading) {
@@ -448,41 +435,6 @@ class AudioPlaybackService extends ChangeNotifier {
 
   void seek(Duration position) => _player.seek(position);
 
-  Future<AudioSource> _buildSource({
-    required Uri uri,
-    required Map<String, String>? headers,
-    required String? cacheBasePath,
-    required String? cacheKey,
-    required bool isLocal,
-  }) async {
-    if (isLocal) return AudioSource.uri(uri);
-
-    // No stable caching alternative exists in just_audio (0.10.5).
-    // LockCachingAudioSource is the only built-in caching API and has been actively maintained since 2020.
-    // ignore: experimental_member_use
-    if (Platform.isIOS) return LockCachingAudioSource(uri, headers: headers);
-
-    if (cacheBasePath != null) {
-      await Directory(cacheBasePath).create(recursive: true);
-    }
-    final cacheFile = resolveCacheFile(cacheBasePath: cacheBasePath, uri: uri, cacheKey: cacheKey);
-    // ignore: experimental_member_use
-    return LockCachingAudioSource(uri, headers: headers, cacheFile: cacheFile);
-  }
-
-  @visibleForTesting
-  File? resolveCacheFile({required String? cacheBasePath, required Uri uri, required String? cacheKey}) {
-    if (cacheBasePath == null) return null;
-    final rawKey = cacheKey ?? uri.pathSegments.where((s) => s.isNotEmpty).join('_');
-    if (rawKey.isEmpty) return null;
-    // Prevent path traversal from server-provided cacheKey values: strip path
-    // separators, and reject the special directory names `.`/`..` which would
-    // otherwise escape cacheBasePath via path.join even without a separator.
-    final key = rawKey.replaceAll(RegExp(r'[/\\]'), '_');
-    if (key == '.' || key == '..') return null;
-    return File(path.join(cacheBasePath, key));
-  }
-
   void _onPlayerStateChanged(PlayerState state) {
     if (state.processingState == ProcessingState.completed) {
       _player.stop();
@@ -510,6 +462,7 @@ class AudioPlaybackService extends ChangeNotifier {
     _playerStateSub?.cancel();
     _interruptionSub?.cancel();
     _player.stopAndDispose();
+    if (_ownsStore) _store.dispose();
     _releaseRoute();
     super.dispose();
   }

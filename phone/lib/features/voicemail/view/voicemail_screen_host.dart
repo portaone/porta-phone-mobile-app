@@ -35,14 +35,12 @@ class VoicemailScreenHost extends StatelessWidget {
     final featureAccess = context.read<FeatureAccess>();
     final secureStorage = context.read<SecureStorage>();
     final appTime = context.read<AppTime>();
-    final appPath = context.read<AppPath>();
     final callBloc = context.read<CallBloc>();
     final notificationsBloc = context.read<NotificationsBloc>();
 
     final mediaHeaders = MediaHeadersBuilder(secureStorage: secureStorage).build();
 
     final screenContext = VoicemailScreenContext(
-      mediaCacheBasePath: appPath.mediaCacheBasePath,
       dateFormat: appTime.dateTimeFormat(Localizations.localeOf(context)),
       mediaHeaders: mediaHeaders,
     );

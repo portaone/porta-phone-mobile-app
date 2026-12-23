@@ -148,11 +148,7 @@ void main() {
           BlocProvider<VoicemailSessionCubit>.value(value: session),
           Provider<AppTime>.value(value: AppTime(is24HourFormat: true)),
           Provider<VoicemailScreenContext>(
-            create: (_) => VoicemailScreenContext(
-              mediaCacheBasePath: '/tmp/vm-cache',
-              dateFormat: DateFormat('yyyy-MM-dd HH:mm'),
-              mediaHeaders: const {},
-            ),
+            create: (_) => VoicemailScreenContext(dateFormat: DateFormat('yyyy-MM-dd HH:mm'), mediaHeaders: const {}),
           ),
           Provider<AppLifecycle>.value(value: appLifecycle),
           ChangeNotifierProvider<AudioPlaybackService>.value(value: controller),

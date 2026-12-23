@@ -36,6 +36,7 @@ void main() {
     when(() => service.activeCaption).thenReturn(const AudioClipCaption(title: 'Stand 555011', subtitle: 'Voicemail'));
     when(() => service.speed).thenReturn(1);
     when(() => service.route).thenReturn(AudioPlaybackRoute.earpiece);
+    when(() => service.hasEarpiece).thenReturn(true);
   });
 
   Widget wrap() => MaterialApp(
