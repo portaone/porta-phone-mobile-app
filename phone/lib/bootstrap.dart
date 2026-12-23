@@ -573,22 +573,20 @@ Future<void> _initFirebaseMessaging() async {
 
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
     final appPush = AppRemotePush.fromFCM(message);
-    logger.info('onMessage: ${_pushSummary(appPush)}');
-    logger.fine('onMessage payload: ${message.toMap()}');
+    logger.info('onMessage: ${_pushSummary(message, appPush)}');
     RemotePushBroker.handleForegroundPush(appPush);
   });
   FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
     final appPush = AppRemotePush.fromFCM(message);
-    logger.info('onMessageOpenedApp: ${_pushSummary(appPush)}');
-    logger.fine('onMessageOpenedApp payload: ${message.toMap()}');
+    logger.info('onMessageOpenedApp: ${_pushSummary(message, appPush)}');
     RemotePushBroker.handleOpenedPush(appPush);
   });
   unawaited(
     resolveInitialNotification<RemoteMessage>(
       load: FirebaseMessaging.instance.getInitialMessage,
       deliver: (initialMessage) {
-        logger.info('initialMessage: ${initialMessage.toMap()}');
         final appPush = AppRemotePush.fromFCM(initialMessage);
+        logger.info('initialMessage: ${_pushSummary(initialMessage, appPush)}');
         RemotePushBroker.handleOpenedPush(appPush);
       },
       onSlow: (elapsed) => logger.warning('getInitialMessage still pending after ${elapsed.inSeconds}s'),
@@ -619,10 +617,10 @@ Future<void> _recordBackgroundError(Object error, StackTrace stack, Logger logge
   await CrashlyticsUtils.recordUncaughtError(error, stack, reason: 'Firebase background handler logic failure');
 }
 
-/// What a push is, for INFO: its kind and the call it announces. The whole message (its notification,
-/// data and FCM fields) is logged beside it at FINE.
-String _pushSummary(AppRemotePush appPush) =>
-    '${appPush.runtimeType}${appPush is PendingCallPush ? ' callId=${appPush.call.id}' : ''}';
+/// What a push is, for the log: its kind, its id, the call it announces and the names of its data
+/// fields. Never the values: the notification and the data carry the text of a message.
+String _pushSummary(RemoteMessage message, AppRemotePush appPush) =>
+    '${appPush.runtimeType} id=${message.messageId}, data ${message.data.keys.toList()}${appPush is PendingCallPush ? ' callId=${appPush.call.id}' : ''}';
 
 /// Core logic for processing background messages.
 Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) async {
@@ -634,12 +632,11 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
   // exists only on Android (iOS cannot watch a file at all).
   final appPath = Platform.isAndroid ? (await _isolateContext()).appPath : await AppPath.init();
 
-  // Before the parse: a push the app cannot read is still a push it got. The whole message is for FINE.
+  // Before the parse: a push the app cannot read is still a push it got.
   logger.info('onBackgroundMessage received: id=${message.messageId}, ${_deliveryDelay(message)}');
-  logger.fine('onBackgroundMessage payload: ${message.toMap()}');
 
   final appPush = AppRemotePush.fromFCM(message);
-  logger.info('onBackgroundMessage: ${_pushSummary(appPush)}');
+  logger.info('onBackgroundMessage: ${_pushSummary(message, appPush)}');
 
   if (!kIsWeb && appPush is PendingCallPush && Platform.isAndroid) {
     // Known issue: [SqliteException] with code 5 (database is locked) may occur

@@ -20,8 +20,9 @@ class ActiveMessagePush extends Equatable {
   @override
   List<Object?> get props => [notificationId, messageId, conversationId, title, body, time];
 
+  // The title and the body are left out on purpose: they are the sender and the text of a message.
   @override
   String toString() {
-    return 'ActiveMessagePush(notificationId: $notificationId, messageId: $messageId, conversationId: $conversationId, title: $title, body: $body, time: $time)';
+    return 'ActiveMessagePush(notificationId: $notificationId, messageId: $messageId, conversationId: $conversationId, time: $time)';
   }
 }

@@ -44,9 +44,10 @@ class SmsMessage extends Equatable {
     deletedAt,
   ];
 
+  // The content is left out on purpose: this text ends up in log lines.
   @override
   String toString() {
-    return 'SmsMessage(id: $id, idKey: $idKey, externalId: $externalId, conversationId: $conversationId, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, sendingStatus: $sendingStatus, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
+    return 'SmsMessage(id: $id, idKey: $idKey, externalId: $externalId, conversationId: $conversationId, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, sendingStatus: $sendingStatus, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
   }
 }
 

@@ -66,7 +66,7 @@ final class PendingCallPush extends AppRemotePush {
 
   @override
   String toString() {
-    return 'PendingCallPush{id: $id, title: $title, body: $body, call: $call}';
+    return 'PendingCallPush{id: $id, call: $call}';
   }
 }
 
@@ -104,7 +104,7 @@ final class ChatsMessagePush extends MessagePush {
 
   @override
   String toString() {
-    return 'ChatsPush{id: $id, title: $title, body: $body chatType: $chatType, senderId: $senderId}';
+    return 'ChatsPush{id: $id, chatType: $chatType, senderId: $senderId}';
   }
 }
 
@@ -139,7 +139,7 @@ final class SmsMessagePush extends MessagePush {
 
   @override
   String toString() {
-    return 'SmsPush{id: $id, title: $title, body: $body from: $from, to: $to, externalId: $externalId}';
+    return 'SmsPush{id: $id, from: $from, to: $to, externalId: $externalId}';
   }
 }
 
@@ -160,7 +160,7 @@ final class SystemNotificationPush extends AppRemotePush {
 
   @override
   String toString() {
-    return 'SystemNotificationPush{id: $id, title: $title, body: $body}';
+    return 'SystemNotificationPush{id: $id}';
   }
 }
 
@@ -187,7 +187,7 @@ final class VoicemailPush extends AppRemotePush {
 
   @override
   String toString() {
-    return 'VoicemailPush{id: $id, title: $title, body: $body, voicemailId: $voicemailId, voicemailType: $voicemailType}';
+    return 'VoicemailPush{id: $id, voicemailId: $voicemailId, voicemailType: $voicemailType}';
   }
 }
 
@@ -200,6 +200,6 @@ final class UnknownPush extends AppRemotePush {
 
   @override
   String toString() {
-    return 'UnknownPush{id: $id, title: $title, body: $body}';
+    return 'UnknownPush{id: $id}';
   }
 }

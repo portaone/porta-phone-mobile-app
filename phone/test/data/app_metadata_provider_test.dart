@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
 class _MockPackageInfo extends Mock implements PackageInfo {}
@@ -15,6 +16,8 @@ class _MockAppInfo extends Mock implements AppInfo {}
 class _MockSecureStorage extends Mock implements SecureStorage {}
 
 class _MockUserLocalDatasource extends Mock implements UserLocalDatasource {}
+
+class _MockFeatureAccess extends Mock implements FeatureAccess {}
 
 void main() {
   late _MockPackageInfo packageInfo;
@@ -57,6 +60,35 @@ void main() {
       DefaultAppMetadataProvider.buildUserAgent(packageInfo, appInfo, deviceInfo),
       equals('PortaPhone/1.8.2 (Lenovo Tab M8 [4th Gen], Wi-Fi; iOS: 17.4)'),
     );
+  });
+
+  test('the log labels name the embedded pages without the parameters of their addresses', () async {
+    when(() => packageInfo.version).thenReturn('1.8.2');
+    when(() => packageInfo.packageName).thenReturn('com.example');
+    when(() => packageInfo.buildNumber).thenReturn('1');
+    when(() => appInfo.identifier).thenReturn('id');
+    when(() => deviceInfo.manufacturer).thenReturn('Apple');
+    final featureAccess = _MockFeatureAccess();
+    when(() => featureAccess.embeddedConfig).thenReturn(
+      EmbeddedConfig([
+        EmbeddedData(
+          id: 'a',
+          reconnectStrategy: ReconnectStrategy.none,
+          uri: Uri.parse('https://a.example.com/page?access=secret#auth=secret'),
+        ),
+        EmbeddedData(id: 'b', reconnectStrategy: ReconnectStrategy.none, uri: Uri.parse('https://b.example.com/')),
+      ]),
+    );
+
+    final provider = await DefaultAppMetadataProvider.init(
+      packageInfo,
+      deviceInfo,
+      appInfo,
+      _MockSecureStorage(),
+      featureAccess: featureAccess,
+    );
+
+    expect(provider.logLabels['embeddedUrls'], 'https://a.example.com/page, https://b.example.com/');
   });
 
   group('logIdentity', () {

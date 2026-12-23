@@ -2,6 +2,7 @@ import 'package:device_profile/device_profile.dart' show userAgentToken;
 
 import 'package:webtrit_phone/common/common.dart';
 import 'package:webtrit_phone/data/data.dart';
+import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
 /// Provides application metadata, including device information,
@@ -82,7 +83,7 @@ class DefaultAppMetadataProvider implements AppMetadataProvider {
     final token = _secureStorage.readToken();
     final coreUrl = _secureStorage.readCoreUrl();
     final tenantId = _secureStorage.readTenantId();
-    final urls = _featureAccess?.embeddedConfig.embeddedResources.map((e) => e.uri.toString()).toList();
+    final urls = _featureAccess?.embeddedConfig.embeddedResources.map((e) => urlForLog('${e.uri}')).toList();
 
     return <String, String>{
       'app': _packageInfo.appName,

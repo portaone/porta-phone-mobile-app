@@ -422,7 +422,7 @@ class ConversationCubit extends Cubit<ConversationState> {
   }
 
   void _handleMessageUpdate(ChatMessage message) {
-    _logger.info('_handleMessageUpdate: $message');
+    _logger.info('_handleMessageUpdate: ${message.id}, chat ${message.chatId}');
     final state = this.state;
     if (state is CVSReady) {
       final updatedMessages = state.messages.mergeUpdateWith(message);

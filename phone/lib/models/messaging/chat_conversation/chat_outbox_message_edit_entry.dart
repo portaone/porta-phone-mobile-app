@@ -57,8 +57,9 @@ class ChatOutboxMessageEditEntry extends Equatable {
   /// A copy the worker picks up again, with a fresh set of attempts.
   ChatOutboxMessageEditEntry retry() => copyWith(state: ChatOutboxState.pending, sendAttempts: 0);
 
+  // The new content is left out on purpose: this text ends up in log lines and error reports.
   @override
   String toString() {
-    return 'ChatOutboxMessageEditEntry(id: $id, idKey: $idKey, chatId: $chatId, newContent: $newContent, sendAttempts: $sendAttempts, state: $state)';
+    return 'ChatOutboxMessageEditEntry(id: $id, idKey: $idKey, chatId: $chatId, sendAttempts: $sendAttempts, state: $state)';
   }
 }

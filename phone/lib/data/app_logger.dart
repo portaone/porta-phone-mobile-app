@@ -15,6 +15,10 @@ class AppLogger implements Disposable {
     RemoteLogIdentity? Function()? getIdentity,
   ]) async {
     hierarchicalLoggingEnabled = true;
+    // The socket library prints every frame at FINEST and the answer to a push at FINER: both carry
+    // the text of a message.
+    Logger('phoenix_socket.message').level = Level.OFF;
+    Logger('phoenix_socket.push').level = Level.FINE;
 
     // Only what the previous setup of this isolate attached is replaced: a listener
     // someone else put on the root logger before (a background isolate's log file)

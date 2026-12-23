@@ -92,8 +92,9 @@ class ChatOutboxMessageEntry extends Equatable {
   ChatOutboxMessageEntry retry([DateTime? now]) =>
       copyWith(state: ChatOutboxState.pending, sendAttempts: 0, createdAt: now ?? DateTime.now());
 
+  // The content is left out on purpose: this text ends up in log lines and error reports.
   @override
   String toString() {
-    return 'ChatOutboxMessageEntry(idKey: $idKey, content: $content, chatId: $chatId, participantId: $participantId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, sendAttempts: $sendAttempts, state: $state, createdAt: $createdAt)';
+    return 'ChatOutboxMessageEntry(idKey: $idKey, chatId: $chatId, participantId: $participantId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, sendAttempts: $sendAttempts, state: $state, createdAt: $createdAt)';
   }
 }

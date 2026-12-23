@@ -276,7 +276,7 @@ class SmsConversationCubit extends Cubit<SmsConversationState> {
   }
 
   void _handleMessageUpdate(int conversationId, SmsMessage message) {
-    _logger.info('_handleMessageUpdate: $message');
+    _logger.info('_handleMessageUpdate: ${message.id}, conversation $conversationId');
     final state = this.state;
     if (state is! SCSReady) return;
     if (message.conversationId != conversationId) return;

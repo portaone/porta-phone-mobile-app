@@ -80,7 +80,7 @@ class SmsSyncWorker {
           final (error, stackTrace) = e;
           _handleError(error, stackTrace, '_conversationSyncStream.$id');
         } else if (e != _kRetryStub) {
-          _logger.info('conversation sync event: $id $e');
+          _logger.fine('conversation sync event: $id $e');
         }
       }),
     );
