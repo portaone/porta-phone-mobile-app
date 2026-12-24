@@ -1053,15 +1053,19 @@ pictures is seen when each covers its tile - the sum over the tiles of min(tile,
 max(tile, picture) of their proportions - and the widest tiles go to the most landscape pictures
 (`widgets/conference_tile_grid.dart`). More columns are taken only where they show at least 10%
 more than fewer: two tall phone cameras on an upright phone show about as much side by side as one
-over the other, and side by side they are two narrow strips. A picture's proportions are its renderer's once the first
+over the other, and side by side they are two narrow strips. Nor is a layout of more columns taken
+where a tile would be narrower than half its height: on a short screen two tall phone cameras show
+more of them side by side by the sum, as strips a third as wide as high. A picture's proportions are its renderer's once the first
 frame is drawn; before that, and for a tile with no picture, an upright phone camera's (3:4). The
 grid lays itself out again when a picture changes its proportions (a phone turned, a share started),
-but keeps a layout at least 3 s before the next, so the tiles do not jump; a new tile count or
-the screen turned takes effect at once. Rows share the height, none lower than 160 dp - past that
+but keeps a layout at least 3 s before the next, so the tiles do not jump; a new tile count, the
+screen turned or the first frame of the last picture not yet known (the layout before it was made
+from 3:4 assumed) takes effect at once. Rows share the height, none lower than 160 dp - past that
 the grid scrolls. Whoever does not send video is a thumbnail - a 44 dp avatar a
 little above the middle of the tile's ground, the name on the card at its bottom on the big
 tiles' dark gradient, one line with an ellipsis for a long one - in a row under the big tiles, the
-thumbnails sharing the width when they fit, or across the screen when nobody sends video.
+thumbnails keeping their size from the left, scrolling sideways past what fits, or across the
+screen when nobody sends video.
 The same thumbnail is every other participant's in the row under a shared screen, where a line
 above the screen says who shares it (`callScreenShareConferenceLabelId`). The presenter is not in
 that row: the share takes his one video line, so his thumbnail would only be his avatar repeating

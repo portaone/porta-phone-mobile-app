@@ -4,10 +4,11 @@
 // chooseConferenceGridLayout is the rule, a pure function: every column count from one to the
 // number of tiles, the leftover tiles sharing the last row across; for each, the part of every
 // picture seen when it covers its tile, summed; the layout with the most wins - more columns only
-// by a clear margin - its widest tiles given to the most landscape pictures. ConferenceGridHold
-// keeps a layout on screen for a while before the next, so tiles do not jump while pictures
-// change their shape. ConferenceTileGrid lays the tiles out by both. The tiles themselves, their
-// pictures and menus are the full screen's.
+// by a clear margin and never as tiles narrower than half their height - its widest tiles given
+// to the most landscape pictures. ConferenceGridHold keeps a layout on screen for a while before
+// the next, so tiles do not jump while pictures change their shape; the last of the pictures to
+// become known is no such change. ConferenceTileGrid lays the tiles out by both. The tiles themselves,
+// their pictures and menus are the full screen's.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -24,6 +25,12 @@ const double conferenceDefaultAspect = 3 / 4;
 /// fewer: a few per cent more of two tall phone cameras, side by side as strips, reads worse
 /// than the same pictures one under the other.
 const double conferenceMoreColumnsMargin = 0.10;
+
+/// The narrowest tile (width / height) a layout of more than one column may make: past it the
+/// tiles are strips that show a sliver of any picture. On an upright phone with a short screen
+/// two tall phone cameras side by side show more of them by the sum than one over the other, as
+/// strips a third as wide as they are high.
+const double conferenceNarrowestTile = 1 / 2;
 
 /// Where the tiles of the full screen go: [columns] in each full row, the leftover tiles sharing
 /// the last row across, and [order] - the tile (by its index in the list given) in each place,
@@ -76,7 +83,8 @@ double conferenceVisibleFraction(double tile, double picture) => math.min(tile, 
 /// under which the most of the pictures is seen, each covering its tile; the widest tiles to the
 /// most landscape pictures, the narrowest to the most portrait. Rows share the height, none lower
 /// than [minRowHeight]. Equal pictures keep their order; more columns are taken only where they
-/// show [conferenceMoreColumnsMargin] more than the fewer.
+/// show [conferenceMoreColumnsMargin] more than the fewer, and never where a tile would be
+/// narrower than [conferenceNarrowestTile].
 ConferenceGridLayout chooseConferenceGridLayout({
   required Size area,
   required List<double?> aspects,
@@ -106,6 +114,7 @@ ConferenceGridLayout chooseConferenceGridLayout({
       for (final across in rows)
         for (var i = 0; i < across; i++) (area.width - gap * (across - 1)) / across / rowHeight,
     ];
+    if (columns > 1 && slots.any((slot) => slot < conferenceNarrowestTile)) continue;
     final bySlot = List<int>.generate(count, (index) => index)
       ..sort((a, b) => _stable(slots[a].compareTo(slots[b]), a, b));
     final order = List<int>.filled(count, 0);
@@ -126,7 +135,8 @@ int _stable(int byValue, int a, int b) => byValue != 0 ? byValue : a.compareTo(b
 
 /// Keeps a layout on screen for at least [hold] before the next one, so tiles do not jump while
 /// pictures change their proportions one after another. A change of what is laid out - the
-/// number of tiles, the size of the place - takes effect at once: the layout held would not fit.
+/// number of tiles, the size of the place, whether all the pictures are known - takes effect at
+/// once: the layout held would not fit, or was made from proportions only assumed.
 class ConferenceGridHold {
   ConferenceGridHold({this.hold = const Duration(seconds: 3)});
 
@@ -137,7 +147,8 @@ class ConferenceGridHold {
   DateTime? _since;
 
   /// The layout to show at [now] when [wanted] is the best one for [frame] (what is laid out:
-  /// the tile count and the place), and how long until [wanted] may be shown when it is held back.
+  /// the tile count, the place and whether all pictures are known), and how long until [wanted]
+  /// may be shown when it is held back.
   ({ConferenceGridLayout layout, Duration? retryIn}) next(ConferenceGridLayout wanted, Object frame, DateTime now) {
     final shown = _shown;
     final since = _since;
@@ -205,7 +216,9 @@ class _ConferenceTileGridState extends State<ConferenceTileGrid> {
           gap: gap,
           minRowHeight: widget.minRowHeight,
         );
-        final next = _hold.next(wanted, (tiles.length, area), clock.now());
+        // Pictures arrive one by one: the layout moves once, when the last is known.
+        final allKnown = widget.aspects.every((aspect) => aspect != null);
+        final next = _hold.next(wanted, (tiles.length, area, allKnown), clock.now());
         _retryIn(next.retryIn);
         final layout = next.layout;
         final rows = <Widget>[];

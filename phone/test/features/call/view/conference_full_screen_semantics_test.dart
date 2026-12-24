@@ -138,7 +138,8 @@ void main() {
     final avatar = tester.getRect(find.bySemanticsIdentifier(numberedId(conferenceTileId, 1)));
     expect(avatar.top, greaterThan(video.bottom), reason: 'the thumbnails go under the video');
     expect(video.height, greaterThan(avatar.height * 2));
-    expect(avatar.width, greaterThan(video.width * 0.9), reason: 'alone in its row, the thumbnail stretches');
+    expect(avatar.width, lessThan(video.width / 3), reason: 'alone in its row, the thumbnail keeps its size');
+    expect(avatar.left, moreOrLessEquals(video.left, epsilon: 1), reason: 'from the left, under the video');
     expect(find.text('Boris Klein'), findsOneWidget);
 
     await teardownCallScaffold(tester);
