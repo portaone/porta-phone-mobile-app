@@ -19,12 +19,8 @@ sealed class SupportedFeature {
 
   const factory SupportedFeature.videoCall({bool enabled, String type}) = SupportedVideoCall;
 
-  const factory SupportedFeature.loggingConfig({
-    String logLevel,
-    int checkIntervalSec,
-    bool anonymizationEnabled,
-    String type,
-  }) = SupportedLoggingConfig;
+  const factory SupportedFeature.loggingConfig({String logLevel, int checkIntervalSec, String type}) =
+      SupportedLoggingConfig;
 
   const factory SupportedFeature.systemNotifications({bool enabled, String type}) = SupportedSystemNotifications;
 
@@ -87,20 +83,13 @@ class SupportedVideoCall extends SupportedFeature with _$SupportedVideoCall {
 @freezed
 @JsonSerializable(explicitToJson: true, createJsonSchema: true)
 class SupportedLoggingConfig extends SupportedFeature with _$SupportedLoggingConfig {
-  const SupportedLoggingConfig({
-    this.logLevel = 'INFO',
-    this.checkIntervalSec = 15,
-    this.anonymizationEnabled = true,
-    this.type = 'loggingConfig',
-  });
+  const SupportedLoggingConfig({this.logLevel = 'INFO', this.checkIntervalSec = 15, this.type = 'loggingConfig'});
 
   /// The application log level.
   final String logLevel;
 
   /// How often the RTP traffic monitor checks for traffic, in seconds.
   final int checkIntervalSec;
-
-  final bool anonymizationEnabled;
 
   /// The discriminator. Always `loggingConfig`.
   final String type;
