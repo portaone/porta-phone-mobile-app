@@ -15,15 +15,7 @@ class ElevatedButtonStyleFactory implements ThemeStyleFactory<ElevatedButtonStyl
   @override
   ElevatedButtonStyles create() {
     return ElevatedButtonStyles(
-      primary:
-          ElevatedButton.styleFrom(
-                foregroundColor: colors.onPrimary,
-                backgroundColor: colors.primary,
-                disabledForegroundColor: colors.onPrimaryContainer.withValues(alpha: 0.38),
-                disabledBackgroundColor: colors.onPrimaryContainer.withValues(alpha: 0.12),
-              )
-              .copyWith(elevation: WidgetStateProperty.all(0.0))
-              .merge(config?.toButtonStyle(defaultFontFamily: defaultFontFamily)),
+      primary: _primary(),
       neutral: ElevatedButton.styleFrom(
         foregroundColor: colors.onSurface,
         backgroundColor: colors.surface,
@@ -41,5 +33,29 @@ class ElevatedButtonStyleFactory implements ThemeStyleFactory<ElevatedButtonStyl
         disabledBackgroundColor: colors.surface.withValues(alpha: 0.5),
       ).copyWith(elevation: WidgetStateProperty.all(0.0)),
     );
+  }
+
+  /// The palette, with every value the theme names in its place.
+  ///
+  /// A style is merged property by property, and a colour property answers for
+  /// all states at once. The colours are therefore chosen state by state here:
+  /// a theme that names the resting colour alone keeps the disabled one of the
+  /// palette.
+  ButtonStyle _primary() {
+    final config = this.config;
+    final palette = ElevatedButton.styleFrom(
+      foregroundColor: config?.foregroundColor?.toColor() ?? colors.onPrimary,
+      backgroundColor: config?.backgroundColor?.toColor() ?? colors.primary,
+      disabledForegroundColor:
+          config?.disabledForegroundColor?.toColor() ?? colors.onPrimaryContainer.withValues(alpha: 0.38),
+      disabledBackgroundColor:
+          config?.disabledBackgroundColor?.toColor() ?? colors.onPrimaryContainer.withValues(alpha: 0.12),
+    ).copyWith(elevation: WidgetStateProperty.all(0.0));
+    if (config == null) return palette;
+
+    return config
+        .toButtonStyle(defaultFontFamily: defaultFontFamily)
+        .copyWith(backgroundColor: palette.backgroundColor, foregroundColor: palette.foregroundColor)
+        .merge(palette);
   }
 }
