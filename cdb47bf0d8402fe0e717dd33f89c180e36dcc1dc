@@ -33,6 +33,23 @@
       "message": "A contact with a large photo freezes the app every time the chat with it is opened.\n\nHow to reproduce (checked on a stand, Redmi 9C with Android 10 and Huawei DUB-LX1 with Android 8.1):\n1. From another account, send a 725 KB `.vcf` contact with a 1200x1200 photo to a chat.\n2. Open that chat.\n\nThe app does not respond for 20 s on the Redmi 9C and 15 s on the Huawei, and the system shows \"PortaPhone isn\u0027t responding\". With a 720x720 photo (209 KB) there is no freeze.\n\nA deliberately crafted file needs only 127 KB: 28 s and 20 s. If the app is closed and the chat is opened again, it freezes the same way, so one such contact effectively blocks access to the chat.\n\nThe cause: `VCard.read` runs on the main thread, and `_unfold` (`vcard.dart:122,124`) appends each line to the text collected so far. The whole text is copied every time, so the time grows four times with each doubling of the file. The 1 MB `_maxCardBytes` limit does not protect from this.",
       "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6e7ee2ef_f92f6cc1",
+        "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T12:03:48Z",
+      "side": 1,
+      "message": "A tap on a received contact card places a call at once when the contact has one number. Maybe it would be better to show the menu, as for a contact with several numbers?\n\nIn the contact list the numbers are the user\u0027s own, but here the number and the name are written by the sender. An accidental tap in the chat already starts a call, including to a premium or international number. Service codes are dialled the same way: for a contact with the number `*72555411` Core sent `SIP call [sip:*72555411@...]` (the stand\u0027s switch refused it, 403).\n\nHow to reproduce: from another account, send a `.vcf` contact with one number, open the chat and tap the card once. Checked on a stand, Redmi 9C, Android 10.",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
