@@ -291,6 +291,7 @@ class CallBlocHarness {
     bool updating = false,
     CallDirection direction = CallDirection.outgoing,
     String number = '100',
+    String? displayName,
     String? offerSdp,
     String? answerSdp,
     String? fromReplaces,
@@ -317,6 +318,7 @@ class CallBlocHarness {
       line: line,
       callId: callId,
       handle: CallkeepHandle.number(number),
+      displayName: displayName,
       createdTime: DateTime(2026),
       video: video,
       held: held,
@@ -661,6 +663,7 @@ class FakeCallkeep extends Fake implements Callkeep {
     bool? proximityEnabled,
   }) async {
     updateReports.add(callId);
+    identityUpdates.add((callId: callId, handle: handle?.value, displayName: displayName));
     if (updateError != null) throw updateError!;
     if (updateGate != null) await updateGate!.future;
     if (proximityEnabled != null) proximityUpdates.add((callId: callId, enabled: proximityEnabled));
@@ -668,6 +671,9 @@ class FakeCallkeep extends Fake implements Callkeep {
 
   /// The calls whose update the OS was told about, in order.
   final List<String> updateReports = [];
+
+  /// The party of each call the OS was told about with an update, in order.
+  final List<({String callId, String? handle, String? displayName})> identityUpdates = [];
 
   /// What the OS was told about each call's proximity sensor, in order.
   final List<({String callId, bool enabled})> proximityUpdates = [];

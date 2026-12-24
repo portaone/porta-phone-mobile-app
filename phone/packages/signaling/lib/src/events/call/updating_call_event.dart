@@ -11,6 +11,7 @@ class UpdatingCallEvent extends CallEvent {
     this.referredBy,
     this.replaceCallId,
     this.isFocus,
+    this.identityChanged = false,
     this.jsep,
   });
 
@@ -20,6 +21,11 @@ class UpdatingCallEvent extends CallEvent {
   final String? referredBy;
   final String? replaceCallId;
   final bool? isFocus;
+
+  /// The call is connected to another party than before, as after an attended
+  /// transfer the PBX completed on its own side: [caller] and
+  /// [callerDisplayName] are that party.
+  final bool identityChanged;
   final Map<String, dynamic>? jsep;
 
   @override
@@ -31,6 +37,7 @@ class UpdatingCallEvent extends CallEvent {
     referredBy,
     replaceCallId,
     isFocus,
+    identityChanged,
     jsep,
   ];
 
@@ -45,6 +52,7 @@ class UpdatingCallEvent extends CallEvent {
     if (referredBy != null) 'referred_by': referredBy,
     if (replaceCallId != null) 'replace_call_id': replaceCallId,
     if (isFocus != null) 'is_focus': isFocus,
+    if (identityChanged) 'identity_changed': true,
     if (jsep != null) 'jsep': jsep,
   };
 
@@ -64,6 +72,7 @@ class UpdatingCallEvent extends CallEvent {
       referredBy: json['referred_by'],
       replaceCallId: json['replace_call_id'],
       isFocus: json['is_focus'],
+      identityChanged: json['identity_changed'] == true,
       jsep: json['jsep'],
     );
   }

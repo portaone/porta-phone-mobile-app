@@ -58,6 +58,7 @@ final _cases = <_Case>[
       referredBy: '300',
       replaceCallId: 'r1',
       isFocus: true,
+      identityChanged: true,
       jsep: _offer,
     ),
     '_CallSignalingEventCallUpdating',
@@ -69,6 +70,7 @@ final _cases = <_Case>[
       'Ann',
       '300',
       'r1',
+      true,
       true,
       _jsep('offer', 'v=0'),
       // The attempt RemoteUpdateNegotiation opened for it: the first update

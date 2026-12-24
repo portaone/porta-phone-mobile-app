@@ -226,6 +226,7 @@ sealed class _CallSignalingEvent extends CallEvent {
     String? referredBy,
     String? replaceCallId,
     bool? isFocus,
+    bool identityChanged,
     JsepValue? jsep,
   }) = _CallSignalingEventCallUpdating;
 
@@ -519,6 +520,7 @@ class _CallSignalingEventCallUpdating extends _CallSignalingEvent {
     this.referredBy,
     this.replaceCallId,
     this.isFocus,
+    this.identityChanged = false,
     this.jsep,
   });
 
@@ -538,6 +540,10 @@ class _CallSignalingEventCallUpdating extends _CallSignalingEvent {
 
   final bool? isFocus;
 
+  /// The call is connected to another party than before (see
+  /// [UpdatingCallEvent.identityChanged]).
+  final bool identityChanged;
+
   final JsepValue? jsep;
 
   /// The attempt to handle this update, which the handler reports on.
@@ -553,6 +559,7 @@ class _CallSignalingEventCallUpdating extends _CallSignalingEvent {
     referredBy,
     replaceCallId,
     isFocus,
+    identityChanged,
     jsep,
     attempt,
   ];

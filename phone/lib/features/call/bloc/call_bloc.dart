@@ -1742,6 +1742,12 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
     final displayName = contactName ?? event.callerDisplayName;
 
     final activeCall = state.retrieveActiveCall(event.callId)!;
+    // A call connected to another party keeps nothing of the one before: without a
+    // name of its own the new party is shown by its number, here and in the
+    // platform's call screen.
+    if (event.identityChanged) {
+      _logger.info('_acceptCallUpdate: call ${event.callId} is connected to ${event.caller} now');
+    }
 
     if (activeCall.processingStatus == CallProcessingStatus.disconnecting) {
       _logger.warning(
@@ -1754,7 +1760,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       state.copyWithMappedActiveCall(event.callId, (activeCall) {
         return activeCall.copyWith(
           handle: handle,
-          displayName: displayName ?? activeCall.displayName,
+          displayName: event.identityChanged ? displayName : displayName ?? activeCall.displayName,
           // Do NOT update `video` here from remote SDP. `video` tracks local camera
           // intent (user-controlled). Setting it from the remote offer causes a
           // transient isCameraActive=true flash when a disabled policy-applier track
@@ -1769,7 +1775,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
         callId: event.callId,
         caller: event.caller,
         callee: event.callee,
-        callerDisplayName: displayName,
+        callerDisplayName: event.identityChanged ? displayName ?? handle.value : displayName,
         jsep: event.jsep,
         attempt: event.attempt,
       ),

@@ -304,6 +304,7 @@ extension _UpdatingCallEventMapping on UpdatingCallEvent {
       referredBy: referredBy,
       replaceCallId: replaceCallId,
       isFocus: isFocus,
+      identityChanged: identityChanged,
       jsep: JsepValue.fromOptional(jsep),
       attempt: attempt,
     );
