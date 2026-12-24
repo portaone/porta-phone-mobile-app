@@ -330,7 +330,6 @@ class _ConferenceFullScreenState extends State<ConferenceFullScreen> {
                 SizedBox(
                   height: _SmallTile.rowHeight,
                   child: _SmallTileRow(
-                    stretch: true,
                     smallTiles: [for (final participant in withoutVideo) tileOf(participant, shape: _TileShape.small)],
                   ),
                 ),
@@ -441,37 +440,21 @@ enum _TileShape {
   page,
 }
 
-/// Thumbnails in one row: sharing the width when [stretch] and they fit, else
-/// of [_SmallTile.width] each, scrolling sideways past what fits.
+/// Thumbnails in one row, of [_SmallTile.width] each from the left, scrolling sideways past what
+/// fits.
 class _SmallTileRow extends StatelessWidget {
-  const _SmallTileRow({required this.smallTiles, this.stretch = false});
+  const _SmallTileRow({required this.smallTiles});
 
   final List<Widget> smallTiles;
-  final bool stretch;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth - _gap * 2;
-        final fits = smallTiles.length * _SmallTile.width + _gap * (smallTiles.length - 1) <= width;
-        if (stretch && fits) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _gap),
-            child: Row(
-              spacing: _gap,
-              children: [for (final tile in smallTiles) Expanded(child: tile)],
-            ),
-          );
-        }
-        return ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: _gap),
-          itemCount: smallTiles.length,
-          separatorBuilder: (_, _) => const SizedBox(width: _gap),
-          itemBuilder: (context, index) => SizedBox(width: _SmallTile.width, child: smallTiles[index]),
-        );
-      },
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: _gap),
+      itemCount: smallTiles.length,
+      separatorBuilder: (_, _) => const SizedBox(width: _gap),
+      itemBuilder: (context, index) => SizedBox(width: _SmallTile.width, child: smallTiles[index]),
     );
   }
 }

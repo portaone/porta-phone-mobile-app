@@ -1064,7 +1064,8 @@ from 3:4 assumed) takes effect at once. Rows share the height, none lower than 1
 the grid scrolls. Whoever does not send video is a thumbnail - a 44 dp avatar a
 little above the middle of the tile's ground, the name on the card at its bottom on the big
 tiles' dark gradient, one line with an ellipsis for a long one - in a row under the big tiles, the
-thumbnails sharing the width when they fit, or across the screen when nobody sends video.
+thumbnails keeping their size from the left, scrolling sideways past what fits, or across the
+screen when nobody sends video.
 The same thumbnail is every other participant's in the row under a shared screen, where a line
 above the screen says who shares it (`callScreenShareConferenceLabelId`). The presenter is not in
 that row: the share takes his one video line, so his thumbnail would only be his avatar repeating
