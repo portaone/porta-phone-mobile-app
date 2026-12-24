@@ -37,6 +37,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "435252dc_cd8edcab",
+        "filename": "phone/lib/features/messaging/utils/attachment_actions.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T17:35:50Z",
+      "side": 1,
+      "message": "Improvement, not critical: when the user opens a file from a chat, the app puts a temporary copy of it into its internal `attachments_shared` folder. The cleanup does not take this folder into account.\n\nI checked: opened two files, pressed \"Clear\" in the attachment settings (it shows 0 B), then signed out. Both copies were still in the app\u0027s cache.\n\nAnother user will not see them in the app, but after a cleanup and a sign-out one expects the files to be gone. Could we delete this folder together with the other attachment files, and count it in the size?",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "4c51c685_590cbf70",
         "filename": "phone/lib/features/messaging/utils/video_compressor.dart",
         "patchSetId": 8
