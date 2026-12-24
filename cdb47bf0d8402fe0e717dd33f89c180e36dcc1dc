@@ -37,6 +37,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "f51e952e_4c462016",
+        "filename": "phone/lib/features/messaging/utils/video_compressor.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 127,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T12:13:27Z",
+      "side": 1,
+      "message": "More generally, should the client be doing this at all, and not the server? If the location were removed centrally at upload, there would be one rule for all clients and versions, instead of it depending on the phone.",
+      "parentUuid": "4c51c685_590cbf70",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "0080fb3b_66536fe8",
         "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
         "patchSetId": 8
