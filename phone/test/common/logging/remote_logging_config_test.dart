@@ -13,14 +13,7 @@ void main() {
   final expiresAt = DateTime.utc(2026, 11, 12);
 
   MobileRemoteLoggingInfo info({bool enabled = true, String? level = 'FINE', String? path = '/mobile-logs'}) =>
-      MobileRemoteLoggingInfo(
-        available: true,
-        enabled: enabled,
-        level: level,
-        anonymization: false,
-        expiresAt: expiresAt,
-        path: path,
-      );
+      MobileRemoteLoggingInfo(available: true, enabled: enabled, level: level, expiresAt: expiresAt, path: path);
 
   group('RemoteLoggingConfig.fromCore', () {
     test('takes every setting of an enabled block', () {
@@ -28,7 +21,6 @@ void main() {
 
       expect(config.enabled, isTrue);
       expect(config.level, Level.FINE);
-      expect(config.anonymization, isFalse);
       expect(config.expiresAt, expiresAt);
       expect(config.endpoint, Uri.parse('https://core.example.com/tenant/t1/mobile-logs'));
     });

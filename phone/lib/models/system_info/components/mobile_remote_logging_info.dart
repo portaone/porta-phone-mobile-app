@@ -5,14 +5,7 @@ import 'package:equatable/equatable.dart';
 /// Absent from [CoreInfo] of a core that does not offer remote logging, which
 /// means the same as [enabled] false.
 class MobileRemoteLoggingInfo with Equatable {
-  MobileRemoteLoggingInfo({
-    this.available = false,
-    this.enabled = false,
-    this.level,
-    this.anonymization = true,
-    this.expiresAt,
-    this.path,
-  });
+  MobileRemoteLoggingInfo({this.available = false, this.enabled = false, this.level, this.expiresAt, this.path});
 
   /// Whether the deployment has a log receiver at all.
   final bool available;
@@ -25,10 +18,6 @@ class MobileRemoteLoggingInfo with Equatable {
   /// choice to the app.
   final String? level;
 
-  /// Whether personal data must be masked before a record leaves the device.
-  /// True when the core does not say: masking too much is the safe mistake.
-  final bool anonymization;
-
   /// When the app must stop sending even if it does not hear from the core
   /// again; null for no end.
   final DateTime? expiresAt;
@@ -37,7 +26,7 @@ class MobileRemoteLoggingInfo with Equatable {
   final String? path;
 
   @override
-  List<Object?> get props => [available, enabled, level, anonymization, expiresAt, path];
+  List<Object?> get props => [available, enabled, level, expiresAt, path];
 
   @override
   bool get stringify => true;

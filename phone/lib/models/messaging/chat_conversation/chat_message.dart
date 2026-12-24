@@ -45,9 +45,10 @@ class ChatMessage extends Equatable {
     deletedAt,
   ];
 
+  // The content is left out on purpose: this text ends up in log lines.
   @override
   String toString() {
-    return 'ChatMessage(id: $id, idKey: $idKey, senderId: $senderId, chatId: $chatId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, content: $content, createdAt: $createdAt, updatedAt: $updatedAt, editedAt: $editedAt, deletedAt: $deletedAt)';
+    return 'ChatMessage(id: $id, idKey: $idKey, senderId: $senderId, chatId: $chatId, replyToId: $replyToId, forwardFromId: $forwardFromId, authorId: $authorId, createdAt: $createdAt, updatedAt: $updatedAt, editedAt: $editedAt, deletedAt: $deletedAt)';
   }
 }
 

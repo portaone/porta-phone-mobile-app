@@ -15,14 +15,17 @@ class AppLogger implements Disposable {
     RemoteLogIdentity? Function()? getIdentity,
   ]) async {
     hierarchicalLoggingEnabled = true;
+    // The socket library prints every frame at FINEST and the answer to a push at FINER: both carry
+    // the text of a message.
+    Logger('phoenix_socket.message').level = Level.OFF;
+    Logger('phoenix_socket.push').level = Level.FINE;
 
     // Only what the previous setup of this isolate attached is replaced: a listener
     // someone else put on the root logger before (a background isolate's log file)
     // keeps its records.
     await _current?._release();
 
-    // Anonymization is intentionally applied only to remote logs.
-    // Console output is not anonymized to preserve full detail for local debugging.
+    // The console is the one output that is not anonymized, to keep the full detail for local debugging.
     final console = _ConsoleAppender(level: config.logLevel)..attachToLogger(Logger.root);
 
     final instance = AppLogger._(remoteLoggingService, getLabels, console);

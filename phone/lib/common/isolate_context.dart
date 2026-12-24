@@ -118,17 +118,10 @@ class IsolateContext {
     // Remote logging follows what the core last said, as the app stored it.
     // An isolate never asks the core itself, so it does not hold records for
     // an answer that will not come: without a stored config nothing is sent.
-    // The same preferences hold the user info the records name.
     final appPreferences = await _tryInit(AppPreferencesImpl.init, 'AppPreferences');
     final appLabelsProvider = packageInfo != null && deviceInfo != null && appInfo != null
         ? await _tryInit(
-            () => DefaultAppMetadataProvider.init(
-              packageInfo,
-              deviceInfo,
-              appInfo,
-              secureStorage,
-              userLocalDatasource: appPreferences != null ? UserLocalDatasourcePrefsImpl(appPreferences) : null,
-            ),
+            () => DefaultAppMetadataProvider.init(packageInfo, deviceInfo, appInfo, secureStorage),
             'AppMetadataProvider',
           )
         : null;

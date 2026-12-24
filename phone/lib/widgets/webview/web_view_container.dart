@@ -12,6 +12,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:logging/logging.dart';
 export 'package:webview_flutter/webview_flutter.dart' show JavaScriptMessage;
 
+import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 import 'package:webtrit_phone/core/mixins/widget_state_mixin.dart';
@@ -339,7 +340,7 @@ class _WebViewContainerState extends State<WebViewContainer> with WidgetStateMix
   }
 
   void _onUrlChange(UrlChange change) {
-    _logger.fine('URL changed: ${change.url}');
+    _logger.fine('URL changed: ${urlForLog(change.url)}');
     widget.onUrlChange?.call(change.url);
   }
 
@@ -454,20 +455,20 @@ class _WebViewContainerState extends State<WebViewContainer> with WidgetStateMix
     _logger.warning('WebView error', {
       'code': code,
       'type': type,
-      'url': url,
+      'url': urlForLog(url),
       'isMainFrame': isMain,
       'desc': error.description,
     });
 
     // Ignore subresource errors (images, fonts, trackers, etc.)
     if (!isMain) {
-      _logger.fine('Ignoring non-main-frame error for $url ($type/$code)');
+      _logger.fine('Ignoring non-main-frame error for ${urlForLog(url)} ($type/$code)');
       return;
     }
 
     // De-dupe: don't re-set the same main-frame error over and over.
     if (_latestError != null && _latestError!.errorCode == code && _latestError!.url == url) {
-      _logger.fine('Duplicate main-frame error suppressed for $url ($code)');
+      _logger.fine('Duplicate main-frame error suppressed for ${urlForLog(url)} ($code)');
       return;
     }
 
@@ -513,7 +514,7 @@ class NavigationRequestHandler {
   /// Returns [NavigationDecision.navigate] to allow loading in WebView,
   /// or [NavigationDecision.prevent] to block the navigation.
   Future<NavigationDecision> handle(NavigationRequest request) async {
-    _logger.fine('Handling navigation request: ${request.url}');
+    _logger.fine('Handling navigation request: ${urlForLog(request.url)}');
 
     final uri = Uri.tryParse(request.url);
     if (uri == null) {
@@ -633,7 +634,7 @@ class DefaultPayloadInjectionStrategy implements PageInjectionStrategy {
   /// Updates the payload to be injected when the WebView is ready.
   @override
   void setPayload(Map<String, dynamic> payload) {
-    _logger.finest('setData called with: $payload');
+    _logger.finest('setData called with: ${payload.keys.toList()}');
     _payloadNotifier.value = payload;
   }
 
@@ -660,7 +661,7 @@ class DefaultPayloadInjectionStrategy implements PageInjectionStrategy {
       }
     ''';
 
-    _logger.finest('Injecting payload data: $jsonString');
+    _logger.finest('Injecting payload data: ${payload.keys.toList()}');
     _controller!.runJavaScript(script);
   }
 
@@ -744,7 +745,7 @@ abstract class ConnectivityRecoveryStrategy {
     required Stream<List<ConnectivityResult>> connectivityStream,
     required ConnectivityCheckerBuilder connectivityCheckerBuilder,
   }) {
-    _logger.fine('Creating connectivity recovery strategy: $type for $initialUri');
+    _logger.fine('Creating connectivity recovery strategy: $type for ${urlForLog('$initialUri')}');
 
     switch (type) {
       case ReconnectStrategy.none:

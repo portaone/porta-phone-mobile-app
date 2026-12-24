@@ -136,7 +136,7 @@ class _EmbeddedScreenState extends State<EmbeddedScreen> {
     final canGoBack = await _webViewController.canGoBackInPage();
 
     if (!mounted || _cubit.isClosed) {
-      _logger.finest('EmbeddedScreen is closed or not mounted, ignoring URL change: $url');
+      _logger.finest('EmbeddedScreen is closed or not mounted, ignoring URL change: ${urlForLog(url)}');
       return;
     }
 
@@ -166,7 +166,7 @@ class _EmbeddedScreenState extends State<EmbeddedScreen> {
     // The payload holds what the page signs in with - the session token and
     // the tokens of the external page - so only its keys are logged.
     _logger.info(
-      'onBlocStateChanged: payload ${state.payload.keys.toList()}, url ${state.currentUrl}, '
+      'onBlocStateChanged: payload ${state.payload.keys.toList()}, url ${urlForLog(state.currentUrl)}, '
       'canGoBack ${state.canGoBack}, intent ${state.intent}',
     );
 

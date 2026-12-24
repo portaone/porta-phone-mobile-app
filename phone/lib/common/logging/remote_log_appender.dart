@@ -209,15 +209,10 @@ class RemoteLogAppender extends LogzIoApiAppender {
     final lineLabels = {'lvl': record.level.name, 'logger': record.loggerName};
     final error = record.error;
     if (error != null) {
-      lineLabels['e'] = _sanitize(error.toString());
+      lineLabels['e'] = AnonymizingFormatter.sanitize(error.toString());
       lineLabels['eType'] = error.runtimeType.toString();
     }
     log(record.level, record.time, message, lineLabels);
-  }
-
-  String _sanitize(String text) {
-    final formatter = this.formatter;
-    return formatter is AnonymizingFormatter ? formatter.sanitize(text) : text;
   }
 }
 

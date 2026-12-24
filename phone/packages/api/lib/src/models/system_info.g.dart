@@ -61,7 +61,6 @@ MobileRemoteLoggingInfo _$MobileRemoteLoggingInfoFromJson(
   available: json['available'] as bool?,
   enabled: json['enabled'] as bool?,
   level: json['level'] as String?,
-  anonymization: json['anonymization'] as bool?,
   expiresAt: json['expires_at'] == null
       ? null
       : DateTime.parse(json['expires_at'] as String),
@@ -74,7 +73,6 @@ Map<String, dynamic> _$MobileRemoteLoggingInfoToJson(
   'available': instance.available,
   'enabled': instance.enabled,
   'level': instance.level,
-  'anonymization': instance.anonymization,
   'expires_at': instance.expiresAt?.toIso8601String(),
   'path': instance.path,
 };

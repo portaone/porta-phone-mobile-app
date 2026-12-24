@@ -34,7 +34,6 @@ mixin SystemInfoApiMapper {
       available: info.available ?? false,
       enabled: info.enabled ?? false,
       level: info.level,
-      anonymization: info.anonymization ?? true,
       expiresAt: info.expiresAt,
       path: info.path,
     );

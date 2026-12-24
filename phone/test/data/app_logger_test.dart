@@ -71,6 +71,18 @@ void main() {
     expect(EquatableConfig.stringify, isFalse);
   });
 
+  test('the frames of the message socket are not logged at any level', () {
+    remote.sendFrom(Level.ALL);
+    final records = <LogRecord>[];
+    final subscription = Logger.root.onRecord.listen(records.add);
+    addTearDown(subscription.cancel);
+
+    Logger('phoenix_socket.message').finest('Message decoded from [1, 2, chat:7, message_update, {content: hello}]');
+    Logger('phoenix_socket.push.chat_7').finer('Completing for chan_reply_1 with response {content: hello}');
+
+    expect(records, isEmpty);
+  });
+
   test('a higher remote level leaves the configured one', () {
     remote.sendFrom(Level.WARNING);
 

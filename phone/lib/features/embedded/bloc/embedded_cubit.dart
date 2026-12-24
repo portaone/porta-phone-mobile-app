@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:logging/logging.dart';
 
+import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
@@ -96,7 +97,7 @@ class EmbeddedCubit extends Cubit<EmbeddedState> {
 
   /// Called when the URL changes in the WebView.
   void onUrlChange(String url) {
-    _logger.info('URL changed: $url');
+    _logger.info('URL changed: ${urlForLog(url)}');
     emit(state.copyWith(currentUrl: url));
   }
 

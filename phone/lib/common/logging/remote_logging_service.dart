@@ -1,10 +1,8 @@
 import 'package:logging/logging.dart';
 
-import 'package:webtrit_phone/models/models.dart';
-
-/// Who the app acts as, as the records name them: now the signed-in user - the user's id on Core, the tenant
-/// (empty on a single-tenant Core) and the numbers, which go out only while Core turns anonymization off.
-typedef RemoteLogIdentity = ({String userId, String tenantId, Numbers? numbers});
+/// Who the app acts as, as the records name them: now the signed-in user - the user's id on Core and the
+/// tenant (empty on a single-tenant Core).
+typedef RemoteLogIdentity = ({String userId, String tenantId});
 
 /// Sends the app's log records off the device.
 abstract class RemoteLoggingService {

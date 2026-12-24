@@ -304,7 +304,7 @@ class PushTokensServiceImpl implements PushTokensService, PushRegistryDelegate {
 
       _emit(_state.copyWith(pushToken: value));
 
-      _logger.fine('Push token inserted or updated: $type $value');
+      _logger.fine('Push token inserted or updated: $type');
     } catch (e, stackTrace) {
       if (binding.sent[type] == value) binding.sent.remove(type);
       _logger.warning('_upload', e, stackTrace);

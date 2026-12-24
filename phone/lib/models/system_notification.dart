@@ -39,9 +39,10 @@ class SystemNotification extends Equatable {
   @override
   List<Object?> get props => [id, title, content, type, seen, createdAt, updatedAt, deletedAt];
 
+  // The title and the content are left out on purpose: this text ends up in log lines.
   @override
   String toString() {
-    return 'SystemNotification(id: $id, title: $title, content: $content, type: $type, seen: $seen, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
+    return 'SystemNotification(id: $id, type: $type, seen: $seen, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
   }
 
   SystemNotification copyWith({

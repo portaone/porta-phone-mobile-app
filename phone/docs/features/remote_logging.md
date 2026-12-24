@@ -20,8 +20,7 @@ Last reviewed: 2026-12-17
   It batches on its own (see Sending) and never posts an empty body.
 - `lib/data/app_logger.dart` - sets the root logger level to the lower of the
   local level and the level remote logging sends from.
-- `lib/common/logging/anonymizing_formatter.dart` - what is masked when the core
-  asks for anonymization.
+- `lib/common/logging/anonymizing_formatter.dart` - what is masked, always.
 - `lib/repositories/system_info/system_info_remote_datasource.dart` - `onFetched`,
   through which every system info answer reaches the service.
 
@@ -34,7 +33,6 @@ Last reviewed: 2026-12-17
   "available": true,
   "enabled": true,
   "level": "INFO",
-  "anonymization": true,
   "expires_at": "2026-11-12T00:00:00Z",
   "path": "/mobile-logs"
 }
@@ -48,26 +46,26 @@ Last reviewed: 2026-12-17
 - `level` is a `package:logging` level name. The core always sends one (INFO
   when the operator set none); a block without it is read as INFO. There is no
   build-time remote log level.
-- `anonymization` defaults to true when the core does not send it.
+- Records are always anonymized. The `anonymization` flag a core still sends is not read.
 - Records are posted to the tenant URL of the core (`<core>/tenant/<id>` for a
   non-empty tenant id, as `WebtritApiClient.tenantUrl` builds it) followed by
   `path`, without the query and the credentials the core URL may carry.
 
-Firebase Remote Config no longer switches remote logging or anonymization, and
-there is no build-time log endpoint or token.
+Firebase Remote Config does not switch remote logging, and there is no build-time
+log endpoint or token.
 
 ## States
 
 | State | Records |
 |-------|---------|
 | unknown | held in memory, at most 2000, oldest dropped first; nothing sent |
-| enabled | sent from the configured level up, anonymized if asked |
+| enabled | sent from the configured level up, anonymized |
 | disabled | dropped; the held records are discarded |
 
 - unknown -> enabled: the held records go out first, filtered by level.
 - enabled -> disabled (the core says so, or `expires_at` passes): the appender
   is discarded without sending the records it still batches.
-- A changed config while enabled (level, anonymization, endpoint) replaces the
+- A changed config while enabled (level, endpoint) replaces the
   appender; the old one sends what it holds first. A config that moves only
   `expires_at` reschedules the end and keeps the appender, and the same config
   again changes nothing and is not stored again.
@@ -106,9 +104,9 @@ asks for it.
 - Labels on every record: `app`, `appVersion`, `appSessionIdentifier`, `manufacturer`, `model`,
   `os`, `osVersion`, `coreUrl`.
 - `identity`: who the app acts as, read for every record (`AppMetadataProvider.logIdentity`): `{}`
-  when nobody is signed in; `userId` and `tenantId` with anonymization on; also `number`, `ext`
-  and `additionalNumbers` with it off. A batch is sent early when the identity changes, so a batch
-  names one identity. An identity that cannot be read is sent as `{}`, like nobody signed in.
+  when nobody is signed in; `userId` and `tenantId` of the signed-in user, never their numbers. A
+  batch is sent early when the identity changes, so a batch names one identity. An identity that
+  cannot be read is sent as `{}`, like nobody signed in.
 - `packageName`, `storeVersion`, `buildNumber`, `tenantId`, `embeddedUrls` go in one INFO record
   `App details: ...`, the first an appender sends, whatever the level
   (`CoreRemoteLoggingService.detailsLabelKeys`). A new config or new labels make a new appender,
@@ -135,8 +133,12 @@ batches to leave on their own.
 
 `AnonymizingFormatter` masks the message, the error text and the stack trace
 (emails, IP addresses, ports, phone numbers, JWTs and Core session tokens, the
-`token`, `access_token` and `refresh_token` fields, SIP URI user parts and the
-known personal JSON fields), and the error text of the `e` label. Remote text
+fields and URL parameters named as a token, passwords, TURN credentials, push
+tokens, SIP URI user parts and the known personal JSON fields), and the error
+text of the `e` label. The values of a failed SQL statement are taken out.
+
+The log file and crash reports go through the same masking, and
+nothing turns it off; only the console prints a record as it is. Remote text
 carries no colour codes, so a rule anchored at a word boundary also sees what
 opens the message.
 

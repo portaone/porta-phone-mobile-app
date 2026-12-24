@@ -60,8 +60,9 @@ class SmsOutboxMessageEntry extends Equatable {
     return copyWith(sendAttempts: sendAttempts + 1);
   }
 
+  // The content is left out on purpose: this text ends up in log lines and error reports.
   @override
   String toString() {
-    return 'SmsOutboxMessageEntry(idKey: $idKey, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, content: $content, recepientId: $recepientId, conversationId: $conversationId, sendAttempts: $sendAttempts)';
+    return 'SmsOutboxMessageEntry(idKey: $idKey, fromPhoneNumber: $fromPhoneNumber, toPhoneNumber: $toPhoneNumber, recepientId: $recepientId, conversationId: $conversationId, sendAttempts: $sendAttempts)';
   }
 }

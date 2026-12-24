@@ -12,3 +12,9 @@ extension UriExtension on Uri {
     return Uri.parse(uriString);
   }
 }
+
+/// [url] as a log line may show it: without the query and the fragment.
+///
+/// The address of a page can carry a sign-in token in either, in a format of
+/// the page's own that no masking rule knows.
+String? urlForLog(String? url) => url?.split(RegExp('[?#]')).first;

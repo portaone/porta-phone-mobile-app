@@ -208,10 +208,13 @@ So what a report has to show of the minutes before the event is logged at `INFO`
 
 ## What is taken out of the text
 
+Crashlytics records the text of an error as it is, so `recordError`, `recordUncaughtError` and
+`recordFlutterError` hand it over cleaned by `AnonymizingFormatter.sanitize`, as the lines of the
+log are: without credentials, personal data and the values of an SQL statement.
+
 A database error prints the statement that failed together with the values bound to it, and
-those are a row of the user's data: a contact's name and number, the text of a message. Crashlytics
-records the text of an error as it is, so `recordError`, `recordUncaughtError` and
-`recordFlutterError` hand it over without those values (`CrashlyticsUtils.withoutSqlValues`):
+those are a row of the user's data: a contact's name and number, the text of a message
+(`withoutSqlValues`):
 
 ```
 ... StatementMethod.insert: INSERT INTO "call_logs" (...) VALUES (?, ?, ?) with [<removed>] ...
@@ -224,8 +227,7 @@ client, and as a `StateError` of the client itself.
 
 Only these two forms are known. A value written into the statement itself is not found, and
 neither is one a feature puts into a message of its own: do not interpolate a row into the text
-of an exception, a `reason` or a log line. The app's log is forwarded to Crashlytics line by line
-and is not cleaned.
+of an exception, a `reason` or a log line. The custom keys are written as they are.
 
 ## When you write code that can fail
 

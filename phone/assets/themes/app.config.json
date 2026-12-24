@@ -11,8 +11,7 @@
     {
       "type": "loggingConfig",
       "logLevel": "INFO",
-      "checkIntervalSec": 15,
-      "anonymizationEnabled": true
+      "checkIntervalSec": 15
     },
     {
       "type": "hybridPresence",

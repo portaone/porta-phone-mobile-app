@@ -52,6 +52,6 @@ class AppLocalPush {
 
   @override
   String toString() {
-    return 'AppLocalPush{id: $id, title: $title, body: $body, payload: $payload}';
+    return 'AppLocalPush{id: $id}';
   }
 }

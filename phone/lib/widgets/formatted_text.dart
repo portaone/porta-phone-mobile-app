@@ -99,7 +99,8 @@ class _FormattedTextState extends State<FormattedText> {
     } on PlatformException catch (error, stackTrace) {
       // Resolving a handler and starting it are two different steps, and the second can still fail;
       // this runs straight from a tap, so a failure is logged rather than reported as a crash.
-      _logger.warning('Could not open $uri', error, stackTrace);
+      // The address is part of the text it stands in, so only its scheme is logged.
+      _logger.warning('Could not open a ${uri.scheme} link: ${error.code}', null, stackTrace);
     }
   }
 
