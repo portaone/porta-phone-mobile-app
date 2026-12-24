@@ -73,14 +73,8 @@ void main() {
   late List<_FakeAppender> appenders;
   late List<CoreRemoteLoggingService> services;
 
-  RemoteLoggingConfig enabled({Level? level, bool anonymization = true, DateTime? expiresAt, Uri? to}) =>
-      RemoteLoggingConfig(
-        enabled: true,
-        anonymization: anonymization,
-        level: level,
-        expiresAt: expiresAt,
-        endpoint: to ?? endpoint,
-      );
+  RemoteLoggingConfig enabled({Level? level, DateTime? expiresAt, Uri? to}) =>
+      RemoteLoggingConfig(enabled: true, level: level, expiresAt: expiresAt, endpoint: to ?? endpoint);
 
   CoreRemoteLoggingService create({
     RemoteLoggingConfigStore? store,
@@ -180,17 +174,12 @@ void main() {
       }, initialTime: start);
     });
 
-    test('anonymization follows the config', () {
+    test('personal data is masked', () {
       fakeAsync((async) {
-        final service = create();
-        service.applyConfig(enabled(anonymization: true));
+        create().applyConfig(enabled());
         logger.info('msg-a sip:1234@pbx.example.com');
 
-        service.applyConfig(enabled(anonymization: false));
-        logger.info('msg-b sip:1234@pbx.example.com');
-
-        expect(sent(appenders[0]), [contains('msg-a sip:[REDACTED]@pbx.example.com')]);
-        expect(sent(appenders[1]), [contains('msg-b sip:1234@pbx.example.com')]);
+        expect(sent(appenders.single), [contains('msg-a sip:[REDACTED]@pbx.example.com')]);
       }, initialTime: start);
     });
   });
@@ -410,48 +399,10 @@ void main() {
       }, initialTime: start);
     });
 
-    const RemoteLogIdentity user = (
-      userId: '1001193',
-      tenantId: 't1',
-      numbers: Numbers(main: '555006', ext: '106', additional: ['555106', '555206']),
-    );
+    const RemoteLogIdentity user = (userId: '1001193', tenantId: 't1');
 
     /// The `identity` field the last appender would send with its next batch.
     Map<String, String> sent() => appenders.last.identityFields!();
-
-    test('is named by its ids only while anonymization is on, with the numbers too while it is off', () {
-      for (final (anonymization, expected) in [
-        (true, {'userId': '1001193', 'tenantId': 't1'}),
-        (
-          false,
-          {
-            'userId': '1001193',
-            'tenantId': 't1',
-            'number': '555006',
-            'ext': '106',
-            'additionalNumbers': '555106, 555206',
-          },
-        ),
-      ]) {
-        fakeAsync((async) {
-          final service = create()..readIdentity = () => user;
-          service.applyConfig(enabled(anonymization: anonymization));
-
-          expect(sent(), expected, reason: 'anonymization: $anonymization');
-        }, initialTime: start);
-      }
-    });
-
-    test('follows the anonymization when Core switches it', () {
-      fakeAsync((async) {
-        final service = create()..readIdentity = () => user;
-        service.applyConfig(enabled(anonymization: false));
-
-        service.applyConfig(enabled());
-
-        expect(sent().keys, ['userId', 'tenantId']);
-      }, initialTime: start);
-    });
 
     test('is read anew each time: a sign-in or a sign-out needs no new appender', () {
       fakeAsync((async) {
@@ -461,7 +412,7 @@ void main() {
         expect(sent(), isEmpty);
 
         current = user;
-        expect(sent(), containsPair('userId', '1001193'));
+        expect(sent(), {'userId': '1001193', 'tenantId': 't1'});
 
         current = null;
         expect(sent(), isEmpty);
@@ -595,7 +546,7 @@ void main() {
       service.onMinLevelChanged = () => seen.add(service.minLevel);
 
       service.applyConfig(enabled(level: Level.FINE));
-      service.applyConfig(enabled(level: Level.FINE, anonymization: false));
+      service.applyConfig(enabled(level: Level.FINE, to: otherEndpoint));
       service.applyConfig(enabled(level: Level.WARNING));
       service.applyConfig(RemoteLoggingConfig.disabled);
 

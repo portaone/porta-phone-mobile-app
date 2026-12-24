@@ -22,7 +22,7 @@ void main() {
   });
 
   RemoteLogAppender appender({int batchSize = 100}) => RemoteLogAppender(
-    formatter: AnonymizingFormatter(wrappedFormatter: const RemoteFormatter()),
+    formatter: const AnonymizingFormatter(wrappedFormatter: RemoteFormatter()),
     url: 'https://core.example.com/tenant/t1/mobile-logs',
     minLevel: Level.INFO,
     batchSize: batchSize,
@@ -107,7 +107,7 @@ void main() {
 
   group('identity', () {
     RemoteLogAppender withIdentity(Map<String, String> Function() read) => RemoteLogAppender(
-      formatter: AnonymizingFormatter(wrappedFormatter: const RemoteFormatter()),
+      formatter: const AnonymizingFormatter(wrappedFormatter: RemoteFormatter()),
       url: 'https://core.example.com/tenant/t1/mobile-logs',
       minLevel: Level.INFO,
       identityFields: read,

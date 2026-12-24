@@ -87,9 +87,9 @@ void _onRootLogRecord(LogRecord record) {
   // firebase_crashlytics has no web implementation; calling it throws
   // MissingPluginException on every record (and the rethrow re-logs -> loop).
   // The log goes out with every crash report, so no line of it carries a
-  // credential, whatever a message was built from.
+  // credential or personal data, whatever a message was built from.
   if (!kIsWeb && CrashlyticsUtils.logsToCrashlytics(record.level)) {
-    FirebaseCrashlytics.instance.log(AnonymizingFormatter.maskCredentials(record.toString()));
+    FirebaseCrashlytics.instance.log(AnonymizingFormatter.sanitize(record.toString()));
   }
   if (!kIsWeb && record.level >= Level.SEVERE && record.loggerName == 'callkeep') {
     CrashlyticsUtils.recordNativeLogError(record.message);

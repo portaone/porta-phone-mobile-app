@@ -5,7 +5,6 @@ import 'package:pub_semver/pub_semver.dart';
 
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
-import 'package:webtrit_phone/repositories/repositories.dart';
 
 class _MockPackageInfo extends Mock implements PackageInfo {}
 
@@ -14,8 +13,6 @@ class _MockDeviceInfo extends Mock implements DeviceInfo {}
 class _MockAppInfo extends Mock implements AppInfo {}
 
 class _MockSecureStorage extends Mock implements SecureStorage {}
-
-class _MockUserLocalDatasource extends Mock implements UserLocalDatasource {}
 
 class _MockFeatureAccess extends Mock implements FeatureAccess {}
 
@@ -93,50 +90,26 @@ void main() {
 
   group('logIdentity', () {
     late _MockSecureStorage storage;
-    late _MockUserLocalDatasource userInfo;
 
     setUp(() {
       storage = _MockSecureStorage();
-      userInfo = _MockUserLocalDatasource();
       when(storage.readUserId).thenReturn('1001193');
       when(storage.readTenantId).thenReturn('t1');
-      when(userInfo.getInfo).thenReturn(
-        const UserInfo(
-          numbers: Numbers(main: '555006', ext: '106', additional: ['555106']),
-        ),
-      );
     });
 
-    Future<AppMetadataProvider> provider({UserLocalDatasource? userLocalDatasource}) => DefaultAppMetadataProvider.init(
-      packageInfo,
-      deviceInfo,
-      appInfo,
-      storage,
-      userLocalDatasource: userLocalDatasource,
-    );
+    Future<AppMetadataProvider> provider() =>
+        DefaultAppMetadataProvider.init(packageInfo, deviceInfo, appInfo, storage);
 
     test('is nobody while there is no session', () async {
       when(storage.readToken).thenReturn(null);
 
-      expect((await provider(userLocalDatasource: userInfo)).logIdentity, isNull);
+      expect((await provider()).logIdentity, isNull);
     });
 
-    test('is the user of the session, with the numbers of the cached user info', () async {
+    test('is the user of the session', () async {
       when(storage.readToken).thenReturn('x');
 
-      expect((await provider(userLocalDatasource: userInfo)).logIdentity, (
-        userId: '1001193',
-        tenantId: 't1',
-        numbers: const Numbers(main: '555006', ext: '106', additional: ['555106']),
-      ));
-    });
-
-    test('has no numbers before the user info is cached', () async {
-      when(storage.readToken).thenReturn('x');
-      when(userInfo.getInfo).thenReturn(null);
-
-      expect((await provider(userLocalDatasource: userInfo)).logIdentity?.numbers, isNull);
-      expect((await provider()).logIdentity, (userId: '1001193', tenantId: 't1', numbers: null));
+      expect((await provider()).logIdentity, (userId: '1001193', tenantId: 't1'));
     });
   });
 }

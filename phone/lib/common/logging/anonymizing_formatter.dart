@@ -1,15 +1,13 @@
 import 'package:logging/logging.dart';
 import 'package:logging_appenders/logging_appenders.dart';
 
-enum AnonymizationType { none, full }
-
-/// Masks sign-in credentials in the text a record is formatted to, always,
-/// and personal data too when [anonymizationType] asks for it.
+/// Masks sign-in credentials and personal data in the text a record is
+/// formatted to. There is no way to turn it off.
 ///
 /// A credential - a session token, a config token, a password - lets whoever
-/// reads the log sign in as the user, so it is masked wherever the text
-/// leaves the app: the receiver of remote logs, the log file a user sends, a
-/// crash report. Personal data is masked only for a receiver that asked.
+/// reads the log sign in as the user. Both are masked wherever the text leaves
+/// the app: the receiver of remote logs, the log file a user sends, a crash
+/// report.
 ///
 /// The whole output of the wrapped formatter is masked - the message, the
 /// error, the stack trace and any cause - because an exception text carries
@@ -21,14 +19,9 @@ enum AnonymizationType { none, full }
 /// anchored at a word boundary would miss a number or an address that opens
 /// the message.
 class AnonymizingFormatter extends LogRecordFormatter {
-  AnonymizingFormatter({
-    this.wrappedFormatter = const DefaultLogRecordFormatter(),
-    this.anonymizationType = AnonymizationType.none,
-  });
+  const AnonymizingFormatter({this.wrappedFormatter = const DefaultLogRecordFormatter()});
 
   final LogRecordFormatter wrappedFormatter;
-
-  AnonymizationType anonymizationType;
 
   @override
   StringBuffer formatToStringBuffer(LogRecord rec, StringBuffer sb) {
@@ -80,14 +73,7 @@ class AnonymizingFormatter extends LogRecordFormatter {
     return masked;
   }
 
-  /// [input] with sign-in credentials masked: for a text that leaves the app
-  /// outside a formatter, such as a line of a crash report's log.
-  static String maskCredentials(String input) => _apply(_credentialRules, input);
-
-  /// [input] with credentials masked, and personal data too unless
-  /// [anonymizationType] is [AnonymizationType.none].
-  String sanitize(String input) {
-    final masked = maskCredentials(input);
-    return anonymizationType == AnonymizationType.none ? masked : _apply(_personalRules, masked);
-  }
+  /// [input] with sign-in credentials and personal data masked: for a text that
+  /// leaves the app outside a formatter, such as a line of a crash report's log.
+  static String sanitize(String input) => _apply(_personalRules, _apply(_credentialRules, input));
 }

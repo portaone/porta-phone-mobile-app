@@ -116,14 +116,7 @@ MobileRemoteLoggingInfo? _mobileRemoteLoggingFromJson(Object? json) {
 /// still read; the app decides what a missing field means.
 @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
 class MobileRemoteLoggingInfo {
-  const MobileRemoteLoggingInfo({
-    this.available,
-    this.enabled,
-    this.level,
-    this.anonymization,
-    this.expiresAt,
-    this.path,
-  });
+  const MobileRemoteLoggingInfo({this.available, this.enabled, this.level, this.expiresAt, this.path});
 
   /// Whether the deployment has a log receiver at all.
   final bool? available;
@@ -134,9 +127,6 @@ class MobileRemoteLoggingInfo {
 
   /// The lowest level to send, a `package:logging` level name (`INFO`, `FINE`, ...).
   final String? level;
-
-  /// Whether personal data must be masked before a record leaves the device.
-  final bool? anonymization;
 
   /// When the app must stop sending, even if it does not hear from the core again.
   final DateTime? expiresAt;
@@ -155,17 +145,16 @@ class MobileRemoteLoggingInfo {
           other.available == available &&
           other.enabled == enabled &&
           other.level == level &&
-          other.anonymization == anonymization &&
           other.expiresAt == expiresAt &&
           other.path == path;
 
   @override
-  int get hashCode => Object.hash(available, enabled, level, anonymization, expiresAt, path);
+  int get hashCode => Object.hash(available, enabled, level, expiresAt, path);
 
   @override
   String toString() =>
       'MobileRemoteLoggingInfo(available: $available, enabled: $enabled, level: $level, '
-      'anonymization: $anonymization, expiresAt: $expiresAt, path: $path)';
+      'expiresAt: $expiresAt, path: $path)';
 }
 
 @freezed

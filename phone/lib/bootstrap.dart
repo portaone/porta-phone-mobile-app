@@ -114,7 +114,7 @@ Future<AppDependencies> _bootstrap({
   // final token = secureStorage.readToken();
   // print('bootstrap: secureStorage token: ${token != null ? '***' : 'null'}');
   final appPreferences = deps.share(roots.appPreferences);
-  final userLocalDatasource = deps.share<UserLocalDatasource>(UserLocalDatasourcePrefsImpl(appPreferences));
+  deps.share<UserLocalDatasource>(UserLocalDatasourcePrefsImpl(appPreferences));
   // Asked once: a watch face does not change shape while the app runs, and
   // the answer decides how watch screens are laid out from the first frame.
   deps.share(await queryScreenShape());
@@ -237,7 +237,6 @@ Future<AppDependencies> _bootstrap({
         appInfo,
         secureStorage,
         featureAccess: featureAccess,
-        userLocalDatasource: userLocalDatasource,
       ),
     ),
   );

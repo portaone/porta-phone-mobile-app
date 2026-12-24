@@ -129,7 +129,6 @@ void main() {
                 available: true,
                 enabled: true,
                 level: 'FINE',
-                anonymization: false,
                 expiresAt: expiresAt,
                 path: '/mobile-logs',
               ),
@@ -144,7 +143,6 @@ void main() {
           available: true,
           enabled: true,
           level: 'FINE',
-          anonymization: false,
           expiresAt: expiresAt,
           path: '/mobile-logs',
         ),
@@ -152,12 +150,11 @@ void main() {
       expect(mapper.systemInfoFromApi(fromCore(null)).core.mobileRemoteLogging, isNull);
     });
 
-    test('missing fields take the safe defaults: off, anonymized', () {
+    test('missing fields take the safe default: off', () {
       final info = mapper.systemInfoFromApi(fromCore(const api.MobileRemoteLoggingInfo())).core.mobileRemoteLogging!;
 
       expect(info.available, isFalse);
       expect(info.enabled, isFalse);
-      expect(info.anonymization, isTrue);
       expect(info.level, isNull);
       expect(info.expiresAt, isNull);
       expect(info.path, isNull);
@@ -170,7 +167,6 @@ void main() {
             available: true,
             enabled: true,
             level: 'INFO',
-            anonymization: true,
             expiresAt: expiresAt,
             path: '/mobile-logs',
           ),

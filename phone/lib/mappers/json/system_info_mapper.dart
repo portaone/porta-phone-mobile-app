@@ -70,7 +70,6 @@ mixin SystemInfoJsonMapper {
       available: map['available'] == true,
       enabled: map['enabled'] == true,
       level: map['level'] as String?,
-      anonymization: map['anonymization'] != false,
       expiresAt: expiresAt != null ? DateTime.tryParse(expiresAt) : null,
       path: map['path'] as String?,
     );
@@ -81,7 +80,6 @@ mixin SystemInfoJsonMapper {
       'available': info.available,
       'enabled': info.enabled,
       'level': info.level,
-      'anonymization': info.anonymization,
       'expires_at': info.expiresAt?.toUtc().toIso8601String(),
       'path': info.path,
     };

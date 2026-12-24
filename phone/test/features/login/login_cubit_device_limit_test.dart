@@ -721,8 +721,10 @@ void main() {
   test('the token of a waiting login is taken out of the log', () {
     const line = 'response body: {"code":"device_limit_reached","pending_login_token":"$_pendingLoginToken"}';
 
-    final formatted = AnonymizingFormatter(anonymizationType: AnonymizationType.full)
-        .formatToStringBuffer(LogRecord(Level.INFO, line, 'test'), StringBuffer());
+    final formatted = const AnonymizingFormatter().formatToStringBuffer(
+      LogRecord(Level.INFO, line, 'test'),
+      StringBuffer(),
+    );
 
     expect('$formatted', isNot(contains(_pendingLoginToken)));
     expect('$formatted', contains('[REDACTED_PENDINGLOGINTOKEN]'));

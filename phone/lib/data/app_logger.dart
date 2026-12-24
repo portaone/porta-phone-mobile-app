@@ -25,8 +25,7 @@ class AppLogger implements Disposable {
     // keeps its records.
     await _current?._release();
 
-    // Anonymization is intentionally applied only to remote logs.
-    // Console output is not anonymized to preserve full detail for local debugging.
+    // The console is the one output that is not anonymized, to keep the full detail for local debugging.
     final console = _ConsoleAppender(level: config.logLevel)..attachToLogger(Logger.root);
 
     final instance = AppLogger._(remoteLoggingService, getLabels, console);

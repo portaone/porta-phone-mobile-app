@@ -54,9 +54,8 @@ Nothing changed - no line.
 
 ## The identity field
 
-Every remote record carries `identity`, read for every record from the session store and the
-cached user info: `{}` when nobody is signed in, `userId` and `tenantId` with anonymization on, the
-numbers too with it off.
+Every remote record carries `identity`, read for every record from the session store: `{}` when
+nobody is signed in, `userId` and `tenantId` otherwise, never the numbers.
 Do not write the user or their numbers into a line to find their logs - search by `identity`.
 
 ## Checking a change

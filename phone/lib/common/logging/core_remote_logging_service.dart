@@ -43,8 +43,7 @@ enum RemoteLoggingState {
 /// Sends the app's logs to the log receiver of WebTrit Core.
 ///
 /// The core decides, through `mobile_remote_logging` of its system info,
-/// whether logs are sent, from which level, whether they are anonymized and
-/// until when. Until the app knows that, the records are kept in a bounded
+/// whether logs are sent, from which level and until when. Until the app knows that, the records are kept in a bounded
 /// buffer, so that a session the core turns logging on for still has its
 /// start; they are sent once the config says so and dropped once it says no.
 ///
@@ -222,7 +221,7 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
   }
 
   static bool _sameSending(RemoteLoggingConfig a, RemoteLoggingConfig b) =>
-      a.enabled == b.enabled && a.anonymization == b.anonymization && a.level == b.level && a.endpoint == b.endpoint;
+      a.enabled == b.enabled && a.level == b.level && a.endpoint == b.endpoint;
 
   void _notifyMinLevel() {
     final level = minLevel;
@@ -256,16 +255,12 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
 
   void _replaceAppender(RemoteLoggingConfig config) {
     final old = _appender;
-    final formatter = AnonymizingFormatter(
-      anonymizationType: config.anonymization ? AnonymizationType.full : AnonymizationType.none,
-      wrappedFormatter: const RemoteFormatter(),
-    );
     _appender = _appenderFactory(
       endpoint: config.endpoint!,
       minLevel: _effectiveLevel(config),
-      formatter: formatter,
+      formatter: const AnonymizingFormatter(wrappedFormatter: RemoteFormatter()),
       labels: _labels,
-      identityFields: () => _identityFields(anonymized: config.anonymization),
+      identityFields: _identityFields,
     );
     // First, whatever level the receiver takes: the records after it do not carry these labels.
     if (_details.isNotEmpty) _appender!.handleUnfiltered(LogRecord(Level.INFO, _details, _logger.name));
@@ -338,20 +333,14 @@ class CoreRemoteLoggingService implements RemoteLoggingService {
     await appender?.dispose();
   }
 
-  /// The `identity` field of the records, from who the app acts as: the ids always, the numbers only
-  /// while [anonymized] is off - the anonymization of the config decides what of it goes out, as it decides
-  /// the masking.
-  Map<String, String> _identityFields({required bool anonymized}) {
+  /// The `identity` field of the records, from who the app acts as: the ids, never the
+  /// numbers.
+  Map<String, String> _identityFields() {
     final identity = _readIdentity?.call();
     if (identity == null) return const {};
-    final numbers = anonymized ? null : identity.numbers;
     return {
       if (identity.userId.isNotEmpty) 'userId': identity.userId,
       if (identity.tenantId.isNotEmpty) 'tenantId': identity.tenantId,
-      if (numbers?.main case final main? when main.isNotEmpty) 'number': main,
-      if (numbers?.ext case final ext? when ext.isNotEmpty) 'ext': ext,
-      if (numbers?.additional case final additional? when additional.isNotEmpty)
-        'additionalNumbers': additional.join(', '),
     };
   }
 

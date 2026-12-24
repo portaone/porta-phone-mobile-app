@@ -12,16 +12,10 @@ import 'package:webtrit_phone/models/models.dart';
 /// cleared on logout, while the logging settings must outlive it so that a
 /// logged-out app keeps logging where the core asked it to.
 class RemoteLoggingConfig extends Equatable {
-  const RemoteLoggingConfig({
-    required this.enabled,
-    required this.anonymization,
-    this.level,
-    this.expiresAt,
-    this.endpoint,
-  });
+  const RemoteLoggingConfig({required this.enabled, this.level, this.expiresAt, this.endpoint});
 
   /// Remote logging off. What an absent `mobile_remote_logging` block means.
-  static const disabled = RemoteLoggingConfig(enabled: false, anonymization: true);
+  static const disabled = RemoteLoggingConfig(enabled: false);
 
   /// Builds the settings from the block of a core that answered at [tenantUrl].
   ///
@@ -35,7 +29,6 @@ class RemoteLoggingConfig extends Equatable {
 
     return RemoteLoggingConfig(
       enabled: true,
-      anonymization: info.anonymization,
       level: _parseLevel(info.level),
       expiresAt: info.expiresAt?.toUtc(),
       endpoint: buildEndpoint(tenantUrl, path),
@@ -44,9 +37,6 @@ class RemoteLoggingConfig extends Equatable {
 
   /// Whether the core asked for logs. Use [isActiveAt] to also honour [expiresAt].
   final bool enabled;
-
-  /// Whether personal data is masked before a record is sent.
-  final bool anonymization;
 
   /// The lowest level to send; null leaves the choice to the app.
   final Level? level;
@@ -107,7 +97,6 @@ class RemoteLoggingConfig extends Equatable {
 
   Map<String, Object?> toJson() => {
     'enabled': enabled,
-    'anonymization': anonymization,
     'level': level?.name,
     'expires_at': expiresAt?.toUtc().toIso8601String(),
     'endpoint': endpoint?.toString(),
@@ -122,7 +111,6 @@ class RemoteLoggingConfig extends Equatable {
       final endpoint = map['endpoint'] as String?;
       return RemoteLoggingConfig(
         enabled: map['enabled'] == true,
-        anonymization: map['anonymization'] != false,
         level: _parseLevel(map['level'] as String?),
         expiresAt: expiresAt != null ? DateTime.tryParse(expiresAt) : null,
         endpoint: endpoint != null ? Uri.tryParse(endpoint) : null,
@@ -133,7 +121,7 @@ class RemoteLoggingConfig extends Equatable {
   }
 
   @override
-  List<Object?> get props => [enabled, anonymization, level, expiresAt, endpoint];
+  List<Object?> get props => [enabled, level, expiresAt, endpoint];
 
   @override
   bool get stringify => true;
