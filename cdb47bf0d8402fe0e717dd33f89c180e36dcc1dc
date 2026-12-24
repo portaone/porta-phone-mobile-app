@@ -89,6 +89,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "378bb84a_1313a55c",
+        "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 60,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T13:10:18Z",
+      "side": 1,
+      "message": "To clarify: the file was sent through the API. Our app cannot send it: \"Contact\" writes only the name, numbers and emails, and a `.vcf` picked through \"File\" goes as an ordinary file.",
+      "parentUuid": "0080fb3b_66536fe8",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "6e7ee2ef_f92f6cc1",
         "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
         "patchSetId": 8
