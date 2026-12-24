@@ -379,7 +379,7 @@
     "details": {
       "__details": "Configuration for the Contact Details screen, determining layout and available interactions.",
       "actions": {
-        "__actions": "Defines the set of interactive actions (buttons or icons) available across different sections of the screen. Strings must match the 'ContactAction' enum names (e.g., 'chat', 'voiceCall', 'videoCall'). Invalid strings are ignored.",
+        "__actions": "Defines the set of interactive actions (buttons or icons) available across different sections of the screen. Strings must match the 'ContactAction' enum names (e.g., 'chat', 'voiceCall', 'videoCall'). Invalid strings are ignored. A list with the single word 'none' leaves the section without actions; an empty list counts as omitted.",
         "appBar": null,
         "__appBar": "Actions displayed in the top application bar (header). If omitted or null, defaults to ['chat']. Common value: 'chat'.",
         "phoneTile": null,

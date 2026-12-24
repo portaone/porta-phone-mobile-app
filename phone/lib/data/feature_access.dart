@@ -827,6 +827,12 @@ abstract final class ContactsMapper {
   static const Set<ContactAction> _defaultAppBarActions = {ContactAction.chat};
   static const Set<ContactAction> _defaultEmailActions = {ContactAction.sendEmail};
 
+  /// The word a theme writes to leave a place without actions.
+  ///
+  /// An empty list cannot say it: that is how a place nobody configured is
+  /// stored.
+  static const _noActions = 'none';
+
   static final Map<String, ContactAction> _actionByName = ContactAction.values.asNameMap();
 
   /// Maps [AppConfig] to [ContactsConfig].
@@ -849,12 +855,17 @@ abstract final class ContactsMapper {
   }
 
   /// Parses a list of raw action strings into a set of [ContactAction] enums.
+  ///
+  /// Words the app does not know are ignored. With no action left the place
+  /// takes the [fallback], unless the list says [_noActions].
   static Set<ContactAction> _parseActions(List<String>? rawActions, {required Set<ContactAction> fallback}) {
     if (rawActions == null) return fallback;
 
     final parsed = rawActions.map((e) => _actionByName[e]).whereType<ContactAction>().toSet();
 
-    return parsed.isEmpty ? fallback : parsed;
+    if (parsed.isEmpty && !rawActions.contains(_noActions)) return fallback;
+
+    return parsed;
   }
 }
 
