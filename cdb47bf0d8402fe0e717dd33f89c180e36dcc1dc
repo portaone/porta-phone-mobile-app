@@ -3,6 +3,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "cf38efc5_3702382d",
+        "filename": "phone/lib/features/messaging/services/attachments_preload_worker.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 205,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T13:06:44Z",
+      "side": 1,
+      "message": "Improvement, not critical: a contact file is downloaded to the recipient\u0027s phone automatically, with no size check and past the \"Download automatically\" limits.\n\nOur client now sends one contact per file and without a photo, a few hundred bytes, so there is no problem today. But if we later add several contacts in one file or their photos, the files can grow to megabytes.\n\nThrough the API it is already possible: on a stand, a 60 MB file that starts with `BEGIN:VCARD` was downloaded in full on a mobile network with a 5 MB limit, although the chat was not opened.\n\nMaybe contacts larger than 1 MB should follow the same limits as other files? The card does not read them anyway (`_maxCardBytes`).",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "b9ab779a_307d6a51",
         "filename": "phone/lib/features/messaging/services/outbox/attachments_outbox_worker.dart",
         "patchSetId": 8
