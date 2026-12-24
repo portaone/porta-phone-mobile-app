@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 
 /// A single contact/number action.
@@ -9,7 +10,13 @@ import 'package:webtrit_phone/l10n/l10n.dart';
 /// popup menu, so the set, labels, icons and ordering of actions never diverge
 /// between the two surfaces (or between different screens that reuse them).
 class NumberAction {
-  const NumberAction({required this.icon, required this.label, required this.onTap, this.primary = false});
+  const NumberAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+    this.identifier,
+  });
 
   /// Icon used when the action is rendered in the inline actions bar.
   final IconData icon;
@@ -22,6 +29,9 @@ class NumberAction {
   /// Whether the action belongs to the inline bar. Non-primary actions are kept
   /// in the overflow menu only, so an action never shows up in both places.
   final bool primary;
+
+  /// Stable automation id of the action's button in the inline bar.
+  final String? identifier;
 }
 
 /// Builds the ordered list of available actions from the provided callbacks.
@@ -70,6 +80,7 @@ List<NumberAction> buildNumberActions(
         label: l10n.callTileActions_contact,
         onTap: onViewContactPressed,
         primary: true,
+        identifier: callTileViewContactId,
       ),
     // Overflow actions: kept in the menu only.
     if (callNumbers.length > 1 && onCallFrom != null)

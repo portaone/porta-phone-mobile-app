@@ -50,7 +50,12 @@ class CallTileActionsBar extends StatelessWidget {
       children: [
         for (final action in actions)
           Expanded(
-            child: _CallTileAction(icon: action.icon, label: action.label, onTap: action.onTap),
+            child: _CallTileAction(
+              icon: action.icon,
+              label: action.label,
+              onTap: action.onTap,
+              identifier: action.identifier,
+            ),
           ),
         if (onMorePressed != null)
           Expanded(
@@ -62,16 +67,18 @@ class CallTileActionsBar extends StatelessWidget {
 }
 
 class _CallTileAction extends StatelessWidget {
-  const _CallTileAction({required this.icon, required this.label, required this.onTap});
+  const _CallTileAction({required this.icon, required this.label, required this.onTap, this.identifier});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final String? identifier;
 
   @override
   Widget build(BuildContext context) {
     final themeData = Theme.of(context);
     return SemanticAction.button(
+      identifier: identifier,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,

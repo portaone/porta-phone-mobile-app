@@ -26,6 +26,7 @@ class ContactTileAdapter extends StatelessWidget {
     required this.expanded,
     required this.onToggleExpanded,
     this.tileKey,
+    this.identifier,
     this.markFavorite = false,
   });
 
@@ -33,6 +34,9 @@ class ContactTileAdapter extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggleExpanded;
   final Key? tileKey;
+
+  /// Stable automation id of the row; see [CallTile.identifier].
+  final String? identifier;
 
   /// Whether a favourite among this contact's numbers is marked in the row.
   final bool markFavorite;
@@ -68,6 +72,7 @@ class ContactTileAdapter extends StatelessWidget {
           builder: (context, callRoutingState) {
             return ContactTile(
               key: tileKey,
+              identifier: identifier,
               markFavorite: markFavorite,
               favorite: contact.isFavorite,
               displayName: contact.displayTitle,
