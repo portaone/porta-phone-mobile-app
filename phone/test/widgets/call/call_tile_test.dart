@@ -310,6 +310,31 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('the Contact action carries its id on the tappable node', (tester) async {
+      final handle = tester.ensureSemantics();
+      var opened = 0;
+
+      await tester.pumpWidget(
+        buildTestable(
+          buildTile(
+            identifier: contactsExtContactTileId,
+            onTap: () {},
+            expanded: true,
+            onChatPressed: () {},
+            onViewContactPressed: () => opened++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final action = find.bySemanticsIdentifier(callTileViewContactId);
+      expectTapTargetSemantics(tester, action, label: 'Contact', identifier: callTileViewContactId, isButton: true);
+      await tapViaSemantics(tester, action);
+      expect(opened, 1);
+
+      handle.dispose();
+    });
+
     testWidgets('inline actions expose their visible label on the tappable node', (tester) async {
       final handle = tester.ensureSemantics();
 

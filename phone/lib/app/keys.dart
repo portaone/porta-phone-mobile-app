@@ -409,6 +409,10 @@ const String callerIdAddMatchId = 'callerIdAddMatch';
 const String callerIdRemoveMatchId = 'callerIdRemoveMatch';
 const String callTileDialId = 'callTileDial';
 const String callTileMenuId = 'callTileMenu';
+
+/// The Contact action of an opened row: the way from the row to the card of
+/// the person.
+const String callTileViewContactId = 'callTileViewContact';
 const String chatInfoCallId = 'chatInfoCall';
 const String chatInfoVideoCallId = 'chatInfoVideoCall';
 
@@ -620,6 +624,9 @@ String keypadKeyId(String text) => switch (text) {
   final digit => '$keypadKeyIdPrefix$digit',
 };
 
+/// The rows of the contacts lists, numbered by position ([numberedId]) on the
+/// row's own node, the one that carries its press. The keys are the same for
+/// every row.
 const String contactsExtContactTileId = 'contactsExtContactTile';
 const contactsExtContactTileKey = Key(contactsExtContactTileId);
 const String contactsLocalContactTileId = 'contactsLocalContactTile';

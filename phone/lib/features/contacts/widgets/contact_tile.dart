@@ -37,6 +37,7 @@ class ContactTile extends StatelessWidget {
     this.copyNumber,
     this.favorite = false,
     this.markFavorite = false,
+    this.identifier,
   });
 
   final String displayName;
@@ -69,6 +70,9 @@ class ContactTile extends StatelessWidget {
 
   /// Whether to draw the star for [favorite] at all.
   final bool markFavorite;
+
+  /// Stable automation id of the row; see [CallTile.identifier].
+  final String? identifier;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +111,7 @@ class ContactTile extends StatelessWidget {
     }
 
     return CallTile(
+      identifier: identifier,
       // A star beside the name, so a filter that keeps only these people is
       // understandable from the unfiltered list too. Off on the screen that
       // keeps favourites in a section of their own, where the star would say

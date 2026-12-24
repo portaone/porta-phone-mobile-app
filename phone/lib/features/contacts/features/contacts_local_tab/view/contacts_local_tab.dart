@@ -74,6 +74,7 @@ class _ContactsLocalTabState extends State<ContactsLocalTab> with AppLifecycleAw
                 final contact = shown[index];
                 return ContactTileAdapter(
                   tileKey: contactsLocalContactTileKey,
+                  identifier: numberedId(contactsLocalContactTileId, index),
                   markFavorite: widget.markFavorites,
                   contact: contact,
                   expanded: _expandedContactId == contact.id,

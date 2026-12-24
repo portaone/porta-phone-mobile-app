@@ -50,6 +50,7 @@ class _ContactsExternalTabState extends State<ContactsExternalTab> {
 
                 return ContactTileAdapter(
                   tileKey: contactsExtContactTileKey,
+                  identifier: numberedId(contactsExtContactTileId, index),
                   markFavorite: widget.markFavorites,
                   contact: contact,
                   expanded: _expandedContactId == contact.id,
