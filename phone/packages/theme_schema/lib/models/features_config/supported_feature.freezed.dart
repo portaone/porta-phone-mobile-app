@@ -412,20 +412,20 @@ $SupportedLoggingConfigCopyWith<SupportedLoggingConfig> get copyWith => _$Suppor
 @override
 bool operator ==(Object other) {
   final _this = this as SupportedLoggingConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SupportedLoggingConfig&&(identical(other.logLevel, _this.logLevel) || other.logLevel == _this.logLevel)&&(identical(other.checkIntervalSec, _this.checkIntervalSec) || other.checkIntervalSec == _this.checkIntervalSec)&&(identical(other.anonymizationEnabled, _this.anonymizationEnabled) || other.anonymizationEnabled == _this.anonymizationEnabled)&&(identical(other.type, _this.type) || other.type == _this.type));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SupportedLoggingConfig&&(identical(other.logLevel, _this.logLevel) || other.logLevel == _this.logLevel)&&(identical(other.checkIntervalSec, _this.checkIntervalSec) || other.checkIntervalSec == _this.checkIntervalSec)&&(identical(other.type, _this.type) || other.type == _this.type));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SupportedLoggingConfig;
-  return Object.hash(runtimeType,_this.logLevel,_this.checkIntervalSec,_this.anonymizationEnabled,_this.type);
+  return Object.hash(runtimeType,_this.logLevel,_this.checkIntervalSec,_this.type);
 }
 
 @override
 String toString() {
   final _this = this as SupportedLoggingConfig;
-  return 'SupportedLoggingConfig(logLevel: ${_this.logLevel}, checkIntervalSec: ${_this.checkIntervalSec}, anonymizationEnabled: ${_this.anonymizationEnabled}, type: ${_this.type})';
+  return 'SupportedLoggingConfig(logLevel: ${_this.logLevel}, checkIntervalSec: ${_this.checkIntervalSec}, type: ${_this.type})';
 }
 
 
@@ -436,7 +436,7 @@ abstract mixin class $SupportedLoggingConfigCopyWith<$Res>  {
   factory $SupportedLoggingConfigCopyWith(SupportedLoggingConfig value, $Res Function(SupportedLoggingConfig) _then) = _$SupportedLoggingConfigCopyWithImpl;
 @useResult
 $Res call({
- String logLevel, int checkIntervalSec, bool anonymizationEnabled, String type
+ String logLevel, int checkIntervalSec, String type
 });
 
 
@@ -453,12 +453,11 @@ class _$SupportedLoggingConfigCopyWithImpl<$Res>
 
 /// Create a copy of SupportedLoggingConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? logLevel = null,Object? checkIntervalSec = null,Object? anonymizationEnabled = null,Object? type = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? logLevel = null,Object? checkIntervalSec = null,Object? type = null,}) {
   return _then(SupportedLoggingConfig(
 logLevel: null == logLevel ? _self.logLevel : logLevel // ignore: cast_nullable_to_non_nullable
 as String,checkIntervalSec: null == checkIntervalSec ? _self.checkIntervalSec : checkIntervalSec // ignore: cast_nullable_to_non_nullable
-as int,anonymizationEnabled: null == anonymizationEnabled ? _self.anonymizationEnabled : anonymizationEnabled // ignore: cast_nullable_to_non_nullable
-as bool,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
