@@ -133,10 +133,11 @@ batches to leave on their own.
 
 `AnonymizingFormatter` masks the message, the error text and the stack trace
 (emails, IP addresses, ports, phone numbers, JWTs and Core session tokens, the
-`token`, `access_token` and `refresh_token` fields, SIP URI user parts and the
-known personal JSON fields), and the error text of the `e` label.
+fields and URL parameters named as a token, passwords, TURN credentials, push
+tokens, SIP URI user parts and the known personal JSON fields), and the error
+text of the `e` label. The values of a failed SQL statement are taken out.
 
-The log file and the log of a crash report go through the same masking, and
+The log file and crash reports go through the same masking, and
 nothing turns it off; only the console prints a record as it is. Remote text
 carries no colour codes, so a rule anchored at a word boundary also sees what
 opens the message.

@@ -159,6 +159,56 @@ void main() {
     );
   });
 
+  test('a credential is masked in every form it is printed in', () {
+    for (final (input, expected) in [
+      ('{"refreshToken":"s3cret"}', '{"refreshToken":"[REDACTED_TOKEN]"}'),
+      ('{"token": "s3cret"}', '{"token":"[REDACTED_TOKEN]"}'),
+      ('{"config_token": "s3cret"}', '{[REDACTED_CONFIGTOKEN]}'),
+      (r'{"password": "a\"s3cret","x":1}', '{[REDACTED_PASSWORD],"x":1}'),
+      ('{"username":"u","credential":"s3cret="}', '{"username":"u","credential":"[REDACTED_CREDENTIAL]"}'),
+      ('{refreshToken: s3cret, expiresAt: null}', '{refreshToken: [REDACTED_TOKEN], expiresAt: null}'),
+      ('https://h/a?config_token=s3cret&x=1#y', 'https://h/a?config_token=[REDACTED_TOKEN]&x=1#y'),
+      ('authorization: Bearer s3cret-value', 'authorization: Bearer [REDACTED_TOKEN]'),
+      ('fcm dAbc_1:APA91bs3cret-x', 'fcm dAbc_1:[REDACTED_PUSHTOKEN]'),
+      ('apns ${'0aF9' * 16}', 'apns [REDACTED_PUSHTOKEN]'),
+    ]) {
+      expect(AnonymizingFormatter.sanitize(input), expected, reason: input);
+      expect(AnonymizingFormatter.sanitize(expected), expected, reason: 'a second pass over $input');
+    }
+  });
+
+  test('a text that only speaks of a token stays', () {
+    for (final text in [
+      'delta: token changed',
+      'Failed to fetch external page token: RequestFailure(statusCode: 500)',
+      'Session(coreUrl: null, token: null)',
+      '{"token":null,"externalPageToken":{"expires_at":"2026"}}',
+      'PushTokensState(errorMessage: null, pushToken: null)',
+    ]) {
+      expect(AnonymizingFormatter.sanitize(text), text);
+    }
+  });
+
+  test('a record loses the values of an SQL statement and keeps its stack trace', () {
+    const error =
+        'SqliteException(5): locked\n  Causing statement: INSERT INTO m VALUES (?), parameters: 1, see you\nat five';
+    final record = LogRecord(
+      Level.SEVERE,
+      '[ctx] An error occurred: $error',
+      'test',
+      Exception(error),
+      StackTrace.fromString('#0 handle (package:app/a.dart:1)'),
+    );
+
+    final text = format(formatter, record);
+
+    expect(text, isNot(contains('see you')));
+    expect(text, isNot(contains('at five')));
+    expect('parameters: <removed>'.allMatches(text), hasLength(2));
+    expect(text, contains('#0 handle (package:app/a.dart:1)'));
+    expect(AnonymizingFormatter.sanitize(record.toString()), isNot(contains('see you')));
+  });
+
   test('the error label sent beside the message is masked too', () {
     final appender = _CapturingAppender(formatter);
 

@@ -3610,7 +3610,7 @@ class CallBloc extends Bloc<CallEvent, CallState> implements CallkeepDelegate {
       if (callkeepError == CallkeepCallRequestError.selfManagedPhoneAccountNotRegistered) {
         CrashlyticsUtils.recordError(
           'CallBloc - $source selfManagedPhoneAccountNotRegistered',
-          information: ['callId: $callId', 'handle: ${handle.value}'],
+          information: ['callId: $callId'],
         );
       } else {
         _logger.warning('$source error: $callkeepError');

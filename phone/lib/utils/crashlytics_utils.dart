@@ -9,6 +9,8 @@ import 'package:api/api.dart';
 import 'package:logging/logging.dart';
 import 'package:stack_trace/stack_trace.dart';
 
+import 'package:webtrit_phone/common/logging/anonymizing_formatter.dart';
+
 import 'crashlytics_repeat_guard.dart';
 import 'crashlytics_sink/crashlytics_sink.dart';
 
@@ -164,43 +166,13 @@ class CrashlyticsUtils {
   /// showed nothing of what led to the event. From `INFO` up it covers minutes.
   static bool logsToCrashlytics(Level level) => level >= Level.INFO;
 
-  /// What stands in a text for the values that were taken out of it.
-  static const sqlValuesRemoved = '<removed>';
-
-  /// The arguments of a request the database client prints with its error:
-  /// `StatementMethod.insert: INSERT ... VALUES (?, ?) with [1, Jane Doe]`.
-  static final _requestArguments = RegExp(r'(StatementMethod\.\w+: .*? with )\[.+\]', dotAll: true);
-
-  /// The parameters SQLite prints after the statement that failed:
-  /// `Causing statement: INSERT ... VALUES (?, ?), parameters: 1, Jane Doe`.
-  /// They run to the end of the text.
-  static final _statementParameters = RegExp(r'(Causing statement.*?, parameters: ).+', dotAll: true);
-
-  /// [text] without the values an SQL statement was run with.
-  ///
-  /// A database error prints the statement that failed together with what was
-  /// bound to it, and that is a row of the user's data: a contact's name and
-  /// number, the text of a message. The statement says what failed; the values
-  /// do not, and they must not leave the device in a crash report.
-  ///
-  /// The text is what is cleaned, not the error: the same words arrive as a
-  /// `SqliteException`, as the error of the database isolate wrapped by the
-  /// client, and as a `StateError` of the client itself.
-  @visibleForTesting
-  static String withoutSqlValues(String text) {
-    if (!text.contains(' with [') && !text.contains(', parameters: ')) return text;
-
-    return text
-        .replaceFirstMapped(_requestArguments, (match) => '${match[1]}[$sqlValuesRemoved]')
-        .replaceFirstMapped(_statementParameters, (match) => '${match[1]}$sqlValuesRemoved');
-  }
-
   /// [error] as it is handed to Crashlytics, which records its text: the
-  /// error itself, or that text [withoutSqlValues] when it held any.
+  /// error itself, or that text cleaned by [AnonymizingFormatter.sanitize]
+  /// when it held a credential, personal data or the values of an SQL statement.
   @visibleForTesting
   static Object? reportable(Object? error) {
     final text = error.toString();
-    final cleaned = withoutSqlValues(text);
+    final cleaned = AnonymizingFormatter.sanitize(text);
 
     return cleaned == text ? error : cleaned;
   }
@@ -365,7 +337,7 @@ class CrashlyticsUtils {
       reportable(exception),
       trace,
       reason: reportable(reason),
-      information: [...information, ...heldBackNote(heldBack)],
+      information: [for (final line in information) AnonymizingFormatter.sanitize('$line'), ...heldBackNote(heldBack)],
       fatal: fatal,
     );
   }

@@ -1,10 +1,12 @@
 import 'package:logging/logging.dart';
 import 'package:logging_appenders/logging_appenders.dart';
 
+import 'sql_values.dart';
+
 /// Masks sign-in credentials and personal data in the text a record is
 /// formatted to. There is no way to turn it off.
 ///
-/// A credential - a session token, a config token, a password - lets whoever
+/// A credential - a session token, a config token, a password, a TURN one - lets whoever
 /// reads the log sign in as the user. Both are masked wherever the text leaves
 /// the app: the receiver of remote logs, the log file a user sends, a crash
 /// report.
@@ -25,20 +27,45 @@ class AnonymizingFormatter extends LogRecordFormatter {
 
   @override
   StringBuffer formatToStringBuffer(LogRecord rec, StringBuffer sb) {
-    final formatted = wrappedFormatter.formatToStringBuffer(rec, StringBuffer()).toString();
-    return sb..write(sanitize(formatted));
+    var formatted = wrappedFormatter.formatToStringBuffer(rec, StringBuffer()).toString();
+    // Part by part: the values of a statement run to the end of the error text, and in the whole
+    // record the stack trace stands behind it.
+    for (final part in [rec.message, if (rec.error != null) '${rec.error}']) {
+      final cleaned = withoutSqlValues(part);
+      if (cleaned != part) formatted = formatted.replaceAll(part, cleaned);
+    }
+    return sb..write(_mask(formatted));
   }
+
+  /// The rest of a JSON string field after its name, an escaped quote in the value included.
+  static const _jsonValue = r'\s*:\s*"(?:[^"\\]|\\.)+"';
 
   static final _credentialRules = <(RegExp, String Function(Match))>[
     // A session token of WebTrit Core is a Phoenix token: `XCP.` and
     // base64url segments when encrypted, `SFMyNTY.` when signed. It runs
     // first, so no other rule takes a piece of it for a number or an address.
     (RegExp(r'\b(?:XCP|SFMyNTY)\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*'), (Match _) => '[REDACTED_TOKEN]'),
-    (RegExp(r'"((?:access_|refresh_)?token)":"[^"]+"'), (Match m) => '"${m[1]}":"[REDACTED_TOKEN]"'),
     (RegExp(r'eyJ[a-zA-Z0-9._-]+'), (Match _) => '[REDACTED_TOKEN]'),
-    (RegExp(r'"config_token":"[^"]+"'), (Match _) => '[REDACTED_CONFIGTOKEN]'),
-    (RegExp(r'"pending_login_token":"[^"]+"'), (Match _) => '[REDACTED_PENDINGLOGINTOKEN]'),
-    (RegExp(r'"password":"[^"]+"'), (Match _) => '[REDACTED_PASSWORD]'),
+    (RegExp('"config_token"$_jsonValue'), (Match _) => '[REDACTED_CONFIGTOKEN]'),
+    (RegExp('"pending_login_token"$_jsonValue'), (Match _) => '[REDACTED_PENDINGLOGINTOKEN]'),
+    (RegExp('"password"$_jsonValue'), (Match _) => '[REDACTED_PASSWORD]'),
+    (RegExp('"credential"$_jsonValue'), (Match _) => '"credential":"[REDACTED_CREDENTIAL]"'),
+    // Any other field named as a token, in either spelling: `refresh_token`, `refreshToken`.
+    (RegExp('"(\\w*token)"$_jsonValue', caseSensitive: false), (Match m) => '"${m[1]}":"[REDACTED_TOKEN]"'),
+    // The same field in a printed Dart map or object, only where the name cannot be a word of a sentence.
+    (
+      RegExp(r'\b(\w+(?:Token|_token)|credential): (?!null\b|[\[{])[^\s,})\]]+'),
+      (Match m) => '${m[1]}: [REDACTED_TOKEN]',
+    ),
+    // A parameter of a URL.
+    (
+      RegExp(r'([?&#](?:\w*token|password)=)(?!\[)[^&#\s"<>,)]+', caseSensitive: false),
+      (Match m) => '${m[1]}[REDACTED_TOKEN]',
+    ),
+    (RegExp(r'\bBearer (?!\[)[A-Za-z0-9._~+/=-]{8,}'), (Match _) => 'Bearer [REDACTED_TOKEN]'),
+    // A push token: the secret half of an FCM one, and an APNs one, which is hex.
+    (RegExp(r':APA91[A-Za-z0-9_-]+'), (Match _) => ':[REDACTED_PUSHTOKEN]'),
+    (RegExp(r'\b[0-9a-fA-F]{64,}\b'), (Match _) => '[REDACTED_PUSHTOKEN]'),
   ];
 
   // The SIP URI rule runs before the e-mail one: `sip:1234@example.com` would
@@ -73,7 +100,9 @@ class AnonymizingFormatter extends LogRecordFormatter {
     return masked;
   }
 
-  /// [input] with sign-in credentials and personal data masked: for a text that
-  /// leaves the app outside a formatter, such as a line of a crash report's log.
-  static String sanitize(String input) => _apply(_personalRules, _apply(_credentialRules, input));
+  /// [text] - one message or the text of one error - as it may leave the app: without credentials,
+  /// personal data and the values an SQL statement was run with.
+  static String sanitize(String text) => _mask(withoutSqlValues(text));
+
+  static String _mask(String input) => _apply(_personalRules, _apply(_credentialRules, input));
 }

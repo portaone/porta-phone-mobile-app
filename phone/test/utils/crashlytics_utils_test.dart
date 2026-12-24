@@ -14,6 +14,7 @@ import 'package:logging/logging.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:stack_trace/stack_trace.dart';
 
+import 'package:webtrit_phone/common/logging/sql_values.dart';
 import 'package:webtrit_phone/utils/crashlytics_utils.dart';
 
 final _url = Uri.parse('https://core.example.com/api/v1/user');
@@ -372,21 +373,21 @@ void main() {
       expect(text, contains('Jane Doe'), reason: 'the client prints the arguments');
 
       expect(
-        CrashlyticsUtils.withoutSqlValues(text),
+        withoutSqlValues(text),
         'Bad state: Tried to send Request (id = 3980): StatementMethod.insert: $insert with [<removed>] '
         'over isolate channel, but the connection was closed!',
       );
     });
 
     test('a request inside a transaction keeps the mark of its executor', () {
-      final cleaned = CrashlyticsUtils.withoutSqlValues(closedConnection([1, '3564', 'Jane Doe'], executor: 7));
+      final cleaned = withoutSqlValues(closedConnection([1, '3564', 'Jane Doe'], executor: 7));
 
       expect(cleaned, contains('with [<removed>] (@7) over isolate channel'));
       expect(cleaned, isNot(contains('Jane Doe')));
     });
 
     test('an argument with a bracket or a comma in it leaves nothing behind', () {
-      final cleaned = CrashlyticsUtils.withoutSqlValues(closedConnection([1, 'Doe, Jane [work]', 'see you at 5]']));
+      final cleaned = withoutSqlValues(closedConnection([1, 'Doe, Jane [work]', 'see you at 5]']));
 
       expect(cleaned, contains('with [<removed>] over isolate channel'));
       expect(cleaned, isNot(contains('Jane')));
@@ -397,7 +398,7 @@ void main() {
       final error = refusedInsert([null, '+15550100']);
       expect(error.toString(), contains('+15550100'), reason: 'SQLite prints the parameters');
 
-      final cleaned = CrashlyticsUtils.withoutSqlValues(error.toString());
+      final cleaned = withoutSqlValues(error.toString());
 
       expect(cleaned, contains('INSERT INTO contacts (name, number) VALUES (?, ?);, parameters: <removed>'));
       expect(cleaned, contains('NOT NULL constraint failed'));
@@ -411,9 +412,9 @@ void main() {
           '  Causing statement: PRAGMA journal_mode=WAL;, parameters: ';
       const noStatement = 'Bad state: Cannot add new events after calling close';
 
-      expect(CrashlyticsUtils.withoutSqlValues(noArguments), same(noArguments), reason: 'a request without arguments');
-      expect(CrashlyticsUtils.withoutSqlValues(noParameters), noParameters, reason: 'SQLite with no parameters');
-      expect(CrashlyticsUtils.withoutSqlValues(noStatement), same(noStatement), reason: 'a text with no statement');
+      expect(withoutSqlValues(noArguments), same(noArguments), reason: 'a request without arguments');
+      expect(withoutSqlValues(noParameters), noParameters, reason: 'SQLite with no parameters');
+      expect(withoutSqlValues(noStatement), same(noStatement), reason: 'a text with no statement');
     });
 
     test(
@@ -433,6 +434,17 @@ void main() {
         expect(reported, contains('parameters: <removed>'));
       },
     );
+
+    test('an error that names a socket address is handed over without its session token', () {
+      final error = Exception(
+        'Connection closed, uri = https://core.example.com/signaling/v1?token=XCP.aB3.k1&force=true',
+      );
+
+      expect(
+        '${CrashlyticsUtils.reportable(error)}',
+        'Exception: Connection closed, uri = https://core.example.com/signaling/v1?token=[REDACTED_TOKEN]&force=true',
+      );
+    });
 
     test('an error the framework reports is cleaned too and keeps its trace, or is left as it is', () {
       final stack = StackTrace.current;
