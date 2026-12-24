@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b9ab779a_307d6a51",
+        "filename": "phone/lib/features/messaging/services/outbox/attachments_outbox_worker.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 295,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T08:05:24Z",
+      "side": 1,
+      "message": "[Major] A crash while a video is being prepared repeats at every app start. The message stays in the outbox, and an attempt is counted only in the error handler, so a crash of the process never reaches attemptsLimit. Seen on Android 8.1 and 10: 3 starts out of 3 crashed, and only wiping the app data helped. The crash itself is to be fixed in the plugin (porta-flutter-plugins PR #8). Suggestion: count the attempt before the compression starts, so that any native crash stops after the limit.",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
