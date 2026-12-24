@@ -69,7 +69,6 @@ SupportedLoggingConfig _$SupportedLoggingConfigFromJson(
 ) => SupportedLoggingConfig(
   logLevel: json['logLevel'] as String? ?? 'INFO',
   checkIntervalSec: (json['checkIntervalSec'] as num?)?.toInt() ?? 15,
-  anonymizationEnabled: json['anonymizationEnabled'] as bool? ?? true,
   type: json['type'] as String? ?? 'loggingConfig',
 );
 
@@ -78,7 +77,6 @@ Map<String, dynamic> _$SupportedLoggingConfigToJson(
 ) => <String, dynamic>{
   'logLevel': instance.logLevel,
   'checkIntervalSec': instance.checkIntervalSec,
-  'anonymizationEnabled': instance.anonymizationEnabled,
   'type': instance.type,
 };
 
@@ -97,7 +95,6 @@ const _$SupportedLoggingConfigJsonSchema = {
           'How often the RTP traffic monitor checks for traffic, in seconds.',
       'default': 15,
     },
-    'anonymizationEnabled': {'type': 'boolean', 'default': true},
     'type': {
       'type': 'string',
       'description': 'The discriminator. Always `loggingConfig`.',
