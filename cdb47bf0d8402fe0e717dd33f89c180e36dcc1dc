@@ -16,6 +16,23 @@
       "message": "[Major] A crash while a video is being prepared repeats at every app start. The message stays in the outbox, and an attempt is counted only in the error handler, so a crash of the process never reaches attemptsLimit. Seen on Android 8.1 and 10: 3 starts out of 3 crashed, and only wiping the app data helped. The crash itself is to be fixed in the plugin (porta-flutter-plugins PR #8). Suggestion: count the attempt before the compression starts, so that any native crash stops after the limit.",
       "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0080fb3b_66536fe8",
+        "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 60,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T11:47:19Z",
+      "side": 1,
+      "message": "A contact with a large photo freezes the app every time the chat with it is opened.\n\nHow to reproduce (checked on a stand, Redmi 9C with Android 10 and Huawei DUB-LX1 with Android 8.1):\n1. From another account, send a 725 KB `.vcf` contact with a 1200x1200 photo to a chat.\n2. Open that chat.\n\nThe app does not respond for 20 s on the Redmi 9C and 15 s on the Huawei, and the system shows \"PortaPhone isn\u0027t responding\". With a 720x720 photo (209 KB) there is no freeze.\n\nA deliberately crafted file needs only 127 KB: 28 s and 20 s. If the app is closed and the chat is opened again, it freezes the same way, so one such contact effectively blocks access to the chat.\n\nThe cause: `VCard.read` runs on the main thread, and `_unfold` (`vcard.dart:122,124`) appends each line to the text collected so far. The whole text is copied every time, so the time grows four times with each doubling of the file. The 1 MB `_maxCardBytes` limit does not protect from this.",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
