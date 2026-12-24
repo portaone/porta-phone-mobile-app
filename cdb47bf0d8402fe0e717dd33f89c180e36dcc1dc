@@ -120,6 +120,23 @@
       "message": "A tap on a received contact card places a call at once when the contact has one number. Maybe it would be better to show the menu, as for a contact with several numbers?\n\nIn the contact list the numbers are the user\u0027s own, but here the number and the name are written by the sender. An accidental tap in the chat already starts a call, including to a premium or international number. Service codes are dialled the same way: for a contact with the number `*72555411` Core sent `SIP call [sip:*72555411@...]` (the stand\u0027s switch refused it, 403).\n\nHow to reproduce: from another account, send a `.vcf` contact with one number, open the chat and tap the card once. Checked on a stand, Redmi 9C, Android 10.",
       "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ffa011cc_4eb27e00",
+        "filename": "phone/lib/utils/media_head.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T13:18:54Z",
+      "side": 1,
+      "message": "Improvement, not critical: the `maxIndexBytes` limit (4 MB) applies only to an index at the end of the file. If `moov` is at the start, it is downloaded in full, whatever its size.\n\nOur app cannot send such a video, because it re-encodes videos, but the API can. On a stand, a 60 MB video with an inflated `moov` was downloaded in full on Wi-Fi with a 25 MB limit, although the chat was not opened. For an ordinary 34 MB video it was 0.75 MB.\n\nMaybe the same limit should apply to an index at the start as well?",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
