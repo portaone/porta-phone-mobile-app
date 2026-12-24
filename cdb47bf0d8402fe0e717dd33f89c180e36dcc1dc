@@ -20,6 +20,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "4c51c685_590cbf70",
+        "filename": "phone/lib/features/messaging/utils/video_compressor.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 127,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T12:10:54Z",
+      "side": 1,
+      "message": "Do we want to remove the recording location from a video before it is sent?\n\nThe comment here says the converted file carries none of the original\u0027s metadata, but on Android the location and the recording time stay in it. Checked on a stand:\n- Android 8.1 (Huawei DUB-LX1), a video from the gallery: after compression the location is in the file Core received. This was a build with the video crash on Android 8.1 fixed, without the fix no video is sent from there at all.\n- Android 9 (emulator), a video sent through \"File\", not compressed: the location reaches Core too.\n- Android 17 (Pixel 9): the location does not reach Core, most likely the system itself removes it.\n\nSo on old Android versions the recipient can find out where the video was recorded.\n\nFor comparison, Signal on Android checks a video for a location (`containsLocation` in `StreamingTranscoder.java`) and, if there is one, transcodes the video even when no compression is needed. Maybe do the same here and not carry the location over during compression? And should it stay when a video is sent through \"File\"?",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "0080fb3b_66536fe8",
         "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
         "patchSetId": 8
