@@ -137,6 +137,23 @@
       "message": "Improvement, not critical: the `maxIndexBytes` limit (4 MB) applies only to an index at the end of the file. If `moov` is at the start, it is downloaded in full, whatever its size.\n\nOur app cannot send such a video, because it re-encodes videos, but the API can. On a stand, a 60 MB video with an inflated `moov` was downloaded in full on Wi-Fi with a 25 MB limit, although the chat was not opened. For an ordinary 34 MB video it was 0.75 MB.\n\nMaybe the same limit should apply to an index at the start as well?",
       "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "22cf8e69_220543bc",
+        "filename": "phone/pubspec.yaml",
+        "patchSetId": 8
+      },
+      "lineNbr": 114,
+      "author": {
+        "id": 847
+      },
+      "writtenOn": "2026-12-24T15:25:08Z",
+      "side": 1,
+      "message": "The `open_filex` and `v_video_compressor` plugins add `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO` and `READ_EXTERNAL_STORAGE` to the build. It looks like we do not need them: photos, videos and files are picked in a system window, so the app gets access only to what the user picked, and received files are opened from the app\u0027s own copy. Google Play also asks for a separate justification for access to all photos and videos.\n\nCould we remove them in our `AndroidManifest.xml` with `tools:node\u003d\"remove\"`? I tried such a build on Android 8.1, 10 and 15: picking and sending photos and videos, opening received files and saving a photo to the gallery work without these permissions.\n\n`WRITE_EXTERNAL_STORAGE` is better kept: it is needed to save to the gallery on Android 9 and older.",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
