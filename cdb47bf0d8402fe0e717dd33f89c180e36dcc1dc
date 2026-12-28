@@ -18,6 +18,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "97418e34_3d72fd96",
+        "filename": "phone/lib/features/messaging/services/attachments_preload_worker.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 205,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T14:50:16Z",
+      "side": 1,
+      "message": "Fixed on the server side, in Core change 381067. A file is a contact now only as a small\ncard that Core writes itself (names, numbers, e-mail addresses, at most 10 contacts). A\ncontact over 1 MB is refused at upload. The same file in an incoming MMS is stored as a\nplain file, so it follows the same download limits as other files, as you proposed. Your\n60 MB file would be refused.\n\nSo the app keeps fetching a contact\u0027s card without a size check: a card cannot be large any\nmore.",
+      "parentUuid": "cf38efc5_3702382d",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "b9ab779a_307d6a51",
@@ -172,6 +190,24 @@
       "side": 1,
       "message": "To clarify: the file was sent through the API. Our app cannot send it: \"Contact\" writes only the name, numbers and emails, and a `.vcf` picked through \"File\" goes as an ordinary file.",
       "parentUuid": "0080fb3b_66536fe8",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a2a88644_c5a6c6a4",
+        "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 60,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T14:50:16Z",
+      "side": 1,
+      "message": "Confirmed, thank you. Fixed on both sides.\n\nIn the app (patch set 14): the reader joins a continued line once and no longer searches the\nwhole text again, so a 752 KB card that took 563 ms here takes 4 ms. It takes at most 10\ncontacts of a file and 10 numbers of a contact.\n\nIn Core (change 381067): a contact from any source, an upload or an incoming MMS, is read\nand stored as a new small card written by our rules: names, numbers and e-mail addresses\nonly, with the same limits. The photo is dropped. So your card would reach the clients as a\nfew hundred bytes.\n\nThe kind \"contact\" is meant for the small cards our own clients write by our rules. A vCard\nthat should arrive as it is, with its photo and all, is uploaded with the kind \"file\"; the\nAPI doc says so now.",
+      "parentUuid": "378bb84a_1313a55c",
       "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
