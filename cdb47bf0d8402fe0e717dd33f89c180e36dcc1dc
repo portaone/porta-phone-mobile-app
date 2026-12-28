@@ -229,6 +229,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "06f4516b_e8117da2",
+        "filename": "phone/lib/features/messaging/widgets/attachments/contact_attachment_card.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T15:14:02Z",
+      "side": 1,
+      "message": "Agreed. In patch set 15 a contact with one number opens the same list as a contact with\nseveral, and only a tap on the number itself calls it. The list shows the whole number.\n\nA number from a card is also cleaned now by the same rule as the keypad (digits, *, # and +),\nso a card cannot pass any other text to a call. A service code stays callable, as on the\nkeypad, but the user sees it and has to tap it.",
+      "parentUuid": "6e7ee2ef_f92f6cc1",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "ffa011cc_4eb27e00",
