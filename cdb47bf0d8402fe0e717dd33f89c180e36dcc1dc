@@ -123,6 +123,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e396ad74_67fd62f8",
+        "filename": "phone/lib/features/messaging/utils/video_compressor.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 127,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T13:58:39Z",
+      "side": 1,
+      "message": "Confirmed for Android, thank you: Media3 carried the source\u0027s metadata over, so the comment\nhere was wrong. Fixed in the fork (porta-flutter-plugins, the v_video_compressor pull\nrequest): a converted video now carries no location, recording time or XMP of the original;\nthe orientation is kept. Checked on emulators: on Android 8.1 a location stored either way\n(the Android camera\u0027s and the iPhone\u0027s) was in the sent file before the fix and is not there\nafter it; on Android 12 the same for the iPhone form, which that Android does not hide from\nthe app. On iOS the export the app uses writes no metadata (by reading the code, not checked\non a device).\n\nA video sent through \"File\" is sent as a file, unchanged, as a document is.\n\nAbout the server: 100% agree that it should be cleaned on the server too. But we postponed\nmedia processing on the server, so it will come only with that second stage; until then the\nclient is the only place.",
+      "parentUuid": "f51e952e_4c462016",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0080fb3b_66536fe8",
