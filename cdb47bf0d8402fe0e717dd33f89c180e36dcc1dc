@@ -52,6 +52,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "32f18aa0_7b6077f4",
+        "filename": "phone/lib/features/messaging/utils/attachment_actions.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T12:20:18Z",
+      "side": 1,
+      "message": "Done in patch set 9. The copy of an opened file is kept inside the cache of attachments now:\nit is counted in its size, removed by \"Clear\" and at sign-out, and lives a day at most.\n\"Clear\" and sign-out also remove the copies the share plugin keeps on Android.\n\nThe cleanup no longer waits for a restart: one worker passes at start and every hour over\nthe cache and the outbox.",
+      "parentUuid": "435252dc_cd8edcab",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "4c51c685_590cbf70",
