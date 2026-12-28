@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "960622f9_f8475d2c",
+        "filename": "phone/ios/Runner/WebRTCAudioEngineGate.swift",
+        "patchSetId": 11
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-28T21:10:00Z",
+      "side": 1,
+      "message": "MAJOR: WebRTC can switch off the audio session during a live call.\n\n- Cause: the old code called audioSessionDidActivate when CallKit activated the session. Nothing does now, so RTCAudioSession.activationCount stays 0. At 0, updateAudioSessionAfterEvent calls setActive:NO when an interruption ends, when media services are lost or reset, and when the app comes to the front while marked as interrupted.\n- Effect: the call can lose its audio, for example after a cellular call interrupts it.\n- Evidence: this is in the public WebRTC source; I could not inspect the binary. Upstream fixed the same problem in webrtc-sdk/webrtc PR #360, merged on December 15, after the version pinned here (150.7871.10).\n- Fix: call RTCAudioSession\u0027s audioSessionDidActivate before opening the engine and audioSessionDidDeactivate after shutting it. Please check on an iPhone with a cellular call during ours.",
+      "revId": "b710bb81c305f5a570a2a3436918fd467daec8a0",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ec5f1b86_95c18aea",
+        "filename": "phone/pubspec.yaml",
+        "patchSetId": 11
+      },
+      "lineNbr": 247,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-28T21:10:00Z",
+      "side": 1,
+      "message": "MEDIUM: the new pin is also a WebRTC upgrade on every platform, and the commit message mentions only setEngineAvailable.\n\n- Cause: po/1.6.3-6 moves flutter_webrtc from 1.6.3 to 1.8.0, and WebRTC on Android from 150.7871.04 to 150.7871.10.\n- Effect: 150.7871.10 turns on post-quantum DTLS key exchange by default, and 1.8.0 also changes camera constraints on Android. If calls or the camera break after this, it will be hard to trace it to an iOS microphone fix.\n- Fix: say it in the commit message or make the upgrade a change of its own, and test Android calls and the connection to the gateway.",
+      "revId": "b710bb81c305f5a570a2a3436918fd467daec8a0",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
