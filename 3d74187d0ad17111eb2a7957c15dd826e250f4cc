@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "045860c6_23ecd854",
+        "filename": "callkeep/webtrit_callkeep_ios/ios/webtrit_callkeep_ios/Sources/webtrit_callkeep_ios/WebtritCallkeepPlugin.m",
+        "patchSetId": 10
+      },
+      "lineNbr": 2489,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-28T21:09:59Z",
+      "side": 1,
+      "message": "MEDIUM: the late activation can affect the next call. It takes effect with 377309, where the gate is registered.\n\n- Cause: _audioSessionActive is set even when CallKit has no call of ours, and only a deactivation, a reset or a tear-down clears it. The log in the ticket shows no deactivation after the late activation.\n- Effect: the next call opens the engine from callChanged, before its own activation, and configureAudioSessionForNextCall is skipped. When CallKit then activates the session for that call, the answer has not changed, so the gate is not told and an engine that failed to start is not started again.\n- Fix: open the engine anew on every activation (shut, then open), and don\u0027t carry an activation that came with no call over to a later call. Please check on an iPhone: end a conference until the late activation appears, then make and receive a call.",
+      "revId": "3d74187d0ad17111eb2a7957c15dd826e250f4cc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
