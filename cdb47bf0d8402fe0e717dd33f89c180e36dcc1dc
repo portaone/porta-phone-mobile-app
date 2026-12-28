@@ -35,6 +35,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4b7de21c_d190edb8",
+        "filename": "phone/lib/features/messaging/services/outbox/attachments_outbox_worker.dart",
+        "patchSetId": 8
+      },
+      "lineNbr": 295,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T12:59:22Z",
+      "side": 1,
+      "message": "Done in patch set 12, a little differently from your proposal: a conversion the app ended\nin is counted on its own, apart from ordinary failures. At start, a file still marked as\nbeing prepared was left by a process that ended, so it is counted then. After 3 such ends\nthe file fails without another conversion and the app starts. With the common limit it\nwould have been 7 crashes before that.\n\nThe crash itself stays for the plugin\u0027s pull request.",
+      "parentUuid": "b9ab779a_307d6a51",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "435252dc_cd8edcab",
