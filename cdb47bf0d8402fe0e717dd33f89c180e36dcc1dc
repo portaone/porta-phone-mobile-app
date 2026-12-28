@@ -189,6 +189,24 @@
       "message": "The `open_filex` and `v_video_compressor` plugins add `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO` and `READ_EXTERNAL_STORAGE` to the build. It looks like we do not need them: photos, videos and files are picked in a system window, so the app gets access only to what the user picked, and received files are opened from the app\u0027s own copy. Google Play also asks for a separate justification for access to all photos and videos.\n\nCould we remove them in our `AndroidManifest.xml` with `tools:node\u003d\"remove\"`? I tried such a build on Android 8.1, 10 and 15: picking and sending photos and videos, opening received files and saving a photo to the gallery work without these permissions.\n\n`WRITE_EXTERNAL_STORAGE` is better kept: it is needed to save to the gallery on Android 9 and older.",
       "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "aa444b5f_5d176700",
+        "filename": "phone/pubspec.yaml",
+        "patchSetId": 8
+      },
+      "lineNbr": 114,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-28T12:40:21Z",
+      "side": 1,
+      "message": "Done in patch set 10: the four read permissions are removed in the app\u0027s manifest, as you\nproposed. WRITE_EXTERNAL_STORAGE (up to Android 9) stays, and is now declared in our own\nmanifest too, so saving to the gallery does not depend on a plugin\u0027s manifest.",
+      "parentUuid": "22cf8e69_220543bc",
+      "revId": "cdb47bf0d8402fe0e717dd33f89c180e36dcc1dc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
