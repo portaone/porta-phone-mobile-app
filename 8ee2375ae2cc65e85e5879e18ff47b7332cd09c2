@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e1ca3919_73f39fc7",
+        "filename": "phone/lib/features/call/bloc/call_bloc.dart",
+        "patchSetId": 10
+      },
+      "lineNbr": 5100,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-28T21:10:01Z",
+      "side": 1,
+      "message": "MEDIUM: a restored incoming call still leaves the far end connected when iOS refuses the report itself.\n\n- Cause: when reportNewIncomingCall returns an error such as filteredByDoNotDisturb or internal, the call only goes to completeCall, which sends no hangup. The code is older than this change, but it is the same fault the change fixes for a refused answer.\n- Effect: for example, the app restarts during an answered incoming call with Do Not Disturb on. The call disappears from the phone, and the far end stays in it with nobody.\n- Fix: call _endRefusedRestore here too, except for callIdAlreadyTerminated.",
+      "revId": "8ee2375ae2cc65e85e5879e18ff47b7332cd09c2",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
