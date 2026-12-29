@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d5685e5d_7d193f3c",
+        "filename": "phone/lib/features/messaging/services/outbox/attachments_outbox_worker.dart",
+        "patchSetId": 16
+      },
+      "lineNbr": 388,
+      "author": {
+        "id": 690
+      },
+      "writtenOn": "2026-12-29T20:49:07Z",
+      "side": 1,
+      "message": "MEDIUM: a message with files ends as not sent after about 2 minutes when the device has a network but Core cannot be reached.\n\n- Cause: a lost connection is not counted only when the system reports no network at all. Otherwise it is counted, and 7 tries with pauses of 2 to 64 s are spent in about 2 minutes when the requests fail at once. The 5 minute pause is never reached. The worker goes on while the socket is disconnected.\n- Effect: on Wi-Fi without internet, or while Core restarts for a few minutes, the message fails and the user has to notice it and press Retry. In patch set 15 a lost connection cost no tries. Found by reading the code, not reproduced.\n- Fix: before a lost connection is counted, ask ConnectivityService.checkConnection() and don\u0027t count it when Core is not reachable. Or allow more tries, so that the 5 minute pause is really used.",
+      "revId": "33f416426fe317bb7d22616dd2f83bf0ae2e1010",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    }
+  ]
+}
