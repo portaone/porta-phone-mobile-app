@@ -18,6 +18,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e472f417_707fd236",
+        "filename": "phone/lib/features/messaging/bloc/messaging_bloc.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 203,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Fixed in patch set 16, another way than the two proposed. Where a kind of conversation takes no attachments any more, the files of its unsent messages are taken off on connect, before the workers start: a message with a text goes as its text, one of files alone is removed, a failed one stays failed. Failing such a message would leave the user with a message they can do nothing about but delete.\n\nWhere no kind carries attachments at all, the cache is emptied too and nothing is fetched ahead: the settings where it is cleared and limited are not shown then.",
+      "parentUuid": "7be33d0b_52ed8d0f",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c935cacf_e79239b8",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MEDIUM: editing a failed message can delete files the user kept. The same is in the SMS and group cubits.\n\n- Cause: only messages.first goes to replaceOutboxMessage. Kept files that fall into a further message come back as removed, and discardFiles deletes them before they are queued.\n- Effect: a message of 10 files is refused because the limit was lowered to 5. The user presses Edit and Send, and files 6-10 are lost.\n- Fix: discard only the files that are in none of the messages.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9a463b73_58d482b0",
+        "filename": "phone/lib/features/messaging/features/chat_conversation/cubit/conversation_cubit.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 138,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16, in the three cubits: only the files that are in none of the messages are discarded. A test sends a failed message of three files again under a limit of two.",
+      "parentUuid": "c935cacf_e79239b8",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -52,6 +88,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2cf6fd7b_209ef0e8",
+        "filename": "phone/lib/features/messaging/features/conversation_media/widgets/conversation_media_tab_view.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 78,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: no ask from the view while moreFailed is set, only Retry. The test runs the real cubit under the real view: one ask in 30 frames, where the code before it made 31.",
+      "parentUuid": "e61a28ee_7327e3a6",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e9d4ccb3_37d54365",
@@ -65,6 +119,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MEDIUM: max_file_size is not checked for pictures and videos in a chat.\n\n- Cause: both kinds are left out here because they are converted later, but the finished file is not compared with the limit either.\n- Effect: with a lowered limit, a converted video over it is uploaded and refused by Core. If the refusal comes as a broken connection, it is uploaded again without end (see the comment in attachments_outbox_repository.dart).\n- Fix: compare the size of the finished file with maxFileSize before the upload.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5caf4394_49a15300",
+        "filename": "phone/lib/features/messaging/models/attachment_checks.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 96,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: the worker measures what was made against max_file_size of the kind of conversation, and a file over it fails as attachment_too_large before any upload.",
+      "parentUuid": "e9d4ccb3_37d54365",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -86,6 +158,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "5ecad440_723b5ef7",
+        "filename": "phone/lib/features/messaging/models/attachment_checks.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 143,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16, the first way: when a file is added to a failed message that has a size, its kept files start over, made again from the app\u0027s copies and uploaded again, so the size is shared as in a new message. Nothing changes for a chat, for a Retry, or when files are only taken off.",
+      "parentUuid": "da1585dc_2a16d7af",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e5626038_ba613dd6",
@@ -99,6 +189,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MAJOR: 503 uploads_busy fails the message for good in about 7 seconds.\n\n- Cause: the upload rules have no entry for 503 and nothing reads Retry-After. It counts as an ordinary failure: a pause of 1 s and 7 attempts.\n- Effect: Core asks to wait 30 s, so all attempts are spent before the first allowed retry and the user sees the message as not sent. A short 502 or 503 of a proxy does the same.\n- Fix: add a typed error with the time of Retry-After, wait that long and don\u0027t count it. Use a growing pause for other 5xx.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "950605a3_1cbf3e2e",
+        "filename": "phone/lib/features/messaging/services/outbox/attachments_outbox_worker.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 296,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16. uploads_busy is a typed error with the time of Retry-After: the file waits that long (30 s when none is given) and nothing is counted. Any other failure of an upload is counted and waits 2 s, then twice as long each time, 5 minutes at most, and the files of other messages go meanwhile.",
+      "parentUuid": "e5626038_ba613dd6",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -120,6 +228,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8294b2d9_8a70d0c6",
+        "filename": "phone/lib/features/messaging/utils/attachment_preparer.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 552,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: a picture that may be transparent (a PNG with alpha or a palette, a GIF, a WebP with alpha) is drawn on white first, and the JPEG and the thumbnail are made of that. The thumbnail made of a received picture too.\n\nReproduced on an Android 16 emulator through the app\u0027s own preparer: the transparent corner came out 0,0,0 before and 255,255,255 after. On an iPhone simulator the plugin gives white by itself, so nothing changes there.",
+      "parentUuid": "d132de53_5f212c75",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "8cd27536_3d837dd2",
@@ -133,6 +259,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MAJOR: on iOS, leaving the app while a video is converted probably fails the message for good.\n\n- Cause: the iOS fork converts without a background task, and iOS interrupts hardware encoding in the background. Any error of the plugin becomes AttachmentNotPrepared, and the worker then calls setFailure at once, with no retry.\n- Effect: the user sends a long video, locks the phone, and the message ends as not sent. The path in the code is confirmed, the interruption was not tried on a device.\n- Fix: if the app left the front during the conversion, clear the stage and convert again on return. Please check on an iPhone.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d39bf578_3b920016",
+        "filename": "phone/lib/features/messaging/utils/video_compressor.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 164,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16, for any conversion on either platform: when the app was put away at any moment of the stage, a failure of it is not written to the row and not counted, and the file is made again once the app is back in front.\n\nCovered by tests over a stand-in converter; the interruption itself was not tried on an iPhone yet.",
+      "parentUuid": "8cd27536_3d837dd2",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -154,6 +298,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "1033b8a2_e8cfb788",
+        "filename": "phone/lib/features/messaging/utils/voice_recorder.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 114,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: the recorder listens to the plugin\u0027s state, and when the system halts a recording its time stops there and the panel ends the recording and keeps what was recorded, as for a call.\n\nCovered by tests over a stand-in for the plugin; not tried with a real cellular call yet.",
+      "parentUuid": "90f3df07_c1e60e14",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a8f112fc_88fc49d9",
@@ -167,6 +329,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MAJOR: a voice message or audio file can be started during a call.\n\n- Cause: AttachmentPlaybackScope stops the sound only at the moment a call becomes active. Nothing checks for a call that is already active, nor for one that began while the file was downloading.\n- Effect: the sound plays over the call. On iOS play() also configures the shared audio session as speech() (playback, no input), so the far end may stop hearing the user. The iOS effect was not tried on a device.\n- Fix: refuse to start while a call is active, check again after the download, and disable the button during a call.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f8b47e33_c899c451",
+        "filename": "phone/lib/features/messaging/widgets/attachments/attachment_playback.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16. The player of a screen is told that a call has the sound, for a call that begins and for one under way when the screen opens: it stops, starts nothing, and a sound still loading is given up. The play control is off during a call, and nothing is downloaded to be played.\n\nThe same was closed for a video in the viewer, which could be started during a call.",
+      "parentUuid": "a8f112fc_88fc49d9",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -188,6 +368,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8e91f6ff_a81a0e45",
+        "filename": "phone/lib/features/messaging/widgets/attachments/attachment_tile.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 224,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16, with a bound and not the size drawn: every thumbnail, in the tile, the viewer and the list of conversations, is decoded within 1024 pixels a side, never enlarged. The bound is against harm, well over the 320 pixels of our own thumbnails, so those can grow.\n\nThe control itself belongs to the backend: with media processing there (Stage 2) it makes or checks the thumbnail. Until then the app\u0027s own thumbnails are trusted.",
+      "parentUuid": "7de53180_1070926b",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "20d9834e_5de5a36a",
@@ -201,6 +399,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MAJOR: the viewer covers the call screen.\n\n- Cause: showDialog uses the root navigator by default, and the call screen is pushed into the nested router of the main shell.\n- Effect: if a call comes in or is answered while a photo or video is open, the user sees no call controls until they close the viewer.\n- Fix: pass useRootNavigator: false, as ConfirmDialog does, or close the viewer when a call becomes active.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "18228069_151c8d17",
+        "filename": "phone/lib/features/messaging/widgets/attachments/attachment_viewer.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 84,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: useRootNavigator: false.",
+      "parentUuid": "20d9834e_5de5a36a",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -222,6 +438,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "26eb90dd_f92b2f59",
+        "filename": "phone/lib/features/messaging/widgets/message_list_view/compose_bar.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 331,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: the copy is removed, the file is said as one that cannot be read, and the files picked with it are still taken.",
+      "parentUuid": "b04f435e_5f539f1d",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d780829b_768d6aa0",
@@ -235,6 +469,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MEDIUM: Send works while picked files are still being copied.\n\n- Cause: _taking turns off the attach button but not Send.\n- Effect: the user picks five photos and sends after two have appeared: two go, three stay in the bar. In an SMS, files that arrive while the split question is open are sent too, so more paid messages may go than the user agreed to.\n- Fix: turn Send off while _taking.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "89e7cc58_8d3fc3d2",
+        "filename": "phone/lib/features/messaging/widgets/message_list_view/compose_bar.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 500,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: the send arrow is off while the copies are made.",
+      "parentUuid": "d780829b_768d6aa0",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -256,6 +508,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "97c73434_bfaa35ae",
+        "filename": "phone/lib/repositories/messaging/attachments/attachments_outbox_repository.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 382,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16. With no network a break is not counted, as before. With a network it is counted like any passing failure, with the growing pause, and the files of other messages go first meanwhile. No crash report is made when the tries are spent that way.",
+      "parentUuid": "854a29a6_e5784cc3",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "697e9cee_3d9bad03",
@@ -269,6 +539,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "MEDIUM: partial downloads left by a killed app are never cleaned up.\n\n- Cause: trim skips every .part file whatever its age, and a new download takes a new random name.\n- Effect: each kill during a large download leaves a file, up to 200 MB, until the user presses Clear or signs out.\n- Fix: remove .part files older than about an hour.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e4ebfeb9_9bfb8036",
+        "filename": "phone/lib/repositories/messaging/attachments/attachments_repository.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 1064,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: every pass of the cleanup removes .part files that nothing has written to for an hour.",
+      "parentUuid": "697e9cee_3d9bad03",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
@@ -290,6 +578,24 @@
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "09bd1c25_0e11dd2e",
+        "filename": "phone/packages/api/lib/src/api_client.dart",
+        "patchSetId": 15
+      },
+      "lineNbr": 1543,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: an upload is ended with a TimeoutException when the connection takes no part of the file for 60 s, or when no answer comes within 2 minutes of the last part. It is counted.",
+      "parentUuid": "b2b5eaa0_04a0e8e8",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a1499fde_133649a1",
@@ -303,6 +609,24 @@
       "writtenOn": "2026-12-29T13:03:50Z",
       "side": 1,
       "message": "This is why Jenkins votes -1: flutter pub get does not find ../../porta-flutter-plugins, so no test is run.\n\nIt is enough to replace the three path overrides with git ones. I ran the Jenkins phone stage locally in Docker on patch set 15 with only this change: pub get works, 5705 tests of phone/test pass (335 skipped) and all tests of phone/packages pass.\n\n```\n  v_video_compressor:\n    git:\n      url: https://github.com/portaone/porta-flutter-plugins.git\n      ref: d3ac89a07f8db666376d9264e93db62393110c6c\n      path: packages/v_video_compressor\n  video_player_android:\n    git:\n      url: https://github.com/portaone/porta-flutter-plugins.git\n      ref: c2b6f84560cb8455872f83db9bd79e9e927d110f\n      path: packages/video_player_android\n  video_player_avfoundation:\n    git:\n      url: https://github.com/portaone/porta-flutter-plugins.git\n      ref: 21d3b3e2f766d8b4bd9463d8b380115ccf9896b2\n      path: packages/video_player_avfoundation\n```\n\nThen run flutter pub get, add the new pubspec.lock and upload a patch set. These are the current commits of pull requests 6, 7 and 8. Before the merge, please merge those pull requests and name tags here.",
+      "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8c3c75ba_637169e9",
+        "filename": "phone/pubspec.yaml",
+        "patchSetId": 15
+      },
+      "lineNbr": 261,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-29T16:17:33Z",
+      "side": 1,
+      "message": "Done in patch set 16: the three overrides name the commits of pull requests 6, 7 and 8. Tags after the merge.",
+      "parentUuid": "a1499fde_133649a1",
       "revId": "dc81a9d4d91c2bc9341f7fd37fd6a667854315fc",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
