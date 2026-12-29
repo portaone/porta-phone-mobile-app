@@ -26,6 +26,7 @@ mixin VoicemailMapper {
       // the list is the half a refresh always has.
       saved: userVoicemailItem.saved,
       forwardedBy: userVoicemailItem.forwardedBy,
+      transcriptionAvailable: userVoicemailItem.transcriptionAvailable ?? false,
     );
 
     return voicemail;
@@ -48,6 +49,8 @@ mixin VoicemailMapper {
       url: voicemailData.attachmentPath,
       saved: voicemailData.saved,
       forwardedBy: voicemailData.forwardedBy,
+      transcriptionAvailable: voicemailData.transcriptionAvailable,
+      transcription: voicemailData.transcription,
     );
   }
 }

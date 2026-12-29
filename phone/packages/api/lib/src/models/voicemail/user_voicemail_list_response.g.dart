@@ -35,6 +35,7 @@ UserVoicemailSummary _$UserVoicemailSummaryFromJson(
   forwardedBy: json['forwarded_by'] as String?,
   sender: json['sender'] as String?,
   receiver: json['receiver'] as String?,
+  transcriptionAvailable: json['transcription_available'] as bool?,
 );
 
 Map<String, dynamic> _$UserVoicemailSummaryToJson(
@@ -50,4 +51,5 @@ Map<String, dynamic> _$UserVoicemailSummaryToJson(
   'forwarded_by': instance.forwardedBy,
   'sender': instance.sender,
   'receiver': instance.receiver,
+  'transcription_available': instance.transcriptionAvailable,
 };

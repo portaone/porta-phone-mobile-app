@@ -3668,6 +3668,10 @@
   "@voicemail_Dialog_emptyTrashTitle": {},
   "voicemail_Label_call": "โทร",
   "@voicemail_Label_call": {},
+  "voicemail_Label_copyTranscription": "คัดลอก",
+  "@voicemail_Label_copyTranscription": {
+    "description": "Button under the opened text of a voicemail that copies the text."
+  },
   "voicemail_Label_delete": "ลบ",
   "@voicemail_Label_delete": {},
   "voicemail_Label_deleteAll": "ลบข้อความเสียงทั้งหมดหรือไม่",
@@ -3753,6 +3757,14 @@
   "voicemail_Label_save": "บันทึก",
   "@voicemail_Label_save": {
     "description": "Menu action that keeps a voicemail."
+  },
+  "voicemail_Label_showLess": "แสดงน้อยลง",
+  "@voicemail_Label_showLess": {
+    "description": "Button under the opened text of a voicemail that closes it to one line."
+  },
+  "voicemail_Label_showMore": "แสดงเพิ่มเติม",
+  "@voicemail_Label_showMore": {
+    "description": "Button under the first line of the text of a voicemail that opens the whole text."
   },
   "voicemail_Label_trashFootnote": "ข้อความในถังขยะยังคงใช้พื้นที่กล่องข้อความจนกว่าจะล้าง",
   "@voicemail_Label_trashFootnote": {
@@ -3862,6 +3874,10 @@
   "voicemail_SemanticsLabel_saved": "บันทึกไว้",
   "@voicemail_SemanticsLabel_saved": {
     "description": "Accessibility name of the mark that says a voicemail is kept."
+  },
+  "voicemail_SemanticsLabel_transcription": "ถอดเสียงโดยอัตโนมัติ อาจมีข้อผิดพลาด",
+  "@voicemail_SemanticsLabel_transcription": {
+    "description": "Accessibility name of the icon beside the text of a voicemail."
   },
   "voicemail_SemanticsLabel_undoMoveToTrash": "เลิกทำการย้ายไปถังขยะ",
   "@voicemail_SemanticsLabel_undoMoveToTrash": {

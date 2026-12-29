@@ -4186,6 +4186,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get voicemail_Label_call => 'โทร';
 
   @override
+  String get voicemail_Label_copyTranscription => 'คัดลอก';
+
+  @override
   String get voicemail_Label_delete => 'ลบ';
 
   @override
@@ -4263,6 +4266,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get voicemail_Label_save => 'บันทึก';
 
   @override
+  String get voicemail_Label_showLess => 'แสดงน้อยลง';
+
+  @override
+  String get voicemail_Label_showMore => 'แสดงเพิ่มเติม';
+
+  @override
   String get voicemail_Label_trashFootnote => 'ข้อความในถังขยะยังคงใช้พื้นที่กล่องข้อความจนกว่าจะล้าง';
 
   @override
@@ -4336,6 +4345,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get voicemail_SemanticsLabel_saved => 'บันทึกไว้';
+
+  @override
+  String get voicemail_SemanticsLabel_transcription => 'ถอดเสียงโดยอัตโนมัติ อาจมีข้อผิดพลาด';
 
   @override
   String get voicemail_SemanticsLabel_undoMoveToTrash => 'เลิกทำการย้ายไปถังขยะ';

@@ -14,6 +14,8 @@ class VoicemailsFixtureFactory {
     String? attachmentPath,
     bool? saved,
     String? forwardedBy,
+    bool transcriptionAvailable = false,
+    String? transcription,
   }) {
     return VoicemailData(
       id: id,
@@ -27,6 +29,8 @@ class VoicemailsFixtureFactory {
       attachmentPath: attachmentPath,
       saved: saved,
       forwardedBy: forwardedBy,
+      transcriptionAvailable: transcriptionAvailable,
+      transcription: transcription,
     );
   }
 }

@@ -45,8 +45,9 @@ Nothing changed - no line.
 - No static config in a line. A remote record keeps only the labels that find the user's device,
   version and session; every other label goes once per appender in the `App details: ...` record
   (`CoreRemoteLoggingService.detailsLabelKeys`).
-- No text of a chat message, an SMS or a push at any level: log the ids. The `toString()` of a
-  message leaves the text out for the same reason.
+- No text of a chat message, an SMS, a push or a voicemail at any level: log the ids. The
+  `toString()` of a message leaves the text out for the same reason, and an endpoint that answers
+  with such a text sets `ResponseOptions.privateBody`, which keeps its body out of the log.
 - The address of a web page goes through `urlForLog`, what a page is handed is logged as field names.
 - No tokens, passwords or personal data on purpose. `AnonymizingFormatter` masks what it
   recognises; it is a net, not a filter to rely on.

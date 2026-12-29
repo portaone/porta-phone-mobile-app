@@ -10,9 +10,6 @@ UserVoicemail _$UserVoicemailFromJson(Map<String, dynamic> json) =>
     UserVoicemail(
       id: json['id'] as String,
       date: json['date'] as String,
-      duration: (json['duration'] as num).toDouble(),
-      sender: json['sender'] as String,
-      receiver: json['receiver'] as String,
       seen: json['seen'] as bool,
       size: (json['size'] as num).toInt(),
       type: json['type'] as String,
@@ -21,8 +18,12 @@ UserVoicemail _$UserVoicemailFromJson(Map<String, dynamic> json) =>
             (e) => UserVoicemailAttachment.fromJson(e as Map<String, dynamic>),
           )
           .toList(),
+      duration: (json['duration'] as num?)?.toDouble(),
+      sender: json['sender'] as String?,
+      receiver: json['receiver'] as String?,
       saved: json['saved'] as bool?,
       forwardedBy: json['forwarded_by'] as String?,
+      transcription: json['transcription'] as String?,
     );
 
 Map<String, dynamic> _$UserVoicemailToJson(UserVoicemail instance) =>
@@ -38,6 +39,7 @@ Map<String, dynamic> _$UserVoicemailToJson(UserVoicemail instance) =>
       'attachments': instance.attachments.map((e) => e.toJson()).toList(),
       'saved': instance.saved,
       'forwarded_by': instance.forwardedBy,
+      'transcription': instance.transcription,
     };
 
 UserVoicemailAttachment _$UserVoicemailAttachmentFromJson(

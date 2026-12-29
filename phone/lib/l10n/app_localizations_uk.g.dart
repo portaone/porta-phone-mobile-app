@@ -4301,6 +4301,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voicemail_Label_call => 'Подзвонити';
 
   @override
+  String get voicemail_Label_copyTranscription => 'Копіювати';
+
+  @override
   String get voicemail_Label_delete => 'Видалити';
 
   @override
@@ -4378,6 +4381,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voicemail_Label_save => 'Зберегти';
+
+  @override
+  String get voicemail_Label_showLess => 'Згорнути';
+
+  @override
+  String get voicemail_Label_showMore => 'Показати більше';
 
   @override
   String get voicemail_Label_trashFootnote =>
@@ -4479,6 +4488,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voicemail_SemanticsLabel_saved => 'Збережено';
+
+  @override
+  String get voicemail_SemanticsLabel_transcription => 'Текст розпізнано автоматично, можливі помилки';
 
   @override
   String get voicemail_SemanticsLabel_undoMoveToTrash => 'Скасувати переміщення в кошик';

@@ -36,6 +36,7 @@ class UserVoicemailSummary with _$UserVoicemailSummary {
     this.forwardedBy,
     this.sender,
     this.receiver,
+    this.transcriptionAvailable,
   });
 
   final String id;
@@ -80,6 +81,13 @@ class UserVoicemailSummary with _$UserVoicemailSummary {
 
   /// Whose mailbox the message was left in; null where [sender] would be.
   final String? receiver;
+
+  /// Whether the message has a text, which its details carry:
+  /// [UserVoicemail.transcription].
+  ///
+  /// Absent in every other case - not transcribed, or not yet, a PBX that does
+  /// not transcribe, an older backend - and none of those is an error.
+  final bool? transcriptionAvailable;
 
   factory UserVoicemailSummary.fromJson(Map<String, dynamic> json) => _$UserVoicemailSummaryFromJson(json);
 

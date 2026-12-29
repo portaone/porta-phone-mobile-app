@@ -19,6 +19,7 @@ import 'package:app_database/src/migrations/generated/schema_v26.dart' as v26;
 import 'package:app_database/src/migrations/generated/schema_v27.dart' as v27;
 import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
 import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
+import 'package:app_database/src/migrations/generated/schema_v30.dart' as v30;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -302,6 +303,36 @@ void main() {
       }
     });
   });
+  group('migration v30 data integrity', () {
+    test('a stored voicemail survives and claims no text', () async {
+      final schema = await verifier.schemaAt(29);
+      try {
+        final oldDb = v29.DatabaseAtV29(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO voicemails (id, date, duration, sender, receiver, seen, size, type)
+          VALUES ('vm-1', '2026-12-28T10:00:00Z', 12.0, '1001', '2000', 1, 100, 'voice')
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 30);
+        await appDatabase.close();
+
+        final checkDb = v30.DatabaseAtV30(schema.newConnection());
+        final rows = await checkDb
+            .customSelect('SELECT id, seen, transcription_available, transcription FROM voicemails')
+            .get();
+        expect(rows.single.read<String>('id'), 'vm-1');
+        expect(rows.single.read<bool>('seen'), equals(true));
+        expect(rows.single.read<bool>('transcription_available'), equals(false));
+        expect(rows.single.read<String?>('transcription'), equals(null));
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
   group('migration v29 data integrity', () {
     test('keeps the queued message, edit and delete, each pending', () async {
       final schema = await verifier.schemaAt(28);

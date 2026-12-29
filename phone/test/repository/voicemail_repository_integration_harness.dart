@@ -36,6 +36,7 @@ class VoicemailRepositoryIntegrationHarness {
     size: 100,
     type: 'audio',
     attachmentPath: null,
+    transcriptionAvailable: false,
   );
   static const item = <String, Object>{
     'id': 'message-1',

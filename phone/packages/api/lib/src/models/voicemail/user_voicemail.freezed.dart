@@ -28,20 +28,20 @@ $UserVoicemailCopyWith<UserVoicemail> get copyWith => _$UserVoicemailCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as UserVoicemail;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserVoicemail&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.duration, _this.duration) || other.duration == _this.duration)&&(identical(other.sender, _this.sender) || other.sender == _this.sender)&&(identical(other.receiver, _this.receiver) || other.receiver == _this.receiver)&&(identical(other.seen, _this.seen) || other.seen == _this.seen)&&(identical(other.size, _this.size) || other.size == _this.size)&&(identical(other.type, _this.type) || other.type == _this.type)&&const DeepCollectionEquality().equals(other.attachments, _this.attachments)&&(identical(other.saved, _this.saved) || other.saved == _this.saved)&&(identical(other.forwardedBy, _this.forwardedBy) || other.forwardedBy == _this.forwardedBy));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserVoicemail&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.duration, _this.duration) || other.duration == _this.duration)&&(identical(other.sender, _this.sender) || other.sender == _this.sender)&&(identical(other.receiver, _this.receiver) || other.receiver == _this.receiver)&&(identical(other.seen, _this.seen) || other.seen == _this.seen)&&(identical(other.size, _this.size) || other.size == _this.size)&&(identical(other.type, _this.type) || other.type == _this.type)&&const DeepCollectionEquality().equals(other.attachments, _this.attachments)&&(identical(other.saved, _this.saved) || other.saved == _this.saved)&&(identical(other.forwardedBy, _this.forwardedBy) || other.forwardedBy == _this.forwardedBy)&&(identical(other.transcription, _this.transcription) || other.transcription == _this.transcription));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UserVoicemail;
-  return Object.hash(runtimeType,_this.id,_this.date,_this.duration,_this.sender,_this.receiver,_this.seen,_this.size,_this.type,const DeepCollectionEquality().hash(_this.attachments),_this.saved,_this.forwardedBy);
+  return Object.hash(runtimeType,_this.id,_this.date,_this.duration,_this.sender,_this.receiver,_this.seen,_this.size,_this.type,const DeepCollectionEquality().hash(_this.attachments),_this.saved,_this.forwardedBy,_this.transcription);
 }
 
 @override
 String toString() {
   final _this = this as UserVoicemail;
-  return 'UserVoicemail(id: ${_this.id}, date: ${_this.date}, duration: ${_this.duration}, sender: ${_this.sender}, receiver: ${_this.receiver}, seen: ${_this.seen}, size: ${_this.size}, type: ${_this.type}, attachments: ${_this.attachments}, saved: ${_this.saved}, forwardedBy: ${_this.forwardedBy})';
+  return 'UserVoicemail(id: ${_this.id}, date: ${_this.date}, duration: ${_this.duration}, sender: ${_this.sender}, receiver: ${_this.receiver}, seen: ${_this.seen}, size: ${_this.size}, type: ${_this.type}, attachments: ${_this.attachments}, saved: ${_this.saved}, forwardedBy: ${_this.forwardedBy}, transcription: ${_this.transcription})';
 }
 
 
@@ -52,7 +52,7 @@ abstract mixin class $UserVoicemailCopyWith<$Res>  {
   factory $UserVoicemailCopyWith(UserVoicemail value, $Res Function(UserVoicemail) _then) = _$UserVoicemailCopyWithImpl;
 @useResult
 $Res call({
- String id, String date, double duration, String sender, String receiver, bool seen, int size, String type, List<UserVoicemailAttachment> attachments, bool? saved, String? forwardedBy
+ String id, String date, bool seen, int size, String type, List<UserVoicemailAttachment> attachments, double? duration, String? sender, String? receiver, bool? saved, String? forwardedBy, String? transcription
 });
 
 
@@ -69,19 +69,20 @@ class _$UserVoicemailCopyWithImpl<$Res>
 
 /// Create a copy of UserVoicemail
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? date = null,Object? duration = null,Object? sender = null,Object? receiver = null,Object? seen = null,Object? size = null,Object? type = null,Object? attachments = null,Object? saved = freezed,Object? forwardedBy = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? date = null,Object? seen = null,Object? size = null,Object? type = null,Object? attachments = null,Object? duration = freezed,Object? sender = freezed,Object? receiver = freezed,Object? saved = freezed,Object? forwardedBy = freezed,Object? transcription = freezed,}) {
   return _then(UserVoicemail(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
-as String,duration: null == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
-as double,sender: null == sender ? _self.sender : sender // ignore: cast_nullable_to_non_nullable
-as String,receiver: null == receiver ? _self.receiver : receiver // ignore: cast_nullable_to_non_nullable
 as String,seen: null == seen ? _self.seen : seen // ignore: cast_nullable_to_non_nullable
 as bool,size: null == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
 as int,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,attachments: null == attachments ? _self.attachments : attachments // ignore: cast_nullable_to_non_nullable
-as List<UserVoicemailAttachment>,saved: freezed == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
+as List<UserVoicemailAttachment>,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
+as double?,sender: freezed == sender ? _self.sender : sender // ignore: cast_nullable_to_non_nullable
+as String?,receiver: freezed == receiver ? _self.receiver : receiver // ignore: cast_nullable_to_non_nullable
+as String?,saved: freezed == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
 as bool?,forwardedBy: freezed == forwardedBy ? _self.forwardedBy : forwardedBy // ignore: cast_nullable_to_non_nullable
+as String?,transcription: freezed == transcription ? _self.transcription : transcription // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

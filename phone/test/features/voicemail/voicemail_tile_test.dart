@@ -1,4 +1,5 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,9 +13,11 @@ import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/services/audio_playback/audio_playback_service.dart';
 import 'package:webtrit_phone/features/voicemail/models/models.dart';
 import 'package:webtrit_phone/features/voicemail/widgets/voicemail_tile.dart';
+import 'package:webtrit_phone/features/voicemail/widgets/voicemail_transcription.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/utils/utils.dart';
+import 'package:webtrit_phone/widgets/widgets.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -34,7 +37,7 @@ void main() {
   final known = card();
 
   /// A message from 555002. [from] is the caller's card, null for a stranger.
-  Voicemail message({bool? saved, String? forwardedBy, Contact? from}) => Voicemail(
+  Voicemail message({bool? saved, String? forwardedBy, Contact? from, bool hasText = false, String? text}) => Voicemail(
     id: 'vm-1',
     date: '2026-08-12T08:17:00Z',
     duration: 4.2,
@@ -47,6 +50,8 @@ void main() {
     url: 'https://example.test/vm-1.mp3',
     saved: saved,
     forwardedBy: forwardedBy,
+    transcriptionAvailable: hasText || text != null,
+    transcription: text,
   );
 
   late _MockPlaybackService controller;
@@ -78,6 +83,10 @@ void main() {
     bool selected = false,
     bool picking = true,
     VoidCallback? onTap,
+    void Function(Voicemail)? onTranscriptionNeeded,
+    void Function(Voicemail, bool)? onTranscriptionToggled,
+    bool transcriptionOpen = false,
+    bool transcriptionLoading = false,
   }) {
     final item = voicemail ?? message(from: known);
     return MaterialApp(
@@ -113,6 +122,10 @@ void main() {
               onDeleted: (_) {},
               onToggleSeenStatus: (_) {},
               onListened: (_) {},
+              onTranscriptionNeeded: (it) => onTranscriptionNeeded?.call(it),
+              onTranscriptionToggled: (it, open) => onTranscriptionToggled?.call(it, open),
+              transcriptionOpen: transcriptionOpen,
+              transcriptionLoading: transcriptionLoading,
               onToggleSavedStatus: (it) => onToggleSavedStatus?.call(it),
               onForwarded: (it) => onForwarded?.call(it),
               onForwardRetried: (it, recipient) => onForwardRetried?.call(it, recipient),
@@ -128,6 +141,143 @@ void main() {
       ),
     );
   }
+
+  group('the text of a message', () {
+    const long =
+        'Hi, this is Anna from the front desk. The courier left two boxes for you this morning, '
+        'but one of them is damaged. Could you come down before five and check it with me?';
+    Finder toggleFinder() => find.bySemanticsIdentifier(voicemailTranscriptionToggleId);
+    Finder copyFinder() => find.bySemanticsIdentifier(voicemailTranscriptionCopyId);
+
+    testWidgets('closed it is one line, and its button opens it', (tester) async {
+      final handle = tester.ensureSemantics();
+      final toggled = <bool>[];
+
+      await tester.pumpWidget(
+        wrap(
+          picking: false,
+          voicemail: message(text: long),
+          onTranscriptionToggled: (_, open) => toggled.add(open),
+        ),
+      );
+
+      final closedHeight = tester.getSize(find.text(long)).height;
+      expect(copyFinder(), findsNothing);
+      expectTapTargetSemantics(
+        tester,
+        toggleFinder(),
+        label: 'Show more',
+        identifier: voicemailTranscriptionToggleId,
+        isButton: true,
+      );
+      expect(tester.getSemantics(toggleFinder()), isSemantics(hasExpandedState: true, isExpanded: false));
+      expect(tester.getSize(toggleFinder()).height, greaterThanOrEqualTo(kMinInteractiveDimension));
+      await tapViaSemantics(tester, toggleFinder());
+      expect(toggled, [true]);
+
+      await tester.pumpWidget(
+        wrap(
+          picking: false,
+          voicemail: message(text: long),
+          transcriptionOpen: true,
+          onTranscriptionToggled: (_, open) => toggled.add(open),
+        ),
+      );
+
+      expect(tester.getSize(find.text(long)).height, greaterThan(closedHeight));
+      expect(find.text('Show less'), findsOneWidget);
+      expect(tester.getSemantics(toggleFinder()), isSemantics(hasExpandedState: true, isExpanded: true));
+      await tapViaSemantics(tester, toggleFinder());
+      expect(toggled, [true, false]);
+
+      handle.dispose();
+    });
+
+    testWidgets('a short one gets room when opened', (tester) async {
+      await tester.pumpWidget(wrap(picking: false, voicemail: message(text: 'Call me')));
+      final closed = tester.getSize(find.byType(VoicemailTile)).height;
+
+      await tester.pumpWidget(wrap(picking: false, voicemail: message(text: 'Call me'), transcriptionOpen: true));
+
+      expect(tester.getSize(find.byType(VoicemailTile)).height, greaterThan(closed));
+    });
+
+    testWidgets('the copy button copies the text in one flow', (tester) async {
+      final handle = tester.ensureSemantics();
+      final copied = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text']);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+      await tester.pumpWidget(
+        wrap(picking: false, voicemail: message(text: 'Call\nme  back'), transcriptionOpen: true),
+      );
+      expectTapTargetSemantics(
+        tester,
+        copyFinder(),
+        label: 'Copy',
+        identifier: voicemailTranscriptionCopyId,
+        isButton: true,
+      );
+      await tapViaSemantics(tester, copyFinder());
+
+      expect(copied, ['Call me back']);
+      handle.dispose();
+    });
+
+    testWidgets('while messages are picked a tap on the button picks', (tester) async {
+      var picks = 0;
+      final toggled = <bool>[];
+      await tester.pumpWidget(
+        wrap(
+          voicemail: message(text: long),
+          onTap: () => picks++,
+          onTranscriptionToggled: (_, open) => toggled.add(open),
+        ),
+      );
+
+      await tester.tap(find.text('Show more'), warnIfMissed: false);
+
+      expect(picks, 1);
+      expect(toggled, isEmpty);
+    });
+
+    testWidgets('a text to come is asked for once and holds the place of a closed one', (tester) async {
+      final handle = tester.ensureSemantics();
+      final told = find.bySemanticsLabel(RegExp('Transcribed automatically'));
+      testSemanticsDisableShimmerAnimation = true;
+      addTearDown(() => testSemanticsDisableShimmerAnimation = null);
+      final asked = <String>[];
+      Widget waiting() => wrap(
+        picking: false,
+        voicemail: message(hasText: true),
+        transcriptionLoading: true,
+        onTranscriptionNeeded: (it) => asked.add(it.id),
+      );
+
+      await tester.pumpWidget(waiting());
+      await tester.pumpWidget(waiting());
+      expect(asked, ['vm-1']);
+      expect(find.byKey(voicemailTranscriptionLoadingKey), findsOneWidget);
+      expect(told, findsNothing);
+      final waitingHeight = tester.getSize(find.byType(VoicemailTile)).height;
+
+      await tester.pumpWidget(wrap(picking: false, voicemail: message(text: long)));
+      expect(find.byKey(voicemailTranscriptionLoadingKey), findsNothing);
+      expect(told, findsOneWidget);
+      expect(tester.getSize(find.byType(VoicemailTile)).height, moreOrLessEquals(waitingHeight, epsilon: 1));
+      handle.dispose();
+    });
+
+    testWidgets('a message without one, or whose text could not be read, has nothing under the player', (tester) async {
+      for (final voicemail in [message(), message(hasText: true), message(text: ' \n ')]) {
+        await tester.pumpWidget(wrap(picking: false, voicemail: voicemail));
+        expect(find.byType(VoicemailTranscription), findsNothing);
+      }
+    });
+  });
 
   testWidgets('the actions menu is named, targetable by id and opens', (tester) async {
     final handle = tester.ensureSemantics();

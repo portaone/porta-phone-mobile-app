@@ -25,6 +25,7 @@ void main() {
       seen: false,
       size: 5,
       type: 'voice',
+      transcriptionAvailable: false,
     );
   }
 

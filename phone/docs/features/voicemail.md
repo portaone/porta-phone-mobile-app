@@ -3,7 +3,7 @@
 The mailbox: what the backend recorded for this account, and everything the
 person can do with one message - hear it, keep it, throw it away, call back,
 open the caller's card, pass it to a colleague.
-Last reviewed: 2026-10-06.
+Last reviewed: 2026-12-29.
 
 ## Where it lives
 
@@ -260,6 +260,41 @@ instead, both through `spokenDuration` (`utils/spoken_duration.dart`):
 The idle slider stays hidden from assistive technology as a control: it
 neither moves nor takes input.
 
+## The text of a message
+
+A backend that transcribes its messages says so in the list
+(`transcription_available`), and the text itself is in the details of one
+message (`transcription`). The row then has it under the player
+(`widgets/voicemail_transcription.dart`), and on a watch the message's page has.
+
+- **Closed** it is one line, cut with an ellipsis, whether the message is new or
+  heard. `Show more` is under every text, a short one too.
+- **Opened** it is whole, with `Show less` and `Copy`; a watch has no `Copy`. A
+  short text gets an empty line, so the press is always answered. What is open
+  is the screen's (`VoicemailState.openedTranscriptions`), because the rows are
+  built anew as the list scrolls.
+- **Opening marks the message heard**, as playing it does and by the same rule:
+  New goes on listing it. A text that is merely on screen marks nothing, and
+  neither does opening one in the trash. A message marked new again closes.
+- **No text, no trace**: a message without one looks as it did before, with an
+  older backend too.
+
+The lines the recogniser breaks are joined, on screen and in the copy
+(`Voicemail.transcriptionText`): they mark pauses, not sentences.
+
+A text is asked for when its row comes on screen (`loadTranscription`), not with
+the list, which stays one request. It is stored with the message, so it is asked
+for once; a listing carries no text and leaves the stored one alone
+(`VoicemailDao.insertOrUpdateVoicemail`). The trash is not stored, so there the
+text is put on the message the screen holds. While it is on its way its place is
+kept. One that cannot be read gives the place up without a word. A stored
+message gets its text after all with the next read of the mailbox that goes
+through, a poll too (`VoicemailRepositoryImpl._readFailedTranscriptions`); in the
+trash it takes a refresh or another filter.
+
+What the caller said is never logged: the details of a message are read with
+`ResponseOptions.privateBody`.
+
 ## A message that is not where the list has it
 
 The list is drawn from what was true when it was read, and a mailbox moves on:
@@ -475,6 +510,8 @@ sits on is of no use there.
 | `test/features/voicemail/view/voicemail_open_contact_test.dart` | opening the caller, and a caller who is no longer there |
 | `test/features/voicemail/utils/voicemail_forwarding_test.dart` | how a forward went, said by name: through, or refused with a retry to the same colleague; nothing said when nothing was sent |
 | `test/features/voicemail/forward_voicemail_purpose_test.dart` | who may be chosen, and how much narrower this is than a transfer |
+| `test/features/voicemail/bloc/voicemail_transcription_test.dart` | opening a text: heard, but not in the trash and not twice; closed again by marking new; a text that cannot be read |
+| `test/repository/voicemail_transcription_test.dart` | which messages have a text, read once each and kept through a refresh |
 | `test/repository/voicemail_bulk_remove_test.dart` | the shared bulk loop and its policy |
 | `test/repository/voicemail_bulk_restore_test.dart` | a bulk restore: every message put back first, the mailbox read once afterwards |
 | `test/repository/voicemail_list_sender_test.dart` | a read is the list alone: the sender comes off the item, a message listed without one is kept |

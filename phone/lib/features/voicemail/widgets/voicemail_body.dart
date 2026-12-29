@@ -261,6 +261,8 @@ class _VoicemailList extends StatelessWidget {
                     inTrash: state.isShowingTrash,
                     forwarderOf: state.forwarderOf,
                     forwardOf: state.forwardOf,
+                    isTranscriptionOpen: state.isTranscriptionOpen,
+                    isTranscriptionLoading: state.isTranscriptionLoading,
                     origin: origin,
                   ),
                 ),
@@ -304,6 +306,8 @@ class VoicemailListView extends StatefulWidget {
     required this.selectedVoicemailsIds,
     required this.isMultipleVoicemailsSelection,
     required this.origin,
+    required this.isTranscriptionOpen,
+    required this.isTranscriptionLoading,
     this.forwardOf,
     this.saveSupported = false,
     this.trashSupported = false,
@@ -319,6 +323,11 @@ class VoicemailListView extends StatefulWidget {
   final bool trashSupported;
   final bool forwardSupported;
   final bool inTrash;
+
+  /// Whether the text of a given message is open, and whether it is still to
+  /// come.
+  final bool Function(Voicemail) isTranscriptionOpen;
+  final bool Function(Voicemail) isTranscriptionLoading;
 
   /// Who passed a given message along, or null when nobody did.
   final String? Function(Voicemail)? forwarderOf;
@@ -376,6 +385,11 @@ class _VoicemailListViewState extends State<VoicemailListView> {
             onToggleSeenStatus: (it) => cubit.toggleSeenStatus(it),
             onListened: (it) => cubit.markHeardByListening(it),
             onToggleSavedStatus: (it) => cubit.toggleSavedStatus(it),
+            transcriptionOpen: widget.isTranscriptionOpen(item),
+            transcriptionLoading: widget.isTranscriptionLoading(item),
+            onTranscriptionNeeded: (it) => unawaited(cubit.loadTranscription(it)),
+            onTranscriptionToggled: (it, open) =>
+                open ? unawaited(cubit.openTranscription(it)) : cubit.closeTranscription(it),
             onForwarded: (it) => _onForwardVoicemail(context, it),
             onForwardRetried: (it, recipient) => _forwarding(context).send(it, recipient),
             onOpenContact: (it) => _onOpenContact(context, it),

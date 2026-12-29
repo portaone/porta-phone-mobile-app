@@ -3928,6 +3928,10 @@
   "@voicemail_Dialog_emptyTrashTitle": {},
   "voicemail_Label_call": "Appeler",
   "@voicemail_Label_call": {},
+  "voicemail_Label_copyTranscription": "Copier",
+  "@voicemail_Label_copyTranscription": {
+    "description": "Button under the opened text of a voicemail that copies the text."
+  },
   "voicemail_Label_delete": "Supprimer",
   "@voicemail_Label_delete": {},
   "voicemail_Label_deleteAll": "Supprimer tous les messages vocaux ?",
@@ -4013,6 +4017,14 @@
   "voicemail_Label_save": "Enregistrer",
   "@voicemail_Label_save": {
     "description": "Menu action that keeps a voicemail."
+  },
+  "voicemail_Label_showLess": "Afficher moins",
+  "@voicemail_Label_showLess": {
+    "description": "Button under the opened text of a voicemail that closes it to one line."
+  },
+  "voicemail_Label_showMore": "Afficher plus",
+  "@voicemail_Label_showMore": {
+    "description": "Button under the first line of the text of a voicemail that opens the whole text."
   },
   "voicemail_Label_trashFootnote": "Les messages de la corbeille occupent encore de la place dans la boîte aux lettres tant qu'elle n'est pas vidée.",
   "@voicemail_Label_trashFootnote": {
@@ -4127,6 +4139,10 @@
   "voicemail_SemanticsLabel_saved": "Enregistré",
   "@voicemail_SemanticsLabel_saved": {
     "description": "Accessibility name of the mark that says a voicemail is kept."
+  },
+  "voicemail_SemanticsLabel_transcription": "Transcription automatique, peut contenir des erreurs",
+  "@voicemail_SemanticsLabel_transcription": {
+    "description": "Accessibility name of the icon beside the text of a voicemail."
   },
   "voicemail_SemanticsLabel_undoMoveToTrash": "Annuler la mise à la corbeille",
   "@voicemail_SemanticsLabel_undoMoveToTrash": {

@@ -17,6 +17,7 @@ import '../models/models.dart';
 
 import 'audio_view.dart';
 import 'circle_indicator.dart';
+import 'voicemail_transcription.dart';
 
 class VoicemailTile extends StatelessWidget {
   /// Where the row's text starts after the avatar: [PlainListTile] puts no
@@ -41,6 +42,10 @@ class VoicemailTile extends StatelessWidget {
     required this.onDeletedPermanently,
     required this.onLongPress,
     required this.onTap,
+    required this.onTranscriptionNeeded,
+    required this.onTranscriptionToggled,
+    this.transcriptionOpen = false,
+    this.transcriptionLoading = false,
     this.forwardedByName,
     this.saveSupported = false,
     this.trashSupported = false,
@@ -106,6 +111,11 @@ class VoicemailTile extends StatelessWidget {
   /// when the person looks at the list later.
   final VoicemailForward? forward;
 
+  /// Whether the text of the message is open, and whether it is still to come;
+  /// see [VoicemailTranscription].
+  final bool transcriptionOpen;
+  final bool transcriptionLoading;
+
   final Uint8List? thumbnail;
   final Uri? thumbnailUrl;
 
@@ -128,6 +138,12 @@ class VoicemailTile extends StatelessWidget {
   final void Function(Voicemail) onDeletedPermanently;
   final void Function(Voicemail) onLongPress;
   final void Function(Voicemail)? onTap;
+
+  /// The row is on screen and the text of its message was not read yet.
+  final void Function(Voicemail) onTranscriptionNeeded;
+
+  /// The person opened the text of the message, or closed it.
+  final void Function(Voicemail, bool open) onTranscriptionToggled;
 
   bool get _savingOffered => saveSupported && voicemail.saved != null;
 
@@ -159,6 +175,7 @@ class VoicemailTile extends StatelessWidget {
     // that reads as pickable and then answers a press with silence is the very
     // thing this is here to prevent.
     final pickable = selecting && !_forwarding;
+    final hasTranscription = transcriptionLoading || voicemail.transcriptionText != null;
     final tile = Semantics(
       selected: pickable ? selected : null,
       child: GestureDetector(
@@ -166,7 +183,9 @@ class VoicemailTile extends StatelessWidget {
         onLongPress: _forwarding ? null : () => onLongPress(voicemail),
         onTap: onTap != null && !_forwarding ? () => onTap!(voicemail) : null,
         child: PlainListTile(
-          contentPadding: EdgeInsetsGeometry.all(16),
+          // The buttons under a text are taller than they look, a touch target
+          // each, so they bring most of the room below them.
+          contentPadding: EdgeInsets.fromLTRB(16, 16, 16, hasTranscription ? 4 : 16),
           selected: selected,
           selectedTileColor: colorScheme.primaryContainer.withValues(alpha: .5),
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,17 +225,40 @@ class VoicemailTile extends StatelessWidget {
           bottomOverhang: AudioClip.overhangOf(_avatarWidth(context)),
           bottom: Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: AudioView(
-              path: voicemail.url!,
-              cacheKey: voicemail.id,
-              length: voicemail.length,
-              onPlaybackStarted: _onPlaybackStarted,
-              caption: AudioClipCaption(
-                title: voicemail.senderName(context),
-                subtitle: '${context.l10n.voicemail_Widget_screenTitle} \u00B7 $received',
-              ),
-              leadingWidth: _avatarWidth(context),
-              trackGap: _textInset,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AudioView(
+                  path: voicemail.url!,
+                  cacheKey: voicemail.id,
+                  length: voicemail.length,
+                  onPlaybackStarted: _onPlaybackStarted,
+                  caption: AudioClipCaption(
+                    title: voicemail.senderName(context),
+                    subtitle: '${context.l10n.voicemail_Widget_screenTitle} \u00B7 $received',
+                  ),
+                  leadingWidth: _avatarWidth(context),
+                  trackGap: _textInset,
+                ),
+                if (hasTranscription)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(top: 8, start: AudioClip.overhangOf(_avatarWidth(context))),
+                    // While messages are being picked the whole row picks, its
+                    // text and the buttons under it too.
+                    child: IgnorePointer(
+                      ignoring: selecting,
+                      child: VoicemailTranscription(
+                        voicemail: voicemail,
+                        open: transcriptionOpen,
+                        loading: transcriptionLoading,
+                        onNeeded: onTranscriptionNeeded,
+                        onToggled: onTranscriptionToggled,
+                        leadingWidth: _avatarWidth(context),
+                        trackGap: _textInset,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           trailing: _forwarding

@@ -11879,6 +11879,32 @@ class $VoicemailTableTable extends VoicemailTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _transcriptionAvailableMeta =
+      const VerificationMeta('transcriptionAvailable');
+  @override
+  late final GeneratedColumn<bool> transcriptionAvailable =
+      GeneratedColumn<bool>(
+        'transcription_available',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("transcription_available" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
+  static const VerificationMeta _transcriptionMeta = const VerificationMeta(
+    'transcription',
+  );
+  @override
+  late final GeneratedColumn<String> transcription = GeneratedColumn<String>(
+    'transcription',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11892,6 +11918,8 @@ class $VoicemailTableTable extends VoicemailTable
     attachmentPath,
     saved,
     forwardedBy,
+    transcriptionAvailable,
+    transcription,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11988,6 +12016,24 @@ class $VoicemailTableTable extends VoicemailTable
         ),
       );
     }
+    if (data.containsKey('transcription_available')) {
+      context.handle(
+        _transcriptionAvailableMeta,
+        transcriptionAvailable.isAcceptableOrUnknown(
+          data['transcription_available']!,
+          _transcriptionAvailableMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transcription')) {
+      context.handle(
+        _transcriptionMeta,
+        transcription.isAcceptableOrUnknown(
+          data['transcription']!,
+          _transcriptionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -12041,6 +12087,14 @@ class $VoicemailTableTable extends VoicemailTable
         DriftSqlType.string,
         data['${effectivePrefix}forwarded_by'],
       ),
+      transcriptionAvailable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}transcription_available'],
+      )!,
+      transcription: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transcription'],
+      ),
     );
   }
 
@@ -12072,6 +12126,14 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
   /// that way. The sender stays the original caller, so this is the only thing
   /// naming the colleague who passed it along.
   final String? forwardedBy;
+
+  /// Whether the backend has the text of this message. The listing says only
+  /// this much; the text itself is asked for one message at a time and kept in
+  /// [transcription].
+  final bool transcriptionAvailable;
+
+  /// The text of the message, null until it was read.
+  final String? transcription;
   const VoicemailData({
     required this.id,
     required this.date,
@@ -12084,6 +12146,8 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
     this.attachmentPath,
     this.saved,
     this.forwardedBy,
+    required this.transcriptionAvailable,
+    this.transcription,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12104,6 +12168,10 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
     }
     if (!nullToAbsent || forwardedBy != null) {
       map['forwarded_by'] = Variable<String>(forwardedBy);
+    }
+    map['transcription_available'] = Variable<bool>(transcriptionAvailable);
+    if (!nullToAbsent || transcription != null) {
+      map['transcription'] = Variable<String>(transcription);
     }
     return map;
   }
@@ -12127,6 +12195,10 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
       forwardedBy: forwardedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(forwardedBy),
+      transcriptionAvailable: Value(transcriptionAvailable),
+      transcription: transcription == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transcription),
     );
   }
 
@@ -12147,6 +12219,10 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
       attachmentPath: serializer.fromJson<String?>(json['attachmentPath']),
       saved: serializer.fromJson<bool?>(json['saved']),
       forwardedBy: serializer.fromJson<String?>(json['forwardedBy']),
+      transcriptionAvailable: serializer.fromJson<bool>(
+        json['transcriptionAvailable'],
+      ),
+      transcription: serializer.fromJson<String?>(json['transcription']),
     );
   }
   @override
@@ -12164,6 +12240,8 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
       'attachmentPath': serializer.toJson<String?>(attachmentPath),
       'saved': serializer.toJson<bool?>(saved),
       'forwardedBy': serializer.toJson<String?>(forwardedBy),
+      'transcriptionAvailable': serializer.toJson<bool>(transcriptionAvailable),
+      'transcription': serializer.toJson<String?>(transcription),
     };
   }
 
@@ -12179,6 +12257,8 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
     Value<String?> attachmentPath = const Value.absent(),
     Value<bool?> saved = const Value.absent(),
     Value<String?> forwardedBy = const Value.absent(),
+    bool? transcriptionAvailable,
+    Value<String?> transcription = const Value.absent(),
   }) => VoicemailData(
     id: id ?? this.id,
     date: date ?? this.date,
@@ -12193,6 +12273,11 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
         : this.attachmentPath,
     saved: saved.present ? saved.value : this.saved,
     forwardedBy: forwardedBy.present ? forwardedBy.value : this.forwardedBy,
+    transcriptionAvailable:
+        transcriptionAvailable ?? this.transcriptionAvailable,
+    transcription: transcription.present
+        ? transcription.value
+        : this.transcription,
   );
   VoicemailData copyWithCompanion(VoicemailDataCompanion data) {
     return VoicemailData(
@@ -12211,6 +12296,12 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
       forwardedBy: data.forwardedBy.present
           ? data.forwardedBy.value
           : this.forwardedBy,
+      transcriptionAvailable: data.transcriptionAvailable.present
+          ? data.transcriptionAvailable.value
+          : this.transcriptionAvailable,
+      transcription: data.transcription.present
+          ? data.transcription.value
+          : this.transcription,
     );
   }
 
@@ -12227,7 +12318,9 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
           ..write('type: $type, ')
           ..write('attachmentPath: $attachmentPath, ')
           ..write('saved: $saved, ')
-          ..write('forwardedBy: $forwardedBy')
+          ..write('forwardedBy: $forwardedBy, ')
+          ..write('transcriptionAvailable: $transcriptionAvailable, ')
+          ..write('transcription: $transcription')
           ..write(')'))
         .toString();
   }
@@ -12245,6 +12338,8 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
     attachmentPath,
     saved,
     forwardedBy,
+    transcriptionAvailable,
+    transcription,
   );
   @override
   bool operator ==(Object other) =>
@@ -12260,7 +12355,9 @@ class VoicemailData extends DataClass implements Insertable<VoicemailData> {
           other.type == this.type &&
           other.attachmentPath == this.attachmentPath &&
           other.saved == this.saved &&
-          other.forwardedBy == this.forwardedBy);
+          other.forwardedBy == this.forwardedBy &&
+          other.transcriptionAvailable == this.transcriptionAvailable &&
+          other.transcription == this.transcription);
 }
 
 class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
@@ -12275,6 +12372,8 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
   final Value<String?> attachmentPath;
   final Value<bool?> saved;
   final Value<String?> forwardedBy;
+  final Value<bool> transcriptionAvailable;
+  final Value<String?> transcription;
   final Value<int> rowid;
   const VoicemailDataCompanion({
     this.id = const Value.absent(),
@@ -12288,6 +12387,8 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
     this.attachmentPath = const Value.absent(),
     this.saved = const Value.absent(),
     this.forwardedBy = const Value.absent(),
+    this.transcriptionAvailable = const Value.absent(),
+    this.transcription = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VoicemailDataCompanion.insert({
@@ -12302,6 +12403,8 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
     this.attachmentPath = const Value.absent(),
     this.saved = const Value.absent(),
     this.forwardedBy = const Value.absent(),
+    this.transcriptionAvailable = const Value.absent(),
+    this.transcription = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        date = Value(date),
@@ -12322,6 +12425,8 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
     Expression<String>? attachmentPath,
     Expression<bool>? saved,
     Expression<String>? forwardedBy,
+    Expression<bool>? transcriptionAvailable,
+    Expression<String>? transcription,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -12336,6 +12441,9 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
       if (attachmentPath != null) 'attachment_path': attachmentPath,
       if (saved != null) 'saved': saved,
       if (forwardedBy != null) 'forwarded_by': forwardedBy,
+      if (transcriptionAvailable != null)
+        'transcription_available': transcriptionAvailable,
+      if (transcription != null) 'transcription': transcription,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -12352,6 +12460,8 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
     Value<String?>? attachmentPath,
     Value<bool?>? saved,
     Value<String?>? forwardedBy,
+    Value<bool>? transcriptionAvailable,
+    Value<String?>? transcription,
     Value<int>? rowid,
   }) {
     return VoicemailDataCompanion(
@@ -12366,6 +12476,9 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
       attachmentPath: attachmentPath ?? this.attachmentPath,
       saved: saved ?? this.saved,
       forwardedBy: forwardedBy ?? this.forwardedBy,
+      transcriptionAvailable:
+          transcriptionAvailable ?? this.transcriptionAvailable,
+      transcription: transcription ?? this.transcription,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12406,6 +12519,14 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
     if (forwardedBy.present) {
       map['forwarded_by'] = Variable<String>(forwardedBy.value);
     }
+    if (transcriptionAvailable.present) {
+      map['transcription_available'] = Variable<bool>(
+        transcriptionAvailable.value,
+      );
+    }
+    if (transcription.present) {
+      map['transcription'] = Variable<String>(transcription.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12426,6 +12547,8 @@ class VoicemailDataCompanion extends UpdateCompanion<VoicemailData> {
           ..write('attachmentPath: $attachmentPath, ')
           ..write('saved: $saved, ')
           ..write('forwardedBy: $forwardedBy, ')
+          ..write('transcriptionAvailable: $transcriptionAvailable, ')
+          ..write('transcription: $transcription, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -27205,6 +27328,8 @@ typedef $$VoicemailTableTableCreateCompanionBuilder =
       Value<String?> attachmentPath,
       Value<bool?> saved,
       Value<String?> forwardedBy,
+      Value<bool> transcriptionAvailable,
+      Value<String?> transcription,
       Value<int> rowid,
     });
 typedef $$VoicemailTableTableUpdateCompanionBuilder =
@@ -27220,6 +27345,8 @@ typedef $$VoicemailTableTableUpdateCompanionBuilder =
       Value<String?> attachmentPath,
       Value<bool?> saved,
       Value<String?> forwardedBy,
+      Value<bool> transcriptionAvailable,
+      Value<String?> transcription,
       Value<int> rowid,
     });
 
@@ -27284,6 +27411,16 @@ class $$VoicemailTableTableFilterComposer
 
   ColumnFilters<String> get forwardedBy => $composableBuilder(
     column: $table.forwardedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get transcriptionAvailable => $composableBuilder(
+    column: $table.transcriptionAvailable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transcription => $composableBuilder(
+    column: $table.transcription,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -27351,6 +27488,16 @@ class $$VoicemailTableTableOrderingComposer
     column: $table.forwardedBy,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get transcriptionAvailable => $composableBuilder(
+    column: $table.transcriptionAvailable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transcription => $composableBuilder(
+    column: $table.transcription,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VoicemailTableTableAnnotationComposer
@@ -27396,6 +27543,16 @@ class $$VoicemailTableTableAnnotationComposer
 
   GeneratedColumn<String> get forwardedBy => $composableBuilder(
     column: $table.forwardedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get transcriptionAvailable => $composableBuilder(
+    column: $table.transcriptionAvailable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transcription => $composableBuilder(
+    column: $table.transcription,
     builder: (column) => column,
   );
 }
@@ -27444,6 +27601,8 @@ class $$VoicemailTableTableTableManager
                 Value<String?> attachmentPath = const Value.absent(),
                 Value<bool?> saved = const Value.absent(),
                 Value<String?> forwardedBy = const Value.absent(),
+                Value<bool> transcriptionAvailable = const Value.absent(),
+                Value<String?> transcription = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VoicemailDataCompanion(
                 id: id,
@@ -27457,6 +27616,8 @@ class $$VoicemailTableTableTableManager
                 attachmentPath: attachmentPath,
                 saved: saved,
                 forwardedBy: forwardedBy,
+                transcriptionAvailable: transcriptionAvailable,
+                transcription: transcription,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -27472,6 +27633,8 @@ class $$VoicemailTableTableTableManager
                 Value<String?> attachmentPath = const Value.absent(),
                 Value<bool?> saved = const Value.absent(),
                 Value<String?> forwardedBy = const Value.absent(),
+                Value<bool> transcriptionAvailable = const Value.absent(),
+                Value<String?> transcription = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VoicemailDataCompanion.insert(
                 id: id,
@@ -27485,6 +27648,8 @@ class $$VoicemailTableTableTableManager
                 attachmentPath: attachmentPath,
                 saved: saved,
                 forwardedBy: forwardedBy,
+                transcriptionAvailable: transcriptionAvailable,
+                transcription: transcription,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

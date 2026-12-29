@@ -15,6 +15,8 @@ class VoicemailState with _$VoicemailState, DiagnosticableTreeMixin {
     this.forwardSupported = false,
     this.selectedVoicemailsIds = const [],
     this.heardByListening = const [],
+    this.openedTranscriptions = const [],
+    this.failedTranscriptions = const [],
     this.trashedItems = const [],
     this.trashStatus = VoicemailStatus.initial,
     this.trashError,
@@ -38,14 +40,23 @@ class VoicemailState with _$VoicemailState, DiagnosticableTreeMixin {
 
   final List<String> selectedVoicemailsIds;
 
-  /// The messages that playing marked heard while New is showing, which New
-  /// goes on listing.
+  /// The messages that playing, or opening their text, marked heard while New
+  /// is showing, which New goes on listing.
   ///
   /// Playing a new message is what marks it heard, so without this it left
   /// New the moment it started and its player stopped with it. Emptied when
   /// the filter changes, on a refresh, and once nobody is looking at the list
   /// - so it never holds a message New was not showing as new.
   final List<String> heardByListening;
+
+  /// The messages whose text is open, by id: here and not in their rows, which
+  /// are built anew as the list scrolls.
+  final List<String> openedTranscriptions;
+
+  /// The messages whose text could not be read. They are shown without one, as
+  /// if they had none, until the text comes with the stored list after all, or
+  /// the person asks for the list again or shows another view of it.
+  final List<String> failedTranscriptions;
 
   /// The trash as the last fetch of it found it, empty whenever the screen is
   /// not showing the trash.
