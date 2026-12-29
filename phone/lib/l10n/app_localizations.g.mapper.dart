@@ -1874,6 +1874,7 @@ extension AppLocalizationsExtension on AppLocalizations {
       'voicemail_Filter_unheard' => voicemail_Filter_unheard,
       'voicemail_Dialog_emptyTrashTitle' => voicemail_Dialog_emptyTrashTitle,
       'voicemail_Label_call' => voicemail_Label_call,
+      'voicemail_Label_copyTranscription' => voicemail_Label_copyTranscription,
       'voicemail_Label_delete' => voicemail_Label_delete,
       'voicemail_Label_deleteAll' => voicemail_Label_deleteAll,
       'voicemail_Label_deleteAllDescription' =>
@@ -1897,6 +1898,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'voicemail_Label_restoreSelected' => voicemail_Label_restoreSelected,
       'voicemail_Label_retry' => voicemail_Label_retry,
       'voicemail_Label_save' => voicemail_Label_save,
+      'voicemail_Label_showLess' => voicemail_Label_showLess,
+      'voicemail_Label_showMore' => voicemail_Label_showMore,
       'voicemail_Label_trashFootnote' => voicemail_Label_trashFootnote,
       'voicemail_Label_undo' => voicemail_Label_undo,
       'voicemail_Label_unsave' => voicemail_Label_unsave,
@@ -1908,6 +1911,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'voicemail_SemanticsLabel_pause' => voicemail_SemanticsLabel_pause,
       'voicemail_SemanticsLabel_play' => voicemail_SemanticsLabel_play,
       'voicemail_SemanticsLabel_saved' => voicemail_SemanticsLabel_saved,
+      'voicemail_SemanticsLabel_transcription' =>
+        voicemail_SemanticsLabel_transcription,
       'voicemail_SemanticsLabel_undoMoveToTrash' =>
         voicemail_SemanticsLabel_undoMoveToTrash,
       'voicemail_Snackbar_updateFailed' => voicemail_Snackbar_updateFailed,

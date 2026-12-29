@@ -4041,6 +4041,10 @@
   "@voicemail_Dialog_emptyTrashTitle": {},
   "voicemail_Label_call": "Call",
   "@voicemail_Label_call": {},
+  "voicemail_Label_copyTranscription": "Copy",
+  "@voicemail_Label_copyTranscription": {
+    "description": "Button under the opened text of a voicemail that copies the text."
+  },
   "voicemail_Label_delete": "Delete",
   "@voicemail_Label_delete": {},
   "voicemail_Label_deleteAll": "Delete all voicemails?",
@@ -4126,6 +4130,14 @@
   "voicemail_Label_save": "Save",
   "@voicemail_Label_save": {
     "description": "Menu action that keeps a voicemail."
+  },
+  "voicemail_Label_showLess": "Show less",
+  "@voicemail_Label_showLess": {
+    "description": "Button under the opened text of a voicemail that closes it to one line."
+  },
+  "voicemail_Label_showMore": "Show more",
+  "@voicemail_Label_showMore": {
+    "description": "Button under the first line of the text of a voicemail that opens the whole text."
   },
   "voicemail_Label_trashFootnote": "Messages in the trash still use mailbox space until the trash is emptied.",
   "@voicemail_Label_trashFootnote": {
@@ -4240,6 +4252,10 @@
   "voicemail_SemanticsLabel_saved": "Saved",
   "@voicemail_SemanticsLabel_saved": {
     "description": "Accessibility name of the mark that says a voicemail is kept."
+  },
+  "voicemail_SemanticsLabel_transcription": "Transcribed automatically, may contain errors",
+  "@voicemail_SemanticsLabel_transcription": {
+    "description": "Accessibility name of the icon beside the text of a voicemail."
   },
   "voicemail_SemanticsLabel_undoMoveToTrash": "Undo move to trash",
   "@voicemail_SemanticsLabel_undoMoveToTrash": {

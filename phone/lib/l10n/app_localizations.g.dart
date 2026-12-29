@@ -7666,6 +7666,12 @@ abstract class AppLocalizations {
   /// **'Call'**
   String get voicemail_Label_call;
 
+  /// Button under the opened text of a voicemail that copies the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get voicemail_Label_copyTranscription;
+
   /// No description provided for @voicemail_Label_delete.
   ///
   /// In en, this message translates to:
@@ -7810,6 +7816,18 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get voicemail_Label_save;
 
+  /// Button under the opened text of a voicemail that closes it to one line.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get voicemail_Label_showLess;
+
+  /// Button under the first line of the text of a voicemail that opens the whole text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get voicemail_Label_showMore;
+
   /// Shown under the trash list: a trashed message still occupies the mailbox.
   ///
   /// In en, this message translates to:
@@ -7911,6 +7929,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get voicemail_SemanticsLabel_saved;
+
+  /// Accessibility name of the icon beside the text of a voicemail.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribed automatically, may contain errors'**
+  String get voicemail_SemanticsLabel_transcription;
 
   /// Accessibility name of the snackbar action that takes back the move to the trash.
   ///

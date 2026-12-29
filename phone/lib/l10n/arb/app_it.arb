@@ -3665,6 +3665,10 @@
   "@voicemail_Dialog_emptyTrashTitle": {},
   "voicemail_Label_call": "Chiama",
   "@voicemail_Label_call": {},
+  "voicemail_Label_copyTranscription": "Copia",
+  "@voicemail_Label_copyTranscription": {
+    "description": "Button under the opened text of a voicemail that copies the text."
+  },
   "voicemail_Label_delete": "Elimina",
   "@voicemail_Label_delete": {},
   "voicemail_Label_deleteAll": "Eliminare tutti i messaggi vocali?",
@@ -3750,6 +3754,14 @@
   "voicemail_Label_save": "Salva",
   "@voicemail_Label_save": {
     "description": "Menu action that keeps a voicemail."
+  },
+  "voicemail_Label_showLess": "Mostra meno",
+  "@voicemail_Label_showLess": {
+    "description": "Button under the opened text of a voicemail that closes it to one line."
+  },
+  "voicemail_Label_showMore": "Mostra altro",
+  "@voicemail_Label_showMore": {
+    "description": "Button under the first line of the text of a voicemail that opens the whole text."
   },
   "voicemail_Label_trashFootnote": "I messaggi nel cestino occupano ancora spazio nella casella finche non viene svuotato.",
   "@voicemail_Label_trashFootnote": {
@@ -3859,6 +3871,10 @@
   "voicemail_SemanticsLabel_saved": "Salvato",
   "@voicemail_SemanticsLabel_saved": {
     "description": "Accessibility name of the mark that says a voicemail is kept."
+  },
+  "voicemail_SemanticsLabel_transcription": "Trascrizione automatica, può contenere errori",
+  "@voicemail_SemanticsLabel_transcription": {
+    "description": "Accessibility name of the icon beside the text of a voicemail."
   },
   "voicemail_SemanticsLabel_undoMoveToTrash": "Annulla lo spostamento nel cestino",
   "@voicemail_SemanticsLabel_undoMoveToTrash": {

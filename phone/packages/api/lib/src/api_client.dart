@@ -111,6 +111,13 @@ class WebtritApiClient {
     failures: [voicemailNotConfiguredRule, voicemailMessageGoneRule],
   );
 
+  // The details of one message, which hold the text of what the caller said.
+  static final _voicemailDetailsEndpoint = ResponseOptions(
+    optionalEndpoint: true,
+    privateBody: true,
+    failures: [voicemailNotConfiguredRule, voicemailMessageGoneRule],
+  );
+
   // The call queue endpoints: optional like the voicemail ones, and the only
   // ones that can report a queue the caller is not an agent of. The flag and the
   // rule answer two different questions - "is this route here at all" reads the
@@ -245,7 +252,7 @@ class WebtritApiClient {
         // never rides the record above: a sign-in is answered with the session
         // token and a refused one with the token of the waiting login, and a
         // record from INFO up leaves the device with every crash report.
-        if (logBody) {
+        if (logBody && !(succeeded && responseOptions.privateBody)) {
           _logger.fine(
             () =>
                 '${method.toUpperCase()} ${url.path} response for requestId: $xRequestId'
@@ -906,7 +913,7 @@ class WebtritApiClient {
       locale != null ? {'Accept-Language': locale} : null,
       token,
       requestOptions: options,
-      responseOptions: _voicemailEndpoint,
+      responseOptions: _voicemailDetailsEndpoint,
     );
 
     return UserVoicemail.fromJson(responseJson);

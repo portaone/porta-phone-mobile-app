@@ -4237,6 +4237,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voicemail_Label_call => 'Call';
 
   @override
+  String get voicemail_Label_copyTranscription => 'Copy';
+
+  @override
   String get voicemail_Label_delete => 'Delete';
 
   @override
@@ -4313,6 +4316,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voicemail_Label_save => 'Save';
+
+  @override
+  String get voicemail_Label_showLess => 'Show less';
+
+  @override
+  String get voicemail_Label_showMore => 'Show more';
 
   @override
   String get voicemail_Label_trashFootnote =>
@@ -4400,6 +4409,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voicemail_SemanticsLabel_saved => 'Saved';
+
+  @override
+  String get voicemail_SemanticsLabel_transcription => 'Transcribed automatically, may contain errors';
 
   @override
   String get voicemail_SemanticsLabel_undoMoveToTrash => 'Undo move to trash';

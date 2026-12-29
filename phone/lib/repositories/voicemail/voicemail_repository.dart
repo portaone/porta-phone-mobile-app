@@ -52,6 +52,15 @@ abstract class VoicemailRepository implements Refreshable {
   /// this same call with [saved] false rather than an operation of its own.
   Future<void> updateVoicemailSavedStatus(String messageId, bool saved, {String? localeCode});
 
+  /// Reads the text of a message the mailbox has one for
+  /// ([Voicemail.isTranscriptionUnread]).
+  ///
+  /// A request for that one message, so it is for a message somebody is looking
+  /// at and not for the whole list. The text is stored with the message and
+  /// reaches [watchVoicemails]; it is also returned, for a message in the trash,
+  /// which is not stored. Null when the backend turned out to have none.
+  Future<String?> fetchVoicemailTranscription(String messageId, {String? localeCode});
+
   /// Watches the count of unread voicemails in the local database.
   ///
   /// Emits a new value whenever the underlying data changes.
@@ -170,6 +179,15 @@ class VoicemailRepositoryImpl
   Future<void>? _fetching;
   bool _featureSupported = true;
 
+  // The texts being read, by message: the two screens of voicemail may show
+  // the same message, and one request answers both.
+  final _transcriptionReads = <String, Future<String?>>{};
+
+  // The messages whose text could not be read, for the next read of the mailbox
+  // that goes through: see [_readFailedTranscriptions].
+  final _failedTranscriptions = <String>{};
+  bool _readingFailedTranscriptions = false;
+
   @override
   bool get isFeatureSupported => _featureSupported;
 
@@ -231,6 +249,9 @@ class VoicemailRepositoryImpl
       // leaves the loop through the catch below without reaching this line, so
       // a refresh that only half happened never decides that the rest is gone.
       await _appDatabase.voicemailDao.deleteVoicemailsNotIn(remoteItems.items.map((item) => item.id));
+
+      // Not waited for: the mailbox is read, and changes to it wait for that.
+      unawaited(_readFailedTranscriptions());
     } catch (e, st) {
       final isExpected = e is VoicemailNotConfiguredException || e is EndpointNotSupportedException;
       _logger.warning('Failed to fetch voicemails', e, isExpected ? null : st);
@@ -352,6 +373,76 @@ class VoicemailRepositoryImpl
     } catch (e) {
       await _appDatabase.voicemailDao.updateVoicemail(before);
       rethrow;
+    }
+  }
+
+  @override
+  Future<String?> fetchVoicemailTranscription(String messageId, {String? localeCode}) =>
+      _transcriptionReads[messageId] ??= _readTranscription(messageId, localeCode: localeCode).whenComplete(() {
+        // A block, not an expression: the removed value is this very future,
+        // and returned it would be waited for.
+        _transcriptionReads.remove(messageId);
+      });
+
+  Future<String?> _readTranscription(
+    String messageId, {
+    String? localeCode,
+    RequestOptions options = const RequestOptions(),
+  }) async {
+    final UserVoicemail details;
+    try {
+      details = await _webtritApiClient.getUserVoicemail(_token, messageId, locale: localeCode, options: options);
+    } catch (_) {
+      _failedTranscriptions.add(messageId);
+      rethrow;
+    }
+    _failedTranscriptions.remove(messageId);
+
+    final transcription = details.transcription;
+    if (transcription == null) return null;
+
+    // Writes nothing for a message that is in the trash or has left the
+    // mailbox since: there is no row of it.
+    await _appDatabase.voicemailDao.updateVoicemail(
+      VoicemailDataCompanion(id: Value(messageId), transcription: Value(transcription)),
+    );
+
+    return transcription;
+  }
+
+  /// Reads the texts that could not be read before, now that the backend
+  /// answers again. Without it a list opened offline would go on showing its
+  /// messages as if they had no text.
+  ///
+  /// One at a time and one try each: nobody is waiting, and the next read of
+  /// the mailbox comes back to what is left. A message of the trash is dropped,
+  /// it is not stored and the screen asks for its text itself.
+  Future<void> _readFailedTranscriptions() async {
+    if (_readingFailedTranscriptions) return;
+
+    _readingFailedTranscriptions = true;
+    try {
+      for (final messageId in _failedTranscriptions.toList()) {
+        final stored = await _appDatabase.voicemailDao.getVoicemailById(messageId);
+        if (stored == null || !stored.transcriptionAvailable || stored.transcription != null) {
+          _failedTranscriptions.remove(messageId);
+          continue;
+        }
+
+        try {
+          await (_transcriptionReads[messageId] ??=
+              _readTranscription(messageId, options: RequestOptions.withNoRetries()).whenComplete(() {
+                _transcriptionReads.remove(messageId);
+              }));
+        } on RequestFailure catch (e) {
+          _logger.fine('Still no text of voicemail $messageId: $e');
+        }
+      }
+    } catch (e, s) {
+      // The connection is gone again, so the rest would fail the same way.
+      _logger.fine('Stopped reading the texts of voicemails', e, s);
+    } finally {
+      _readingFailedTranscriptions = false;
     }
   }
 
@@ -696,6 +787,9 @@ class EmptyVoicemailRepository implements VoicemailRepository {
 
   @override
   Future<void> updateVoicemailSavedStatus(String messageId, bool saved, {String? localeCode}) => Future.value();
+
+  @override
+  Future<String?> fetchVoicemailTranscription(String messageId, {String? localeCode}) => Future.value();
 
   @override
   Future<void> restoreVoicemail(String messageId, {String? localeCode}) => Future.value();

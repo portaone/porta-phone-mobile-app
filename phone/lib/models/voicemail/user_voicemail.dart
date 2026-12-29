@@ -27,6 +27,8 @@ class Voicemail {
     this.saved,
     this.forwardedBy,
     this.senderContact,
+    this.transcriptionAvailable = false,
+    this.transcription,
   });
 
   final String id;
@@ -91,4 +93,45 @@ class Voicemail {
 
   /// Whether this message reached the mailbox by being forwarded.
   bool get isForwarded => forwardedBy != null;
+
+  /// Whether the mailbox has the text of this message. False says nothing
+  /// about why: not transcribed, not yet, or a backend that never does.
+  final bool transcriptionAvailable;
+
+  /// The text as the backend gave it, null until it was read. What is shown is
+  /// [transcriptionText].
+  final String? transcription;
+
+  Voicemail withTranscription(String transcription) => Voicemail(
+    id: id,
+    date: date,
+    duration: duration,
+    sender: sender,
+    receiver: receiver,
+    status: status,
+    size: size,
+    type: type,
+    url: url,
+    saved: saved,
+    forwardedBy: forwardedBy,
+    senderContact: senderContact,
+    transcriptionAvailable: transcriptionAvailable,
+    transcription: transcription,
+  );
+
+  /// Whether the mailbox has a text that was not read yet.
+  bool get isTranscriptionUnread => transcriptionAvailable && transcription == null;
+
+  /// What was said in the message, null when there is nothing to show.
+  ///
+  /// In one flow: the recogniser breaks the lines where the speaker paused, not
+  /// where a sentence ends.
+  late final String? transcriptionText = _transcriptionText();
+
+  String? _transcriptionText() {
+    if (!transcriptionAvailable) return null;
+
+    final text = transcription?.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return text == null || text.isEmpty ? null : text;
+  }
 }

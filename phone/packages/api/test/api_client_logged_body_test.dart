@@ -50,6 +50,36 @@ void main() {
     expect(records.map((r) => r.message), contains(contains('response body: $body')));
   });
 
+  test('what a caller said is in no record, a refusal to give it is', () async {
+    var status = 200;
+    var body =
+        '{"id": "1", "date": "2026-12-28T10:00:00Z", "seen": false, "size": 100, "type": "voice", '
+        '"attachments": [], "transcription": "my door code"}';
+    final apiClient = WebtritApiClient.inner(
+      Uri.https(authority),
+      '',
+      httpClient: MockClient(
+        (request) async =>
+            Response(body, status, request: request, headers: const {'content-type': 'application/json'}),
+      ),
+    );
+
+    final details = await apiClient.getUserVoicemail('token', '1');
+
+    expect(details.transcription, 'my door code');
+    expect([details.duration, details.sender, details.receiver], everyElement(isNull));
+    expect(records.map((r) => r.message), contains(contains('/user/voicemails/1 response with status code: 200')));
+    expect(records.map((r) => '${r.message} ${r.error}'), everyElement(isNot(contains('door code'))));
+
+    status = 500;
+    body = '{"code": "mailbox_down"}';
+    await expectLater(
+      apiClient.getUserVoicemail('token', '1', options: RequestOptions.withNoRetries()),
+      throwsA(isA<RequestFailure>()),
+    );
+    expect(records.map((r) => r.message), contains(contains('response body: $body')));
+  });
+
   test('a short body is logged whole, a long one is cut at the limit with its full length', () async {
     const short = '{"has_new_messages": false, "items": []}';
 

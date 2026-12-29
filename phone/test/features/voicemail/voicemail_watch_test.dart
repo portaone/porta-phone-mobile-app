@@ -41,6 +41,7 @@ Voicemail _voicemail(
   ReadStatus status = ReadStatus.read,
   bool? saved = false,
   double duration = 42,
+  String? text,
 }) => Voicemail(
   id: id,
   date: '2026-11-10 14:02:00',
@@ -54,6 +55,8 @@ Voicemail _voicemail(
   // Local, so playing it opens no cache and no network.
   url: '/tmp/vm/$id.mp3',
   saved: saved,
+  transcriptionAvailable: text != null,
+  transcription: text,
 );
 
 final _jane = Contact(
@@ -99,6 +102,7 @@ void main() {
     when(() => cubit.removeVoicemail(any())).thenAnswer((_) async {});
     when(() => cubit.toggleSavedStatus(any())).thenAnswer((_) async {});
     when(() => cubit.toggleSeenStatus(any())).thenAnswer((_) async {});
+    when(() => cubit.openTranscription(any())).thenAnswer((_) async {});
 
     appLifecycle = FakeAppLifecycle();
     controller = AudioPlaybackService(appLifecycle: appLifecycle, player: player, setupAudioSession: (_) async {});
@@ -123,6 +127,7 @@ void main() {
     VoicemailFilter filter = VoicemailFilter.all,
     List<VoicemailFilter> filters = VoicemailFilter.values,
     List<Voicemail> trash = const [],
+    List<String> opened = const [],
   }) => whenListen(
     cubit,
     const Stream<VoicemailState>.empty(),
@@ -130,6 +135,7 @@ void main() {
       filter: filter,
       filters: filters,
       trashedItems: trash,
+      openedTranscriptions: opened,
       trashStatus: filter == VoicemailFilter.trash ? VoicemailStatus.loaded : VoicemailStatus.initial,
     ),
   );
@@ -210,6 +216,40 @@ void main() {
       expect(find.text('0:42'), findsOneWidget);
       expect(find.bySemanticsIdentifier(voicemailWatchCallId), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final preset in watchPresets) {
+    testWidgets('on $preset the text is under the player: a line, or all of it, and nothing to copy', (tester) async {
+      preset.apply(tester);
+      const text =
+          'Hi, this is Jane from the front desk. The courier left two boxes for you this morning, '
+          'but one of them is damaged.';
+      final handle = tester.ensureSemantics();
+      final spoken = _voicemail('vm-jane', contact: _jane, text: text);
+      final toggle = find.bySemanticsIdentifier(voicemailTranscriptionToggleId);
+      mailbox([spoken]);
+
+      screen();
+      await tester.pumpWidget(app(const VoicemailScreen()));
+      await openJane(tester);
+      await reach(tester, find.text('Show more'));
+      final closed = tester.getSize(find.text(text)).height;
+      await tapViaSemantics(tester, toggle);
+      verify(() => cubit.openTranscription(any())).called(1);
+
+      await tester.pumpWidget(const SizedBox());
+      screen(opened: ['vm-jane']);
+      await tester.pumpWidget(app(const VoicemailScreen()));
+      await openJane(tester);
+      await reach(tester, find.text('Show less'));
+
+      expect(tester.getSize(find.text(text)).height, greaterThan(closed));
+      expect(find.bySemanticsIdentifier(voicemailTranscriptionCopyId), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tapViaSemantics(tester, toggle);
+      verify(() => cubit.closeTranscription(any())).called(1);
+      handle.dispose();
     });
   }
 

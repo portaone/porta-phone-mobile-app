@@ -48,6 +48,7 @@ void main() {
       seen: false,
       size: 100,
       type: 'audio/wav',
+      transcriptionAvailable: false,
     );
   }
 

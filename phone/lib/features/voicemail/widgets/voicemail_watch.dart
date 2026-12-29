@@ -25,6 +25,7 @@ import 'empty_mailbox_view.dart';
 import 'voicemail_body.dart';
 import 'voicemail_delete.dart';
 import 'voicemail_filter_row.dart';
+import 'voicemail_transcription.dart';
 import 'voicemail_view_builder.dart';
 
 /// The body of voicemail on a watch: the list under [title], drawing the whole
@@ -333,6 +334,22 @@ class VoicemailWatchMessage extends StatelessWidget {
             ),
           ];
 
+    // What the message is comes before what can be done with it: the player,
+    // and under it the text where there is one.
+    final loading = view.isTranscriptionLoading(voicemail);
+    final rows = [
+      VoicemailWatchPlayer(voicemail: voicemail),
+      if (loading || voicemail.transcriptionText != null)
+        VoicemailTranscription.watch(
+          voicemail: voicemail,
+          open: view.isTranscriptionOpen(voicemail),
+          loading: loading,
+          onNeeded: (it) => unawaited(cubit.loadTranscription(it)),
+          onToggled: (it, open) => open ? unawaited(cubit.openTranscription(it)) : cubit.closeTranscription(it),
+        ),
+      ...actions,
+    ];
+
     // A message in the trash is on its way out: nobody calls back from there.
     final callBack = voicemail.hasSender && !view.isShowingTrash;
 
@@ -350,8 +367,8 @@ class VoicemailWatchMessage extends StatelessWidget {
         ),
       ],
       spacing: context.adaptiveMetrics.gap,
-      itemCount: 1 + actions.length,
-      itemBuilder: (context, index) => index == 0 ? VoicemailWatchPlayer(voicemail: voicemail) : actions[index - 1],
+      itemCount: rows.length,
+      itemBuilder: (context, index) => rows[index],
       edge: callBack
           ? (context, overlay) => WatchCallEdgeButton(
               overlay: overlay,

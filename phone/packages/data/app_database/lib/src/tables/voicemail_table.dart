@@ -37,4 +37,12 @@ class VoicemailTable extends Table {
   /// that way. The sender stays the original caller, so this is the only thing
   /// naming the colleague who passed it along.
   TextColumn get forwardedBy => text().nullable()();
+
+  /// Whether the backend has the text of this message. The listing says only
+  /// this much; the text itself is asked for one message at a time and kept in
+  /// [transcription].
+  BoolColumn get transcriptionAvailable => boolean().withDefault(const Constant(false))();
+
+  /// The text of the message, null until it was read.
+  TextColumn get transcription => text().nullable()();
 }

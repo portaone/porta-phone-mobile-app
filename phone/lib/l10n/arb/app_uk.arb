@@ -3665,6 +3665,10 @@
   "@voicemail_Dialog_emptyTrashTitle": {},
   "voicemail_Label_call": "Подзвонити",
   "@voicemail_Label_call": {},
+  "voicemail_Label_copyTranscription": "Копіювати",
+  "@voicemail_Label_copyTranscription": {
+    "description": "Button under the opened text of a voicemail that copies the text."
+  },
   "voicemail_Label_delete": "Видалити",
   "@voicemail_Label_delete": {},
   "voicemail_Label_deleteAll": "Видалити всю голосову пошту?",
@@ -3750,6 +3754,14 @@
   "voicemail_Label_save": "Зберегти",
   "@voicemail_Label_save": {
     "description": "Menu action that keeps a voicemail."
+  },
+  "voicemail_Label_showLess": "Згорнути",
+  "@voicemail_Label_showLess": {
+    "description": "Button under the opened text of a voicemail that closes it to one line."
+  },
+  "voicemail_Label_showMore": "Показати більше",
+  "@voicemail_Label_showMore": {
+    "description": "Button under the first line of the text of a voicemail that opens the whole text."
   },
   "voicemail_Label_trashFootnote": "Повідомлення в кошику далі займають місце у скриньці, доки його не очищено.",
   "@voicemail_Label_trashFootnote": {
@@ -3859,6 +3871,10 @@
   "voicemail_SemanticsLabel_saved": "Збережено",
   "@voicemail_SemanticsLabel_saved": {
     "description": "Accessibility name of the mark that says a voicemail is kept."
+  },
+  "voicemail_SemanticsLabel_transcription": "Текст розпізнано автоматично, можливі помилки",
+  "@voicemail_SemanticsLabel_transcription": {
+    "description": "Accessibility name of the icon beside the text of a voicemail."
   },
   "voicemail_SemanticsLabel_undoMoveToTrash": "Скасувати переміщення в кошик",
   "@voicemail_SemanticsLabel_undoMoveToTrash": {

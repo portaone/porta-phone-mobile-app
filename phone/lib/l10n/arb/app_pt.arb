@@ -4017,6 +4017,10 @@
   "@voicemail_Dialog_emptyTrashTitle": {},
   "voicemail_Label_call": "Ligar",
   "@voicemail_Label_call": {},
+  "voicemail_Label_copyTranscription": "Copiar",
+  "@voicemail_Label_copyTranscription": {
+    "description": "Button under the opened text of a voicemail that copies the text."
+  },
   "voicemail_Label_delete": "Excluir",
   "@voicemail_Label_delete": {},
   "voicemail_Label_deleteAll": "Excluir todas as mensagens de voz?",
@@ -4102,6 +4106,14 @@
   "voicemail_Label_save": "Salvar",
   "@voicemail_Label_save": {
     "description": "Menu action that keeps a voicemail."
+  },
+  "voicemail_Label_showLess": "Mostrar menos",
+  "@voicemail_Label_showLess": {
+    "description": "Button under the opened text of a voicemail that closes it to one line."
+  },
+  "voicemail_Label_showMore": "Mostrar mais",
+  "@voicemail_Label_showMore": {
+    "description": "Button under the first line of the text of a voicemail that opens the whole text."
   },
   "voicemail_Label_trashFootnote": "As mensagens na lixeira continuam ocupando espaço na caixa postal até a lixeira ser esvaziada.",
   "@voicemail_Label_trashFootnote": {
@@ -4216,6 +4228,10 @@
   "voicemail_SemanticsLabel_saved": "Salva",
   "@voicemail_SemanticsLabel_saved": {
     "description": "Accessibility name of the mark that says a voicemail is kept."
+  },
+  "voicemail_SemanticsLabel_transcription": "Transcrição automática, pode conter erros",
+  "@voicemail_SemanticsLabel_transcription": {
+    "description": "Accessibility name of the icon beside the text of a voicemail."
   },
   "voicemail_SemanticsLabel_undoMoveToTrash": "Desfazer a movimentação para a lixeira",
   "@voicemail_SemanticsLabel_undoMoveToTrash": {

@@ -52,6 +52,14 @@ class VoicemailView {
   /// only, and a mark it could not act on would be noise.
   VoicemailForward? forwardOf(Voicemail voicemail) => isShowingTrash ? null : mailbox.forwards[voicemail.id];
 
+  /// Whether the text of [voicemail] is open.
+  bool isTranscriptionOpen(Voicemail voicemail) => screen.openedTranscriptions.contains(voicemail.id);
+
+  /// Whether [voicemail] has a text that is still to come: its place is kept
+  /// until it does, or until it turns out that it cannot be read.
+  bool isTranscriptionLoading(Voicemail voicemail) =>
+      voicemail.isTranscriptionUnread && !screen.failedTranscriptions.contains(voicemail.id);
+
   /// How many messages are still unheard, which is counted over the whole
   /// mailbox rather than over the current view - it is what the New filter is
   /// offering, so it has to read the same under every filter.

@@ -101,8 +101,15 @@ class VoicemailCubit extends Cubit<VoicemailState> {
   Future<void> fetchTrashedVoicemails() async {
     try {
       _safeEmit(state.copyWith(trashStatus: VoicemailStatus.loading, trashError: null));
-      final trashedItems = await _repository.fetchTrashedVoicemails();
+      final listed = await _repository.fetchTrashedVoicemails();
       if (!state.isShowingTrash) return;
+
+      // A listing carries no texts, and the ones read already are only here.
+      final read = {for (final item in state.trashedItems) item.id: ?item.transcription};
+      final trashedItems = [
+        for (final item in listed)
+          if (read[item.id] case final text? when item.isTranscriptionUnread) item.withTranscription(text) else item,
+      ];
 
       _safeEmit(state.copyWith(trashStatus: VoicemailStatus.loaded, trashedItems: trashedItems));
       _keepSelectionWithin(trashedItems);
@@ -136,6 +143,7 @@ class VoicemailCubit extends Cubit<VoicemailState> {
   /// asking for the list again is asking what is new now.
   Future<void> refresh() {
     forgetHeardByListening();
+    if (state.failedTranscriptions.isNotEmpty) _safeEmit(state.copyWith(failedTranscriptions: const []));
 
     return _readAgain();
   }
@@ -163,6 +171,7 @@ class VoicemailCubit extends Cubit<VoicemailState> {
         trashedItems: const [],
         selectedVoicemailsIds: const [],
         heardByListening: const [],
+        failedTranscriptions: const [],
         trashStatus: VoicemailStatus.initial,
         trashError: null,
       ),
@@ -411,7 +420,59 @@ class VoicemailCubit extends Cubit<VoicemailState> {
     await _readAgainIfShowingTrash();
   }
 
-  /// Marks [voicemail] heard because the person started listening to it.
+  /// Reads the text of [voicemail], for a row that has come on screen.
+  ///
+  /// Not with the list: a text costs a request of its own, and most of a long
+  /// mailbox is never scrolled to. A text of the mailbox comes with the stored
+  /// list; the trash is not stored, so there it is put on the message here.
+  ///
+  /// A text that cannot be read is not reported. Nobody asked for it, and the
+  /// message is there to be listened to.
+  Future<void> loadTranscription(Voicemail voicemail) async {
+    if (!voicemail.isTranscriptionUnread) return;
+
+    String? transcription;
+    try {
+      transcription = await _repository.fetchVoicemailTranscription(voicemail.id);
+    } catch (e, s) {
+      _logger.warning('Could not read the text of voicemail ${voicemail.id}', e, s);
+    }
+
+    if (transcription == null) {
+      if (state.failedTranscriptions.contains(voicemail.id)) return;
+      _safeEmit(state.copyWith(failedTranscriptions: [...state.failedTranscriptions, voicemail.id]));
+    } else if (state.isShowingTrash) {
+      _safeEmit(
+        state.copyWith(
+          trashedItems: [
+            for (final item in state.trashedItems)
+              item.id == voicemail.id ? item.withTranscription(transcription) : item,
+          ],
+        ),
+      );
+    }
+  }
+
+  /// Opens the text of [voicemail], which marks the message heard as playing
+  /// it does: it has been read. In the trash nothing is marked.
+  Future<void> openTranscription(Voicemail voicemail) async {
+    if (!state.openedTranscriptions.contains(voicemail.id)) {
+      _safeEmit(state.copyWith(openedTranscriptions: [...state.openedTranscriptions, voicemail.id]));
+    }
+
+    if (!state.isShowingTrash) await markHeardByListening(voicemail);
+  }
+
+  void closeTranscription(Voicemail voicemail) {
+    if (!state.openedTranscriptions.contains(voicemail.id)) return;
+
+    _safeEmit(
+      state.copyWith(openedTranscriptions: state.openedTranscriptions.where((id) => id != voicemail.id).toList()),
+    );
+  }
+
+  /// Marks [voicemail] heard because the person started listening to it, or
+  /// opened its text.
   ///
   /// Apart from [toggleSeenStatus], which the menu asks for: a message marked
   /// heard by hand is done with and leaves New, while one that is being
@@ -442,7 +503,10 @@ class VoicemailCubit extends Cubit<VoicemailState> {
   ///
   /// What the person says by hand is the last word on the message: New no
   /// longer keeps it for having been listened to, whichever way it is marked.
+  /// Marked new, it looks like a new message again, with its text closed.
   Future<void> toggleSeenStatus(Voicemail voicemail) async {
+    if (voicemail.status.isRead) closeTranscription(voicemail);
+
     if (state.heardByListening.contains(voicemail.id)) {
       _safeEmit(state.copyWith(heardByListening: state.heardByListening.where((id) => id != voicemail.id).toList()));
     }

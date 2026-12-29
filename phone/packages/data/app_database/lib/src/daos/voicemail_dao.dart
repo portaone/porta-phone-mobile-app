@@ -15,6 +15,12 @@ class VoicemailDao extends DatabaseAccessor<AppDatabase> with _$VoicemailDaoMixi
 
   Future<void> insertVoicemail(Insertable<VoicemailData> voicemail) => into(voicemailTable).insert(voicemail);
 
+  /// Stores what a listing says about a message.
+  ///
+  /// A field that is null in [voicemail] is left as it is stored: an upsert
+  /// writes no nulls. A listing never carries the text of a message, so this is
+  /// what keeps a text already read ([VoicemailTable.transcription]) through
+  /// every refresh.
   Future<void> insertOrUpdateVoicemail(VoicemailData voicemail) =>
       into(voicemailTable).insertOnConflictUpdate(voicemail);
 
