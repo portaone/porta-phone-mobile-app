@@ -94,6 +94,11 @@ Rules an endpoint declares (all in `api_failure_rules.dart`):
 | `callQueueNotFoundRule` | `CallQueueNotFoundException` | the call queue endpoints |
 | `systemNotificationGoneRule` (`notification_not_found`) | `SystemNotificationGoneException` | `markSystemNotificationAsSeen`, `deleteSystemNotification` |
 | `sessionAutoTerminateSettingsRules`: `exceeds_installation_limit`, `functionality_not_implemented` | `SessionAutoTerminateLimitExceededException`, `SessionAutoTerminateNotSupportedException` | `updateUserSessionsSettings` |
+| `attachmentUploadRules`: `invalid_thumbnail`, `invalid_metadata`, `pending_uploads_too_large`; `attachment_too_large` or a bare 413; `uploads_busy`; `attachments_not_supported` | `AttachmentRejectedException`, `AttachmentTooLargeException`, `AttachmentUploadsBusyException` (with `retryAfter`, from `Retry-After`), `AttachmentsNotSupportedException` | `uploadAttachment` |
+
+`uploadAttachment` also ends an upload that stands still with a `TimeoutException`
+(`uploadIdleTimeout`, `uploadAnswerTimeout`), and it is the one method that hands `Retry-After`
+to its rules (`FailureContext.retryAfter`).
 
 Logging: a 4xx logs as `warning`, a 5xx or transport failure as `severe`;
 `EndpointNotSupportedException` and `VoicemailNotConfiguredException` are not logged.

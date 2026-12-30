@@ -29,6 +29,36 @@ extension AppLocalizationsExtension on AppLocalizations {
       'alertDialogActions_no' => alertDialogActions_no,
       'alertDialogActions_ok' => alertDialogActions_ok,
       'alertDialogActions_yes' => alertDialogActions_yes,
+      'attachmentsSettings_CachePart_audio' =>
+        attachmentsSettings_CachePart_audio,
+      'attachmentsSettings_CachePart_files' =>
+        attachmentsSettings_CachePart_files,
+      'attachmentsSettings_CachePart_other' =>
+        attachmentsSettings_CachePart_other,
+      'attachmentsSettings_CachePart_partlyDownloaded' =>
+        attachmentsSettings_CachePart_partlyDownloaded,
+      'attachmentsSettings_CachePart_photos' =>
+        attachmentsSettings_CachePart_photos,
+      'attachmentsSettings_CachePart_videos' =>
+        attachmentsSettings_CachePart_videos,
+      'attachmentsSettings_Cache_description' =>
+        attachmentsSettings_Cache_description,
+      'attachmentsSettings_Cache_title' => attachmentsSettings_Cache_title,
+      'attachmentsSettings_Heading_autoDownload' =>
+        attachmentsSettings_Heading_autoDownload,
+      'attachmentsSettings_Heading_storage' =>
+        attachmentsSettings_Heading_storage,
+      'attachmentsSettings_Tile_keepDays' => attachmentsSettings_Tile_keepDays,
+      'attachmentsSettings_Tile_mobileLimit' =>
+        attachmentsSettings_Tile_mobileLimit,
+      'attachmentsSettings_Tile_sizeLimit' =>
+        attachmentsSettings_Tile_sizeLimit,
+      'attachmentsSettings_Tile_wifiLimit' =>
+        attachmentsSettings_Tile_wifiLimit,
+      'attachmentsSettings_Value_noLimit' => attachmentsSettings_Value_noLimit,
+      'attachmentsSettings_Value_off' => attachmentsSettings_Value_off,
+      'attachmentsSettings_Value_week' => attachmentsSettings_Value_week,
+      'attachmentsSettings_Value_year' => attachmentsSettings_Value_year,
       'audioClip_Label_speaker' => audioClip_Label_speaker,
       'audioClip_SemanticsLabel_nowPlaying' =>
         audioClip_SemanticsLabel_nowPlaying,
@@ -789,6 +819,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_ChooseContact_cancel' => messaging_ChooseContact_cancel,
       'messaging_ChooseContact_empty' => messaging_ChooseContact_empty,
       'messaging_ChooseContact_title' => messaging_ChooseContact_title,
+      'messaging_ConversationBuilders_add' =>
+        messaging_ConversationBuilders_add,
       'messaging_ConversationBuilders_back' =>
         messaging_ConversationBuilders_back,
       'messaging_ConversationBuilders_cancel' =>
@@ -801,6 +833,8 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_ConversationBuilders_create,
       'messaging_ConversationBuilders_createGroup' =>
         messaging_ConversationBuilders_createGroup,
+      'messaging_ConversationBuilders_createGroupTollFree' =>
+        messaging_ConversationBuilders_createGroupTollFree,
       'messaging_ConversationBuilders_externalContacts_heading' =>
         messaging_ConversationBuilders_externalContacts_heading,
       'messaging_ConversationBuilders_invalidNumber_message1' =>
@@ -833,10 +867,27 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_ConversationBuilders_numberSearch_errorError,
       'messaging_ConversationBuilders_numberSearch_errorHint' =>
         messaging_ConversationBuilders_numberSearch_errorHint,
+      'messaging_ConversationBuilders_groupFull' =>
+        messaging_ConversationBuilders_groupFull,
+      'messaging_ConversationBuilders_numbers_heading' =>
+        messaging_ConversationBuilders_numbers_heading,
       'messaging_ConversationBuilders_title_group' =>
         messaging_ConversationBuilders_title_group,
       'messaging_ConversationBuilders_title_new' =>
         messaging_ConversationBuilders_title_new,
+      'messaging_ConversationMedia_title' => messaging_ConversationMedia_title,
+      'messaging_ConversationMedia_tabMedia' =>
+        messaging_ConversationMedia_tabMedia,
+      'messaging_ConversationMedia_tabFiles' =>
+        messaging_ConversationMedia_tabFiles,
+      'messaging_ConversationMedia_emptyMedia' =>
+        messaging_ConversationMedia_emptyMedia,
+      'messaging_ConversationMedia_emptyFiles' =>
+        messaging_ConversationMedia_emptyFiles,
+      'messaging_ConversationMedia_failure' =>
+        messaging_ConversationMedia_failure,
+      'messaging_ConversationMedia_moreFailed' =>
+        messaging_ConversationMedia_moreFailed,
       'messaging_Conversation_failure' => messaging_Conversation_failure,
       'messaging_ConversationScreen_titleAvailable' =>
         messaging_ConversationScreen_titleAvailable,
@@ -900,6 +951,126 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_GroupInfo_title' => messaging_GroupInfo_title,
       'messaging_GroupInfo_unmakeModeratorBtnText' =>
         messaging_GroupInfo_unmakeModeratorBtnText,
+      'messaging_Conversation_actionFailed' =>
+        messaging_Conversation_actionFailed,
+      'messaging_GroupMmsInfo_deleteAsk' => messaging_GroupMmsInfo_deleteAsk,
+      'messaging_GroupMmsInfo_deleteAskContent' =>
+        messaging_GroupMmsInfo_deleteAskContent,
+      'messaging_GroupMmsInfo_deleteForMe' =>
+        messaging_GroupMmsInfo_deleteForMe,
+      'messaging_MessageListView_groupMmsNotMember' =>
+        messaging_MessageListView_groupMmsNotMember,
+      'messaging_MessageView_notSentGroupMmsNotSupported' =>
+        messaging_MessageView_notSentGroupMmsNotSupported,
+      'messaging_MessageView_notSentAttachmentFailed' =>
+        messaging_MessageView_notSentAttachmentFailed,
+      'messaging_MessageView_notSentAttachmentGone' =>
+        messaging_MessageView_notSentAttachmentGone,
+      'messaging_MessageView_notSentMmsMediaTooLarge' =>
+        messaging_MessageView_notSentMmsMediaTooLarge,
+      'messaging_MessageView_notSentMmsNotSupported' =>
+        messaging_MessageView_notSentMmsNotSupported,
+      'messaging_MessageView_notSentTooManyAttachments' =>
+        messaging_MessageView_notSentTooManyAttachments,
+      'messaging_MessageView_notSentAttachmentKindNotAllowed' =>
+        messaging_MessageView_notSentAttachmentKindNotAllowed,
+      'messaging_MessageView_notSentAttachmentTooLarge' =>
+        messaging_MessageView_notSentAttachmentTooLarge,
+      'messaging_MessageView_notSentPendingUploadsTooLarge' =>
+        messaging_MessageView_notSentPendingUploadsTooLarge,
+      'messaging_MessageView_share' => messaging_MessageView_share,
+      'messaging_MessageListView_attachmentKindNotAllowed' =>
+        messaging_MessageListView_attachmentKindNotAllowed,
+      'messaging_MessageListView_attachmentTooLarge' =>
+        messaging_MessageListView_attachmentTooLarge,
+      'messaging_MessageListView_attachmentTooLong' =>
+        messaging_MessageListView_attachmentTooLong,
+      'messaging_MessageListView_attachmentFileTooLong' =>
+        messaging_MessageListView_attachmentFileTooLong,
+      'messaging_MessageListView_attachmentFormatNotSupported' =>
+        messaging_MessageListView_attachmentFormatNotSupported,
+      'messaging_MessageListView_splitConfirmContent' =>
+        messaging_MessageListView_splitConfirmContent,
+      'messaging_MessageListView_splitConfirmSend' =>
+        messaging_MessageListView_splitConfirmSend,
+      'messaging_MessageListView_splitConfirmCancel' =>
+        messaging_MessageListView_splitConfirmCancel,
+      'messaging_MessageListView_attachmentUnreadable' =>
+        messaging_MessageListView_attachmentUnreadable,
+      'messaging_AttachMenu_gallery' => messaging_AttachMenu_gallery,
+      'messaging_AttachMenu_cameraPhoto' => messaging_AttachMenu_cameraPhoto,
+      'messaging_AttachMenu_cameraVideo' => messaging_AttachMenu_cameraVideo,
+      'messaging_AttachMenu_file' => messaging_AttachMenu_file,
+      'messaging_AttachMenu_contact' => messaging_AttachMenu_contact,
+      'messaging_Attachment_photo' => messaging_Attachment_photo,
+      'messaging_Attachment_gif' => messaging_Attachment_gif,
+      'messaging_Attachment_video' => messaging_Attachment_video,
+      'messaging_Attachment_voice' => messaging_Attachment_voice,
+      'messaging_Attachment_audio' => messaging_Attachment_audio,
+      'messaging_Attachment_document' => messaging_Attachment_document,
+      'messaging_Attachment_contact' => messaging_Attachment_contact,
+      'messaging_Attachment_file' => messaging_Attachment_file,
+      'messaging_Attachment_noAppToOpen' => messaging_Attachment_noAppToOpen,
+      'messaging_Attachment_downloadFailed' =>
+        messaging_Attachment_downloadFailed,
+      'messaging_Attachment_importing' => messaging_Attachment_importing,
+      'messaging_Attachment_importFailed' => messaging_Attachment_importFailed,
+      'messaging_Attachment_notSent' => messaging_Attachment_notSent,
+      'messaging_MessageListView_microphoneDenied' =>
+        messaging_MessageListView_microphoneDenied,
+      'messaging_MessageListView_cameraDenied' =>
+        messaging_MessageListView_cameraDenied,
+      'messaging_MessageListView_voiceFailed' =>
+        messaging_MessageListView_voiceFailed,
+      'messaging_VoicePanel_cancel' => messaging_VoicePanel_cancel,
+      'messaging_VoicePanel_send' => messaging_VoicePanel_send,
+      'messaging_Attachment_playFailed' => messaging_Attachment_playFailed,
+      'messaging_AttachmentViewer_close' => messaging_AttachmentViewer_close,
+      'messaging_AttachmentViewer_failure' =>
+        messaging_AttachmentViewer_failure,
+      'messaging_AttachmentViewer_videoFailure' =>
+        messaging_AttachmentViewer_videoFailure,
+      'messaging_AttachmentViewer_menu' => messaging_AttachmentViewer_menu,
+      'messaging_AttachmentViewer_download' =>
+        messaging_AttachmentViewer_download,
+      'messaging_AttachmentViewer_saveToGallery' =>
+        messaging_AttachmentViewer_saveToGallery,
+      'messaging_AttachmentViewer_share' => messaging_AttachmentViewer_share,
+      'messaging_AttachmentViewer_downloaded' =>
+        messaging_AttachmentViewer_downloaded,
+      'messaging_AttachmentViewer_savedToGallery' =>
+        messaging_AttachmentViewer_savedToGallery,
+      'messaging_AttachmentViewer_actionFailed' =>
+        messaging_AttachmentViewer_actionFailed,
+      'messaging_MessageView_notSentGroupMmsTollFree' =>
+        messaging_MessageView_notSentGroupMmsTollFree,
+      'messaging_MessageView_notSentSmsTollFree' =>
+        messaging_MessageView_notSentSmsTollFree,
+      'messaging_MessageView_deliveryDetails' =>
+        messaging_MessageView_deliveryDetails,
+      'messaging_GroupMmsDeliverySheet_title' =>
+        messaging_GroupMmsDeliverySheet_title,
+      'messaging_MessageView_failureCannotReceiveSms' =>
+        messaging_MessageView_failureCannotReceiveSms,
+      'messaging_MessageView_failureCannotReceiveGroup' =>
+        messaging_MessageView_failureCannotReceiveGroup,
+      'messaging_MessageView_failureOptedOut' =>
+        messaging_MessageView_failureOptedOut,
+      'messaging_MessageView_failureBlocked' =>
+        messaging_MessageView_failureBlocked,
+      'messaging_MessageView_failureSenderNotAllowed' =>
+        messaging_MessageView_failureSenderNotAllowed,
+      'messaging_GroupMmsInfo_oneToOneRepliesNote' =>
+        messaging_GroupMmsInfo_oneToOneRepliesNote,
+      'messaging_GroupMmsInfo_participantsHeadline' =>
+        messaging_GroupMmsInfo_participantsHeadline,
+      'messaging_MessageListView_groupMmsReadOnly' =>
+        messaging_MessageListView_groupMmsReadOnly,
+      'messaging_MessageListView_groupMmsTollFree' =>
+        messaging_MessageListView_groupMmsTollFree,
+      'messaging_MessageListView_smsTollFree' =>
+        messaging_MessageListView_smsTollFree,
+      'messaging_GroupMmsInfo_yourNumber' => messaging_GroupMmsInfo_yourNumber,
       'messaging_MessageField_hint' => messaging_MessageField_hint,
       'messaging_MessageListView_typingTrail' =>
         messaging_MessageListView_typingTrail,
@@ -935,12 +1106,10 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_NotificationMute_unmute' => messaging_NotificationMute_unmute,
       'messaging_ParticipantName_unknown' => messaging_ParticipantName_unknown,
       'messaging_ParticipantName_you' => messaging_ParticipantName_you,
-      'messaging_SmsSendingStatus_delivered' =>
-        messaging_SmsSendingStatus_delivered,
-      'messaging_SmsSendingStatus_failed' => messaging_SmsSendingStatus_failed,
-      'messaging_SmsSendingStatus_sent' => messaging_SmsSendingStatus_sent,
-      'messaging_SmsSendingStatus_waiting' =>
-        messaging_SmsSendingStatus_waiting,
+      'messaging_SendingStatus_delivered' => messaging_SendingStatus_delivered,
+      'messaging_SendingStatus_failed' => messaging_SendingStatus_failed,
+      'messaging_SendingStatus_sent' => messaging_SendingStatus_sent,
+      'messaging_SendingStatus_waiting' => messaging_SendingStatus_waiting,
       'messaging_StateBar_connecting' => messaging_StateBar_connecting,
       'messaging_Watch_search' => messaging_Watch_search,
       'messaging_Watch_searchSms' => messaging_Watch_searchSms,
@@ -1619,6 +1788,8 @@ extension AppLocalizationsExtension on AppLocalizations {
       'settings_ListViewTileTitle_about' => settings_ListViewTileTitle_about,
       'settings_ListViewTileTitle_accountDelete' =>
         settings_ListViewTileTitle_accountDelete,
+      'settings_ListViewTileTitle_attachments' =>
+        settings_ListViewTileTitle_attachments,
       'settings_ListViewTileTitle_call_codecs' =>
         settings_ListViewTileTitle_call_codecs,
       'settings_ListViewTileTitle_cacheManagement' =>
@@ -2158,6 +2329,15 @@ extension AppLocalizationsExtension on AppLocalizations {
         messaging_SemanticsLabel_videoCall,
       'messaging_SemanticsLabel_message' => messaging_SemanticsLabel_message,
       'messaging_SemanticsLabel_send' => messaging_SemanticsLabel_send,
+      'messaging_SemanticsLabel_attach' => messaging_SemanticsLabel_attach,
+      'messaging_SemanticsLabel_recordVoice' =>
+        messaging_SemanticsLabel_recordVoice,
+      'messaging_SemanticsLabel_attachmentPlay' =>
+        messaging_SemanticsLabel_attachmentPlay,
+      'messaging_SemanticsLabel_attachmentPause' =>
+        messaging_SemanticsLabel_attachmentPause,
+      'messaging_SemanticsLabel_attachmentUnavailable' =>
+        messaging_SemanticsLabel_attachmentUnavailable,
       'messaging_SemanticsLabel_conversationDetails' =>
         messaging_SemanticsLabel_conversationDetails,
       'messaging_SemanticsLabel_conversationOptions' =>
@@ -2167,6 +2347,7 @@ extension AppLocalizationsExtension on AppLocalizations {
       'messaging_SemanticsLabel_editing' => messaging_SemanticsLabel_editing,
       'messaging_SemanticsLabel_forwarding' =>
         messaging_SemanticsLabel_forwarding,
+      'messaging_SemanticsLabel_groupMms' => messaging_SemanticsLabel_groupMms,
       'messaging_SemanticsLabel_stopReplying' =>
         messaging_SemanticsLabel_stopReplying,
       'messaging_SemanticsLabel_stopEditing' =>
@@ -2222,6 +2403,24 @@ extension AppLocalizationsExtension on AppLocalizations {
       'agoTicker_secondsAgo' => switch (args) {
         [final num seconds] => agoTicker_secondsAgo(seconds),
         _ => throw ArgumentError('agoTicker_secondsAgo requires 1 arguments'),
+      },
+      'attachmentsSettings_Value_days' => switch (args) {
+        [final int days] => attachmentsSettings_Value_days(days),
+        _ => throw ArgumentError(
+          'attachmentsSettings_Value_days requires 1 arguments',
+        ),
+      },
+      'attachmentsSettings_Value_months' => switch (args) {
+        [final int months] => attachmentsSettings_Value_months(months),
+        _ => throw ArgumentError(
+          'attachmentsSettings_Value_months requires 1 arguments',
+        ),
+      },
+      'attachmentsSettings_Value_upTo' => switch (args) {
+        [final String size] => attachmentsSettings_Value_upTo(size),
+        _ => throw ArgumentError(
+          'attachmentsSettings_Value_upTo requires 1 arguments',
+        ),
       },
       'audioClip_Label_speed' => switch (args) {
         [final String speed] => audioClip_Label_speed(speed),
@@ -2606,10 +2805,78 @@ extension AppLocalizationsExtension on AppLocalizations {
           'messaging_ConversationBuilders_contactExtension requires 1 arguments',
         ),
       },
+      'messaging_ConversationBuilders_addNumber' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_addNumber(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_addNumber requires 1 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_recipientsLimit' => switch (args) {
+        [final int count, final int max] =>
+          messaging_ConversationBuilders_recipientsLimit(count, max),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_recipientsLimit requires 2 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_removeRecipient' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_removeRecipient(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_removeRecipient requires 1 arguments',
+        ),
+      },
+      'messaging_ConversationBuilders_writeToNumber' => switch (args) {
+        [final String number] => messaging_ConversationBuilders_writeToNumber(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_ConversationBuilders_writeToNumber requires 1 arguments',
+        ),
+      },
       'messaging_GroupInfo_titlePrefix' => switch (args) {
         [final int id] => messaging_GroupInfo_titlePrefix(id),
         _ => throw ArgumentError(
           'messaging_GroupInfo_titlePrefix requires 1 arguments',
+        ),
+      },
+      'messaging_MessageListView_splitConfirmTitle' => switch (args) {
+        [final int count] => messaging_MessageListView_splitConfirmTitle(count),
+        _ => throw ArgumentError(
+          'messaging_MessageListView_splitConfirmTitle requires 1 arguments',
+        ),
+      },
+      'messaging_Attachment_several' => switch (args) {
+        [final int count] => messaging_Attachment_several(count),
+        _ => throw ArgumentError(
+          'messaging_Attachment_several requires 1 arguments',
+        ),
+      },
+      'messaging_VoicePanel_recording' => switch (args) {
+        [final String duration] => messaging_VoicePanel_recording(duration),
+        _ => throw ArgumentError(
+          'messaging_VoicePanel_recording requires 1 arguments',
+        ),
+      },
+      'messaging_VoicePanel_recorded' => switch (args) {
+        [final String duration] => messaging_VoicePanel_recorded(duration),
+        _ => throw ArgumentError(
+          'messaging_VoicePanel_recorded requires 1 arguments',
+        ),
+      },
+      'messaging_AttachmentViewer_position' => switch (args) {
+        [final int position, final int count] =>
+          messaging_AttachmentViewer_position(position, count),
+        _ => throw ArgumentError(
+          'messaging_AttachmentViewer_position requires 2 arguments',
+        ),
+      },
+      'messaging_MessageView_notDeliveredTo' => switch (args) {
+        [final int count] => messaging_MessageView_notDeliveredTo(count),
+        _ => throw ArgumentError(
+          'messaging_MessageView_notDeliveredTo requires 1 arguments',
         ),
       },
       'messaging_NotificationMute_mutedUntil' => switch (args) {
@@ -2928,6 +3195,63 @@ extension AppLocalizationsExtension on AppLocalizations {
         [final int count] => common_SemanticsValue_selectedCount(count),
         _ => throw ArgumentError(
           'common_SemanticsValue_selectedCount requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_removeAttachment' => switch (args) {
+        [final String name] => messaging_SemanticsLabel_removeAttachment(name),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_removeAttachment requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_attachmentOpen' => switch (args) {
+        [final String name] => messaging_SemanticsLabel_attachmentOpen(name),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_attachmentOpen requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_attachmentCall' => switch (args) {
+        [final String number] => messaging_SemanticsLabel_attachmentCall(
+          number,
+        ),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_attachmentCall requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_attachmentContactNumbers' => switch (args) {
+        [final String name] =>
+          messaging_SemanticsLabel_attachmentContactNumbers(name),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_attachmentContactNumbers requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_attachmentVoice' => switch (args) {
+        [final String duration] => messaging_SemanticsLabel_attachmentVoice(
+          duration,
+        ),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_attachmentVoice requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsValue_attachmentPlaybackPosition' => switch (args) {
+        [final String position, final String duration] =>
+          messaging_SemanticsValue_attachmentPlaybackPosition(
+            position,
+            duration,
+          ),
+        _ => throw ArgumentError(
+          'messaging_SemanticsValue_attachmentPlaybackPosition requires 2 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_attachmentSending' => switch (args) {
+        [final String kind] => messaging_SemanticsLabel_attachmentSending(kind),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_attachmentSending requires 1 arguments',
+        ),
+      },
+      'messaging_SemanticsLabel_attachmentFailed' => switch (args) {
+        [final String kind] => messaging_SemanticsLabel_attachmentFailed(kind),
+        _ => throw ArgumentError(
+          'messaging_SemanticsLabel_attachmentFailed requires 1 arguments',
         ),
       },
       'callPull_SemanticsLabel_badge' => switch (args) {

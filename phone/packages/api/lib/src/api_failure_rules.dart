@@ -11,6 +11,7 @@ class FailureContext {
     this.error,
     this.rawBody,
     this.body,
+    this.retryAfter,
   });
 
   final Uri url;
@@ -26,6 +27,11 @@ class FailureContext {
   /// back with it - a list to choose from, a token to go on with - has it here,
   /// for the rule of the endpoint that knows what it is.
   final Map<String, dynamic>? body;
+
+  /// How long the server asks to wait before the request is made again, from
+  /// its `Retry-After` header; null when it sent none, or sent a date. Read
+  /// only where the endpoint's method hands the header over.
+  final Duration? retryAfter;
 
   /// The backend's own error code, absent when the body carried none.
   String? get code => error?.code;
@@ -393,3 +399,54 @@ String? _pendingLoginTokenOf(Map<String, dynamic>? body) {
   final token = body?['pending_login_token'];
   return token is String && token.isNotEmpty ? token : null;
 }
+
+/// What only the upload of an attachment can be refused for. The status of a
+/// file too large is checked too: the core may answer it before the body is
+/// read, from a proxy in front that knows no code.
+final List<FailureRule> attachmentUploadRules = [
+  // Before the rule of a file too large, which takes every 413: the core
+  // answers the same status when the uploads the user has not sent yet are
+  // too large together, and that passes once they are sent or removed.
+  for (final code in const ['invalid_thumbnail', 'invalid_metadata', 'pending_uploads_too_large'])
+    FailureRule(
+      code: code,
+      build: (f) => AttachmentRejectedException(
+        url: f.url,
+        requestId: f.requestId,
+        statusCode: f.statusCode,
+        token: f.token,
+        error: f.error,
+      ),
+    ),
+  FailureRule(
+    when: (f) => f.code == 'attachment_too_large' || f.statusCode == 413,
+    build: (f) => AttachmentTooLargeException(
+      url: f.url,
+      requestId: f.requestId,
+      statusCode: f.statusCode,
+      token: f.token,
+      error: f.error,
+    ),
+  ),
+  FailureRule(
+    code: 'uploads_busy',
+    build: (f) => AttachmentUploadsBusyException(
+      url: f.url,
+      requestId: f.requestId,
+      statusCode: f.statusCode,
+      token: f.token,
+      error: f.error,
+      retryAfter: f.retryAfter,
+    ),
+  ),
+  FailureRule(
+    code: 'attachments_not_supported',
+    build: (f) => AttachmentsNotSupportedException(
+      url: f.url,
+      requestId: f.requestId,
+      statusCode: f.statusCode,
+      token: f.token,
+      error: f.error,
+    ),
+  ),
+];

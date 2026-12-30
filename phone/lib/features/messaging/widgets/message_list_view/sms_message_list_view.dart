@@ -3,15 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:webtrit_phone/app/keys.dart';
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
+import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 import 'package:webtrit_phone/app/constants.dart';
 
+import 'compose_bar.dart';
+import 'compose_controller.dart';
 import 'conversation_layout.dart';
-import 'message_text_field.dart';
+import 'exchange_bar.dart';
 import 'typing_indicator.dart';
 import '../message_view/sms_message_view.dart';
 
@@ -19,6 +24,7 @@ class SmsMessageListView extends StatefulWidget {
   const SmsMessageListView({
     required this.userId,
     required this.userNumber,
+    required this.senderAllowed,
     required this.messages,
     required this.fetchingHistory,
     required this.outboxMessages,
@@ -27,33 +33,68 @@ class SmsMessageListView extends StatefulWidget {
     required this.historyEndReached,
     required this.onSendMessage,
     required this.onDelete,
+    required this.onRetryFailed,
+    required this.onDiscardFailed,
     required this.userReadedUntilUpdate,
     required this.onFetchHistory,
+    this.onDiscardUnsent,
+    this.onResendChanged,
+    this.attachments,
+    this.onNotify,
     super.key,
   });
   final String userId;
   final String? userNumber;
+
+  /// Whether [userNumber] may send texts; false for a toll-free number where
+  /// the core does not let such numbers send SMS. The field then gives way to
+  /// a notice saying why, as in a group no reply can go to, and a failed send
+  /// offers no Retry.
+  final bool senderAllowed;
   final List<SmsMessage> messages;
   final List<SmsOutboxMessageEntry> outboxMessages;
   final List<SmsOutboxMessageDeleteEntry> outboxMessageDeletes;
   final List<SmsMessageReadCursor> readCursors;
   final bool fetchingHistory;
   final bool historyEndReached;
-  final Function(String content) onSendMessage;
+  final Function(String content, List<ComposeAttachment> files) onSendMessage;
   final Function(SmsMessage refMessage) onDelete;
+
+  /// A send the outbox gave up on, sent again or thrown away.
+  final Function(SmsOutboxFailure failure) onRetryFailed;
+  final Function(SmsOutboxFailure failure) onDiscardFailed;
   final Function(DateTime until) userReadedUntilUpdate;
   final Future Function() onFetchHistory;
+
+  /// Throws away a message not sent yet whose files are still on their way.
+  final Function(SmsOutboxMessageEntry entry)? onDiscardUnsent;
+
+  /// Sends a failed message again as the user changed it: with this text and
+  /// these files, which are those it kept and files picked since. The only
+  /// change of a message an SMS has, and only of one not sent.
+  final Function(SmsOutboxMessageEntry entry, String content, List<ComposeAttachment> files)? onResendChanged;
+
+  /// What an SMS may carry and its limits; null when it carries no files, and
+  /// the attach control is then not there.
+  final AttachmentsInfo? attachments;
+
+  /// Says to the user why picked files were not taken.
+  final ValueChanged<MessagingNotification>? onNotify;
 
   @override
   State<SmsMessageListView> createState() => _SmsMessageListViewState();
 }
 
 class _SmsMessageListViewState extends State<SmsMessageListView> {
-  late final inputController = TextEditingController();
+  late final compose = ComposeController();
   late final scrollController = ScrollController();
 
   List<_SmsMessageListViewEntry> viewEntries = [];
   DateTime? computeTime;
+
+  /// The failed message of the user's own that is back in the bar, as it was
+  /// when it was written, to be changed and sent again.
+  SmsOutboxMessageEntry? changingUnsent;
 
   bool scrolledAway = false;
 
@@ -75,6 +116,13 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
       if (this.scrolledAway != scrolledAway) setState(() => this.scrolledAway = scrolledAway);
     });
     computeViewEntries();
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    compose.dispose();
+    super.dispose();
   }
 
   @override
@@ -109,13 +157,49 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   }
 
   void handleSend() {
-    final content = inputController.text.trim();
-    if (content.isEmpty) return;
+    // A text, files, or both; one message whatever the number of files.
+    if (!compose.hasSomething) return;
+    final content = compose.content ?? '';
+    final changing = changingUnsent;
 
-    widget.onSendMessage(content);
+    if (changing != null) {
+      widget.onResendChanged?.call(changing, content, compose.takeAttachments());
+      setState(() => changingUnsent = null);
+    } else {
+      widget.onSendMessage(content, compose.takeAttachments());
+    }
 
-    inputController.text = '';
+    compose.clearText();
     scrollToBottom();
+  }
+
+  /// Puts the failed message [entry] back into the bar as it was when it was
+  /// written, as the chat's view does: its text in the field and its files
+  /// above it, the one it failed for marked.
+  void handleSetForChangeUnsent(SmsOutboxMessageEntry entry) {
+    final attachmentsOutboxRepository = context.read<AttachmentsOutboxRepository>();
+    attachmentsOutboxRepository.discardPicked(
+      compose.takeBack(text: entry.content, files: attachmentsOutboxRepository.composeFilesOf(entry.attachments)),
+    );
+    setState(() => changingUnsent = entry);
+  }
+
+  /// Leaves the failed message being changed as it was, and the bar empty.
+  void stopChangingUnsent() {
+    if (changingUnsent == null) return;
+    context.read<AttachmentsOutboxRepository>().discardPicked(compose.clearAll());
+    setState(() => changingUnsent = null);
+  }
+
+  /// Hands the files of [message] to another app through the share sheet,
+  /// downloading those not on the device yet.
+  Future<void> handleShare(SmsMessage message) async {
+    final attachmentsRepository = context.read<AttachmentsRepository>();
+    try {
+      await context.read<AttachmentActions>().shareReady(message.attachments, attachmentsRepository.fetchFile);
+    } catch (_) {
+      widget.onNotify?.call(const AttachmentDownloadFailedNotification());
+    }
   }
 
   void handleDelete(SmsMessage message) {
@@ -126,14 +210,41 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
   Widget build(BuildContext context) {
     return ConversationLayout(
       list: list(),
-      bar: MessageTextField(
-        controller: inputController,
-        onSend: handleSend,
-        onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
-        maxLength: kSmsMessagingMaxLength,
-      ),
+      bar: widget.senderAllowed
+          ? ComposeBar(
+              compose: compose,
+              onSend: handleSend,
+              onChanged: (value) => context.read<SmsTypingCubit>().sendTyping(),
+              maxLength: kSmsMessagingMaxLength,
+              exchange: exchange(),
+              attachments: widget.attachments,
+              onSendVoice: (voice) {
+                widget.onSendMessage('', [voice]);
+                scrollToBottom();
+              },
+              onNotify: widget.onNotify,
+              contactExtensions: false,
+            )
+          : ConversationReadOnlyNotice(
+              text: context.l10n.messaging_MessageListView_smsTollFree,
+              identifier: smsReadOnlyNoticeId,
+            ),
       scrolledAway: scrolledAway,
       onScrollToBottom: scrollToBottom,
+    );
+  }
+
+  /// The bar above the field while a failed message is being changed.
+  Widget? exchange() {
+    final changing = changingUnsent;
+    if (changing == null) return null;
+    return ExchangeBar(
+      kind: ExchangeKind.edit,
+      text: changing.attachments.textOr(context.l10n, changing.content),
+      onCancel: () {
+        stopChangingUnsent();
+        FocusScope.of(context).unfocus();
+      },
     );
   }
 
@@ -174,6 +285,12 @@ class _SmsMessageListViewState extends State<SmsMessageListView> {
                   avatarViewMode: AvatarViewMode.none,
                   nameViewMode: (entry.firstInSequence == true) ? NameViewMode.show : NameViewMode.none,
                   handleDelete: handleDelete,
+                  handleRetryFailed: widget.onRetryFailed,
+                  handleDiscardFailed: widget.onDiscardFailed,
+                  handleShare: handleShare,
+                  handleDiscardUnsent: widget.onDiscardUnsent,
+                  handleChangeUnsent: widget.onResendChanged != null ? handleSetForChangeUnsent : null,
+                  senderAllowed: widget.senderAllowed,
                   onRendered: () {
                     final message = entry.message;
                     if (message == null) return;
@@ -265,50 +382,47 @@ _ComputeResult _computeList(_ComputeParams params) {
 
   final entries = <_SmsMessageListViewEntry>[];
 
-  for (final entry in outboxMessages.reversed) {
+  // A failed send stays at the time it was sent, among the stored messages.
+  final thread = OutboxThread.of(messages: messages, outbox: outboxMessages);
+  for (final entry in thread.sending) {
     entries.add(_MessageViewEntry(outboxEntry: entry));
   }
 
-  for (var i = 0; i <= messages.length - 1; i++) {
-    final message = messages[i];
-    final newEntry = outboxMessages.firstWhereOrNull((element) => element.idKey == message.idKey);
-    final deleteEntry = outboxMessageDeletes.firstWhereOrNull((element) => element.idKey == message.idKey);
-
-    if (newEntry != null) continue;
+  final rows = thread.rows;
+  for (var i = 0; i <= rows.length - 1; i++) {
+    final row = rows[i];
+    final message = row.message;
+    final deleteEntry = message == null
+        ? null
+        : outboxMessageDeletes.firstWhereOrNull((element) => element.idKey == message.idKey);
 
     final isLast = i == 0;
-    final nextMessage = isLast ? null : messages[i - 1];
+    final nextRow = isLast ? null : rows[i - 1];
 
     var lastMsgOfTheDay = false;
     var firstMsgOfTheDay = false;
 
-    if (nextMessage != null) {
-      final nextMsgDate = nextMessage.createdAt;
-      final msgDate = message.createdAt;
-      lastMsgOfTheDay = nextMsgDate.day != msgDate.day;
+    if (nextRow != null) {
+      lastMsgOfTheDay = nextRow.time.day != row.time.day;
     }
 
-    if (i == messages.length - 1) {
+    if (i == rows.length - 1) {
       firstMsgOfTheDay = true;
     } else {
-      final prevMessage = messages[i + 1];
-      final prevMsgDate = prevMessage.createdAt;
-      final msgDate = message.createdAt;
-      firstMsgOfTheDay = prevMsgDate.day != msgDate.day;
+      firstMsgOfTheDay = rows[i + 1].time.day != row.time.day;
     }
 
     if (lastMsgOfTheDay) {
-      entries.add(_DateViewEntry(date: message.createdAt));
+      entries.add(_DateViewEntry(date: row.time));
     }
 
-    final lastInSequence = isLast || nextMessage!.fromPhoneNumber != message.fromPhoneNumber || lastMsgOfTheDay;
-
-    final firstInSequence =
-        i == messages.length - 1 || messages[i + 1].fromPhoneNumber != message.fromPhoneNumber || firstMsgOfTheDay;
+    final lastInSequence = isLast || nextRow!.senderNumber != row.senderNumber || lastMsgOfTheDay;
+    final firstInSequence = i == rows.length - 1 || rows[i + 1].senderNumber != row.senderNumber || firstMsgOfTheDay;
 
     entries.add(
       _MessageViewEntry(
         message: message,
+        outboxEntry: row.outbox,
         outboxDeleteEntry: deleteEntry,
         userReadedUntil: userReadedUntil,
         membersReadedUntil: membersReadedUntil,
@@ -317,5 +431,6 @@ _ComputeResult _computeList(_ComputeParams params) {
       ),
     );
   }
+
   return (entries: entries, dueTime: dueTime);
 }

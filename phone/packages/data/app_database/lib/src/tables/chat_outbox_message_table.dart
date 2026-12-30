@@ -34,6 +34,10 @@ class ChatOutboxMessageTable extends Table {
 
   TextColumn get state => textEnum<ChatOutboxDataState>().withDefault(Constant(ChatOutboxDataState.pending.name))();
 
+  /// The core's code of the refusal of a failed message, which says why; null
+  /// for one the outbox gave up on after its attempts.
+  TextColumn get failureCode => text().nullable()();
+
   /// When the user sent the message, by the device's clock.
   DateTimeColumn get createdAt => dateTime().nullable()();
 }
