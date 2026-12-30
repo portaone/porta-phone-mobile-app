@@ -97,6 +97,14 @@ class WebtritApiClient {
   // and mean the account rather than the thing being fetched.
   static final _userNotFoundOn404 = ResponseOptions(failures: [userNotFoundOn404Rule]);
 
+  // The upload of an attachment, with the refusals only it can produce.
+  static final _attachmentUploadEndpoint = ResponseOptions(failures: attachmentUploadRules);
+
+  // The links to attachments, read raw: a successful answer is then logged by
+  // its size alone, and the token in each link, which is the access itself,
+  // never reaches a log.
+  static const _attachmentLinksEndpoint = ResponseOptions(responseType: ResponseType.raw);
+
   // Forwarding: a voicemail endpoint like the others, plus the three refusals
   // that only this route can produce.
   static final _voicemailForwardEndpoint = ResponseOptions(
@@ -258,66 +266,7 @@ class WebtritApiClient {
             ResponseType.raw => httpResponse,
           };
         } else {
-          // An error status with a non-JSON body (e.g. a bare "404 page not found"
-          // from an ingress in front of a dead backend) is still a definitive
-          // server response: it must surface as RequestFailure with the real
-          // status code, not as a FormatException the retry loop below would
-          // treat as a transport error and pointlessly retry.
-          ErrorResponse? error;
-          String? rawErrorBody;
-          Map<String, dynamic>? errorBody;
-          try {
-            final responseDataJson = responseData.isEmpty ? {} : jsonDecode(responseData);
-            if (responseDataJson is Map<String, dynamic>) errorBody = responseDataJson;
-            error = switch (responseDataJson) {
-              Map(isEmpty: true) => null,
-              {'errors': {'detail': _}} => null,
-              _ => ErrorResponse.fromJson(responseDataJson),
-            };
-            // Anything at all: a body in a shape this does not know must not
-            // take the failure with it. The status code is the part the caller
-            // acts on, and it is already known here - throwing instead hands
-            // them a cast error from inside a parse and no status at all.
-          } catch (_) {
-            rawErrorBody = responseData.length > _rawErrorBodyLimit
-                ? '${responseData.substring(0, _rawErrorBodyLimit)}...'
-                : responseData;
-          }
-
-          final failure = FailureContext(
-            url: tenantUrl,
-            requestId: xRequestId,
-            statusCode: httpResponse.statusCode,
-            token: token,
-            error: error,
-            rawBody: rawErrorBody,
-            body: errorBody,
-          );
-
-          // For endpoints declared optional in the adapter contract, "not
-          // implemented" is a 501 or a 404 without a backend error code (absent
-          // route); a 404 carrying an error code is a domain rejection produced
-          // by a live endpoint. This reads the absence of a code rather than a
-          // code, which is why it is a flag rather than one of the rules below.
-          if (responseOptions.optionalEndpoint &&
-              (httpResponse.statusCode == 501 || (httpResponse.statusCode == 404 && error?.code == null))) {
-            throw EndpointNotSupportedException(
-              url: tenantUrl,
-              requestId: xRequestId,
-              statusCode: httpResponse.statusCode,
-              recognizedNotSupportedCodes: ['404', '501'],
-            );
-          }
-
-          // What this one endpoint knows about first, then what holds for every
-          // call. The order is the point: a rule about one endpoint is declared
-          // on it and wins there, instead of being added to a chain that every
-          // other request also walks.
-          for (final rule in [...responseOptions.failures, ...defaultFailureRules]) {
-            if (rule.matches(failure)) throw rule.build(failure);
-          }
-
-          throw failure.unrecognised;
+          throw _failureOf(httpResponse.statusCode, responseData, xRequestId, token, responseOptions);
         }
       } catch (e) {
         if (e is! VoicemailNotConfiguredException && e is! EndpointNotSupportedException) {
@@ -340,6 +289,79 @@ class WebtritApiClient {
         await Future.delayed(requestOptions.retryDelay);
       }
     }
+  }
+
+  /// What an error status with [responseData] as its body is thrown as: the
+  /// failure of an optional endpoint, of a rule of the endpoint or of every
+  /// call, else a plain [RequestFailure].
+  Object _failureOf(
+    int statusCode,
+    String responseData,
+    String xRequestId,
+    String? token,
+    ResponseOptions responseOptions, {
+    Duration? retryAfter,
+  }) {
+    // An error status with a non-JSON body (e.g. a bare "404 page not found"
+    // from an ingress in front of a dead backend) is still a definitive
+    // server response: it must surface as RequestFailure with the real
+    // status code, not as a FormatException the retry loop below would
+    // treat as a transport error and pointlessly retry.
+    ErrorResponse? error;
+    String? rawErrorBody;
+    Map<String, dynamic>? errorBody;
+    try {
+      final responseDataJson = responseData.isEmpty ? {} : jsonDecode(responseData);
+      if (responseDataJson is Map<String, dynamic>) errorBody = responseDataJson;
+      error = switch (responseDataJson) {
+        Map(isEmpty: true) => null,
+        {'errors': {'detail': _}} => null,
+        _ => ErrorResponse.fromJson(responseDataJson),
+      };
+      // Anything at all: a body in a shape this does not know must not
+      // take the failure with it. The status code is the part the caller
+      // acts on, and it is already known here - throwing instead hands
+      // them a cast error from inside a parse and no status at all.
+    } catch (_) {
+      rawErrorBody = responseData.length > _rawErrorBodyLimit
+          ? '${responseData.substring(0, _rawErrorBodyLimit)}...'
+          : responseData;
+    }
+
+    final failure = FailureContext(
+      url: tenantUrl,
+      requestId: xRequestId,
+      statusCode: statusCode,
+      token: token,
+      error: error,
+      rawBody: rawErrorBody,
+      body: errorBody,
+      retryAfter: retryAfter,
+    );
+
+    // For endpoints declared optional in the adapter contract, "not
+    // implemented" is a 501 or a 404 without a backend error code (absent
+    // route); a 404 carrying an error code is a domain rejection produced
+    // by a live endpoint. This reads the absence of a code rather than a
+    // code, which is why it is a flag rather than one of the rules below.
+    if (responseOptions.optionalEndpoint && (statusCode == 501 || (statusCode == 404 && error?.code == null))) {
+      return EndpointNotSupportedException(
+        url: tenantUrl,
+        requestId: xRequestId,
+        statusCode: statusCode,
+        recognizedNotSupportedCodes: ['404', '501'],
+      );
+    }
+
+    // What this one endpoint knows about first, then what holds for every
+    // call. The order is the point: a rule about one endpoint is declared
+    // on it and wins there, instead of being added to a chain that every
+    // other request also walks.
+    for (final rule in [...responseOptions.failures, ...defaultFailureRules]) {
+      if (rule.matches(failure)) return rule.build(failure);
+    }
+
+    return failure.unrecognised;
   }
 
   Future<dynamic> _httpClientExecuteGet(
@@ -1441,5 +1463,190 @@ class WebtritApiClient {
       data: SipSubscriptionBatchSyncResponse.fromJson(responseJson),
       etag: response.headers['etag'] ?? '0',
     );
+  }
+
+  /// Uploads a file as an attachment of no message yet and answers it as the
+  /// core stored it; a message then names it by its id.
+  ///
+  /// The file is streamed from [openFile], never read whole. [onProgress] is
+  /// told the bytes of the file that have gone out so far and its length.
+  /// Completing [cancel] ends the upload with
+  /// [AttachmentUploadCancelledException].
+  ///
+  /// An upload that stands still is ended with a [TimeoutException]: when no
+  /// part of the file is taken by the connection for [idleTimeout], or when
+  /// the answer does not come within [answerTimeout] of the last part. A
+  /// connection that went dead under an upload - the network changed, the
+  /// answer was lost - reports nothing by itself, and would hold the caller,
+  /// and every file behind this one, for as long as the system lets it.
+  ///
+  /// Not retried here: a caller that sends files keeps its own count.
+  Future<Attachment> uploadAttachment(
+    String token, {
+    required Stream<List<int>> Function() openFile,
+    required int fileLength,
+    required String fileName,
+    String? contentType,
+    String? kind,
+    AttachmentUploadThumbnail? thumbnail,
+    Map<String, Object?>? metadata,
+    void Function(int sent, int total)? onProgress,
+    Future<void>? cancel,
+    Duration idleTimeout = uploadIdleTimeout,
+    Duration answerTimeout = uploadAnswerTimeout,
+  }) async {
+    final url = tenantUrl.replace(
+      pathSegments: [
+        ...tenantUrl.pathSegments.where((segment) => segment.isNotEmpty),
+        ..._apiBasePathSegmentsV1,
+        'user',
+        'attachments',
+      ],
+    );
+    final xRequestId = RequestUtil.generate();
+
+    // Completed when the upload has stood still for too long: each part the
+    // connection takes puts the moment off, and the last one changes the wait
+    // to the one for the answer.
+    final stalled = Completer<void>();
+    Timer? stallTimer;
+    void expectWithin(Duration limit) {
+      stallTimer?.cancel();
+      stallTimer = Timer(limit, () {
+        if (!stalled.isCompleted) stalled.complete();
+      });
+    }
+
+    final request = http.AbortableMultipartRequest('POST', url, abortTrigger: Future.any([?cancel, stalled.future]));
+    request.headers.addAll({
+      'accept': 'application/json',
+      'x-request-id': xRequestId,
+      'user-agent': ?userAgent,
+      'authorization': 'Bearer $token',
+    });
+    request.fields.addAll({
+      'kind': ?kind,
+      'file_name': fileName,
+      if (metadata != null) 'metadata': jsonEncode(metadata),
+      if (thumbnail != null) 'thumbnail_width': '${thumbnail.width}',
+      if (thumbnail != null) 'thumbnail_height': '${thumbnail.height}',
+    });
+    if (thumbnail != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'thumbnail',
+          thumbnail.bytes,
+          filename: 'thumbnail.jpg',
+          contentType: http.MediaType('image', 'jpeg'),
+        ),
+      );
+    }
+
+    var sent = 0;
+    final counted = openFile().map((chunk) {
+      sent += chunk.length;
+      expectWithin(sent >= fileLength ? answerTimeout : idleTimeout);
+      onProgress?.call(sent, fileLength);
+      return chunk;
+    });
+    request.files.add(
+      http.MultipartFile(
+        'file',
+        counted,
+        fileLength,
+        filename: fileName,
+        contentType: contentType != null ? http.MediaType.parse(contentType) : null,
+      ),
+    );
+
+    _logger.info('POST request to ${url.path} with requestId: $xRequestId, file bytes: $fileLength');
+
+    TimeoutException stoodStill() => TimeoutException('The upload stood still, requestId: $xRequestId');
+
+    expectWithin(idleTimeout);
+    try {
+      // The trigger ends the request of a client that knows it; the race ends
+      // the wait whatever the client, so a caller that left is not kept.
+      final answered = _httpClient.send(request).then(http.Response.fromStream);
+      final httpResponse = await Future.any<http.Response>([
+        answered,
+        ?cancel?.then((_) => throw const AttachmentUploadCancelledException()),
+        stalled.future.then((_) => throw stoodStill()),
+      ]);
+      _logger.info('POST ${url.path} response with status code: ${httpResponse.statusCode} for requestId: $xRequestId');
+      if (httpResponse.statusCode == 200 || httpResponse.statusCode == 201) {
+        return Attachment.fromJson(jsonDecode(httpResponse.body) as Map<String, Object?>);
+      }
+      throw _failureOf(
+        httpResponse.statusCode,
+        httpResponse.body,
+        xRequestId,
+        token,
+        _attachmentUploadEndpoint,
+        retryAfter: _retryAfterOf(httpResponse.headers),
+      );
+    } on http.RequestAbortedException {
+      // The abort of a request that stood still reaches here too.
+      if (stalled.isCompleted) {
+        _logger.severe('POST to ${url.path} stood still for requestId: $xRequestId');
+        throw stoodStill();
+      }
+      throw const AttachmentUploadCancelledException();
+    } on AttachmentUploadCancelledException {
+      // The caller's own doing, not a failure of the request.
+      _logger.fine('POST to ${url.path} was called off for requestId: $xRequestId');
+      rethrow;
+    } catch (e) {
+      final message = 'POST failed for requestId: $xRequestId with error: $e';
+      if (e is RequestFailure && e.isClientError) {
+        _logger.warning(message);
+      } else {
+        _logger.severe(message);
+      }
+      if (e is SessionRejection && !_sessionRejections.isClosed) _sessionRejections.add(e);
+      rethrow;
+    } finally {
+      stallTimer?.cancel();
+    }
+  }
+
+  /// How long without a part of the file taken by the connection ends an
+  /// upload. Well over what the slowest upload the core still takes needs
+  /// for one part.
+  static const uploadIdleTimeout = Duration(seconds: 60);
+
+  /// How long after the last part of the file an upload waits for the answer:
+  /// what is still on its way to the core, and the core storing the file.
+  static const uploadAnswerTimeout = Duration(minutes: 2);
+
+  /// The wait a `Retry-After` header asks for, when it gives seconds.
+  static Duration? _retryAfterOf(Map<String, String> headers) {
+    final seconds = int.tryParse(headers['retry-after']?.trim() ?? '');
+    return seconds != null && seconds >= 0 ? Duration(seconds: seconds) : null;
+  }
+
+  /// Asks for links to the files and thumbnails of the attachments [ids], at
+  /// most 100 of them. An id the user may not read, or that names nothing, is
+  /// left out of the answer.
+  Future<List<AttachmentLink>> getAttachmentLinks(
+    String token,
+    List<String> ids, {
+    RequestOptions options = const RequestOptions(),
+  }) async {
+    final response =
+        await _httpClientExecutePost(
+              [..._apiBasePathSegmentsV1, 'user', 'attachments', 'links'],
+              null,
+              token,
+              {'ids': ids},
+              requestOptions: options,
+              responseOptions: _attachmentLinksEndpoint,
+            )
+            as http.Response;
+    final responseJson = jsonDecode(response.body) as Map<String, dynamic>;
+
+    return [
+      for (final link in responseJson['links'] as List<dynamic>) AttachmentLink.fromJson(link as Map<String, Object?>),
+    ];
   }
 }

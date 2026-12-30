@@ -137,6 +137,11 @@ class AppPermissions {
   }
 
   /// Requests permissions and returns a map of permissions to their statuses.
+  ///
+  /// Every permission the app asks for, one prompt after another: for the way
+  /// in from a sign-in and for a call. What needs one of them alone asks for
+  /// that one ([requestMicrophonePermission], [requestCameraPermission]), or
+  /// the user who pressed "record a voice message" is asked about the camera.
   Future<Map<Permission, PermissionStatus>> request() async {
     final permissionStatuses = await permissions.request();
     _logger.info('Requested permissions statuses: $permissionStatuses');
@@ -247,6 +252,15 @@ class AppPermissions {
   Future<PermissionStatus> getCameraPermissionStatus() async {
     if (!_isPermissionSupported(Permission.camera)) return PermissionStatus.denied;
     return Permission.camera.status;
+  }
+
+  /// Asks for the microphone alone and answers what the user said; one who
+  /// allowed it before is not asked again.
+  Future<PermissionStatus> requestMicrophonePermission() async {
+    if (!_isPermissionSupported(Permission.microphone)) return PermissionStatus.denied;
+    final status = await Permission.microphone.request();
+    _logger.info('Microphone permission request result: $status');
+    return status;
   }
 
   Future<PermissionStatus> requestCameraPermission() async {

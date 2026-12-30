@@ -54,6 +54,20 @@ void main() {
     await database.close();
   });
 
+  test('watchContactsWithPhones gives each visible contact its numbers, and follows changes', () async {
+    final lists = database.contactsDao.watchContactsWithPhones().map(
+      (rows) => {
+        for (final (contact, phones) in rows) contact.sourceId: phones.map((p) => p.number).toList().join(','),
+      },
+    );
+    expect(await lists.first, {'source1': '1234567890', 'source2': '1234567890'});
+
+    await database.contactPhonesDao.insertOnUniqueConflictUpdateContactPhone(
+      ContactPhoneDataCompanion(contactId: Value(1), number: Value('5550101'), label: Value('Work')),
+    );
+    expect((await lists.first)['source1'], '1234567890,5550101');
+  });
+
   group('getContactByPhoneMatchedEnding', () {
     // Both seed contacts share phone "1234567890".
     test('an ending of a stored number matches', () async {

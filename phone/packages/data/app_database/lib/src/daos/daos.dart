@@ -1,4 +1,5 @@
 export 'active_message_notifications_dao.dart';
+export 'attachments_dao.dart';
 export 'call_logs_dao.dart';
 export 'cdrs_dao.dart';
 export 'chats_dao.dart';
@@ -6,9 +7,11 @@ export 'contact_emails_dao.dart';
 export 'contact_phones_dao.dart';
 export 'contact_source_priority.dart';
 export 'contacts_dao.dart';
+export 'conversation_outbox_dao.dart';
 export 'dialog_info_dao.dart';
 export 'favorites_dao.dart';
 export 'favorites_v2_dao.dart';
+export 'group_mms_dao.dart';
 export 'presence_info_dao.dart';
 export 'recents_dao.dart';
 export 'sms_dao.dart';

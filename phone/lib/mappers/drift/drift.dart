@@ -1,3 +1,4 @@
+export 'attachments_drift_mapper.dart';
 export 'active_message_push_drift_mapper.dart';
 export 'call_logs_mapper.dart';
 export 'cdr_mapper.dart';
@@ -7,6 +8,9 @@ export 'contacts_mapper.dart';
 export 'dialog_info_drift_mapper.dart';
 export 'favorite_outbox_action_drift_mapper.dart';
 export 'favorites_mapper.dart';
+export 'group_mms_drift_mapper.dart';
+export 'group_mms_outbox_drift_mapper.dart';
+export 'sending_drift_mapper.dart';
 export 'recents_mapper.dart';
 export 'sms_drift_mapper.dart';
 export 'sms_outbox_drift_mapper.dart';

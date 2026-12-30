@@ -1,4 +1,5 @@
 import 'package:webtrit_phone/app/router/app_router.dart';
+import 'package:webtrit_phone/models/models.dart';
 
 abstract class MainShellRouteStateRepository {
   String get activeRouteName;
@@ -10,6 +11,7 @@ abstract class MainShellRouteStateRepository {
   bool isMainScreenActive();
   bool isChatConversationScreenActive(int? chatId, String? participantId);
   bool isSmsConversationScreenActive(String firstNumber, String secondNumber);
+  bool isGroupMmsConversationScreenActive(int conversationId, {List<String> numbers});
 }
 
 class MainShellRouteStateRepositoryAutoRouteImpl implements MainShellRouteStateRepository {
@@ -52,5 +54,17 @@ class MainShellRouteStateRepositoryAutoRouteImpl implements MainShellRouteStateR
         args.firstNumber == firstNumber &&
         args.secondNumber == secondNumber;
     return routeMatch && argsMatch;
+  }
+
+  /// The group open by its id, or by its [numbers]: a group the user started
+  /// keeps the numbers it was opened with after its first message made it.
+  @override
+  bool isGroupMmsConversationScreenActive(int conversationId, {List<String> numbers = const []}) {
+    final args = _activeRouteArgs;
+    if (activeRouteName != GroupMmsConversationScreenPageRoute.name) return false;
+    if (args is! GroupMmsConversationScreenPageRouteArgs) return false;
+    if (args.conversationId != null) return args.conversationId == conversationId;
+    return numbers.isNotEmpty &&
+        GroupMmsConversation.numbersKey(args.numbers) == GroupMmsConversation.numbersKey(numbers);
   }
 }

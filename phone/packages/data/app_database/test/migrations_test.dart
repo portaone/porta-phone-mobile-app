@@ -19,6 +19,10 @@ import 'package:app_database/src/migrations/generated/schema_v26.dart' as v26;
 import 'package:app_database/src/migrations/generated/schema_v27.dart' as v27;
 import 'package:app_database/src/migrations/generated/schema_v28.dart' as v28;
 import 'package:app_database/src/migrations/generated/schema_v29.dart' as v29;
+import 'package:app_database/src/migrations/generated/schema_v30.dart' as v30;
+import 'package:app_database/src/migrations/generated/schema_v31.dart' as v31;
+import 'package:app_database/src/migrations/generated/schema_v32.dart' as v32;
+import 'package:app_database/src/migrations/generated/schema_v33.dart' as v33;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -302,6 +306,161 @@ void main() {
       }
     });
   });
+  group('migration v32 data integrity', () {
+    test('keeps stored SMS, with no reason of a failure, and adds empty, indexed group tables', () async {
+      final schema = await verifier.schemaAt(31);
+      try {
+        final oldDb = v31.DatabaseAtV31(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO sms_conversations (id, first_phone_number, second_phone_number,
+            created_at_remote, updated_at_remote)
+          VALUES (7, '123010', '123009', 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_messages (id, id_key, conversation_id, from_phone_number, to_phone_number,
+            sending_status, content, created_at_remote_usec, updated_at_remote_usec)
+          VALUES (1, 'k1', 7, '123009', '123010', 'failed', 'hello', 100, 100)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO conversation_outbox_actions (kind, conversation_id, action, send_attempts)
+          VALUES ('sms', 7, 'delete', 1)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 32);
+        await appDatabase.close();
+
+        final checkDb = v32.DatabaseAtV32(schema.newConnection());
+
+        final messages = await checkDb
+            .customSelect('SELECT content, sending_status, sending_failure FROM sms_messages')
+            .get();
+        expect(messages.single.read<String>('content'), 'hello');
+        expect(messages.single.read<String>('sending_status'), 'failed');
+        expect(messages.single.read<String?>('sending_failure'), equals(null));
+
+        final indexes = await checkDb
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%_conversation_created'")
+            .get();
+        expect(indexes.map((row) => row.read<String>('name')), {
+          'sms_messages_conversation_created',
+          'group_mms_messages_conversation_created',
+        });
+
+        final actions = await checkDb
+            .customSelect('SELECT kind, conversation_id FROM conversation_outbox_actions')
+            .get();
+        expect(actions.single.read<String>('kind'), 'sms');
+
+        expect(await checkDb.customSelect('SELECT * FROM group_mms_conversations').get(), isEmpty);
+        expect(await checkDb.customSelect('SELECT * FROM group_mms_outbox_messages').get(), isEmpty);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
+  group('migration v31 data integrity', () {
+    test('keeps stored SMS and queued SMS sends, pending, indexes the messages and adds the action queue', () async {
+      final schema = await verifier.schemaAt(30);
+      try {
+        final oldDb = v30.DatabaseAtV30(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO sms_conversations (id, first_phone_number, second_phone_number,
+            created_at_remote, updated_at_remote)
+          VALUES (7, '123010', '123009', 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_messages (id, id_key, conversation_id, from_phone_number, to_phone_number,
+            sending_status, content, created_at_remote_usec, updated_at_remote_usec)
+          VALUES (1, 'k1', 7, '123009', '123010', 'delivered', 'hello', 100, 100)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_outbox_messages (id_key, conversation_id, from_phone_number, to_phone_number,
+            content, send_attempts)
+          VALUES ('out-1', 7, '123010', '123009', 'queued', 2)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO sms_outbox_message_deletes (id, id_key, conversation_id, send_attempts)
+          VALUES (1, 'k1', 7, 0)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 31);
+        await appDatabase.close();
+
+        final checkDb = v31.DatabaseAtV31(schema.newConnection());
+
+        final messages = await checkDb.customSelect('SELECT content FROM sms_messages').get();
+        expect(messages.single.read<String>('content'), 'hello');
+
+        final indexes = await checkDb
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%_conversation_created'")
+            .get();
+        expect(indexes.map((row) => row.read<String>('name')), {'sms_messages_conversation_created'});
+        final chatIndexes = await checkDb
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'chat_%'")
+            .get();
+        expect(
+          chatIndexes.map((row) => row.read<String>('name')),
+          containsAll(['chat_messages_chat_created', 'chat_members_chat']),
+        );
+
+        // Before this version a spent SMS entry was deleted, so whatever is still
+        // queued is being sent: none of it may come out of the upgrade failed.
+        final queued = await checkDb
+            .customSelect('SELECT send_attempts, state, created_at FROM sms_outbox_messages')
+            .get();
+        expect(queued.single.read<int>('send_attempts'), 2);
+        expect(queued.single.read<String>('state'), 'pending');
+        expect(queued.single.read<int?>('created_at'), equals(null));
+        final deletes = await checkDb.customSelect('SELECT state FROM sms_outbox_message_deletes').get();
+        expect(deletes.single.read<String>('state'), 'pending');
+        final failureCodes = await checkDb.customSelect('SELECT failure_code FROM sms_outbox_messages').get();
+        expect(failureCodes.single.read<String?>('failure_code'), equals(null));
+
+        expect(await checkDb.customSelect('SELECT * FROM conversation_outbox_actions').get(), isEmpty);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
+  group('migration v30 data integrity', () {
+    test('drops the notifications of no kind and leaves the conversations alone', () async {
+      final schema = await verifier.schemaAt(29);
+      try {
+        final oldDb = v29.DatabaseAtV29(schema.newConnection());
+        await oldDb.customStatement("""
+          INSERT INTO chats (id, type, name, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', NULL, 1756684800, 1756684800)
+        """);
+        await oldDb.customStatement("""
+          INSERT INTO active_messaging_notifications (notification_id, message_id, conversation_id, title, body, time)
+          VALUES ('n1', 1, 7, 'Anna', 'hello', 1756684800)
+        """);
+        await oldDb.close();
+
+        final appDatabase = AppDatabase(schema.newConnection());
+        await verifier.migrateAndValidate(appDatabase, 30);
+        await appDatabase.close();
+
+        // A notification of before cannot say which kind of conversation it is
+        // of; the chat it was about is untouched.
+        final checkDb = v30.DatabaseAtV30(schema.newConnection());
+        expect(await checkDb.customSelect('SELECT * FROM active_messaging_notifications').get(), isEmpty);
+        expect((await checkDb.customSelect('SELECT id FROM chats').get()).single.read<int>('id'), 7);
+        await checkDb.close();
+      } finally {
+        schema.close();
+      }
+    });
+  });
+
   group('migration v29 data integrity', () {
     test('keeps the queued message, edit and delete, each pending', () async {
       final schema = await verifier.schemaAt(28);
@@ -404,5 +563,117 @@ void main() {
         schema.close();
       }
     });
+  });
+
+  group('migration v33 data integrity', () {
+    test(
+      'moves each newest sync cursor back to just before the oldest stored message, so that it is read again',
+      () async {
+        final schema = await verifier.schemaAt(32);
+        try {
+          final oldDb = v32.DatabaseAtV32(schema.newConnection());
+          await oldDb.customStatement("""
+          INSERT INTO chats (id, type, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', 1756684800, 1756684800), (8, 'direct', 1756684800, 1756684800)
+        """);
+          // Chat 7 has both cursors; chat 8 was never read back, so it has only a newest one.
+          await oldDb.customStatement("""
+          INSERT INTO chat_message_sync_cursors (chat_id, cursor_type, timestamp_usec)
+          VALUES (7, 'oldest', 1000), (7, 'newest', 9000), (8, 'newest', 5000)
+        """);
+          await oldDb.close();
+
+          final appDatabase = AppDatabase(schema.newConnection());
+          await verifier.migrateAndValidate(appDatabase, 33);
+          await appDatabase.close();
+
+          final checkDb = v33.DatabaseAtV33(schema.newConnection());
+          final cursors = await checkDb
+              .customSelect('SELECT chat_id, cursor_type, timestamp_usec FROM chat_message_sync_cursors ORDER BY 1, 2')
+              .get();
+          expect(
+            [
+              for (final row in cursors)
+                (row.read<int>('chat_id'), row.read<String>('cursor_type'), row.read<int>('timestamp_usec')),
+            ],
+            [(7, 'newest', 999), (7, 'oldest', 1000), (8, 'newest', 5000)],
+          );
+          await checkDb.close();
+        } finally {
+          schema.close();
+        }
+      },
+    );
+
+    test(
+      'keeps stored chat messages and queued sends, and adds the two empty tables of files with their indexes',
+      () async {
+        final schema = await verifier.schemaAt(32);
+        try {
+          final oldDb = v32.DatabaseAtV32(schema.newConnection());
+          await oldDb.customStatement("""
+          INSERT INTO chats (id, type, created_at_remote, updated_at_remote)
+          VALUES (7, 'direct', 1756684800, 1756684800)
+        """);
+          await oldDb.customStatement("""
+          INSERT INTO chat_messages (id, id_key, sender_id, chat_id, content,
+            created_at_remote_usec, updated_at_remote_usec)
+          VALUES (1, 'k1', 'me', 7, 'hello', 100, 100)
+        """);
+          await oldDb.customStatement("""
+          INSERT INTO chat_outbox_messages (id_key, chat_id, content, send_attempts)
+          VALUES ('out-1', 7, 'queued', 2)
+        """);
+          await oldDb.close();
+
+          final appDatabase = AppDatabase(schema.newConnection());
+          await verifier.migrateAndValidate(appDatabase, 33);
+          await appDatabase.close();
+
+          final checkDb = v33.DatabaseAtV33(schema.newConnection());
+
+          final messages = await checkDb.customSelect('SELECT content FROM chat_messages').get();
+          expect(messages.single.read<String>('content'), 'hello');
+          final queued = await checkDb.customSelect('SELECT content, send_attempts FROM chat_outbox_messages').get();
+          expect(queued.single.read<String>('content'), 'queued');
+          expect(queued.single.read<int>('send_attempts'), 2);
+
+          expect(await checkDb.customSelect('SELECT id FROM message_attachments').get(), isEmpty);
+          expect(await checkDb.customSelect('SELECT id FROM outbox_attachments').get(), isEmpty);
+
+          final indexes = await checkDb
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE '%attachments_%' AND sql IS NOT NULL",
+              )
+              .get();
+          expect(indexes.map((row) => row.read<String>('name')).toSet(), {
+            'message_attachments_chat_message',
+            'message_attachments_sms_message',
+            'message_attachments_group_mms_message',
+            'outbox_attachments_chat_outbox',
+            'outbox_attachments_sms_outbox',
+            'outbox_attachments_group_mms_outbox',
+          });
+
+          // The files of a message go with it, and those of a queued send with its entry.
+          await checkDb.customStatement('PRAGMA foreign_keys = ON');
+          await checkDb.customStatement("""
+          INSERT INTO message_attachments (id, chat_message_id, position, kind, status)
+          VALUES ('a1', 1, 0, 'image', 'ready')
+        """);
+          await checkDb.customStatement("""
+          INSERT INTO outbox_attachments (id, chat_outbox_id_key, position, kind, created_at)
+          VALUES ('o1', 'out-1', 0, 'image', 1756684800)
+        """);
+          await checkDb.customStatement('DELETE FROM chat_messages');
+          await checkDb.customStatement('DELETE FROM chat_outbox_messages');
+          expect(await checkDb.customSelect('SELECT id FROM message_attachments').get(), isEmpty);
+          expect(await checkDb.customSelect('SELECT id FROM outbox_attachments').get(), isEmpty);
+          await checkDb.close();
+        } finally {
+          schema.close();
+        }
+      },
+    );
   });
 }

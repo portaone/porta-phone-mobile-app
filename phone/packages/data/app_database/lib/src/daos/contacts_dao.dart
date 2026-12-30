@@ -267,6 +267,27 @@ class ContactsDao extends DatabaseAccessor<AppDatabase> with _$ContactsDaoMixin 
     return _gatherMultipleContacts(rows);
   }
 
+  /// Every visible contact with its numbers and nothing else, kept up to date:
+  /// what a search of conversations reads of a contact. Presence, dialogs and
+  /// favorites are left out, so their frequent writes do not re-run it.
+  Stream<List<(ContactData contact, List<ContactPhoneData> phones)>> watchContactsWithPhones() {
+    final query = select(contactsTable).join([
+      leftOuterJoin(contactPhonesTable, contactPhonesTable.contactId.equalsExp(contactsTable.id)),
+    ])..where(contactsTable.kind.equalsValue(ContactKindTypeEnum.visible));
+
+    // One row per number: gathered back into one entry per contact.
+    return query.watch().map((rows) {
+      final contacts = <int, (ContactData, List<ContactPhoneData>)>{};
+      for (final row in rows) {
+        final contact = row.readTable(contactsTable);
+        final entry = contacts.putIfAbsent(contact.id, () => (contact, []));
+        final phone = row.readTableOrNull(contactPhonesTable);
+        if (phone != null) entry.$2.add(phone);
+      }
+      return contacts.values.toList();
+    });
+  }
+
   Stream<List<FullContactData>> watchAllContacts([
     Iterable<String>? searchBits,
     ContactSourceTypeEnum? sourceType,

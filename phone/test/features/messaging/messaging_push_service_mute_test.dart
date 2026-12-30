@@ -13,6 +13,8 @@ class _MockChatsRepository extends Mock implements ChatsRepository {}
 
 class _MockSmsRepository extends Mock implements SmsRepository {}
 
+class _MockGroupMmsRepository extends Mock implements GroupMmsRepository {}
+
 class _MockContactsRepository extends Mock implements ContactsRepository {}
 
 class _MockRemotePushRepository extends Mock implements RemotePushRepository {}
@@ -46,6 +48,7 @@ void main() {
 
   late _MockChatsRepository chatsRepository;
   late _MockSmsRepository smsRepository;
+  late _MockGroupMmsRepository groupMmsRepository;
   late _MockLocalPushRepository localPushRepository;
   late _MockActiveMessagePushsRepository activeMessagePushsRepository;
   late _MockMainShellRouteStateRepository mainShellRouteStateRepository;
@@ -55,6 +58,8 @@ void main() {
   setUp(() {
     chatsRepository = _MockChatsRepository();
     smsRepository = _MockSmsRepository();
+    groupMmsRepository = _MockGroupMmsRepository();
+    when(() => groupMmsRepository.eventBus).thenAnswer((_) => const Stream.empty());
     localPushRepository = _MockLocalPushRepository();
     activeMessagePushsRepository = _MockActiveMessagePushsRepository();
     mainShellRouteStateRepository = _MockMainShellRouteStateRepository();
@@ -75,6 +80,7 @@ void main() {
       'user-1',
       chatsRepository,
       smsRepository,
+      groupMmsRepository,
       _MockContactsRepository(),
       remotePushRepository,
       localPushRepository,
@@ -85,6 +91,7 @@ void main() {
       (_) {},
       (_) {},
       (_, _) {},
+      (_) {},
     )..init();
   });
 
@@ -127,4 +134,19 @@ void main() {
       verify(() => localPushRepository.displayPush(any())).called(1);
     });
   });
+
+  test(
+    'a chat and an SMS message with the same id are shown under different ids, so neither replaces the other',
+    () async {
+      when(() => chatsRepository.getChatUserSettings(42)).thenAnswer((_) async => ConversationUserSettings.none);
+      when(() => smsRepository.getConversation(42)).thenAnswer((_) async => null);
+      when(() => smsRepository.getConversationUserSettings(42)).thenAnswer((_) async => ConversationUserSettings.none);
+
+      await deliver(ChatsMessagePush('n1', 100, 42, title: 'engineering', body: 'hi'));
+      await deliver(SmsMessagePush('n2', 100, 42, title: '+12025550103', body: 'hi'));
+
+      final shown = verify(() => localPushRepository.displayPush(captureAny())).captured.cast<AppLocalPush>();
+      expect(shown.map((p) => p.id).toSet(), hasLength(2));
+    },
+  );
 }

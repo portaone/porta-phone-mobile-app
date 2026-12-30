@@ -8,6 +8,7 @@ import 'package:webtrit_phone/data/app_time.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/utils/utils.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
@@ -59,8 +60,14 @@ class _ChatConversationsTileState extends State<ChatConversationsTile> {
     if (confirmed != true) return false;
     if (!mounted) return false;
 
-    final cubit = context.read<ChatConversationsCubit>();
-    return leaving ? cubit.leaveGroup(conversation.id) : cubit.deleteConversation(conversation.id);
+    // Queued: the chat is out of the list at once, the core is told when it
+    // can be.
+    await context.read<ConversationOutboxRepository>().enqueue(
+      ConversationKind.chat,
+      conversation.id,
+      leaving ? ConversationOutboxActionType.leave : ConversationOutboxActionType.delete,
+    );
+    return true;
   }
 
   @override
@@ -72,27 +79,30 @@ class _ChatConversationsTileState extends State<ChatConversationsTile> {
     final muted = context.select<ConversationUserSettingsCubit?, bool>(
       (cubit) => cubit?.state.isChatMuted(widget.conversation.id) ?? false,
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: Theme.of(context).cardColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: Dismissible(
-          key: ValueKey(widget.conversation),
-          direction: DismissDirection.endToStart,
-          crossAxisEndOffset: 0.5,
-          dismissThresholds: const {DismissDirection.endToStart: 0.6},
-          background: Container(
-            color: Colors.red,
-            transform: Matrix4.translationValues(MediaQuery.of(context).size.width * 0.4, 0, 0),
-            child: const Icon(Icons.delete_forever, color: Colors.white),
+    return ConversationOnScreenMark(
+      conversation: (kind: ConversationKind.chat, id: widget.conversation.id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Material(
+          color: Theme.of(context).cardColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: Dismissible(
+            key: ValueKey(widget.conversation),
+            direction: DismissDirection.endToStart,
+            crossAxisEndOffset: 0.5,
+            dismissThresholds: const {DismissDirection.endToStart: 0.6},
+            background: Container(
+              color: Colors.red,
+              transform: Matrix4.translationValues(MediaQuery.of(context).size.width * 0.4, 0, 0),
+              child: const Icon(Icons.delete_forever, color: Colors.white),
+            ),
+            confirmDismiss: onDismiss,
+            child: switch (widget.conversation.type) {
+              ChatType.direct => directContent(muted),
+              ChatType.group => groupContent(muted),
+            },
           ),
-          confirmDismiss: onDismiss,
-          child: switch (widget.conversation.type) {
-            ChatType.direct => directContent(muted),
-            ChatType.group => groupContent(muted),
-          },
         ),
       ),
     );
@@ -213,10 +223,11 @@ class _ChatConversationsTileState extends State<ChatConversationsTile> {
                   ),
                 if (lastMessage.deletedAt != null)
                   Text(context.l10n.messaging_MessageView_deleted, style: textStyle, overflow: TextOverflow.ellipsis)
-                else
+                else ...[
+                  ConversationPreviewThumbnail(attachments: lastMessage.attachments, textStyle: textStyle),
                   Flexible(
                     child: FormattedText(
-                      text: lastMessage.content,
+                      text: lastMessage.attachments.textOr(context.l10n, lastMessage.content),
                       style: textStyle,
                       quoteDecoration: theme.strongQuoteDecoration(true),
                       // A preview of the conversation: a tap opens the conversation, not a link in it.
@@ -226,6 +237,7 @@ class _ChatConversationsTileState extends State<ChatConversationsTile> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                ],
               ],
             ),
           )

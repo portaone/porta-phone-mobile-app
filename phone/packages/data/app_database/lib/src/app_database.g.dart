@@ -5681,6 +5681,17 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
       ).withConverter<ChatOutboxDataState>(
         $ChatOutboxMessageTableTable.$converterstate,
       );
+  static const VerificationMeta _failureCodeMeta = const VerificationMeta(
+    'failureCode',
+  );
+  @override
+  late final GeneratedColumn<String> failureCode = GeneratedColumn<String>(
+    'failure_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5703,6 +5714,7 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
     content,
     sendAttempts,
     state,
+    failureCode,
     createdAt,
   ];
   @override
@@ -5778,6 +5790,15 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
         ),
       );
     }
+    if (data.containsKey('failure_code')) {
+      context.handle(
+        _failureCodeMeta,
+        failureCode.isAcceptableOrUnknown(
+          data['failure_code']!,
+          _failureCodeMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5831,6 +5852,10 @@ class $ChatOutboxMessageTableTable extends ChatOutboxMessageTable
           data['${effectivePrefix}state'],
         )!,
       ),
+      failureCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_code'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -5861,6 +5886,10 @@ class ChatOutboxMessageData extends DataClass
   final int sendAttempts;
   final ChatOutboxDataState state;
 
+  /// The core's code of the refusal of a failed message, which says why; null
+  /// for one the outbox gave up on after its attempts.
+  final String? failureCode;
+
   /// When the user sent the message, by the device's clock.
   final DateTime? createdAt;
   const ChatOutboxMessageData({
@@ -5873,6 +5902,7 @@ class ChatOutboxMessageData extends DataClass
     required this.content,
     required this.sendAttempts,
     required this.state,
+    this.failureCode,
     this.createdAt,
   });
   @override
@@ -5901,6 +5931,9 @@ class ChatOutboxMessageData extends DataClass
         $ChatOutboxMessageTableTable.$converterstate.toSql(state),
       );
     }
+    if (!nullToAbsent || failureCode != null) {
+      map['failure_code'] = Variable<String>(failureCode);
+    }
     if (!nullToAbsent || createdAt != null) {
       map['created_at'] = Variable<DateTime>(createdAt);
     }
@@ -5928,6 +5961,9 @@ class ChatOutboxMessageData extends DataClass
       content: Value(content),
       sendAttempts: Value(sendAttempts),
       state: Value(state),
+      failureCode: failureCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureCode),
       createdAt: createdAt == null && nullToAbsent
           ? const Value.absent()
           : Value(createdAt),
@@ -5951,6 +5987,7 @@ class ChatOutboxMessageData extends DataClass
       state: $ChatOutboxMessageTableTable.$converterstate.fromJson(
         serializer.fromJson<String>(json['state']),
       ),
+      failureCode: serializer.fromJson<String?>(json['failureCode']),
       createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
     );
   }
@@ -5969,6 +6006,7 @@ class ChatOutboxMessageData extends DataClass
       'state': serializer.toJson<String>(
         $ChatOutboxMessageTableTable.$converterstate.toJson(state),
       ),
+      'failureCode': serializer.toJson<String?>(failureCode),
       'createdAt': serializer.toJson<DateTime?>(createdAt),
     };
   }
@@ -5983,6 +6021,7 @@ class ChatOutboxMessageData extends DataClass
     String? content,
     int? sendAttempts,
     ChatOutboxDataState? state,
+    Value<String?> failureCode = const Value.absent(),
     Value<DateTime?> createdAt = const Value.absent(),
   }) => ChatOutboxMessageData(
     idKey: idKey ?? this.idKey,
@@ -5998,6 +6037,7 @@ class ChatOutboxMessageData extends DataClass
     content: content ?? this.content,
     sendAttempts: sendAttempts ?? this.sendAttempts,
     state: state ?? this.state,
+    failureCode: failureCode.present ? failureCode.value : this.failureCode,
     createdAt: createdAt.present ? createdAt.value : this.createdAt,
   );
   ChatOutboxMessageData copyWithCompanion(ChatOutboxMessageDataCompanion data) {
@@ -6017,6 +6057,9 @@ class ChatOutboxMessageData extends DataClass
           ? data.sendAttempts.value
           : this.sendAttempts,
       state: data.state.present ? data.state.value : this.state,
+      failureCode: data.failureCode.present
+          ? data.failureCode.value
+          : this.failureCode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -6033,6 +6076,7 @@ class ChatOutboxMessageData extends DataClass
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
           ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -6049,6 +6093,7 @@ class ChatOutboxMessageData extends DataClass
     content,
     sendAttempts,
     state,
+    failureCode,
     createdAt,
   );
   @override
@@ -6064,6 +6109,7 @@ class ChatOutboxMessageData extends DataClass
           other.content == this.content &&
           other.sendAttempts == this.sendAttempts &&
           other.state == this.state &&
+          other.failureCode == this.failureCode &&
           other.createdAt == this.createdAt);
 }
 
@@ -6078,6 +6124,7 @@ class ChatOutboxMessageDataCompanion
   final Value<String> content;
   final Value<int> sendAttempts;
   final Value<ChatOutboxDataState> state;
+  final Value<String?> failureCode;
   final Value<DateTime?> createdAt;
   final Value<int> rowid;
   const ChatOutboxMessageDataCompanion({
@@ -6090,6 +6137,7 @@ class ChatOutboxMessageDataCompanion
     this.content = const Value.absent(),
     this.sendAttempts = const Value.absent(),
     this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6103,6 +6151,7 @@ class ChatOutboxMessageDataCompanion
     required String content,
     this.sendAttempts = const Value.absent(),
     this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : idKey = Value(idKey),
@@ -6117,6 +6166,7 @@ class ChatOutboxMessageDataCompanion
     Expression<String>? content,
     Expression<int>? sendAttempts,
     Expression<String>? state,
+    Expression<String>? failureCode,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6130,6 +6180,7 @@ class ChatOutboxMessageDataCompanion
       if (content != null) 'content': content,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
       if (state != null) 'state': state,
+      if (failureCode != null) 'failure_code': failureCode,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6145,6 +6196,7 @@ class ChatOutboxMessageDataCompanion
     Value<String>? content,
     Value<int>? sendAttempts,
     Value<ChatOutboxDataState>? state,
+    Value<String?>? failureCode,
     Value<DateTime?>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6158,6 +6210,7 @@ class ChatOutboxMessageDataCompanion
       content: content ?? this.content,
       sendAttempts: sendAttempts ?? this.sendAttempts,
       state: state ?? this.state,
+      failureCode: failureCode ?? this.failureCode,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6195,6 +6248,9 @@ class ChatOutboxMessageDataCompanion
         $ChatOutboxMessageTableTable.$converterstate.toSql(state.value),
       );
     }
+    if (failureCode.present) {
+      map['failure_code'] = Variable<String>(failureCode.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6216,6 +6272,7 @@ class ChatOutboxMessageDataCompanion
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
           ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8021,7 +8078,7 @@ class $SmsMessagesTableTable extends SmsMessagesTable
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<SmsSendingStatusEnum, String>
+  late final GeneratedColumnWithTypeConverter<SendingStatusEnum, String>
   sendingStatus =
       GeneratedColumn<String>(
         'sending_status',
@@ -8029,8 +8086,23 @@ class $SmsMessagesTableTable extends SmsMessagesTable
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<SmsSendingStatusEnum>(
+      ).withConverter<SendingStatusEnum>(
         $SmsMessagesTableTable.$convertersendingStatus,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<
+    DeliveryFailureReasonEnum?,
+    String
+  >
+  sendingFailure =
+      GeneratedColumn<String>(
+        'sending_failure',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<DeliveryFailureReasonEnum?>(
+        $SmsMessagesTableTable.$convertersendingFailuren,
       );
   static const VerificationMeta _contentMeta = const VerificationMeta(
     'content',
@@ -8082,6 +8154,7 @@ class $SmsMessagesTableTable extends SmsMessagesTable
     fromPhoneNumber,
     toPhoneNumber,
     sendingStatus,
+    sendingFailure,
     content,
     createdAtRemoteUsec,
     updatedAtRemoteUsec,
@@ -8227,6 +8300,12 @@ class $SmsMessagesTableTable extends SmsMessagesTable
           data['${effectivePrefix}sending_status'],
         )!,
       ),
+      sendingFailure: $SmsMessagesTableTable.$convertersendingFailuren.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}sending_failure'],
+        ),
+      ),
       content: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}content'],
@@ -8251,9 +8330,17 @@ class $SmsMessagesTableTable extends SmsMessagesTable
     return $SmsMessagesTableTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<SmsSendingStatusEnum, String, String>
-  $convertersendingStatus = const EnumNameConverter<SmsSendingStatusEnum>(
-    SmsSendingStatusEnum.values,
+  static JsonTypeConverter2<SendingStatusEnum, String, String>
+  $convertersendingStatus = const EnumNameConverter<SendingStatusEnum>(
+    SendingStatusEnum.values,
+  );
+  static JsonTypeConverter2<DeliveryFailureReasonEnum, String, String>
+  $convertersendingFailure = const EnumNameConverter<DeliveryFailureReasonEnum>(
+    DeliveryFailureReasonEnum.values,
+  );
+  static JsonTypeConverter2<DeliveryFailureReasonEnum?, String?, String?>
+  $convertersendingFailuren = JsonTypeConverter2.asNullable(
+    $convertersendingFailure,
   );
 }
 
@@ -8264,7 +8351,10 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
   final int conversationId;
   final String fromPhoneNumber;
   final String toPhoneNumber;
-  final SmsSendingStatusEnum sendingStatus;
+  final SendingStatusEnum sendingStatus;
+
+  /// Why a failed message was not delivered; null when the core does not know.
+  final DeliveryFailureReasonEnum? sendingFailure;
   final String content;
   final int createdAtRemoteUsec;
   final int updatedAtRemoteUsec;
@@ -8277,6 +8367,7 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
     required this.fromPhoneNumber,
     required this.toPhoneNumber,
     required this.sendingStatus,
+    this.sendingFailure,
     required this.content,
     required this.createdAtRemoteUsec,
     required this.updatedAtRemoteUsec,
@@ -8296,6 +8387,11 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
     {
       map['sending_status'] = Variable<String>(
         $SmsMessagesTableTable.$convertersendingStatus.toSql(sendingStatus),
+      );
+    }
+    if (!nullToAbsent || sendingFailure != null) {
+      map['sending_failure'] = Variable<String>(
+        $SmsMessagesTableTable.$convertersendingFailuren.toSql(sendingFailure),
       );
     }
     map['content'] = Variable<String>(content);
@@ -8318,6 +8414,9 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
       fromPhoneNumber: Value(fromPhoneNumber),
       toPhoneNumber: Value(toPhoneNumber),
       sendingStatus: Value(sendingStatus),
+      sendingFailure: sendingFailure == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sendingFailure),
       content: Value(content),
       createdAtRemoteUsec: Value(createdAtRemoteUsec),
       updatedAtRemoteUsec: Value(updatedAtRemoteUsec),
@@ -8341,6 +8440,9 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
       toPhoneNumber: serializer.fromJson<String>(json['toPhoneNumber']),
       sendingStatus: $SmsMessagesTableTable.$convertersendingStatus.fromJson(
         serializer.fromJson<String>(json['sendingStatus']),
+      ),
+      sendingFailure: $SmsMessagesTableTable.$convertersendingFailuren.fromJson(
+        serializer.fromJson<String?>(json['sendingFailure']),
       ),
       content: serializer.fromJson<String>(json['content']),
       createdAtRemoteUsec: serializer.fromJson<int>(
@@ -8367,6 +8469,9 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
       'sendingStatus': serializer.toJson<String>(
         $SmsMessagesTableTable.$convertersendingStatus.toJson(sendingStatus),
       ),
+      'sendingFailure': serializer.toJson<String?>(
+        $SmsMessagesTableTable.$convertersendingFailuren.toJson(sendingFailure),
+      ),
       'content': serializer.toJson<String>(content),
       'createdAtRemoteUsec': serializer.toJson<int>(createdAtRemoteUsec),
       'updatedAtRemoteUsec': serializer.toJson<int>(updatedAtRemoteUsec),
@@ -8381,7 +8486,8 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
     int? conversationId,
     String? fromPhoneNumber,
     String? toPhoneNumber,
-    SmsSendingStatusEnum? sendingStatus,
+    SendingStatusEnum? sendingStatus,
+    Value<DeliveryFailureReasonEnum?> sendingFailure = const Value.absent(),
     String? content,
     int? createdAtRemoteUsec,
     int? updatedAtRemoteUsec,
@@ -8394,6 +8500,9 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
     fromPhoneNumber: fromPhoneNumber ?? this.fromPhoneNumber,
     toPhoneNumber: toPhoneNumber ?? this.toPhoneNumber,
     sendingStatus: sendingStatus ?? this.sendingStatus,
+    sendingFailure: sendingFailure.present
+        ? sendingFailure.value
+        : this.sendingFailure,
     content: content ?? this.content,
     createdAtRemoteUsec: createdAtRemoteUsec ?? this.createdAtRemoteUsec,
     updatedAtRemoteUsec: updatedAtRemoteUsec ?? this.updatedAtRemoteUsec,
@@ -8420,6 +8529,9 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
       sendingStatus: data.sendingStatus.present
           ? data.sendingStatus.value
           : this.sendingStatus,
+      sendingFailure: data.sendingFailure.present
+          ? data.sendingFailure.value
+          : this.sendingFailure,
       content: data.content.present ? data.content.value : this.content,
       createdAtRemoteUsec: data.createdAtRemoteUsec.present
           ? data.createdAtRemoteUsec.value
@@ -8443,6 +8555,7 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
           ..write('fromPhoneNumber: $fromPhoneNumber, ')
           ..write('toPhoneNumber: $toPhoneNumber, ')
           ..write('sendingStatus: $sendingStatus, ')
+          ..write('sendingFailure: $sendingFailure, ')
           ..write('content: $content, ')
           ..write('createdAtRemoteUsec: $createdAtRemoteUsec, ')
           ..write('updatedAtRemoteUsec: $updatedAtRemoteUsec, ')
@@ -8460,6 +8573,7 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
     fromPhoneNumber,
     toPhoneNumber,
     sendingStatus,
+    sendingFailure,
     content,
     createdAtRemoteUsec,
     updatedAtRemoteUsec,
@@ -8476,6 +8590,7 @@ class SmsMessageData extends DataClass implements Insertable<SmsMessageData> {
           other.fromPhoneNumber == this.fromPhoneNumber &&
           other.toPhoneNumber == this.toPhoneNumber &&
           other.sendingStatus == this.sendingStatus &&
+          other.sendingFailure == this.sendingFailure &&
           other.content == this.content &&
           other.createdAtRemoteUsec == this.createdAtRemoteUsec &&
           other.updatedAtRemoteUsec == this.updatedAtRemoteUsec &&
@@ -8489,7 +8604,8 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
   final Value<int> conversationId;
   final Value<String> fromPhoneNumber;
   final Value<String> toPhoneNumber;
-  final Value<SmsSendingStatusEnum> sendingStatus;
+  final Value<SendingStatusEnum> sendingStatus;
+  final Value<DeliveryFailureReasonEnum?> sendingFailure;
   final Value<String> content;
   final Value<int> createdAtRemoteUsec;
   final Value<int> updatedAtRemoteUsec;
@@ -8502,6 +8618,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
     this.fromPhoneNumber = const Value.absent(),
     this.toPhoneNumber = const Value.absent(),
     this.sendingStatus = const Value.absent(),
+    this.sendingFailure = const Value.absent(),
     this.content = const Value.absent(),
     this.createdAtRemoteUsec = const Value.absent(),
     this.updatedAtRemoteUsec = const Value.absent(),
@@ -8514,7 +8631,8 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
     required int conversationId,
     required String fromPhoneNumber,
     required String toPhoneNumber,
-    required SmsSendingStatusEnum sendingStatus,
+    required SendingStatusEnum sendingStatus,
+    this.sendingFailure = const Value.absent(),
     required String content,
     required int createdAtRemoteUsec,
     required int updatedAtRemoteUsec,
@@ -8535,6 +8653,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
     Expression<String>? fromPhoneNumber,
     Expression<String>? toPhoneNumber,
     Expression<String>? sendingStatus,
+    Expression<String>? sendingFailure,
     Expression<String>? content,
     Expression<int>? createdAtRemoteUsec,
     Expression<int>? updatedAtRemoteUsec,
@@ -8548,6 +8667,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
       if (fromPhoneNumber != null) 'from_phone_number': fromPhoneNumber,
       if (toPhoneNumber != null) 'to_phone_number': toPhoneNumber,
       if (sendingStatus != null) 'sending_status': sendingStatus,
+      if (sendingFailure != null) 'sending_failure': sendingFailure,
       if (content != null) 'content': content,
       if (createdAtRemoteUsec != null)
         'created_at_remote_usec': createdAtRemoteUsec,
@@ -8565,7 +8685,8 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
     Value<int>? conversationId,
     Value<String>? fromPhoneNumber,
     Value<String>? toPhoneNumber,
-    Value<SmsSendingStatusEnum>? sendingStatus,
+    Value<SendingStatusEnum>? sendingStatus,
+    Value<DeliveryFailureReasonEnum?>? sendingFailure,
     Value<String>? content,
     Value<int>? createdAtRemoteUsec,
     Value<int>? updatedAtRemoteUsec,
@@ -8579,6 +8700,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
       fromPhoneNumber: fromPhoneNumber ?? this.fromPhoneNumber,
       toPhoneNumber: toPhoneNumber ?? this.toPhoneNumber,
       sendingStatus: sendingStatus ?? this.sendingStatus,
+      sendingFailure: sendingFailure ?? this.sendingFailure,
       content: content ?? this.content,
       createdAtRemoteUsec: createdAtRemoteUsec ?? this.createdAtRemoteUsec,
       updatedAtRemoteUsec: updatedAtRemoteUsec ?? this.updatedAtRemoteUsec,
@@ -8614,6 +8736,13 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
         ),
       );
     }
+    if (sendingFailure.present) {
+      map['sending_failure'] = Variable<String>(
+        $SmsMessagesTableTable.$convertersendingFailuren.toSql(
+          sendingFailure.value,
+        ),
+      );
+    }
     if (content.present) {
       map['content'] = Variable<String>(content.value);
     }
@@ -8639,6 +8768,7 @@ class SmsMessageDataCompanion extends UpdateCompanion<SmsMessageData> {
           ..write('fromPhoneNumber: $fromPhoneNumber, ')
           ..write('toPhoneNumber: $toPhoneNumber, ')
           ..write('sendingStatus: $sendingStatus, ')
+          ..write('sendingFailure: $sendingFailure, ')
           ..write('content: $content, ')
           ..write('createdAtRemoteUsec: $createdAtRemoteUsec, ')
           ..write('updatedAtRemoteUsec: $updatedAtRemoteUsec, ')
@@ -9328,6 +9458,41 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<ChatOutboxDataState, String>
+  state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ChatOutboxDataState.pending.name),
+      ).withConverter<ChatOutboxDataState>(
+        $SmsOutboxMessagesTableTable.$converterstate,
+      );
+  static const VerificationMeta _failureCodeMeta = const VerificationMeta(
+    'failureCode',
+  );
+  @override
+  late final GeneratedColumn<String> failureCode = GeneratedColumn<String>(
+    'failure_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     idKey,
     conversationId,
@@ -9336,6 +9501,9 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
     recepientId,
     content,
     sendAttempts,
+    state,
+    failureCode,
+    createdAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9414,6 +9582,21 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
         ),
       );
     }
+    if (data.containsKey('failure_code')) {
+      context.handle(
+        _failureCodeMeta,
+        failureCode.isAcceptableOrUnknown(
+          data['failure_code']!,
+          _failureCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
     return context;
   }
 
@@ -9451,6 +9634,20 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
         DriftSqlType.int,
         data['${effectivePrefix}send_attempts'],
       )!,
+      state: $SmsOutboxMessagesTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      failureCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_code'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
     );
   }
 
@@ -9458,6 +9655,11 @@ class $SmsOutboxMessagesTableTable extends SmsOutboxMessagesTable
   $SmsOutboxMessagesTableTable createAlias(String alias) {
     return $SmsOutboxMessagesTableTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ChatOutboxDataState, String, String>
+  $converterstate = const EnumNameConverter<ChatOutboxDataState>(
+    ChatOutboxDataState.values,
+  );
 }
 
 class SmsOutboxMessageData extends DataClass
@@ -9469,6 +9671,17 @@ class SmsOutboxMessageData extends DataClass
   final String? recepientId;
   final String content;
   final int sendAttempts;
+
+  /// Pending while the worker sends it; failed once it gave up, until the user
+  /// sends it again or throws it away.
+  final ChatOutboxDataState state;
+
+  /// The core's code of the refusal of a failed message, which says why; null
+  /// for one the outbox gave up on after its attempts.
+  final String? failureCode;
+
+  /// When the user sent the message, by the device's clock.
+  final DateTime? createdAt;
   const SmsOutboxMessageData({
     required this.idKey,
     this.conversationId,
@@ -9477,6 +9690,9 @@ class SmsOutboxMessageData extends DataClass
     this.recepientId,
     required this.content,
     required this.sendAttempts,
+    required this.state,
+    this.failureCode,
+    this.createdAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9492,6 +9708,17 @@ class SmsOutboxMessageData extends DataClass
     }
     map['content'] = Variable<String>(content);
     map['send_attempts'] = Variable<int>(sendAttempts);
+    {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessagesTableTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || failureCode != null) {
+      map['failure_code'] = Variable<String>(failureCode);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
     return map;
   }
 
@@ -9508,6 +9735,13 @@ class SmsOutboxMessageData extends DataClass
           : Value(recepientId),
       content: Value(content),
       sendAttempts: Value(sendAttempts),
+      state: Value(state),
+      failureCode: failureCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureCode),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
     );
   }
 
@@ -9524,6 +9758,11 @@ class SmsOutboxMessageData extends DataClass
       recepientId: serializer.fromJson<String?>(json['recepientId']),
       content: serializer.fromJson<String>(json['content']),
       sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+      state: $SmsOutboxMessagesTableTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      failureCode: serializer.fromJson<String?>(json['failureCode']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
     );
   }
   @override
@@ -9537,6 +9776,11 @@ class SmsOutboxMessageData extends DataClass
       'recepientId': serializer.toJson<String?>(recepientId),
       'content': serializer.toJson<String>(content),
       'sendAttempts': serializer.toJson<int>(sendAttempts),
+      'state': serializer.toJson<String>(
+        $SmsOutboxMessagesTableTable.$converterstate.toJson(state),
+      ),
+      'failureCode': serializer.toJson<String?>(failureCode),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
     };
   }
 
@@ -9548,6 +9792,9 @@ class SmsOutboxMessageData extends DataClass
     Value<String?> recepientId = const Value.absent(),
     String? content,
     int? sendAttempts,
+    ChatOutboxDataState? state,
+    Value<String?> failureCode = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
   }) => SmsOutboxMessageData(
     idKey: idKey ?? this.idKey,
     conversationId: conversationId.present
@@ -9558,6 +9805,9 @@ class SmsOutboxMessageData extends DataClass
     recepientId: recepientId.present ? recepientId.value : this.recepientId,
     content: content ?? this.content,
     sendAttempts: sendAttempts ?? this.sendAttempts,
+    state: state ?? this.state,
+    failureCode: failureCode.present ? failureCode.value : this.failureCode,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
   );
   SmsOutboxMessageData copyWithCompanion(SmsOutboxMessageDataCompanion data) {
     return SmsOutboxMessageData(
@@ -9578,6 +9828,11 @@ class SmsOutboxMessageData extends DataClass
       sendAttempts: data.sendAttempts.present
           ? data.sendAttempts.value
           : this.sendAttempts,
+      state: data.state.present ? data.state.value : this.state,
+      failureCode: data.failureCode.present
+          ? data.failureCode.value
+          : this.failureCode,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
@@ -9590,7 +9845,10 @@ class SmsOutboxMessageData extends DataClass
           ..write('toPhoneNumber: $toPhoneNumber, ')
           ..write('recepientId: $recepientId, ')
           ..write('content: $content, ')
-          ..write('sendAttempts: $sendAttempts')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -9604,6 +9862,9 @@ class SmsOutboxMessageData extends DataClass
     recepientId,
     content,
     sendAttempts,
+    state,
+    failureCode,
+    createdAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -9615,7 +9876,10 @@ class SmsOutboxMessageData extends DataClass
           other.toPhoneNumber == this.toPhoneNumber &&
           other.recepientId == this.recepientId &&
           other.content == this.content &&
-          other.sendAttempts == this.sendAttempts);
+          other.sendAttempts == this.sendAttempts &&
+          other.state == this.state &&
+          other.failureCode == this.failureCode &&
+          other.createdAt == this.createdAt);
 }
 
 class SmsOutboxMessageDataCompanion
@@ -9627,6 +9891,9 @@ class SmsOutboxMessageDataCompanion
   final Value<String?> recepientId;
   final Value<String> content;
   final Value<int> sendAttempts;
+  final Value<ChatOutboxDataState> state;
+  final Value<String?> failureCode;
+  final Value<DateTime?> createdAt;
   final Value<int> rowid;
   const SmsOutboxMessageDataCompanion({
     this.idKey = const Value.absent(),
@@ -9636,6 +9903,9 @@ class SmsOutboxMessageDataCompanion
     this.recepientId = const Value.absent(),
     this.content = const Value.absent(),
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SmsOutboxMessageDataCompanion.insert({
@@ -9646,6 +9916,9 @@ class SmsOutboxMessageDataCompanion
     this.recepientId = const Value.absent(),
     required String content,
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : idKey = Value(idKey),
        fromPhoneNumber = Value(fromPhoneNumber),
@@ -9659,6 +9932,9 @@ class SmsOutboxMessageDataCompanion
     Expression<String>? recepientId,
     Expression<String>? content,
     Expression<int>? sendAttempts,
+    Expression<String>? state,
+    Expression<String>? failureCode,
+    Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9669,6 +9945,9 @@ class SmsOutboxMessageDataCompanion
       if (recepientId != null) 'recepient_id': recepientId,
       if (content != null) 'content': content,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (state != null) 'state': state,
+      if (failureCode != null) 'failure_code': failureCode,
+      if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9681,6 +9960,9 @@ class SmsOutboxMessageDataCompanion
     Value<String?>? recepientId,
     Value<String>? content,
     Value<int>? sendAttempts,
+    Value<ChatOutboxDataState>? state,
+    Value<String?>? failureCode,
+    Value<DateTime?>? createdAt,
     Value<int>? rowid,
   }) {
     return SmsOutboxMessageDataCompanion(
@@ -9691,6 +9973,9 @@ class SmsOutboxMessageDataCompanion
       recepientId: recepientId ?? this.recepientId,
       content: content ?? this.content,
       sendAttempts: sendAttempts ?? this.sendAttempts,
+      state: state ?? this.state,
+      failureCode: failureCode ?? this.failureCode,
+      createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9719,6 +10004,17 @@ class SmsOutboxMessageDataCompanion
     if (sendAttempts.present) {
       map['send_attempts'] = Variable<int>(sendAttempts.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessagesTableTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (failureCode.present) {
+      map['failure_code'] = Variable<String>(failureCode.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9735,6 +10031,9 @@ class SmsOutboxMessageDataCompanion
           ..write('recepientId: $recepientId, ')
           ..write('content: $content, ')
           ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
+          ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9796,11 +10095,25 @@ class $SmsOutboxMessageDeleteTableTable extends SmsOutboxMessageDeleteTable
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<ChatOutboxDataState, String>
+  state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ChatOutboxDataState.pending.name),
+      ).withConverter<ChatOutboxDataState>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate,
+      );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     idKey,
     conversationId,
     sendAttempts,
+    state,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9873,6 +10186,12 @@ class $SmsOutboxMessageDeleteTableTable extends SmsOutboxMessageDeleteTable
         DriftSqlType.int,
         data['${effectivePrefix}send_attempts'],
       )!,
+      state: $SmsOutboxMessageDeleteTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
     );
   }
 
@@ -9880,6 +10199,11 @@ class $SmsOutboxMessageDeleteTableTable extends SmsOutboxMessageDeleteTable
   $SmsOutboxMessageDeleteTableTable createAlias(String alias) {
     return $SmsOutboxMessageDeleteTableTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ChatOutboxDataState, String, String>
+  $converterstate = const EnumNameConverter<ChatOutboxDataState>(
+    ChatOutboxDataState.values,
+  );
 }
 
 class SmsOutboxMessageDeleteData extends DataClass
@@ -9888,11 +10212,16 @@ class SmsOutboxMessageDeleteData extends DataClass
   final String idKey;
   final int conversationId;
   final int sendAttempts;
+
+  /// Pending while the worker sends it; failed once it gave up, until the user
+  /// sends it again or throws it away.
+  final ChatOutboxDataState state;
   const SmsOutboxMessageDeleteData({
     required this.id,
     required this.idKey,
     required this.conversationId,
     required this.sendAttempts,
+    required this.state,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9901,6 +10230,11 @@ class SmsOutboxMessageDeleteData extends DataClass
     map['id_key'] = Variable<String>(idKey);
     map['conversation_id'] = Variable<int>(conversationId);
     map['send_attempts'] = Variable<int>(sendAttempts);
+    {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate.toSql(state),
+      );
+    }
     return map;
   }
 
@@ -9910,6 +10244,7 @@ class SmsOutboxMessageDeleteData extends DataClass
       idKey: Value(idKey),
       conversationId: Value(conversationId),
       sendAttempts: Value(sendAttempts),
+      state: Value(state),
     );
   }
 
@@ -9923,6 +10258,9 @@ class SmsOutboxMessageDeleteData extends DataClass
       idKey: serializer.fromJson<String>(json['idKey']),
       conversationId: serializer.fromJson<int>(json['conversationId']),
       sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+      state: $SmsOutboxMessageDeleteTableTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
     );
   }
   @override
@@ -9933,6 +10271,9 @@ class SmsOutboxMessageDeleteData extends DataClass
       'idKey': serializer.toJson<String>(idKey),
       'conversationId': serializer.toJson<int>(conversationId),
       'sendAttempts': serializer.toJson<int>(sendAttempts),
+      'state': serializer.toJson<String>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate.toJson(state),
+      ),
     };
   }
 
@@ -9941,11 +10282,13 @@ class SmsOutboxMessageDeleteData extends DataClass
     String? idKey,
     int? conversationId,
     int? sendAttempts,
+    ChatOutboxDataState? state,
   }) => SmsOutboxMessageDeleteData(
     id: id ?? this.id,
     idKey: idKey ?? this.idKey,
     conversationId: conversationId ?? this.conversationId,
     sendAttempts: sendAttempts ?? this.sendAttempts,
+    state: state ?? this.state,
   );
   SmsOutboxMessageDeleteData copyWithCompanion(
     SmsOutboxMessageDeleteDataCompanion data,
@@ -9959,6 +10302,7 @@ class SmsOutboxMessageDeleteData extends DataClass
       sendAttempts: data.sendAttempts.present
           ? data.sendAttempts.value
           : this.sendAttempts,
+      state: data.state.present ? data.state.value : this.state,
     );
   }
 
@@ -9968,13 +10312,15 @@ class SmsOutboxMessageDeleteData extends DataClass
           ..write('id: $id, ')
           ..write('idKey: $idKey, ')
           ..write('conversationId: $conversationId, ')
-          ..write('sendAttempts: $sendAttempts')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, idKey, conversationId, sendAttempts);
+  int get hashCode =>
+      Object.hash(id, idKey, conversationId, sendAttempts, state);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9982,7 +10328,8 @@ class SmsOutboxMessageDeleteData extends DataClass
           other.id == this.id &&
           other.idKey == this.idKey &&
           other.conversationId == this.conversationId &&
-          other.sendAttempts == this.sendAttempts);
+          other.sendAttempts == this.sendAttempts &&
+          other.state == this.state);
 }
 
 class SmsOutboxMessageDeleteDataCompanion
@@ -9991,17 +10338,20 @@ class SmsOutboxMessageDeleteDataCompanion
   final Value<String> idKey;
   final Value<int> conversationId;
   final Value<int> sendAttempts;
+  final Value<ChatOutboxDataState> state;
   const SmsOutboxMessageDeleteDataCompanion({
     this.id = const Value.absent(),
     this.idKey = const Value.absent(),
     this.conversationId = const Value.absent(),
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
   });
   SmsOutboxMessageDeleteDataCompanion.insert({
     this.id = const Value.absent(),
     required String idKey,
     required int conversationId,
     this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
   }) : idKey = Value(idKey),
        conversationId = Value(conversationId);
   static Insertable<SmsOutboxMessageDeleteData> custom({
@@ -10009,12 +10359,14 @@ class SmsOutboxMessageDeleteDataCompanion
     Expression<String>? idKey,
     Expression<int>? conversationId,
     Expression<int>? sendAttempts,
+    Expression<String>? state,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (idKey != null) 'id_key': idKey,
       if (conversationId != null) 'conversation_id': conversationId,
       if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (state != null) 'state': state,
     });
   }
 
@@ -10023,12 +10375,14 @@ class SmsOutboxMessageDeleteDataCompanion
     Value<String>? idKey,
     Value<int>? conversationId,
     Value<int>? sendAttempts,
+    Value<ChatOutboxDataState>? state,
   }) {
     return SmsOutboxMessageDeleteDataCompanion(
       id: id ?? this.id,
       idKey: idKey ?? this.idKey,
       conversationId: conversationId ?? this.conversationId,
       sendAttempts: sendAttempts ?? this.sendAttempts,
+      state: state ?? this.state,
     );
   }
 
@@ -10047,6 +10401,11 @@ class SmsOutboxMessageDeleteDataCompanion
     if (sendAttempts.present) {
       map['send_attempts'] = Variable<int>(sendAttempts.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $SmsOutboxMessageDeleteTableTable.$converterstate.toSql(state.value),
+      );
+    }
     return map;
   }
 
@@ -10056,7 +10415,8 @@ class SmsOutboxMessageDeleteDataCompanion
           ..write('id: $id, ')
           ..write('idKey: $idKey, ')
           ..write('conversationId: $conversationId, ')
-          ..write('sendAttempts: $sendAttempts')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
@@ -10339,6 +10699,5951 @@ class SmsOutboxReadCursorDataCompanion
           ..write('conversationId: $conversationId, ')
           ..write('timestampUsec: $timestampUsec, ')
           ..write('sendAttempts: $sendAttempts')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsConversationsTableTable extends GroupMmsConversationsTable
+    with TableInfo<$GroupMmsConversationsTableTable, GroupMmsConversationData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsConversationsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phoneNumbersMeta = const VerificationMeta(
+    'phoneNumbers',
+  );
+  @override
+  late final GeneratedColumn<String> phoneNumbers = GeneratedColumn<String>(
+    'phone_numbers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readOnlyMeta = const VerificationMeta(
+    'readOnly',
+  );
+  @override
+  late final GeneratedColumn<bool> readOnly = GeneratedColumn<bool>(
+    'read_only',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("read_only" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtRemoteMeta = const VerificationMeta(
+    'createdAtRemote',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAtRemote =
+      GeneratedColumn<DateTime>(
+        'created_at_remote',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _updatedAtRemoteMeta = const VerificationMeta(
+    'updatedAtRemote',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAtRemote =
+      GeneratedColumn<DateTime>(
+        'updated_at_remote',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    phoneNumbers,
+    readOnly,
+    createdAtRemote,
+    updatedAtRemote,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_conversations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsConversationData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('phone_numbers')) {
+      context.handle(
+        _phoneNumbersMeta,
+        phoneNumbers.isAcceptableOrUnknown(
+          data['phone_numbers']!,
+          _phoneNumbersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_phoneNumbersMeta);
+    }
+    if (data.containsKey('read_only')) {
+      context.handle(
+        _readOnlyMeta,
+        readOnly.isAcceptableOrUnknown(data['read_only']!, _readOnlyMeta),
+      );
+    }
+    if (data.containsKey('created_at_remote')) {
+      context.handle(
+        _createdAtRemoteMeta,
+        createdAtRemote.isAcceptableOrUnknown(
+          data['created_at_remote']!,
+          _createdAtRemoteMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtRemoteMeta);
+    }
+    if (data.containsKey('updated_at_remote')) {
+      context.handle(
+        _updatedAtRemoteMeta,
+        updatedAtRemote.isAcceptableOrUnknown(
+          data['updated_at_remote']!,
+          _updatedAtRemoteMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtRemoteMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GroupMmsConversationData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsConversationData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      phoneNumbers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone_numbers'],
+      )!,
+      readOnly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}read_only'],
+      )!,
+      createdAtRemote: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at_remote'],
+      )!,
+      updatedAtRemote: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at_remote'],
+      )!,
+    );
+  }
+
+  @override
+  $GroupMmsConversationsTableTable createAlias(String alias) {
+    return $GroupMmsConversationsTableTable(attachedDatabase, alias);
+  }
+}
+
+class GroupMmsConversationData extends DataClass
+    implements Insertable<GroupMmsConversationData> {
+  final int id;
+
+  /// Every participant's number in E.164, sorted and joined by commas, as the
+  /// core sorts them; E.164 has no comma, so the join is reversible.
+  final String phoneNumbers;
+
+  /// More recipients than the provider takes: the group can be read, not
+  /// replied to. The core reports it on every read of the conversation.
+  final bool readOnly;
+  final DateTime createdAtRemote;
+  final DateTime updatedAtRemote;
+  const GroupMmsConversationData({
+    required this.id,
+    required this.phoneNumbers,
+    required this.readOnly,
+    required this.createdAtRemote,
+    required this.updatedAtRemote,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['phone_numbers'] = Variable<String>(phoneNumbers);
+    map['read_only'] = Variable<bool>(readOnly);
+    map['created_at_remote'] = Variable<DateTime>(createdAtRemote);
+    map['updated_at_remote'] = Variable<DateTime>(updatedAtRemote);
+    return map;
+  }
+
+  GroupMmsConversationDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsConversationDataCompanion(
+      id: Value(id),
+      phoneNumbers: Value(phoneNumbers),
+      readOnly: Value(readOnly),
+      createdAtRemote: Value(createdAtRemote),
+      updatedAtRemote: Value(updatedAtRemote),
+    );
+  }
+
+  factory GroupMmsConversationData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsConversationData(
+      id: serializer.fromJson<int>(json['id']),
+      phoneNumbers: serializer.fromJson<String>(json['phoneNumbers']),
+      readOnly: serializer.fromJson<bool>(json['readOnly']),
+      createdAtRemote: serializer.fromJson<DateTime>(json['createdAtRemote']),
+      updatedAtRemote: serializer.fromJson<DateTime>(json['updatedAtRemote']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'phoneNumbers': serializer.toJson<String>(phoneNumbers),
+      'readOnly': serializer.toJson<bool>(readOnly),
+      'createdAtRemote': serializer.toJson<DateTime>(createdAtRemote),
+      'updatedAtRemote': serializer.toJson<DateTime>(updatedAtRemote),
+    };
+  }
+
+  GroupMmsConversationData copyWith({
+    int? id,
+    String? phoneNumbers,
+    bool? readOnly,
+    DateTime? createdAtRemote,
+    DateTime? updatedAtRemote,
+  }) => GroupMmsConversationData(
+    id: id ?? this.id,
+    phoneNumbers: phoneNumbers ?? this.phoneNumbers,
+    readOnly: readOnly ?? this.readOnly,
+    createdAtRemote: createdAtRemote ?? this.createdAtRemote,
+    updatedAtRemote: updatedAtRemote ?? this.updatedAtRemote,
+  );
+  GroupMmsConversationData copyWithCompanion(
+    GroupMmsConversationDataCompanion data,
+  ) {
+    return GroupMmsConversationData(
+      id: data.id.present ? data.id.value : this.id,
+      phoneNumbers: data.phoneNumbers.present
+          ? data.phoneNumbers.value
+          : this.phoneNumbers,
+      readOnly: data.readOnly.present ? data.readOnly.value : this.readOnly,
+      createdAtRemote: data.createdAtRemote.present
+          ? data.createdAtRemote.value
+          : this.createdAtRemote,
+      updatedAtRemote: data.updatedAtRemote.present
+          ? data.updatedAtRemote.value
+          : this.updatedAtRemote,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsConversationData(')
+          ..write('id: $id, ')
+          ..write('phoneNumbers: $phoneNumbers, ')
+          ..write('readOnly: $readOnly, ')
+          ..write('createdAtRemote: $createdAtRemote, ')
+          ..write('updatedAtRemote: $updatedAtRemote')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, phoneNumbers, readOnly, createdAtRemote, updatedAtRemote);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsConversationData &&
+          other.id == this.id &&
+          other.phoneNumbers == this.phoneNumbers &&
+          other.readOnly == this.readOnly &&
+          other.createdAtRemote == this.createdAtRemote &&
+          other.updatedAtRemote == this.updatedAtRemote);
+}
+
+class GroupMmsConversationDataCompanion
+    extends UpdateCompanion<GroupMmsConversationData> {
+  final Value<int> id;
+  final Value<String> phoneNumbers;
+  final Value<bool> readOnly;
+  final Value<DateTime> createdAtRemote;
+  final Value<DateTime> updatedAtRemote;
+  const GroupMmsConversationDataCompanion({
+    this.id = const Value.absent(),
+    this.phoneNumbers = const Value.absent(),
+    this.readOnly = const Value.absent(),
+    this.createdAtRemote = const Value.absent(),
+    this.updatedAtRemote = const Value.absent(),
+  });
+  GroupMmsConversationDataCompanion.insert({
+    this.id = const Value.absent(),
+    required String phoneNumbers,
+    this.readOnly = const Value.absent(),
+    required DateTime createdAtRemote,
+    required DateTime updatedAtRemote,
+  }) : phoneNumbers = Value(phoneNumbers),
+       createdAtRemote = Value(createdAtRemote),
+       updatedAtRemote = Value(updatedAtRemote);
+  static Insertable<GroupMmsConversationData> custom({
+    Expression<int>? id,
+    Expression<String>? phoneNumbers,
+    Expression<bool>? readOnly,
+    Expression<DateTime>? createdAtRemote,
+    Expression<DateTime>? updatedAtRemote,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (phoneNumbers != null) 'phone_numbers': phoneNumbers,
+      if (readOnly != null) 'read_only': readOnly,
+      if (createdAtRemote != null) 'created_at_remote': createdAtRemote,
+      if (updatedAtRemote != null) 'updated_at_remote': updatedAtRemote,
+    });
+  }
+
+  GroupMmsConversationDataCompanion copyWith({
+    Value<int>? id,
+    Value<String>? phoneNumbers,
+    Value<bool>? readOnly,
+    Value<DateTime>? createdAtRemote,
+    Value<DateTime>? updatedAtRemote,
+  }) {
+    return GroupMmsConversationDataCompanion(
+      id: id ?? this.id,
+      phoneNumbers: phoneNumbers ?? this.phoneNumbers,
+      readOnly: readOnly ?? this.readOnly,
+      createdAtRemote: createdAtRemote ?? this.createdAtRemote,
+      updatedAtRemote: updatedAtRemote ?? this.updatedAtRemote,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (phoneNumbers.present) {
+      map['phone_numbers'] = Variable<String>(phoneNumbers.value);
+    }
+    if (readOnly.present) {
+      map['read_only'] = Variable<bool>(readOnly.value);
+    }
+    if (createdAtRemote.present) {
+      map['created_at_remote'] = Variable<DateTime>(createdAtRemote.value);
+    }
+    if (updatedAtRemote.present) {
+      map['updated_at_remote'] = Variable<DateTime>(updatedAtRemote.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsConversationDataCompanion(')
+          ..write('id: $id, ')
+          ..write('phoneNumbers: $phoneNumbers, ')
+          ..write('readOnly: $readOnly, ')
+          ..write('createdAtRemote: $createdAtRemote, ')
+          ..write('updatedAtRemote: $updatedAtRemote')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsConversationUserSettingsTableTable
+    extends GroupMmsConversationUserSettingsTable
+    with
+        TableInfo<
+          $GroupMmsConversationUserSettingsTableTable,
+          GroupMmsConversationUserSettingsData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsConversationUserSettingsTableTable(
+    this.attachedDatabase, [
+    this._alias,
+  ]);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_conversations (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _mutedMeta = const VerificationMeta('muted');
+  @override
+  late final GeneratedColumn<bool> muted = GeneratedColumn<bool>(
+    'muted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("muted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _mutedUntilUsecMeta = const VerificationMeta(
+    'mutedUntilUsec',
+  );
+  @override
+  late final GeneratedColumn<int> mutedUntilUsec = GeneratedColumn<int>(
+    'muted_until_usec',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clearedBeforeUsecMeta = const VerificationMeta(
+    'clearedBeforeUsec',
+  );
+  @override
+  late final GeneratedColumn<int> clearedBeforeUsec = GeneratedColumn<int>(
+    'cleared_before_usec',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    conversationId,
+    muted,
+    mutedUntilUsec,
+    clearedBeforeUsec,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_conversation_user_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsConversationUserSettingsData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('muted')) {
+      context.handle(
+        _mutedMeta,
+        muted.isAcceptableOrUnknown(data['muted']!, _mutedMeta),
+      );
+    }
+    if (data.containsKey('muted_until_usec')) {
+      context.handle(
+        _mutedUntilUsecMeta,
+        mutedUntilUsec.isAcceptableOrUnknown(
+          data['muted_until_usec']!,
+          _mutedUntilUsecMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cleared_before_usec')) {
+      context.handle(
+        _clearedBeforeUsecMeta,
+        clearedBeforeUsec.isAcceptableOrUnknown(
+          data['cleared_before_usec']!,
+          _clearedBeforeUsecMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {conversationId};
+  @override
+  GroupMmsConversationUserSettingsData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsConversationUserSettingsData(
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      muted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}muted'],
+      )!,
+      mutedUntilUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}muted_until_usec'],
+      ),
+      clearedBeforeUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cleared_before_usec'],
+      ),
+    );
+  }
+
+  @override
+  $GroupMmsConversationUserSettingsTableTable createAlias(String alias) {
+    return $GroupMmsConversationUserSettingsTableTable(attachedDatabase, alias);
+  }
+}
+
+class GroupMmsConversationUserSettingsData extends DataClass
+    implements Insertable<GroupMmsConversationUserSettingsData> {
+  final int conversationId;
+
+  /// Whether the user muted this conversation's notifications.
+  final bool muted;
+
+  /// When the mute lapses, or null when it was set to last forever.
+  final int? mutedUntilUsec;
+
+  /// The user's "delete": history up to this moment is hidden for them only,
+  /// and the conversation shows again once a newer message arrives.
+  final int? clearedBeforeUsec;
+  const GroupMmsConversationUserSettingsData({
+    required this.conversationId,
+    required this.muted,
+    this.mutedUntilUsec,
+    this.clearedBeforeUsec,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['conversation_id'] = Variable<int>(conversationId);
+    map['muted'] = Variable<bool>(muted);
+    if (!nullToAbsent || mutedUntilUsec != null) {
+      map['muted_until_usec'] = Variable<int>(mutedUntilUsec);
+    }
+    if (!nullToAbsent || clearedBeforeUsec != null) {
+      map['cleared_before_usec'] = Variable<int>(clearedBeforeUsec);
+    }
+    return map;
+  }
+
+  GroupMmsConversationUserSettingsDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsConversationUserSettingsDataCompanion(
+      conversationId: Value(conversationId),
+      muted: Value(muted),
+      mutedUntilUsec: mutedUntilUsec == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mutedUntilUsec),
+      clearedBeforeUsec: clearedBeforeUsec == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clearedBeforeUsec),
+    );
+  }
+
+  factory GroupMmsConversationUserSettingsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsConversationUserSettingsData(
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      muted: serializer.fromJson<bool>(json['muted']),
+      mutedUntilUsec: serializer.fromJson<int?>(json['mutedUntilUsec']),
+      clearedBeforeUsec: serializer.fromJson<int?>(json['clearedBeforeUsec']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'conversationId': serializer.toJson<int>(conversationId),
+      'muted': serializer.toJson<bool>(muted),
+      'mutedUntilUsec': serializer.toJson<int?>(mutedUntilUsec),
+      'clearedBeforeUsec': serializer.toJson<int?>(clearedBeforeUsec),
+    };
+  }
+
+  GroupMmsConversationUserSettingsData copyWith({
+    int? conversationId,
+    bool? muted,
+    Value<int?> mutedUntilUsec = const Value.absent(),
+    Value<int?> clearedBeforeUsec = const Value.absent(),
+  }) => GroupMmsConversationUserSettingsData(
+    conversationId: conversationId ?? this.conversationId,
+    muted: muted ?? this.muted,
+    mutedUntilUsec: mutedUntilUsec.present
+        ? mutedUntilUsec.value
+        : this.mutedUntilUsec,
+    clearedBeforeUsec: clearedBeforeUsec.present
+        ? clearedBeforeUsec.value
+        : this.clearedBeforeUsec,
+  );
+  GroupMmsConversationUserSettingsData copyWithCompanion(
+    GroupMmsConversationUserSettingsDataCompanion data,
+  ) {
+    return GroupMmsConversationUserSettingsData(
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      muted: data.muted.present ? data.muted.value : this.muted,
+      mutedUntilUsec: data.mutedUntilUsec.present
+          ? data.mutedUntilUsec.value
+          : this.mutedUntilUsec,
+      clearedBeforeUsec: data.clearedBeforeUsec.present
+          ? data.clearedBeforeUsec.value
+          : this.clearedBeforeUsec,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsConversationUserSettingsData(')
+          ..write('conversationId: $conversationId, ')
+          ..write('muted: $muted, ')
+          ..write('mutedUntilUsec: $mutedUntilUsec, ')
+          ..write('clearedBeforeUsec: $clearedBeforeUsec')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(conversationId, muted, mutedUntilUsec, clearedBeforeUsec);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsConversationUserSettingsData &&
+          other.conversationId == this.conversationId &&
+          other.muted == this.muted &&
+          other.mutedUntilUsec == this.mutedUntilUsec &&
+          other.clearedBeforeUsec == this.clearedBeforeUsec);
+}
+
+class GroupMmsConversationUserSettingsDataCompanion
+    extends UpdateCompanion<GroupMmsConversationUserSettingsData> {
+  final Value<int> conversationId;
+  final Value<bool> muted;
+  final Value<int?> mutedUntilUsec;
+  final Value<int?> clearedBeforeUsec;
+  const GroupMmsConversationUserSettingsDataCompanion({
+    this.conversationId = const Value.absent(),
+    this.muted = const Value.absent(),
+    this.mutedUntilUsec = const Value.absent(),
+    this.clearedBeforeUsec = const Value.absent(),
+  });
+  GroupMmsConversationUserSettingsDataCompanion.insert({
+    this.conversationId = const Value.absent(),
+    this.muted = const Value.absent(),
+    this.mutedUntilUsec = const Value.absent(),
+    this.clearedBeforeUsec = const Value.absent(),
+  });
+  static Insertable<GroupMmsConversationUserSettingsData> custom({
+    Expression<int>? conversationId,
+    Expression<bool>? muted,
+    Expression<int>? mutedUntilUsec,
+    Expression<int>? clearedBeforeUsec,
+  }) {
+    return RawValuesInsertable({
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (muted != null) 'muted': muted,
+      if (mutedUntilUsec != null) 'muted_until_usec': mutedUntilUsec,
+      if (clearedBeforeUsec != null) 'cleared_before_usec': clearedBeforeUsec,
+    });
+  }
+
+  GroupMmsConversationUserSettingsDataCompanion copyWith({
+    Value<int>? conversationId,
+    Value<bool>? muted,
+    Value<int?>? mutedUntilUsec,
+    Value<int?>? clearedBeforeUsec,
+  }) {
+    return GroupMmsConversationUserSettingsDataCompanion(
+      conversationId: conversationId ?? this.conversationId,
+      muted: muted ?? this.muted,
+      mutedUntilUsec: mutedUntilUsec ?? this.mutedUntilUsec,
+      clearedBeforeUsec: clearedBeforeUsec ?? this.clearedBeforeUsec,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (muted.present) {
+      map['muted'] = Variable<bool>(muted.value);
+    }
+    if (mutedUntilUsec.present) {
+      map['muted_until_usec'] = Variable<int>(mutedUntilUsec.value);
+    }
+    if (clearedBeforeUsec.present) {
+      map['cleared_before_usec'] = Variable<int>(clearedBeforeUsec.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsConversationUserSettingsDataCompanion(')
+          ..write('conversationId: $conversationId, ')
+          ..write('muted: $muted, ')
+          ..write('mutedUntilUsec: $mutedUntilUsec, ')
+          ..write('clearedBeforeUsec: $clearedBeforeUsec')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsMessagesTableTable extends GroupMmsMessagesTable
+    with TableInfo<$GroupMmsMessagesTableTable, GroupMmsMessageData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsMessagesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idKeyMeta = const VerificationMeta('idKey');
+  @override
+  late final GeneratedColumn<String> idKey = GeneratedColumn<String>(
+    'id_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta(
+    'externalId',
+  );
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_conversations (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fromPhoneNumberMeta = const VerificationMeta(
+    'fromPhoneNumber',
+  );
+  @override
+  late final GeneratedColumn<String> fromPhoneNumber = GeneratedColumn<String>(
+    'from_phone_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SendingStatusEnum, String>
+  sendingStatus =
+      GeneratedColumn<String>(
+        'sending_status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SendingStatusEnum>(
+        $GroupMmsMessagesTableTable.$convertersendingStatus,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<
+    List<GroupMmsRecipientRecord>,
+    String
+  >
+  recipients =
+      GeneratedColumn<String>(
+        'recipients',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<GroupMmsRecipientRecord>>(
+        $GroupMmsMessagesTableTable.$converterrecipients,
+      );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtRemoteUsecMeta =
+      const VerificationMeta('createdAtRemoteUsec');
+  @override
+  late final GeneratedColumn<int> createdAtRemoteUsec = GeneratedColumn<int>(
+    'created_at_remote_usec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtRemoteUsecMeta =
+      const VerificationMeta('updatedAtRemoteUsec');
+  @override
+  late final GeneratedColumn<int> updatedAtRemoteUsec = GeneratedColumn<int>(
+    'updated_at_remote_usec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtRemoteUsecMeta =
+      const VerificationMeta('deletedAtRemoteUsec');
+  @override
+  late final GeneratedColumn<int> deletedAtRemoteUsec = GeneratedColumn<int>(
+    'deleted_at_remote_usec',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    idKey,
+    externalId,
+    conversationId,
+    fromPhoneNumber,
+    sendingStatus,
+    recipients,
+    content,
+    createdAtRemoteUsec,
+    updatedAtRemoteUsec,
+    deletedAtRemoteUsec,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsMessageData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('id_key')) {
+      context.handle(
+        _idKeyMeta,
+        idKey.isAcceptableOrUnknown(data['id_key']!, _idKeyMeta),
+      );
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    }
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('from_phone_number')) {
+      context.handle(
+        _fromPhoneNumberMeta,
+        fromPhoneNumber.isAcceptableOrUnknown(
+          data['from_phone_number']!,
+          _fromPhoneNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fromPhoneNumberMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('created_at_remote_usec')) {
+      context.handle(
+        _createdAtRemoteUsecMeta,
+        createdAtRemoteUsec.isAcceptableOrUnknown(
+          data['created_at_remote_usec']!,
+          _createdAtRemoteUsecMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtRemoteUsecMeta);
+    }
+    if (data.containsKey('updated_at_remote_usec')) {
+      context.handle(
+        _updatedAtRemoteUsecMeta,
+        updatedAtRemoteUsec.isAcceptableOrUnknown(
+          data['updated_at_remote_usec']!,
+          _updatedAtRemoteUsecMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtRemoteUsecMeta);
+    }
+    if (data.containsKey('deleted_at_remote_usec')) {
+      context.handle(
+        _deletedAtRemoteUsecMeta,
+        deletedAtRemoteUsec.isAcceptableOrUnknown(
+          data['deleted_at_remote_usec']!,
+          _deletedAtRemoteUsecMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GroupMmsMessageData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsMessageData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      idKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_key'],
+      ),
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      ),
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      fromPhoneNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}from_phone_number'],
+      )!,
+      sendingStatus: $GroupMmsMessagesTableTable.$convertersendingStatus
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.string,
+              data['${effectivePrefix}sending_status'],
+            )!,
+          ),
+      recipients: $GroupMmsMessagesTableTable.$converterrecipients.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}recipients'],
+        )!,
+      ),
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      createdAtRemoteUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_remote_usec'],
+      )!,
+      updatedAtRemoteUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_remote_usec'],
+      )!,
+      deletedAtRemoteUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_remote_usec'],
+      ),
+    );
+  }
+
+  @override
+  $GroupMmsMessagesTableTable createAlias(String alias) {
+    return $GroupMmsMessagesTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SendingStatusEnum, String, String>
+  $convertersendingStatus = const EnumNameConverter<SendingStatusEnum>(
+    SendingStatusEnum.values,
+  );
+  static TypeConverter<List<GroupMmsRecipientRecord>, String>
+  $converterrecipients = const GroupMmsRecipientsConverter();
+}
+
+class GroupMmsMessageData extends DataClass
+    implements Insertable<GroupMmsMessageData> {
+  final int id;
+  final String? idKey;
+  final String? externalId;
+  final int conversationId;
+  final String fromPhoneNumber;
+
+  /// The whole message's status, as for SMS: the core computes it from the recipients'.
+  final SendingStatusEnum sendingStatus;
+
+  /// Each recipient of the user's own message with its status; empty for a
+  /// received message.
+  final List<GroupMmsRecipientRecord> recipients;
+  final String content;
+  final int createdAtRemoteUsec;
+  final int updatedAtRemoteUsec;
+  final int? deletedAtRemoteUsec;
+  const GroupMmsMessageData({
+    required this.id,
+    this.idKey,
+    this.externalId,
+    required this.conversationId,
+    required this.fromPhoneNumber,
+    required this.sendingStatus,
+    required this.recipients,
+    required this.content,
+    required this.createdAtRemoteUsec,
+    required this.updatedAtRemoteUsec,
+    this.deletedAtRemoteUsec,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || idKey != null) {
+      map['id_key'] = Variable<String>(idKey);
+    }
+    if (!nullToAbsent || externalId != null) {
+      map['external_id'] = Variable<String>(externalId);
+    }
+    map['conversation_id'] = Variable<int>(conversationId);
+    map['from_phone_number'] = Variable<String>(fromPhoneNumber);
+    {
+      map['sending_status'] = Variable<String>(
+        $GroupMmsMessagesTableTable.$convertersendingStatus.toSql(
+          sendingStatus,
+        ),
+      );
+    }
+    {
+      map['recipients'] = Variable<String>(
+        $GroupMmsMessagesTableTable.$converterrecipients.toSql(recipients),
+      );
+    }
+    map['content'] = Variable<String>(content);
+    map['created_at_remote_usec'] = Variable<int>(createdAtRemoteUsec);
+    map['updated_at_remote_usec'] = Variable<int>(updatedAtRemoteUsec);
+    if (!nullToAbsent || deletedAtRemoteUsec != null) {
+      map['deleted_at_remote_usec'] = Variable<int>(deletedAtRemoteUsec);
+    }
+    return map;
+  }
+
+  GroupMmsMessageDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsMessageDataCompanion(
+      id: Value(id),
+      idKey: idKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(idKey),
+      externalId: externalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalId),
+      conversationId: Value(conversationId),
+      fromPhoneNumber: Value(fromPhoneNumber),
+      sendingStatus: Value(sendingStatus),
+      recipients: Value(recipients),
+      content: Value(content),
+      createdAtRemoteUsec: Value(createdAtRemoteUsec),
+      updatedAtRemoteUsec: Value(updatedAtRemoteUsec),
+      deletedAtRemoteUsec: deletedAtRemoteUsec == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtRemoteUsec),
+    );
+  }
+
+  factory GroupMmsMessageData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsMessageData(
+      id: serializer.fromJson<int>(json['id']),
+      idKey: serializer.fromJson<String?>(json['idKey']),
+      externalId: serializer.fromJson<String?>(json['externalId']),
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      fromPhoneNumber: serializer.fromJson<String>(json['fromPhoneNumber']),
+      sendingStatus: $GroupMmsMessagesTableTable.$convertersendingStatus
+          .fromJson(serializer.fromJson<String>(json['sendingStatus'])),
+      recipients: serializer.fromJson<List<GroupMmsRecipientRecord>>(
+        json['recipients'],
+      ),
+      content: serializer.fromJson<String>(json['content']),
+      createdAtRemoteUsec: serializer.fromJson<int>(
+        json['createdAtRemoteUsec'],
+      ),
+      updatedAtRemoteUsec: serializer.fromJson<int>(
+        json['updatedAtRemoteUsec'],
+      ),
+      deletedAtRemoteUsec: serializer.fromJson<int?>(
+        json['deletedAtRemoteUsec'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'idKey': serializer.toJson<String?>(idKey),
+      'externalId': serializer.toJson<String?>(externalId),
+      'conversationId': serializer.toJson<int>(conversationId),
+      'fromPhoneNumber': serializer.toJson<String>(fromPhoneNumber),
+      'sendingStatus': serializer.toJson<String>(
+        $GroupMmsMessagesTableTable.$convertersendingStatus.toJson(
+          sendingStatus,
+        ),
+      ),
+      'recipients': serializer.toJson<List<GroupMmsRecipientRecord>>(
+        recipients,
+      ),
+      'content': serializer.toJson<String>(content),
+      'createdAtRemoteUsec': serializer.toJson<int>(createdAtRemoteUsec),
+      'updatedAtRemoteUsec': serializer.toJson<int>(updatedAtRemoteUsec),
+      'deletedAtRemoteUsec': serializer.toJson<int?>(deletedAtRemoteUsec),
+    };
+  }
+
+  GroupMmsMessageData copyWith({
+    int? id,
+    Value<String?> idKey = const Value.absent(),
+    Value<String?> externalId = const Value.absent(),
+    int? conversationId,
+    String? fromPhoneNumber,
+    SendingStatusEnum? sendingStatus,
+    List<GroupMmsRecipientRecord>? recipients,
+    String? content,
+    int? createdAtRemoteUsec,
+    int? updatedAtRemoteUsec,
+    Value<int?> deletedAtRemoteUsec = const Value.absent(),
+  }) => GroupMmsMessageData(
+    id: id ?? this.id,
+    idKey: idKey.present ? idKey.value : this.idKey,
+    externalId: externalId.present ? externalId.value : this.externalId,
+    conversationId: conversationId ?? this.conversationId,
+    fromPhoneNumber: fromPhoneNumber ?? this.fromPhoneNumber,
+    sendingStatus: sendingStatus ?? this.sendingStatus,
+    recipients: recipients ?? this.recipients,
+    content: content ?? this.content,
+    createdAtRemoteUsec: createdAtRemoteUsec ?? this.createdAtRemoteUsec,
+    updatedAtRemoteUsec: updatedAtRemoteUsec ?? this.updatedAtRemoteUsec,
+    deletedAtRemoteUsec: deletedAtRemoteUsec.present
+        ? deletedAtRemoteUsec.value
+        : this.deletedAtRemoteUsec,
+  );
+  GroupMmsMessageData copyWithCompanion(GroupMmsMessageDataCompanion data) {
+    return GroupMmsMessageData(
+      id: data.id.present ? data.id.value : this.id,
+      idKey: data.idKey.present ? data.idKey.value : this.idKey,
+      externalId: data.externalId.present
+          ? data.externalId.value
+          : this.externalId,
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      fromPhoneNumber: data.fromPhoneNumber.present
+          ? data.fromPhoneNumber.value
+          : this.fromPhoneNumber,
+      sendingStatus: data.sendingStatus.present
+          ? data.sendingStatus.value
+          : this.sendingStatus,
+      recipients: data.recipients.present
+          ? data.recipients.value
+          : this.recipients,
+      content: data.content.present ? data.content.value : this.content,
+      createdAtRemoteUsec: data.createdAtRemoteUsec.present
+          ? data.createdAtRemoteUsec.value
+          : this.createdAtRemoteUsec,
+      updatedAtRemoteUsec: data.updatedAtRemoteUsec.present
+          ? data.updatedAtRemoteUsec.value
+          : this.updatedAtRemoteUsec,
+      deletedAtRemoteUsec: data.deletedAtRemoteUsec.present
+          ? data.deletedAtRemoteUsec.value
+          : this.deletedAtRemoteUsec,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsMessageData(')
+          ..write('id: $id, ')
+          ..write('idKey: $idKey, ')
+          ..write('externalId: $externalId, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('fromPhoneNumber: $fromPhoneNumber, ')
+          ..write('sendingStatus: $sendingStatus, ')
+          ..write('recipients: $recipients, ')
+          ..write('content: $content, ')
+          ..write('createdAtRemoteUsec: $createdAtRemoteUsec, ')
+          ..write('updatedAtRemoteUsec: $updatedAtRemoteUsec, ')
+          ..write('deletedAtRemoteUsec: $deletedAtRemoteUsec')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    idKey,
+    externalId,
+    conversationId,
+    fromPhoneNumber,
+    sendingStatus,
+    recipients,
+    content,
+    createdAtRemoteUsec,
+    updatedAtRemoteUsec,
+    deletedAtRemoteUsec,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsMessageData &&
+          other.id == this.id &&
+          other.idKey == this.idKey &&
+          other.externalId == this.externalId &&
+          other.conversationId == this.conversationId &&
+          other.fromPhoneNumber == this.fromPhoneNumber &&
+          other.sendingStatus == this.sendingStatus &&
+          other.recipients == this.recipients &&
+          other.content == this.content &&
+          other.createdAtRemoteUsec == this.createdAtRemoteUsec &&
+          other.updatedAtRemoteUsec == this.updatedAtRemoteUsec &&
+          other.deletedAtRemoteUsec == this.deletedAtRemoteUsec);
+}
+
+class GroupMmsMessageDataCompanion
+    extends UpdateCompanion<GroupMmsMessageData> {
+  final Value<int> id;
+  final Value<String?> idKey;
+  final Value<String?> externalId;
+  final Value<int> conversationId;
+  final Value<String> fromPhoneNumber;
+  final Value<SendingStatusEnum> sendingStatus;
+  final Value<List<GroupMmsRecipientRecord>> recipients;
+  final Value<String> content;
+  final Value<int> createdAtRemoteUsec;
+  final Value<int> updatedAtRemoteUsec;
+  final Value<int?> deletedAtRemoteUsec;
+  const GroupMmsMessageDataCompanion({
+    this.id = const Value.absent(),
+    this.idKey = const Value.absent(),
+    this.externalId = const Value.absent(),
+    this.conversationId = const Value.absent(),
+    this.fromPhoneNumber = const Value.absent(),
+    this.sendingStatus = const Value.absent(),
+    this.recipients = const Value.absent(),
+    this.content = const Value.absent(),
+    this.createdAtRemoteUsec = const Value.absent(),
+    this.updatedAtRemoteUsec = const Value.absent(),
+    this.deletedAtRemoteUsec = const Value.absent(),
+  });
+  GroupMmsMessageDataCompanion.insert({
+    this.id = const Value.absent(),
+    this.idKey = const Value.absent(),
+    this.externalId = const Value.absent(),
+    required int conversationId,
+    required String fromPhoneNumber,
+    required SendingStatusEnum sendingStatus,
+    this.recipients = const Value.absent(),
+    required String content,
+    required int createdAtRemoteUsec,
+    required int updatedAtRemoteUsec,
+    this.deletedAtRemoteUsec = const Value.absent(),
+  }) : conversationId = Value(conversationId),
+       fromPhoneNumber = Value(fromPhoneNumber),
+       sendingStatus = Value(sendingStatus),
+       content = Value(content),
+       createdAtRemoteUsec = Value(createdAtRemoteUsec),
+       updatedAtRemoteUsec = Value(updatedAtRemoteUsec);
+  static Insertable<GroupMmsMessageData> custom({
+    Expression<int>? id,
+    Expression<String>? idKey,
+    Expression<String>? externalId,
+    Expression<int>? conversationId,
+    Expression<String>? fromPhoneNumber,
+    Expression<String>? sendingStatus,
+    Expression<String>? recipients,
+    Expression<String>? content,
+    Expression<int>? createdAtRemoteUsec,
+    Expression<int>? updatedAtRemoteUsec,
+    Expression<int>? deletedAtRemoteUsec,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (idKey != null) 'id_key': idKey,
+      if (externalId != null) 'external_id': externalId,
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (fromPhoneNumber != null) 'from_phone_number': fromPhoneNumber,
+      if (sendingStatus != null) 'sending_status': sendingStatus,
+      if (recipients != null) 'recipients': recipients,
+      if (content != null) 'content': content,
+      if (createdAtRemoteUsec != null)
+        'created_at_remote_usec': createdAtRemoteUsec,
+      if (updatedAtRemoteUsec != null)
+        'updated_at_remote_usec': updatedAtRemoteUsec,
+      if (deletedAtRemoteUsec != null)
+        'deleted_at_remote_usec': deletedAtRemoteUsec,
+    });
+  }
+
+  GroupMmsMessageDataCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? idKey,
+    Value<String?>? externalId,
+    Value<int>? conversationId,
+    Value<String>? fromPhoneNumber,
+    Value<SendingStatusEnum>? sendingStatus,
+    Value<List<GroupMmsRecipientRecord>>? recipients,
+    Value<String>? content,
+    Value<int>? createdAtRemoteUsec,
+    Value<int>? updatedAtRemoteUsec,
+    Value<int?>? deletedAtRemoteUsec,
+  }) {
+    return GroupMmsMessageDataCompanion(
+      id: id ?? this.id,
+      idKey: idKey ?? this.idKey,
+      externalId: externalId ?? this.externalId,
+      conversationId: conversationId ?? this.conversationId,
+      fromPhoneNumber: fromPhoneNumber ?? this.fromPhoneNumber,
+      sendingStatus: sendingStatus ?? this.sendingStatus,
+      recipients: recipients ?? this.recipients,
+      content: content ?? this.content,
+      createdAtRemoteUsec: createdAtRemoteUsec ?? this.createdAtRemoteUsec,
+      updatedAtRemoteUsec: updatedAtRemoteUsec ?? this.updatedAtRemoteUsec,
+      deletedAtRemoteUsec: deletedAtRemoteUsec ?? this.deletedAtRemoteUsec,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (idKey.present) {
+      map['id_key'] = Variable<String>(idKey.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (fromPhoneNumber.present) {
+      map['from_phone_number'] = Variable<String>(fromPhoneNumber.value);
+    }
+    if (sendingStatus.present) {
+      map['sending_status'] = Variable<String>(
+        $GroupMmsMessagesTableTable.$convertersendingStatus.toSql(
+          sendingStatus.value,
+        ),
+      );
+    }
+    if (recipients.present) {
+      map['recipients'] = Variable<String>(
+        $GroupMmsMessagesTableTable.$converterrecipients.toSql(
+          recipients.value,
+        ),
+      );
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (createdAtRemoteUsec.present) {
+      map['created_at_remote_usec'] = Variable<int>(createdAtRemoteUsec.value);
+    }
+    if (updatedAtRemoteUsec.present) {
+      map['updated_at_remote_usec'] = Variable<int>(updatedAtRemoteUsec.value);
+    }
+    if (deletedAtRemoteUsec.present) {
+      map['deleted_at_remote_usec'] = Variable<int>(deletedAtRemoteUsec.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsMessageDataCompanion(')
+          ..write('id: $id, ')
+          ..write('idKey: $idKey, ')
+          ..write('externalId: $externalId, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('fromPhoneNumber: $fromPhoneNumber, ')
+          ..write('sendingStatus: $sendingStatus, ')
+          ..write('recipients: $recipients, ')
+          ..write('content: $content, ')
+          ..write('createdAtRemoteUsec: $createdAtRemoteUsec, ')
+          ..write('updatedAtRemoteUsec: $updatedAtRemoteUsec, ')
+          ..write('deletedAtRemoteUsec: $deletedAtRemoteUsec')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsMessageSyncCursorTableTable
+    extends GroupMmsMessageSyncCursorTable
+    with
+        TableInfo<
+          $GroupMmsMessageSyncCursorTableTable,
+          GroupMmsMessageSyncCursorData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsMessageSyncCursorTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_conversations (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SmsSyncCursorTypeEnum, String>
+  cursorType =
+      GeneratedColumn<String>(
+        'cursor_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SmsSyncCursorTypeEnum>(
+        $GroupMmsMessageSyncCursorTableTable.$convertercursorType,
+      );
+  static const VerificationMeta _timestampUsecMeta = const VerificationMeta(
+    'timestampUsec',
+  );
+  @override
+  late final GeneratedColumn<int> timestampUsec = GeneratedColumn<int>(
+    'timestamp_usec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    conversationId,
+    cursorType,
+    timestampUsec,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_message_sync_cursors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsMessageSyncCursorData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('timestamp_usec')) {
+      context.handle(
+        _timestampUsecMeta,
+        timestampUsec.isAcceptableOrUnknown(
+          data['timestamp_usec']!,
+          _timestampUsecMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampUsecMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {conversationId, cursorType};
+  @override
+  GroupMmsMessageSyncCursorData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsMessageSyncCursorData(
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      cursorType: $GroupMmsMessageSyncCursorTableTable.$convertercursorType
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.string,
+              data['${effectivePrefix}cursor_type'],
+            )!,
+          ),
+      timestampUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}timestamp_usec'],
+      )!,
+    );
+  }
+
+  @override
+  $GroupMmsMessageSyncCursorTableTable createAlias(String alias) {
+    return $GroupMmsMessageSyncCursorTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SmsSyncCursorTypeEnum, String, String>
+  $convertercursorType = const EnumNameConverter<SmsSyncCursorTypeEnum>(
+    SmsSyncCursorTypeEnum.values,
+  );
+}
+
+class GroupMmsMessageSyncCursorData extends DataClass
+    implements Insertable<GroupMmsMessageSyncCursorData> {
+  final int conversationId;
+  final SmsSyncCursorTypeEnum cursorType;
+  final int timestampUsec;
+  const GroupMmsMessageSyncCursorData({
+    required this.conversationId,
+    required this.cursorType,
+    required this.timestampUsec,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['conversation_id'] = Variable<int>(conversationId);
+    {
+      map['cursor_type'] = Variable<String>(
+        $GroupMmsMessageSyncCursorTableTable.$convertercursorType.toSql(
+          cursorType,
+        ),
+      );
+    }
+    map['timestamp_usec'] = Variable<int>(timestampUsec);
+    return map;
+  }
+
+  GroupMmsMessageSyncCursorDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsMessageSyncCursorDataCompanion(
+      conversationId: Value(conversationId),
+      cursorType: Value(cursorType),
+      timestampUsec: Value(timestampUsec),
+    );
+  }
+
+  factory GroupMmsMessageSyncCursorData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsMessageSyncCursorData(
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      cursorType: $GroupMmsMessageSyncCursorTableTable.$convertercursorType
+          .fromJson(serializer.fromJson<String>(json['cursorType'])),
+      timestampUsec: serializer.fromJson<int>(json['timestampUsec']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'conversationId': serializer.toJson<int>(conversationId),
+      'cursorType': serializer.toJson<String>(
+        $GroupMmsMessageSyncCursorTableTable.$convertercursorType.toJson(
+          cursorType,
+        ),
+      ),
+      'timestampUsec': serializer.toJson<int>(timestampUsec),
+    };
+  }
+
+  GroupMmsMessageSyncCursorData copyWith({
+    int? conversationId,
+    SmsSyncCursorTypeEnum? cursorType,
+    int? timestampUsec,
+  }) => GroupMmsMessageSyncCursorData(
+    conversationId: conversationId ?? this.conversationId,
+    cursorType: cursorType ?? this.cursorType,
+    timestampUsec: timestampUsec ?? this.timestampUsec,
+  );
+  GroupMmsMessageSyncCursorData copyWithCompanion(
+    GroupMmsMessageSyncCursorDataCompanion data,
+  ) {
+    return GroupMmsMessageSyncCursorData(
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      cursorType: data.cursorType.present
+          ? data.cursorType.value
+          : this.cursorType,
+      timestampUsec: data.timestampUsec.present
+          ? data.timestampUsec.value
+          : this.timestampUsec,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsMessageSyncCursorData(')
+          ..write('conversationId: $conversationId, ')
+          ..write('cursorType: $cursorType, ')
+          ..write('timestampUsec: $timestampUsec')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(conversationId, cursorType, timestampUsec);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsMessageSyncCursorData &&
+          other.conversationId == this.conversationId &&
+          other.cursorType == this.cursorType &&
+          other.timestampUsec == this.timestampUsec);
+}
+
+class GroupMmsMessageSyncCursorDataCompanion
+    extends UpdateCompanion<GroupMmsMessageSyncCursorData> {
+  final Value<int> conversationId;
+  final Value<SmsSyncCursorTypeEnum> cursorType;
+  final Value<int> timestampUsec;
+  final Value<int> rowid;
+  const GroupMmsMessageSyncCursorDataCompanion({
+    this.conversationId = const Value.absent(),
+    this.cursorType = const Value.absent(),
+    this.timestampUsec = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GroupMmsMessageSyncCursorDataCompanion.insert({
+    required int conversationId,
+    required SmsSyncCursorTypeEnum cursorType,
+    required int timestampUsec,
+    this.rowid = const Value.absent(),
+  }) : conversationId = Value(conversationId),
+       cursorType = Value(cursorType),
+       timestampUsec = Value(timestampUsec);
+  static Insertable<GroupMmsMessageSyncCursorData> custom({
+    Expression<int>? conversationId,
+    Expression<String>? cursorType,
+    Expression<int>? timestampUsec,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (cursorType != null) 'cursor_type': cursorType,
+      if (timestampUsec != null) 'timestamp_usec': timestampUsec,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GroupMmsMessageSyncCursorDataCompanion copyWith({
+    Value<int>? conversationId,
+    Value<SmsSyncCursorTypeEnum>? cursorType,
+    Value<int>? timestampUsec,
+    Value<int>? rowid,
+  }) {
+    return GroupMmsMessageSyncCursorDataCompanion(
+      conversationId: conversationId ?? this.conversationId,
+      cursorType: cursorType ?? this.cursorType,
+      timestampUsec: timestampUsec ?? this.timestampUsec,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (cursorType.present) {
+      map['cursor_type'] = Variable<String>(
+        $GroupMmsMessageSyncCursorTableTable.$convertercursorType.toSql(
+          cursorType.value,
+        ),
+      );
+    }
+    if (timestampUsec.present) {
+      map['timestamp_usec'] = Variable<int>(timestampUsec.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsMessageSyncCursorDataCompanion(')
+          ..write('conversationId: $conversationId, ')
+          ..write('cursorType: $cursorType, ')
+          ..write('timestampUsec: $timestampUsec, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsMessageReadCursorTableTable
+    extends GroupMmsMessageReadCursorTable
+    with
+        TableInfo<
+          $GroupMmsMessageReadCursorTableTable,
+          GroupMmsMessageReadCursorData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsMessageReadCursorTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_conversations (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _tenantIdMeta = const VerificationMeta(
+    'tenantId',
+  );
+  @override
+  late final GeneratedColumn<String> tenantId = GeneratedColumn<String>(
+    'tenant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampUsecMeta = const VerificationMeta(
+    'timestampUsec',
+  );
+  @override
+  late final GeneratedColumn<int> timestampUsec = GeneratedColumn<int>(
+    'timestamp_usec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    conversationId,
+    tenantId,
+    userId,
+    timestampUsec,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_message_read_cursors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsMessageReadCursorData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('tenant_id')) {
+      context.handle(
+        _tenantIdMeta,
+        tenantId.isAcceptableOrUnknown(data['tenant_id']!, _tenantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tenantIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('timestamp_usec')) {
+      context.handle(
+        _timestampUsecMeta,
+        timestampUsec.isAcceptableOrUnknown(
+          data['timestamp_usec']!,
+          _timestampUsecMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampUsecMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {conversationId, tenantId, userId};
+  @override
+  GroupMmsMessageReadCursorData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsMessageReadCursorData(
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      tenantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tenant_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      timestampUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}timestamp_usec'],
+      )!,
+    );
+  }
+
+  @override
+  $GroupMmsMessageReadCursorTableTable createAlias(String alias) {
+    return $GroupMmsMessageReadCursorTableTable(attachedDatabase, alias);
+  }
+}
+
+class GroupMmsMessageReadCursorData extends DataClass
+    implements Insertable<GroupMmsMessageReadCursorData> {
+  final int conversationId;
+
+  /// A user is a user id within a tenant: two tenants can hold the same id.
+  final String tenantId;
+  final String userId;
+  final int timestampUsec;
+  const GroupMmsMessageReadCursorData({
+    required this.conversationId,
+    required this.tenantId,
+    required this.userId,
+    required this.timestampUsec,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['conversation_id'] = Variable<int>(conversationId);
+    map['tenant_id'] = Variable<String>(tenantId);
+    map['user_id'] = Variable<String>(userId);
+    map['timestamp_usec'] = Variable<int>(timestampUsec);
+    return map;
+  }
+
+  GroupMmsMessageReadCursorDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsMessageReadCursorDataCompanion(
+      conversationId: Value(conversationId),
+      tenantId: Value(tenantId),
+      userId: Value(userId),
+      timestampUsec: Value(timestampUsec),
+    );
+  }
+
+  factory GroupMmsMessageReadCursorData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsMessageReadCursorData(
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      tenantId: serializer.fromJson<String>(json['tenantId']),
+      userId: serializer.fromJson<String>(json['userId']),
+      timestampUsec: serializer.fromJson<int>(json['timestampUsec']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'conversationId': serializer.toJson<int>(conversationId),
+      'tenantId': serializer.toJson<String>(tenantId),
+      'userId': serializer.toJson<String>(userId),
+      'timestampUsec': serializer.toJson<int>(timestampUsec),
+    };
+  }
+
+  GroupMmsMessageReadCursorData copyWith({
+    int? conversationId,
+    String? tenantId,
+    String? userId,
+    int? timestampUsec,
+  }) => GroupMmsMessageReadCursorData(
+    conversationId: conversationId ?? this.conversationId,
+    tenantId: tenantId ?? this.tenantId,
+    userId: userId ?? this.userId,
+    timestampUsec: timestampUsec ?? this.timestampUsec,
+  );
+  GroupMmsMessageReadCursorData copyWithCompanion(
+    GroupMmsMessageReadCursorDataCompanion data,
+  ) {
+    return GroupMmsMessageReadCursorData(
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      tenantId: data.tenantId.present ? data.tenantId.value : this.tenantId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      timestampUsec: data.timestampUsec.present
+          ? data.timestampUsec.value
+          : this.timestampUsec,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsMessageReadCursorData(')
+          ..write('conversationId: $conversationId, ')
+          ..write('tenantId: $tenantId, ')
+          ..write('userId: $userId, ')
+          ..write('timestampUsec: $timestampUsec')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(conversationId, tenantId, userId, timestampUsec);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsMessageReadCursorData &&
+          other.conversationId == this.conversationId &&
+          other.tenantId == this.tenantId &&
+          other.userId == this.userId &&
+          other.timestampUsec == this.timestampUsec);
+}
+
+class GroupMmsMessageReadCursorDataCompanion
+    extends UpdateCompanion<GroupMmsMessageReadCursorData> {
+  final Value<int> conversationId;
+  final Value<String> tenantId;
+  final Value<String> userId;
+  final Value<int> timestampUsec;
+  final Value<int> rowid;
+  const GroupMmsMessageReadCursorDataCompanion({
+    this.conversationId = const Value.absent(),
+    this.tenantId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.timestampUsec = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GroupMmsMessageReadCursorDataCompanion.insert({
+    required int conversationId,
+    required String tenantId,
+    required String userId,
+    required int timestampUsec,
+    this.rowid = const Value.absent(),
+  }) : conversationId = Value(conversationId),
+       tenantId = Value(tenantId),
+       userId = Value(userId),
+       timestampUsec = Value(timestampUsec);
+  static Insertable<GroupMmsMessageReadCursorData> custom({
+    Expression<int>? conversationId,
+    Expression<String>? tenantId,
+    Expression<String>? userId,
+    Expression<int>? timestampUsec,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (tenantId != null) 'tenant_id': tenantId,
+      if (userId != null) 'user_id': userId,
+      if (timestampUsec != null) 'timestamp_usec': timestampUsec,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GroupMmsMessageReadCursorDataCompanion copyWith({
+    Value<int>? conversationId,
+    Value<String>? tenantId,
+    Value<String>? userId,
+    Value<int>? timestampUsec,
+    Value<int>? rowid,
+  }) {
+    return GroupMmsMessageReadCursorDataCompanion(
+      conversationId: conversationId ?? this.conversationId,
+      tenantId: tenantId ?? this.tenantId,
+      userId: userId ?? this.userId,
+      timestampUsec: timestampUsec ?? this.timestampUsec,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (tenantId.present) {
+      map['tenant_id'] = Variable<String>(tenantId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (timestampUsec.present) {
+      map['timestamp_usec'] = Variable<int>(timestampUsec.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsMessageReadCursorDataCompanion(')
+          ..write('conversationId: $conversationId, ')
+          ..write('tenantId: $tenantId, ')
+          ..write('userId: $userId, ')
+          ..write('timestampUsec: $timestampUsec, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsOutboxMessagesTableTable extends GroupMmsOutboxMessagesTable
+    with
+        TableInfo<
+          $GroupMmsOutboxMessagesTableTable,
+          GroupMmsOutboxMessageData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsOutboxMessagesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idKeyMeta = const VerificationMeta('idKey');
+  @override
+  late final GeneratedColumn<String> idKey = GeneratedColumn<String>(
+    'id_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_conversations (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _fromPhoneNumberMeta = const VerificationMeta(
+    'fromPhoneNumber',
+  );
+  @override
+  late final GeneratedColumn<String> fromPhoneNumber = GeneratedColumn<String>(
+    'from_phone_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toPhoneNumbersMeta = const VerificationMeta(
+    'toPhoneNumbers',
+  );
+  @override
+  late final GeneratedColumn<String> toPhoneNumbers = GeneratedColumn<String>(
+    'to_phone_numbers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sendAttemptsMeta = const VerificationMeta(
+    'sendAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> sendAttempts = GeneratedColumn<int>(
+    'send_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ChatOutboxDataState, String>
+  state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(ChatOutboxDataState.pending.name),
+      ).withConverter<ChatOutboxDataState>(
+        $GroupMmsOutboxMessagesTableTable.$converterstate,
+      );
+  static const VerificationMeta _failureCodeMeta = const VerificationMeta(
+    'failureCode',
+  );
+  @override
+  late final GeneratedColumn<String> failureCode = GeneratedColumn<String>(
+    'failure_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    idKey,
+    conversationId,
+    fromPhoneNumber,
+    toPhoneNumbers,
+    content,
+    sendAttempts,
+    state,
+    failureCode,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_outbox_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsOutboxMessageData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id_key')) {
+      context.handle(
+        _idKeyMeta,
+        idKey.isAcceptableOrUnknown(data['id_key']!, _idKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_idKeyMeta);
+    }
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('from_phone_number')) {
+      context.handle(
+        _fromPhoneNumberMeta,
+        fromPhoneNumber.isAcceptableOrUnknown(
+          data['from_phone_number']!,
+          _fromPhoneNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fromPhoneNumberMeta);
+    }
+    if (data.containsKey('to_phone_numbers')) {
+      context.handle(
+        _toPhoneNumbersMeta,
+        toPhoneNumbers.isAcceptableOrUnknown(
+          data['to_phone_numbers']!,
+          _toPhoneNumbersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_toPhoneNumbersMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('send_attempts')) {
+      context.handle(
+        _sendAttemptsMeta,
+        sendAttempts.isAcceptableOrUnknown(
+          data['send_attempts']!,
+          _sendAttemptsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('failure_code')) {
+      context.handle(
+        _failureCodeMeta,
+        failureCode.isAcceptableOrUnknown(
+          data['failure_code']!,
+          _failureCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {idKey};
+  @override
+  GroupMmsOutboxMessageData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsOutboxMessageData(
+      idKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_key'],
+      )!,
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      ),
+      fromPhoneNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}from_phone_number'],
+      )!,
+      toPhoneNumbers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_phone_numbers'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      sendAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}send_attempts'],
+      )!,
+      state: $GroupMmsOutboxMessagesTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      failureCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure_code'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
+    );
+  }
+
+  @override
+  $GroupMmsOutboxMessagesTableTable createAlias(String alias) {
+    return $GroupMmsOutboxMessagesTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ChatOutboxDataState, String, String>
+  $converterstate = const EnumNameConverter<ChatOutboxDataState>(
+    ChatOutboxDataState.values,
+  );
+}
+
+class GroupMmsOutboxMessageData extends DataClass
+    implements Insertable<GroupMmsOutboxMessageData> {
+  final String idKey;
+
+  /// Set null, not cascaded, when the group goes: a group deleted on another
+  /// device is dropped on the next sync, and a reply written to it meanwhile
+  /// must stay - sent by its numbers, it finds or makes the group again.
+  final int? conversationId;
+  final String fromPhoneNumber;
+
+  /// The recipients in E.164, sorted and joined by commas.
+  final String toPhoneNumbers;
+  final String content;
+  final int sendAttempts;
+
+  /// Failed is a message the core refused or the outbox gave up on, kept for
+  /// the user to send again or discard, as for chats.
+  final ChatOutboxDataState state;
+
+  /// The core's code of the refusal of a failed message, which says why; null
+  /// for one the outbox gave up on after its attempts.
+  final String? failureCode;
+
+  /// When the user sent the message, by the device's clock: a failed one stays
+  /// in the conversation at this time.
+  final DateTime? createdAt;
+  const GroupMmsOutboxMessageData({
+    required this.idKey,
+    this.conversationId,
+    required this.fromPhoneNumber,
+    required this.toPhoneNumbers,
+    required this.content,
+    required this.sendAttempts,
+    required this.state,
+    this.failureCode,
+    this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id_key'] = Variable<String>(idKey);
+    if (!nullToAbsent || conversationId != null) {
+      map['conversation_id'] = Variable<int>(conversationId);
+    }
+    map['from_phone_number'] = Variable<String>(fromPhoneNumber);
+    map['to_phone_numbers'] = Variable<String>(toPhoneNumbers);
+    map['content'] = Variable<String>(content);
+    map['send_attempts'] = Variable<int>(sendAttempts);
+    {
+      map['state'] = Variable<String>(
+        $GroupMmsOutboxMessagesTableTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || failureCode != null) {
+      map['failure_code'] = Variable<String>(failureCode);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
+    return map;
+  }
+
+  GroupMmsOutboxMessageDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsOutboxMessageDataCompanion(
+      idKey: Value(idKey),
+      conversationId: conversationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(conversationId),
+      fromPhoneNumber: Value(fromPhoneNumber),
+      toPhoneNumbers: Value(toPhoneNumbers),
+      content: Value(content),
+      sendAttempts: Value(sendAttempts),
+      state: Value(state),
+      failureCode: failureCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failureCode),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
+    );
+  }
+
+  factory GroupMmsOutboxMessageData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsOutboxMessageData(
+      idKey: serializer.fromJson<String>(json['idKey']),
+      conversationId: serializer.fromJson<int?>(json['conversationId']),
+      fromPhoneNumber: serializer.fromJson<String>(json['fromPhoneNumber']),
+      toPhoneNumbers: serializer.fromJson<String>(json['toPhoneNumbers']),
+      content: serializer.fromJson<String>(json['content']),
+      sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+      state: $GroupMmsOutboxMessagesTableTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      failureCode: serializer.fromJson<String?>(json['failureCode']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'idKey': serializer.toJson<String>(idKey),
+      'conversationId': serializer.toJson<int?>(conversationId),
+      'fromPhoneNumber': serializer.toJson<String>(fromPhoneNumber),
+      'toPhoneNumbers': serializer.toJson<String>(toPhoneNumbers),
+      'content': serializer.toJson<String>(content),
+      'sendAttempts': serializer.toJson<int>(sendAttempts),
+      'state': serializer.toJson<String>(
+        $GroupMmsOutboxMessagesTableTable.$converterstate.toJson(state),
+      ),
+      'failureCode': serializer.toJson<String?>(failureCode),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
+    };
+  }
+
+  GroupMmsOutboxMessageData copyWith({
+    String? idKey,
+    Value<int?> conversationId = const Value.absent(),
+    String? fromPhoneNumber,
+    String? toPhoneNumbers,
+    String? content,
+    int? sendAttempts,
+    ChatOutboxDataState? state,
+    Value<String?> failureCode = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
+  }) => GroupMmsOutboxMessageData(
+    idKey: idKey ?? this.idKey,
+    conversationId: conversationId.present
+        ? conversationId.value
+        : this.conversationId,
+    fromPhoneNumber: fromPhoneNumber ?? this.fromPhoneNumber,
+    toPhoneNumbers: toPhoneNumbers ?? this.toPhoneNumbers,
+    content: content ?? this.content,
+    sendAttempts: sendAttempts ?? this.sendAttempts,
+    state: state ?? this.state,
+    failureCode: failureCode.present ? failureCode.value : this.failureCode,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
+  );
+  GroupMmsOutboxMessageData copyWithCompanion(
+    GroupMmsOutboxMessageDataCompanion data,
+  ) {
+    return GroupMmsOutboxMessageData(
+      idKey: data.idKey.present ? data.idKey.value : this.idKey,
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      fromPhoneNumber: data.fromPhoneNumber.present
+          ? data.fromPhoneNumber.value
+          : this.fromPhoneNumber,
+      toPhoneNumbers: data.toPhoneNumbers.present
+          ? data.toPhoneNumbers.value
+          : this.toPhoneNumbers,
+      content: data.content.present ? data.content.value : this.content,
+      sendAttempts: data.sendAttempts.present
+          ? data.sendAttempts.value
+          : this.sendAttempts,
+      state: data.state.present ? data.state.value : this.state,
+      failureCode: data.failureCode.present
+          ? data.failureCode.value
+          : this.failureCode,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsOutboxMessageData(')
+          ..write('idKey: $idKey, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('fromPhoneNumber: $fromPhoneNumber, ')
+          ..write('toPhoneNumbers: $toPhoneNumbers, ')
+          ..write('content: $content, ')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    idKey,
+    conversationId,
+    fromPhoneNumber,
+    toPhoneNumbers,
+    content,
+    sendAttempts,
+    state,
+    failureCode,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsOutboxMessageData &&
+          other.idKey == this.idKey &&
+          other.conversationId == this.conversationId &&
+          other.fromPhoneNumber == this.fromPhoneNumber &&
+          other.toPhoneNumbers == this.toPhoneNumbers &&
+          other.content == this.content &&
+          other.sendAttempts == this.sendAttempts &&
+          other.state == this.state &&
+          other.failureCode == this.failureCode &&
+          other.createdAt == this.createdAt);
+}
+
+class GroupMmsOutboxMessageDataCompanion
+    extends UpdateCompanion<GroupMmsOutboxMessageData> {
+  final Value<String> idKey;
+  final Value<int?> conversationId;
+  final Value<String> fromPhoneNumber;
+  final Value<String> toPhoneNumbers;
+  final Value<String> content;
+  final Value<int> sendAttempts;
+  final Value<ChatOutboxDataState> state;
+  final Value<String?> failureCode;
+  final Value<DateTime?> createdAt;
+  final Value<int> rowid;
+  const GroupMmsOutboxMessageDataCompanion({
+    this.idKey = const Value.absent(),
+    this.conversationId = const Value.absent(),
+    this.fromPhoneNumber = const Value.absent(),
+    this.toPhoneNumbers = const Value.absent(),
+    this.content = const Value.absent(),
+    this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GroupMmsOutboxMessageDataCompanion.insert({
+    required String idKey,
+    this.conversationId = const Value.absent(),
+    required String fromPhoneNumber,
+    required String toPhoneNumbers,
+    required String content,
+    this.sendAttempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.failureCode = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : idKey = Value(idKey),
+       fromPhoneNumber = Value(fromPhoneNumber),
+       toPhoneNumbers = Value(toPhoneNumbers),
+       content = Value(content);
+  static Insertable<GroupMmsOutboxMessageData> custom({
+    Expression<String>? idKey,
+    Expression<int>? conversationId,
+    Expression<String>? fromPhoneNumber,
+    Expression<String>? toPhoneNumbers,
+    Expression<String>? content,
+    Expression<int>? sendAttempts,
+    Expression<String>? state,
+    Expression<String>? failureCode,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (idKey != null) 'id_key': idKey,
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (fromPhoneNumber != null) 'from_phone_number': fromPhoneNumber,
+      if (toPhoneNumbers != null) 'to_phone_numbers': toPhoneNumbers,
+      if (content != null) 'content': content,
+      if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (state != null) 'state': state,
+      if (failureCode != null) 'failure_code': failureCode,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GroupMmsOutboxMessageDataCompanion copyWith({
+    Value<String>? idKey,
+    Value<int?>? conversationId,
+    Value<String>? fromPhoneNumber,
+    Value<String>? toPhoneNumbers,
+    Value<String>? content,
+    Value<int>? sendAttempts,
+    Value<ChatOutboxDataState>? state,
+    Value<String?>? failureCode,
+    Value<DateTime?>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return GroupMmsOutboxMessageDataCompanion(
+      idKey: idKey ?? this.idKey,
+      conversationId: conversationId ?? this.conversationId,
+      fromPhoneNumber: fromPhoneNumber ?? this.fromPhoneNumber,
+      toPhoneNumbers: toPhoneNumbers ?? this.toPhoneNumbers,
+      content: content ?? this.content,
+      sendAttempts: sendAttempts ?? this.sendAttempts,
+      state: state ?? this.state,
+      failureCode: failureCode ?? this.failureCode,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (idKey.present) {
+      map['id_key'] = Variable<String>(idKey.value);
+    }
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (fromPhoneNumber.present) {
+      map['from_phone_number'] = Variable<String>(fromPhoneNumber.value);
+    }
+    if (toPhoneNumbers.present) {
+      map['to_phone_numbers'] = Variable<String>(toPhoneNumbers.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (sendAttempts.present) {
+      map['send_attempts'] = Variable<int>(sendAttempts.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $GroupMmsOutboxMessagesTableTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (failureCode.present) {
+      map['failure_code'] = Variable<String>(failureCode.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsOutboxMessageDataCompanion(')
+          ..write('idKey: $idKey, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('fromPhoneNumber: $fromPhoneNumber, ')
+          ..write('toPhoneNumbers: $toPhoneNumbers, ')
+          ..write('content: $content, ')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('state: $state, ')
+          ..write('failureCode: $failureCode, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GroupMmsOutboxReadCursorsTableTable
+    extends GroupMmsOutboxReadCursorsTable
+    with
+        TableInfo<
+          $GroupMmsOutboxReadCursorsTableTable,
+          GroupMmsOutboxReadCursorData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GroupMmsOutboxReadCursorsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_conversations (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _timestampUsecMeta = const VerificationMeta(
+    'timestampUsec',
+  );
+  @override
+  late final GeneratedColumn<int> timestampUsec = GeneratedColumn<int>(
+    'timestamp_usec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sendAttemptsMeta = const VerificationMeta(
+    'sendAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> sendAttempts = GeneratedColumn<int>(
+    'send_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    conversationId,
+    timestampUsec,
+    sendAttempts,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'group_mms_outbox_read_cursors';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GroupMmsOutboxReadCursorData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('timestamp_usec')) {
+      context.handle(
+        _timestampUsecMeta,
+        timestampUsec.isAcceptableOrUnknown(
+          data['timestamp_usec']!,
+          _timestampUsecMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampUsecMeta);
+    }
+    if (data.containsKey('send_attempts')) {
+      context.handle(
+        _sendAttemptsMeta,
+        sendAttempts.isAcceptableOrUnknown(
+          data['send_attempts']!,
+          _sendAttemptsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {conversationId};
+  @override
+  GroupMmsOutboxReadCursorData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GroupMmsOutboxReadCursorData(
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      timestampUsec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}timestamp_usec'],
+      )!,
+      sendAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}send_attempts'],
+      )!,
+    );
+  }
+
+  @override
+  $GroupMmsOutboxReadCursorsTableTable createAlias(String alias) {
+    return $GroupMmsOutboxReadCursorsTableTable(attachedDatabase, alias);
+  }
+}
+
+class GroupMmsOutboxReadCursorData extends DataClass
+    implements Insertable<GroupMmsOutboxReadCursorData> {
+  final int conversationId;
+  final int timestampUsec;
+  final int sendAttempts;
+  const GroupMmsOutboxReadCursorData({
+    required this.conversationId,
+    required this.timestampUsec,
+    required this.sendAttempts,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['conversation_id'] = Variable<int>(conversationId);
+    map['timestamp_usec'] = Variable<int>(timestampUsec);
+    map['send_attempts'] = Variable<int>(sendAttempts);
+    return map;
+  }
+
+  GroupMmsOutboxReadCursorDataCompanion toCompanion(bool nullToAbsent) {
+    return GroupMmsOutboxReadCursorDataCompanion(
+      conversationId: Value(conversationId),
+      timestampUsec: Value(timestampUsec),
+      sendAttempts: Value(sendAttempts),
+    );
+  }
+
+  factory GroupMmsOutboxReadCursorData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GroupMmsOutboxReadCursorData(
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      timestampUsec: serializer.fromJson<int>(json['timestampUsec']),
+      sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'conversationId': serializer.toJson<int>(conversationId),
+      'timestampUsec': serializer.toJson<int>(timestampUsec),
+      'sendAttempts': serializer.toJson<int>(sendAttempts),
+    };
+  }
+
+  GroupMmsOutboxReadCursorData copyWith({
+    int? conversationId,
+    int? timestampUsec,
+    int? sendAttempts,
+  }) => GroupMmsOutboxReadCursorData(
+    conversationId: conversationId ?? this.conversationId,
+    timestampUsec: timestampUsec ?? this.timestampUsec,
+    sendAttempts: sendAttempts ?? this.sendAttempts,
+  );
+  GroupMmsOutboxReadCursorData copyWithCompanion(
+    GroupMmsOutboxReadCursorDataCompanion data,
+  ) {
+    return GroupMmsOutboxReadCursorData(
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      timestampUsec: data.timestampUsec.present
+          ? data.timestampUsec.value
+          : this.timestampUsec,
+      sendAttempts: data.sendAttempts.present
+          ? data.sendAttempts.value
+          : this.sendAttempts,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsOutboxReadCursorData(')
+          ..write('conversationId: $conversationId, ')
+          ..write('timestampUsec: $timestampUsec, ')
+          ..write('sendAttempts: $sendAttempts')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(conversationId, timestampUsec, sendAttempts);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GroupMmsOutboxReadCursorData &&
+          other.conversationId == this.conversationId &&
+          other.timestampUsec == this.timestampUsec &&
+          other.sendAttempts == this.sendAttempts);
+}
+
+class GroupMmsOutboxReadCursorDataCompanion
+    extends UpdateCompanion<GroupMmsOutboxReadCursorData> {
+  final Value<int> conversationId;
+  final Value<int> timestampUsec;
+  final Value<int> sendAttempts;
+  const GroupMmsOutboxReadCursorDataCompanion({
+    this.conversationId = const Value.absent(),
+    this.timestampUsec = const Value.absent(),
+    this.sendAttempts = const Value.absent(),
+  });
+  GroupMmsOutboxReadCursorDataCompanion.insert({
+    this.conversationId = const Value.absent(),
+    required int timestampUsec,
+    this.sendAttempts = const Value.absent(),
+  }) : timestampUsec = Value(timestampUsec);
+  static Insertable<GroupMmsOutboxReadCursorData> custom({
+    Expression<int>? conversationId,
+    Expression<int>? timestampUsec,
+    Expression<int>? sendAttempts,
+  }) {
+    return RawValuesInsertable({
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (timestampUsec != null) 'timestamp_usec': timestampUsec,
+      if (sendAttempts != null) 'send_attempts': sendAttempts,
+    });
+  }
+
+  GroupMmsOutboxReadCursorDataCompanion copyWith({
+    Value<int>? conversationId,
+    Value<int>? timestampUsec,
+    Value<int>? sendAttempts,
+  }) {
+    return GroupMmsOutboxReadCursorDataCompanion(
+      conversationId: conversationId ?? this.conversationId,
+      timestampUsec: timestampUsec ?? this.timestampUsec,
+      sendAttempts: sendAttempts ?? this.sendAttempts,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (timestampUsec.present) {
+      map['timestamp_usec'] = Variable<int>(timestampUsec.value);
+    }
+    if (sendAttempts.present) {
+      map['send_attempts'] = Variable<int>(sendAttempts.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GroupMmsOutboxReadCursorDataCompanion(')
+          ..write('conversationId: $conversationId, ')
+          ..write('timestampUsec: $timestampUsec, ')
+          ..write('sendAttempts: $sendAttempts')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConversationOutboxActionsTableTable
+    extends ConversationOutboxActionsTable
+    with
+        TableInfo<
+          $ConversationOutboxActionsTableTable,
+          ConversationOutboxActionData
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConversationOutboxActionsTableTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<ConversationKindEnum, String>
+  kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ConversationKindEnum>(
+        $ConversationOutboxActionsTableTable.$converterkind,
+      );
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  @override
+  late final GeneratedColumn<int> conversationId = GeneratedColumn<int>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<
+    ConversationOutboxActionEnum,
+    String
+  >
+  action =
+      GeneratedColumn<String>(
+        'action',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ConversationOutboxActionEnum>(
+        $ConversationOutboxActionsTableTable.$converteraction,
+      );
+  static const VerificationMeta _sendAttemptsMeta = const VerificationMeta(
+    'sendAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> sendAttempts = GeneratedColumn<int>(
+    'send_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    kind,
+    conversationId,
+    action,
+    sendAttempts,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conversation_outbox_actions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConversationOutboxActionData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('send_attempts')) {
+      context.handle(
+        _sendAttemptsMeta,
+        sendAttempts.isAcceptableOrUnknown(
+          data['send_attempts']!,
+          _sendAttemptsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, conversationId};
+  @override
+  ConversationOutboxActionData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConversationOutboxActionData(
+      kind: $ConversationOutboxActionsTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      action: $ConversationOutboxActionsTableTable.$converteraction.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}action'],
+        )!,
+      ),
+      sendAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}send_attempts'],
+      )!,
+    );
+  }
+
+  @override
+  $ConversationOutboxActionsTableTable createAlias(String alias) {
+    return $ConversationOutboxActionsTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ConversationKindEnum, String, String>
+  $converterkind = const EnumNameConverter<ConversationKindEnum>(
+    ConversationKindEnum.values,
+  );
+  static JsonTypeConverter2<ConversationOutboxActionEnum, String, String>
+  $converteraction = const EnumNameConverter<ConversationOutboxActionEnum>(
+    ConversationOutboxActionEnum.values,
+  );
+}
+
+class ConversationOutboxActionData extends DataClass
+    implements Insertable<ConversationOutboxActionData> {
+  final ConversationKindEnum kind;
+  final int conversationId;
+  final ConversationOutboxActionEnum action;
+  final int sendAttempts;
+  const ConversationOutboxActionData({
+    required this.kind,
+    required this.conversationId,
+    required this.action,
+    required this.sendAttempts,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['kind'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converterkind.toSql(kind),
+      );
+    }
+    map['conversation_id'] = Variable<int>(conversationId);
+    {
+      map['action'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converteraction.toSql(action),
+      );
+    }
+    map['send_attempts'] = Variable<int>(sendAttempts);
+    return map;
+  }
+
+  ConversationOutboxActionDataCompanion toCompanion(bool nullToAbsent) {
+    return ConversationOutboxActionDataCompanion(
+      kind: Value(kind),
+      conversationId: Value(conversationId),
+      action: Value(action),
+      sendAttempts: Value(sendAttempts),
+    );
+  }
+
+  factory ConversationOutboxActionData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConversationOutboxActionData(
+      kind: $ConversationOutboxActionsTableTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      conversationId: serializer.fromJson<int>(json['conversationId']),
+      action: $ConversationOutboxActionsTableTable.$converteraction.fromJson(
+        serializer.fromJson<String>(json['action']),
+      ),
+      sendAttempts: serializer.fromJson<int>(json['sendAttempts']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(
+        $ConversationOutboxActionsTableTable.$converterkind.toJson(kind),
+      ),
+      'conversationId': serializer.toJson<int>(conversationId),
+      'action': serializer.toJson<String>(
+        $ConversationOutboxActionsTableTable.$converteraction.toJson(action),
+      ),
+      'sendAttempts': serializer.toJson<int>(sendAttempts),
+    };
+  }
+
+  ConversationOutboxActionData copyWith({
+    ConversationKindEnum? kind,
+    int? conversationId,
+    ConversationOutboxActionEnum? action,
+    int? sendAttempts,
+  }) => ConversationOutboxActionData(
+    kind: kind ?? this.kind,
+    conversationId: conversationId ?? this.conversationId,
+    action: action ?? this.action,
+    sendAttempts: sendAttempts ?? this.sendAttempts,
+  );
+  ConversationOutboxActionData copyWithCompanion(
+    ConversationOutboxActionDataCompanion data,
+  ) {
+    return ConversationOutboxActionData(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      action: data.action.present ? data.action.value : this.action,
+      sendAttempts: data.sendAttempts.present
+          ? data.sendAttempts.value
+          : this.sendAttempts,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationOutboxActionData(')
+          ..write('kind: $kind, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('action: $action, ')
+          ..write('sendAttempts: $sendAttempts')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, conversationId, action, sendAttempts);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConversationOutboxActionData &&
+          other.kind == this.kind &&
+          other.conversationId == this.conversationId &&
+          other.action == this.action &&
+          other.sendAttempts == this.sendAttempts);
+}
+
+class ConversationOutboxActionDataCompanion
+    extends UpdateCompanion<ConversationOutboxActionData> {
+  final Value<ConversationKindEnum> kind;
+  final Value<int> conversationId;
+  final Value<ConversationOutboxActionEnum> action;
+  final Value<int> sendAttempts;
+  final Value<int> rowid;
+  const ConversationOutboxActionDataCompanion({
+    this.kind = const Value.absent(),
+    this.conversationId = const Value.absent(),
+    this.action = const Value.absent(),
+    this.sendAttempts = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConversationOutboxActionDataCompanion.insert({
+    required ConversationKindEnum kind,
+    required int conversationId,
+    required ConversationOutboxActionEnum action,
+    this.sendAttempts = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       conversationId = Value(conversationId),
+       action = Value(action);
+  static Insertable<ConversationOutboxActionData> custom({
+    Expression<String>? kind,
+    Expression<int>? conversationId,
+    Expression<String>? action,
+    Expression<int>? sendAttempts,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (action != null) 'action': action,
+      if (sendAttempts != null) 'send_attempts': sendAttempts,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConversationOutboxActionDataCompanion copyWith({
+    Value<ConversationKindEnum>? kind,
+    Value<int>? conversationId,
+    Value<ConversationOutboxActionEnum>? action,
+    Value<int>? sendAttempts,
+    Value<int>? rowid,
+  }) {
+    return ConversationOutboxActionDataCompanion(
+      kind: kind ?? this.kind,
+      conversationId: conversationId ?? this.conversationId,
+      action: action ?? this.action,
+      sendAttempts: sendAttempts ?? this.sendAttempts,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<int>(conversationId.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(
+        $ConversationOutboxActionsTableTable.$converteraction.toSql(
+          action.value,
+        ),
+      );
+    }
+    if (sendAttempts.present) {
+      map['send_attempts'] = Variable<int>(sendAttempts.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationOutboxActionDataCompanion(')
+          ..write('kind: $kind, ')
+          ..write('conversationId: $conversationId, ')
+          ..write('action: $action, ')
+          ..write('sendAttempts: $sendAttempts, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MessageAttachmentsTableTable extends MessageAttachmentsTable
+    with TableInfo<$MessageAttachmentsTableTable, MessageAttachmentData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageAttachmentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chatMessageIdMeta = const VerificationMeta(
+    'chatMessageId',
+  );
+  @override
+  late final GeneratedColumn<int> chatMessageId = GeneratedColumn<int>(
+    'chat_message_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES chat_messages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _smsMessageIdMeta = const VerificationMeta(
+    'smsMessageId',
+  );
+  @override
+  late final GeneratedColumn<int> smsMessageId = GeneratedColumn<int>(
+    'sms_message_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sms_messages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _groupMmsMessageIdMeta = const VerificationMeta(
+    'groupMmsMessageId',
+  );
+  @override
+  late final GeneratedColumn<int> groupMmsMessageId = GeneratedColumn<int>(
+    'group_mms_message_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES group_mms_messages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentTypeMeta = const VerificationMeta(
+    'contentType',
+  );
+  @override
+  late final GeneratedColumn<String> contentType = GeneratedColumn<String>(
+    'content_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _previewMeta = const VerificationMeta(
+    'preview',
+  );
+  @override
+  late final GeneratedColumn<String> preview = GeneratedColumn<String>(
+    'preview',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _waveformMeta = const VerificationMeta(
+    'waveform',
+  );
+  @override
+  late final GeneratedColumn<String> waveform = GeneratedColumn<String>(
+    'waveform',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailContentTypeMeta =
+      const VerificationMeta('thumbnailContentType');
+  @override
+  late final GeneratedColumn<String> thumbnailContentType =
+      GeneratedColumn<String>(
+        'thumbnail_content_type',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _thumbnailWidthMeta = const VerificationMeta(
+    'thumbnailWidth',
+  );
+  @override
+  late final GeneratedColumn<int> thumbnailWidth = GeneratedColumn<int>(
+    'thumbnail_width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailHeightMeta = const VerificationMeta(
+    'thumbnailHeight',
+  );
+  @override
+  late final GeneratedColumn<int> thumbnailHeight = GeneratedColumn<int>(
+    'thumbnail_height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    chatMessageId,
+    smsMessageId,
+    groupMmsMessageId,
+    position,
+    kind,
+    status,
+    fileName,
+    contentType,
+    size,
+    width,
+    height,
+    durationMs,
+    preview,
+    waveform,
+    thumbnailContentType,
+    thumbnailWidth,
+    thumbnailHeight,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_attachments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageAttachmentData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('chat_message_id')) {
+      context.handle(
+        _chatMessageIdMeta,
+        chatMessageId.isAcceptableOrUnknown(
+          data['chat_message_id']!,
+          _chatMessageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sms_message_id')) {
+      context.handle(
+        _smsMessageIdMeta,
+        smsMessageId.isAcceptableOrUnknown(
+          data['sms_message_id']!,
+          _smsMessageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('group_mms_message_id')) {
+      context.handle(
+        _groupMmsMessageIdMeta,
+        groupMmsMessageId.isAcceptableOrUnknown(
+          data['group_mms_message_id']!,
+          _groupMmsMessageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    }
+    if (data.containsKey('content_type')) {
+      context.handle(
+        _contentTypeMeta,
+        contentType.isAcceptableOrUnknown(
+          data['content_type']!,
+          _contentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('preview')) {
+      context.handle(
+        _previewMeta,
+        preview.isAcceptableOrUnknown(data['preview']!, _previewMeta),
+      );
+    }
+    if (data.containsKey('waveform')) {
+      context.handle(
+        _waveformMeta,
+        waveform.isAcceptableOrUnknown(data['waveform']!, _waveformMeta),
+      );
+    }
+    if (data.containsKey('thumbnail_content_type')) {
+      context.handle(
+        _thumbnailContentTypeMeta,
+        thumbnailContentType.isAcceptableOrUnknown(
+          data['thumbnail_content_type']!,
+          _thumbnailContentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thumbnail_width')) {
+      context.handle(
+        _thumbnailWidthMeta,
+        thumbnailWidth.isAcceptableOrUnknown(
+          data['thumbnail_width']!,
+          _thumbnailWidthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thumbnail_height')) {
+      context.handle(
+        _thumbnailHeightMeta,
+        thumbnailHeight.isAcceptableOrUnknown(
+          data['thumbnail_height']!,
+          _thumbnailHeightMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageAttachmentData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageAttachmentData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      chatMessageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chat_message_id'],
+      ),
+      smsMessageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sms_message_id'],
+      ),
+      groupMmsMessageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_mms_message_id'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      ),
+      contentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_type'],
+      ),
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      preview: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preview'],
+      ),
+      waveform: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}waveform'],
+      ),
+      thumbnailContentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_content_type'],
+      ),
+      thumbnailWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}thumbnail_width'],
+      ),
+      thumbnailHeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}thumbnail_height'],
+      ),
+    );
+  }
+
+  @override
+  $MessageAttachmentsTableTable createAlias(String alias) {
+    return $MessageAttachmentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class MessageAttachmentData extends DataClass
+    implements Insertable<MessageAttachmentData> {
+  /// The core's id of the attachment.
+  final String id;
+  final int? chatMessageId;
+  final int? smsMessageId;
+  final int? groupMmsMessageId;
+  final int position;
+  final String kind;
+  final String status;
+  final String? fileName;
+  final String? contentType;
+  final int? size;
+  final int? width;
+  final int? height;
+  final int? durationMs;
+
+  /// A thumbhash of the picture.
+  final String? preview;
+
+  /// Of a voice message: 64 values, base64.
+  final String? waveform;
+  final String? thumbnailContentType;
+  final int? thumbnailWidth;
+  final int? thumbnailHeight;
+  const MessageAttachmentData({
+    required this.id,
+    this.chatMessageId,
+    this.smsMessageId,
+    this.groupMmsMessageId,
+    required this.position,
+    required this.kind,
+    required this.status,
+    this.fileName,
+    this.contentType,
+    this.size,
+    this.width,
+    this.height,
+    this.durationMs,
+    this.preview,
+    this.waveform,
+    this.thumbnailContentType,
+    this.thumbnailWidth,
+    this.thumbnailHeight,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || chatMessageId != null) {
+      map['chat_message_id'] = Variable<int>(chatMessageId);
+    }
+    if (!nullToAbsent || smsMessageId != null) {
+      map['sms_message_id'] = Variable<int>(smsMessageId);
+    }
+    if (!nullToAbsent || groupMmsMessageId != null) {
+      map['group_mms_message_id'] = Variable<int>(groupMmsMessageId);
+    }
+    map['position'] = Variable<int>(position);
+    map['kind'] = Variable<String>(kind);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || fileName != null) {
+      map['file_name'] = Variable<String>(fileName);
+    }
+    if (!nullToAbsent || contentType != null) {
+      map['content_type'] = Variable<String>(contentType);
+    }
+    if (!nullToAbsent || size != null) {
+      map['size'] = Variable<int>(size);
+    }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || preview != null) {
+      map['preview'] = Variable<String>(preview);
+    }
+    if (!nullToAbsent || waveform != null) {
+      map['waveform'] = Variable<String>(waveform);
+    }
+    if (!nullToAbsent || thumbnailContentType != null) {
+      map['thumbnail_content_type'] = Variable<String>(thumbnailContentType);
+    }
+    if (!nullToAbsent || thumbnailWidth != null) {
+      map['thumbnail_width'] = Variable<int>(thumbnailWidth);
+    }
+    if (!nullToAbsent || thumbnailHeight != null) {
+      map['thumbnail_height'] = Variable<int>(thumbnailHeight);
+    }
+    return map;
+  }
+
+  MessageAttachmentDataCompanion toCompanion(bool nullToAbsent) {
+    return MessageAttachmentDataCompanion(
+      id: Value(id),
+      chatMessageId: chatMessageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chatMessageId),
+      smsMessageId: smsMessageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(smsMessageId),
+      groupMmsMessageId: groupMmsMessageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupMmsMessageId),
+      position: Value(position),
+      kind: Value(kind),
+      status: Value(status),
+      fileName: fileName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fileName),
+      contentType: contentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentType),
+      size: size == null && nullToAbsent ? const Value.absent() : Value(size),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      preview: preview == null && nullToAbsent
+          ? const Value.absent()
+          : Value(preview),
+      waveform: waveform == null && nullToAbsent
+          ? const Value.absent()
+          : Value(waveform),
+      thumbnailContentType: thumbnailContentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailContentType),
+      thumbnailWidth: thumbnailWidth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailWidth),
+      thumbnailHeight: thumbnailHeight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailHeight),
+    );
+  }
+
+  factory MessageAttachmentData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageAttachmentData(
+      id: serializer.fromJson<String>(json['id']),
+      chatMessageId: serializer.fromJson<int?>(json['chatMessageId']),
+      smsMessageId: serializer.fromJson<int?>(json['smsMessageId']),
+      groupMmsMessageId: serializer.fromJson<int?>(json['groupMmsMessageId']),
+      position: serializer.fromJson<int>(json['position']),
+      kind: serializer.fromJson<String>(json['kind']),
+      status: serializer.fromJson<String>(json['status']),
+      fileName: serializer.fromJson<String?>(json['fileName']),
+      contentType: serializer.fromJson<String?>(json['contentType']),
+      size: serializer.fromJson<int?>(json['size']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      preview: serializer.fromJson<String?>(json['preview']),
+      waveform: serializer.fromJson<String?>(json['waveform']),
+      thumbnailContentType: serializer.fromJson<String?>(
+        json['thumbnailContentType'],
+      ),
+      thumbnailWidth: serializer.fromJson<int?>(json['thumbnailWidth']),
+      thumbnailHeight: serializer.fromJson<int?>(json['thumbnailHeight']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'chatMessageId': serializer.toJson<int?>(chatMessageId),
+      'smsMessageId': serializer.toJson<int?>(smsMessageId),
+      'groupMmsMessageId': serializer.toJson<int?>(groupMmsMessageId),
+      'position': serializer.toJson<int>(position),
+      'kind': serializer.toJson<String>(kind),
+      'status': serializer.toJson<String>(status),
+      'fileName': serializer.toJson<String?>(fileName),
+      'contentType': serializer.toJson<String?>(contentType),
+      'size': serializer.toJson<int?>(size),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'preview': serializer.toJson<String?>(preview),
+      'waveform': serializer.toJson<String?>(waveform),
+      'thumbnailContentType': serializer.toJson<String?>(thumbnailContentType),
+      'thumbnailWidth': serializer.toJson<int?>(thumbnailWidth),
+      'thumbnailHeight': serializer.toJson<int?>(thumbnailHeight),
+    };
+  }
+
+  MessageAttachmentData copyWith({
+    String? id,
+    Value<int?> chatMessageId = const Value.absent(),
+    Value<int?> smsMessageId = const Value.absent(),
+    Value<int?> groupMmsMessageId = const Value.absent(),
+    int? position,
+    String? kind,
+    String? status,
+    Value<String?> fileName = const Value.absent(),
+    Value<String?> contentType = const Value.absent(),
+    Value<int?> size = const Value.absent(),
+    Value<int?> width = const Value.absent(),
+    Value<int?> height = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<String?> preview = const Value.absent(),
+    Value<String?> waveform = const Value.absent(),
+    Value<String?> thumbnailContentType = const Value.absent(),
+    Value<int?> thumbnailWidth = const Value.absent(),
+    Value<int?> thumbnailHeight = const Value.absent(),
+  }) => MessageAttachmentData(
+    id: id ?? this.id,
+    chatMessageId: chatMessageId.present
+        ? chatMessageId.value
+        : this.chatMessageId,
+    smsMessageId: smsMessageId.present ? smsMessageId.value : this.smsMessageId,
+    groupMmsMessageId: groupMmsMessageId.present
+        ? groupMmsMessageId.value
+        : this.groupMmsMessageId,
+    position: position ?? this.position,
+    kind: kind ?? this.kind,
+    status: status ?? this.status,
+    fileName: fileName.present ? fileName.value : this.fileName,
+    contentType: contentType.present ? contentType.value : this.contentType,
+    size: size.present ? size.value : this.size,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    preview: preview.present ? preview.value : this.preview,
+    waveform: waveform.present ? waveform.value : this.waveform,
+    thumbnailContentType: thumbnailContentType.present
+        ? thumbnailContentType.value
+        : this.thumbnailContentType,
+    thumbnailWidth: thumbnailWidth.present
+        ? thumbnailWidth.value
+        : this.thumbnailWidth,
+    thumbnailHeight: thumbnailHeight.present
+        ? thumbnailHeight.value
+        : this.thumbnailHeight,
+  );
+  MessageAttachmentData copyWithCompanion(MessageAttachmentDataCompanion data) {
+    return MessageAttachmentData(
+      id: data.id.present ? data.id.value : this.id,
+      chatMessageId: data.chatMessageId.present
+          ? data.chatMessageId.value
+          : this.chatMessageId,
+      smsMessageId: data.smsMessageId.present
+          ? data.smsMessageId.value
+          : this.smsMessageId,
+      groupMmsMessageId: data.groupMmsMessageId.present
+          ? data.groupMmsMessageId.value
+          : this.groupMmsMessageId,
+      position: data.position.present ? data.position.value : this.position,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      status: data.status.present ? data.status.value : this.status,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      contentType: data.contentType.present
+          ? data.contentType.value
+          : this.contentType,
+      size: data.size.present ? data.size.value : this.size,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      preview: data.preview.present ? data.preview.value : this.preview,
+      waveform: data.waveform.present ? data.waveform.value : this.waveform,
+      thumbnailContentType: data.thumbnailContentType.present
+          ? data.thumbnailContentType.value
+          : this.thumbnailContentType,
+      thumbnailWidth: data.thumbnailWidth.present
+          ? data.thumbnailWidth.value
+          : this.thumbnailWidth,
+      thumbnailHeight: data.thumbnailHeight.present
+          ? data.thumbnailHeight.value
+          : this.thumbnailHeight,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageAttachmentData(')
+          ..write('id: $id, ')
+          ..write('chatMessageId: $chatMessageId, ')
+          ..write('smsMessageId: $smsMessageId, ')
+          ..write('groupMmsMessageId: $groupMmsMessageId, ')
+          ..write('position: $position, ')
+          ..write('kind: $kind, ')
+          ..write('status: $status, ')
+          ..write('fileName: $fileName, ')
+          ..write('contentType: $contentType, ')
+          ..write('size: $size, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('preview: $preview, ')
+          ..write('waveform: $waveform, ')
+          ..write('thumbnailContentType: $thumbnailContentType, ')
+          ..write('thumbnailWidth: $thumbnailWidth, ')
+          ..write('thumbnailHeight: $thumbnailHeight')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    chatMessageId,
+    smsMessageId,
+    groupMmsMessageId,
+    position,
+    kind,
+    status,
+    fileName,
+    contentType,
+    size,
+    width,
+    height,
+    durationMs,
+    preview,
+    waveform,
+    thumbnailContentType,
+    thumbnailWidth,
+    thumbnailHeight,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageAttachmentData &&
+          other.id == this.id &&
+          other.chatMessageId == this.chatMessageId &&
+          other.smsMessageId == this.smsMessageId &&
+          other.groupMmsMessageId == this.groupMmsMessageId &&
+          other.position == this.position &&
+          other.kind == this.kind &&
+          other.status == this.status &&
+          other.fileName == this.fileName &&
+          other.contentType == this.contentType &&
+          other.size == this.size &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.durationMs == this.durationMs &&
+          other.preview == this.preview &&
+          other.waveform == this.waveform &&
+          other.thumbnailContentType == this.thumbnailContentType &&
+          other.thumbnailWidth == this.thumbnailWidth &&
+          other.thumbnailHeight == this.thumbnailHeight);
+}
+
+class MessageAttachmentDataCompanion
+    extends UpdateCompanion<MessageAttachmentData> {
+  final Value<String> id;
+  final Value<int?> chatMessageId;
+  final Value<int?> smsMessageId;
+  final Value<int?> groupMmsMessageId;
+  final Value<int> position;
+  final Value<String> kind;
+  final Value<String> status;
+  final Value<String?> fileName;
+  final Value<String?> contentType;
+  final Value<int?> size;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<int?> durationMs;
+  final Value<String?> preview;
+  final Value<String?> waveform;
+  final Value<String?> thumbnailContentType;
+  final Value<int?> thumbnailWidth;
+  final Value<int?> thumbnailHeight;
+  final Value<int> rowid;
+  const MessageAttachmentDataCompanion({
+    this.id = const Value.absent(),
+    this.chatMessageId = const Value.absent(),
+    this.smsMessageId = const Value.absent(),
+    this.groupMmsMessageId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.status = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.size = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.preview = const Value.absent(),
+    this.waveform = const Value.absent(),
+    this.thumbnailContentType = const Value.absent(),
+    this.thumbnailWidth = const Value.absent(),
+    this.thumbnailHeight = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MessageAttachmentDataCompanion.insert({
+    required String id,
+    this.chatMessageId = const Value.absent(),
+    this.smsMessageId = const Value.absent(),
+    this.groupMmsMessageId = const Value.absent(),
+    required int position,
+    required String kind,
+    required String status,
+    this.fileName = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.size = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.preview = const Value.absent(),
+    this.waveform = const Value.absent(),
+    this.thumbnailContentType = const Value.absent(),
+    this.thumbnailWidth = const Value.absent(),
+    this.thumbnailHeight = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       position = Value(position),
+       kind = Value(kind),
+       status = Value(status);
+  static Insertable<MessageAttachmentData> custom({
+    Expression<String>? id,
+    Expression<int>? chatMessageId,
+    Expression<int>? smsMessageId,
+    Expression<int>? groupMmsMessageId,
+    Expression<int>? position,
+    Expression<String>? kind,
+    Expression<String>? status,
+    Expression<String>? fileName,
+    Expression<String>? contentType,
+    Expression<int>? size,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<int>? durationMs,
+    Expression<String>? preview,
+    Expression<String>? waveform,
+    Expression<String>? thumbnailContentType,
+    Expression<int>? thumbnailWidth,
+    Expression<int>? thumbnailHeight,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (chatMessageId != null) 'chat_message_id': chatMessageId,
+      if (smsMessageId != null) 'sms_message_id': smsMessageId,
+      if (groupMmsMessageId != null) 'group_mms_message_id': groupMmsMessageId,
+      if (position != null) 'position': position,
+      if (kind != null) 'kind': kind,
+      if (status != null) 'status': status,
+      if (fileName != null) 'file_name': fileName,
+      if (contentType != null) 'content_type': contentType,
+      if (size != null) 'size': size,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (preview != null) 'preview': preview,
+      if (waveform != null) 'waveform': waveform,
+      if (thumbnailContentType != null)
+        'thumbnail_content_type': thumbnailContentType,
+      if (thumbnailWidth != null) 'thumbnail_width': thumbnailWidth,
+      if (thumbnailHeight != null) 'thumbnail_height': thumbnailHeight,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MessageAttachmentDataCompanion copyWith({
+    Value<String>? id,
+    Value<int?>? chatMessageId,
+    Value<int?>? smsMessageId,
+    Value<int?>? groupMmsMessageId,
+    Value<int>? position,
+    Value<String>? kind,
+    Value<String>? status,
+    Value<String?>? fileName,
+    Value<String?>? contentType,
+    Value<int?>? size,
+    Value<int?>? width,
+    Value<int?>? height,
+    Value<int?>? durationMs,
+    Value<String?>? preview,
+    Value<String?>? waveform,
+    Value<String?>? thumbnailContentType,
+    Value<int?>? thumbnailWidth,
+    Value<int?>? thumbnailHeight,
+    Value<int>? rowid,
+  }) {
+    return MessageAttachmentDataCompanion(
+      id: id ?? this.id,
+      chatMessageId: chatMessageId ?? this.chatMessageId,
+      smsMessageId: smsMessageId ?? this.smsMessageId,
+      groupMmsMessageId: groupMmsMessageId ?? this.groupMmsMessageId,
+      position: position ?? this.position,
+      kind: kind ?? this.kind,
+      status: status ?? this.status,
+      fileName: fileName ?? this.fileName,
+      contentType: contentType ?? this.contentType,
+      size: size ?? this.size,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      durationMs: durationMs ?? this.durationMs,
+      preview: preview ?? this.preview,
+      waveform: waveform ?? this.waveform,
+      thumbnailContentType: thumbnailContentType ?? this.thumbnailContentType,
+      thumbnailWidth: thumbnailWidth ?? this.thumbnailWidth,
+      thumbnailHeight: thumbnailHeight ?? this.thumbnailHeight,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (chatMessageId.present) {
+      map['chat_message_id'] = Variable<int>(chatMessageId.value);
+    }
+    if (smsMessageId.present) {
+      map['sms_message_id'] = Variable<int>(smsMessageId.value);
+    }
+    if (groupMmsMessageId.present) {
+      map['group_mms_message_id'] = Variable<int>(groupMmsMessageId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (contentType.present) {
+      map['content_type'] = Variable<String>(contentType.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (preview.present) {
+      map['preview'] = Variable<String>(preview.value);
+    }
+    if (waveform.present) {
+      map['waveform'] = Variable<String>(waveform.value);
+    }
+    if (thumbnailContentType.present) {
+      map['thumbnail_content_type'] = Variable<String>(
+        thumbnailContentType.value,
+      );
+    }
+    if (thumbnailWidth.present) {
+      map['thumbnail_width'] = Variable<int>(thumbnailWidth.value);
+    }
+    if (thumbnailHeight.present) {
+      map['thumbnail_height'] = Variable<int>(thumbnailHeight.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageAttachmentDataCompanion(')
+          ..write('id: $id, ')
+          ..write('chatMessageId: $chatMessageId, ')
+          ..write('smsMessageId: $smsMessageId, ')
+          ..write('groupMmsMessageId: $groupMmsMessageId, ')
+          ..write('position: $position, ')
+          ..write('kind: $kind, ')
+          ..write('status: $status, ')
+          ..write('fileName: $fileName, ')
+          ..write('contentType: $contentType, ')
+          ..write('size: $size, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('preview: $preview, ')
+          ..write('waveform: $waveform, ')
+          ..write('thumbnailContentType: $thumbnailContentType, ')
+          ..write('thumbnailWidth: $thumbnailWidth, ')
+          ..write('thumbnailHeight: $thumbnailHeight, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OutboxAttachmentsTableTable extends OutboxAttachmentsTable
+    with TableInfo<$OutboxAttachmentsTableTable, OutboxAttachmentData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxAttachmentsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chatOutboxIdKeyMeta = const VerificationMeta(
+    'chatOutboxIdKey',
+  );
+  @override
+  late final GeneratedColumn<String> chatOutboxIdKey = GeneratedColumn<String>(
+    'chat_outbox_id_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES chat_outbox_messages (id_key) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _smsOutboxIdKeyMeta = const VerificationMeta(
+    'smsOutboxIdKey',
+  );
+  @override
+  late final GeneratedColumn<String> smsOutboxIdKey = GeneratedColumn<String>(
+    'sms_outbox_id_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sms_outbox_messages (id_key) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _groupMmsOutboxIdKeyMeta =
+      const VerificationMeta('groupMmsOutboxIdKey');
+  @override
+  late final GeneratedColumn<String> groupMmsOutboxIdKey =
+      GeneratedColumn<String>(
+        'group_mms_outbox_id_key',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES group_mms_outbox_messages (id_key) ON DELETE CASCADE',
+        ),
+      );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _preparedPathMeta = const VerificationMeta(
+    'preparedPath',
+  );
+  @override
+  late final GeneratedColumn<String> preparedPath = GeneratedColumn<String>(
+    'prepared_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailPathMeta = const VerificationMeta(
+    'thumbnailPath',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnailPath = GeneratedColumn<String>(
+    'thumbnail_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentTypeMeta = const VerificationMeta(
+    'contentType',
+  );
+  @override
+  late final GeneratedColumn<String> contentType = GeneratedColumn<String>(
+    'content_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _previewMeta = const VerificationMeta(
+    'preview',
+  );
+  @override
+  late final GeneratedColumn<String> preview = GeneratedColumn<String>(
+    'preview',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _waveformMeta = const VerificationMeta(
+    'waveform',
+  );
+  @override
+  late final GeneratedColumn<String> waveform = GeneratedColumn<String>(
+    'waveform',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailWidthMeta = const VerificationMeta(
+    'thumbnailWidth',
+  );
+  @override
+  late final GeneratedColumn<int> thumbnailWidth = GeneratedColumn<int>(
+    'thumbnail_width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailHeightMeta = const VerificationMeta(
+    'thumbnailHeight',
+  );
+  @override
+  late final GeneratedColumn<int> thumbnailHeight = GeneratedColumn<int>(
+    'thumbnail_height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attachmentIdMeta = const VerificationMeta(
+    'attachmentId',
+  );
+  @override
+  late final GeneratedColumn<String> attachmentId = GeneratedColumn<String>(
+    'attachment_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _failureMeta = const VerificationMeta(
+    'failure',
+  );
+  @override
+  late final GeneratedColumn<String> failure = GeneratedColumn<String>(
+    'failure',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stageMeta = const VerificationMeta('stage');
+  @override
+  late final GeneratedColumn<String> stage = GeneratedColumn<String>(
+    'stage',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _progressMeta = const VerificationMeta(
+    'progress',
+  );
+  @override
+  late final GeneratedColumn<double> progress = GeneratedColumn<double>(
+    'progress',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _interruptionsMeta = const VerificationMeta(
+    'interruptions',
+  );
+  @override
+  late final GeneratedColumn<int> interruptions = GeneratedColumn<int>(
+    'interruptions',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    chatOutboxIdKey,
+    smsOutboxIdKey,
+    groupMmsOutboxIdKey,
+    position,
+    kind,
+    fileName,
+    sourcePath,
+    preparedPath,
+    thumbnailPath,
+    contentType,
+    size,
+    width,
+    height,
+    durationMs,
+    preview,
+    waveform,
+    thumbnailWidth,
+    thumbnailHeight,
+    attachmentId,
+    failure,
+    stage,
+    progress,
+    attempts,
+    interruptions,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox_attachments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxAttachmentData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('chat_outbox_id_key')) {
+      context.handle(
+        _chatOutboxIdKeyMeta,
+        chatOutboxIdKey.isAcceptableOrUnknown(
+          data['chat_outbox_id_key']!,
+          _chatOutboxIdKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sms_outbox_id_key')) {
+      context.handle(
+        _smsOutboxIdKeyMeta,
+        smsOutboxIdKey.isAcceptableOrUnknown(
+          data['sms_outbox_id_key']!,
+          _smsOutboxIdKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('group_mms_outbox_id_key')) {
+      context.handle(
+        _groupMmsOutboxIdKeyMeta,
+        groupMmsOutboxIdKey.isAcceptableOrUnknown(
+          data['group_mms_outbox_id_key']!,
+          _groupMmsOutboxIdKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
+    if (data.containsKey('prepared_path')) {
+      context.handle(
+        _preparedPathMeta,
+        preparedPath.isAcceptableOrUnknown(
+          data['prepared_path']!,
+          _preparedPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thumbnail_path')) {
+      context.handle(
+        _thumbnailPathMeta,
+        thumbnailPath.isAcceptableOrUnknown(
+          data['thumbnail_path']!,
+          _thumbnailPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('content_type')) {
+      context.handle(
+        _contentTypeMeta,
+        contentType.isAcceptableOrUnknown(
+          data['content_type']!,
+          _contentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('preview')) {
+      context.handle(
+        _previewMeta,
+        preview.isAcceptableOrUnknown(data['preview']!, _previewMeta),
+      );
+    }
+    if (data.containsKey('waveform')) {
+      context.handle(
+        _waveformMeta,
+        waveform.isAcceptableOrUnknown(data['waveform']!, _waveformMeta),
+      );
+    }
+    if (data.containsKey('thumbnail_width')) {
+      context.handle(
+        _thumbnailWidthMeta,
+        thumbnailWidth.isAcceptableOrUnknown(
+          data['thumbnail_width']!,
+          _thumbnailWidthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thumbnail_height')) {
+      context.handle(
+        _thumbnailHeightMeta,
+        thumbnailHeight.isAcceptableOrUnknown(
+          data['thumbnail_height']!,
+          _thumbnailHeightMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attachment_id')) {
+      context.handle(
+        _attachmentIdMeta,
+        attachmentId.isAcceptableOrUnknown(
+          data['attachment_id']!,
+          _attachmentIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('failure')) {
+      context.handle(
+        _failureMeta,
+        failure.isAcceptableOrUnknown(data['failure']!, _failureMeta),
+      );
+    }
+    if (data.containsKey('stage')) {
+      context.handle(
+        _stageMeta,
+        stage.isAcceptableOrUnknown(data['stage']!, _stageMeta),
+      );
+    }
+    if (data.containsKey('progress')) {
+      context.handle(
+        _progressMeta,
+        progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('interruptions')) {
+      context.handle(
+        _interruptionsMeta,
+        interruptions.isAcceptableOrUnknown(
+          data['interruptions']!,
+          _interruptionsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OutboxAttachmentData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxAttachmentData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      chatOutboxIdKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chat_outbox_id_key'],
+      ),
+      smsOutboxIdKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_outbox_id_key'],
+      ),
+      groupMmsOutboxIdKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_mms_outbox_id_key'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      ),
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      ),
+      preparedPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prepared_path'],
+      ),
+      thumbnailPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_path'],
+      ),
+      contentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_type'],
+      ),
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      preview: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preview'],
+      ),
+      waveform: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}waveform'],
+      ),
+      thumbnailWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}thumbnail_width'],
+      ),
+      thumbnailHeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}thumbnail_height'],
+      ),
+      attachmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachment_id'],
+      ),
+      failure: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}failure'],
+      ),
+      stage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stage'],
+      ),
+      progress: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}progress'],
+      ),
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      interruptions: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interruptions'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OutboxAttachmentsTableTable createAlias(String alias) {
+    return $OutboxAttachmentsTableTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxAttachmentData extends DataClass
+    implements Insertable<OutboxAttachmentData> {
+  /// Made when the file is picked; also the name of the row's folder.
+  final String id;
+  final String? chatOutboxIdKey;
+  final String? smsOutboxIdKey;
+  final String? groupMmsOutboxIdKey;
+  final int position;
+  final String kind;
+  final String? fileName;
+
+  /// The app's own copy of what was picked; null for a forwarded attachment,
+  /// which has no file here.
+  final String? sourcePath;
+
+  /// The file to upload, once made; the source itself for what is not converted.
+  final String? preparedPath;
+  final String? thumbnailPath;
+
+  /// Of the prepared file.
+  final String? contentType;
+  final int? size;
+  final int? width;
+  final int? height;
+  final int? durationMs;
+  final String? preview;
+  final String? waveform;
+
+  /// The thumbnail's own size, which the core asks for with it.
+  final int? thumbnailWidth;
+  final int? thumbnailHeight;
+
+  /// The core's id once uploaded.
+  final String? attachmentId;
+
+  /// Why the file failed for good; null while it has not.
+  final String? failure;
+
+  /// `preparing` or `uploading` while a stage runs on the row.
+  final String? stage;
+
+  /// The share of the running stage done, 0 to 1.
+  final double? progress;
+
+  /// Stages that failed for a passing reason.
+  final int attempts;
+
+  /// Conversions of the file that the app ended in: the process crashed in a
+  /// converter, or was closed or killed meanwhile. Counted apart from
+  /// [attempts], at the next start, since nothing in a process that ended
+  /// can count it.
+  final int interruptions;
+  final DateTime createdAt;
+  const OutboxAttachmentData({
+    required this.id,
+    this.chatOutboxIdKey,
+    this.smsOutboxIdKey,
+    this.groupMmsOutboxIdKey,
+    required this.position,
+    required this.kind,
+    this.fileName,
+    this.sourcePath,
+    this.preparedPath,
+    this.thumbnailPath,
+    this.contentType,
+    this.size,
+    this.width,
+    this.height,
+    this.durationMs,
+    this.preview,
+    this.waveform,
+    this.thumbnailWidth,
+    this.thumbnailHeight,
+    this.attachmentId,
+    this.failure,
+    this.stage,
+    this.progress,
+    required this.attempts,
+    required this.interruptions,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || chatOutboxIdKey != null) {
+      map['chat_outbox_id_key'] = Variable<String>(chatOutboxIdKey);
+    }
+    if (!nullToAbsent || smsOutboxIdKey != null) {
+      map['sms_outbox_id_key'] = Variable<String>(smsOutboxIdKey);
+    }
+    if (!nullToAbsent || groupMmsOutboxIdKey != null) {
+      map['group_mms_outbox_id_key'] = Variable<String>(groupMmsOutboxIdKey);
+    }
+    map['position'] = Variable<int>(position);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || fileName != null) {
+      map['file_name'] = Variable<String>(fileName);
+    }
+    if (!nullToAbsent || sourcePath != null) {
+      map['source_path'] = Variable<String>(sourcePath);
+    }
+    if (!nullToAbsent || preparedPath != null) {
+      map['prepared_path'] = Variable<String>(preparedPath);
+    }
+    if (!nullToAbsent || thumbnailPath != null) {
+      map['thumbnail_path'] = Variable<String>(thumbnailPath);
+    }
+    if (!nullToAbsent || contentType != null) {
+      map['content_type'] = Variable<String>(contentType);
+    }
+    if (!nullToAbsent || size != null) {
+      map['size'] = Variable<int>(size);
+    }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || preview != null) {
+      map['preview'] = Variable<String>(preview);
+    }
+    if (!nullToAbsent || waveform != null) {
+      map['waveform'] = Variable<String>(waveform);
+    }
+    if (!nullToAbsent || thumbnailWidth != null) {
+      map['thumbnail_width'] = Variable<int>(thumbnailWidth);
+    }
+    if (!nullToAbsent || thumbnailHeight != null) {
+      map['thumbnail_height'] = Variable<int>(thumbnailHeight);
+    }
+    if (!nullToAbsent || attachmentId != null) {
+      map['attachment_id'] = Variable<String>(attachmentId);
+    }
+    if (!nullToAbsent || failure != null) {
+      map['failure'] = Variable<String>(failure);
+    }
+    if (!nullToAbsent || stage != null) {
+      map['stage'] = Variable<String>(stage);
+    }
+    if (!nullToAbsent || progress != null) {
+      map['progress'] = Variable<double>(progress);
+    }
+    map['attempts'] = Variable<int>(attempts);
+    map['interruptions'] = Variable<int>(interruptions);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  OutboxAttachmentDataCompanion toCompanion(bool nullToAbsent) {
+    return OutboxAttachmentDataCompanion(
+      id: Value(id),
+      chatOutboxIdKey: chatOutboxIdKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chatOutboxIdKey),
+      smsOutboxIdKey: smsOutboxIdKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(smsOutboxIdKey),
+      groupMmsOutboxIdKey: groupMmsOutboxIdKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupMmsOutboxIdKey),
+      position: Value(position),
+      kind: Value(kind),
+      fileName: fileName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fileName),
+      sourcePath: sourcePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePath),
+      preparedPath: preparedPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(preparedPath),
+      thumbnailPath: thumbnailPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailPath),
+      contentType: contentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentType),
+      size: size == null && nullToAbsent ? const Value.absent() : Value(size),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      preview: preview == null && nullToAbsent
+          ? const Value.absent()
+          : Value(preview),
+      waveform: waveform == null && nullToAbsent
+          ? const Value.absent()
+          : Value(waveform),
+      thumbnailWidth: thumbnailWidth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailWidth),
+      thumbnailHeight: thumbnailHeight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailHeight),
+      attachmentId: attachmentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attachmentId),
+      failure: failure == null && nullToAbsent
+          ? const Value.absent()
+          : Value(failure),
+      stage: stage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stage),
+      progress: progress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(progress),
+      attempts: Value(attempts),
+      interruptions: Value(interruptions),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory OutboxAttachmentData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxAttachmentData(
+      id: serializer.fromJson<String>(json['id']),
+      chatOutboxIdKey: serializer.fromJson<String?>(json['chatOutboxIdKey']),
+      smsOutboxIdKey: serializer.fromJson<String?>(json['smsOutboxIdKey']),
+      groupMmsOutboxIdKey: serializer.fromJson<String?>(
+        json['groupMmsOutboxIdKey'],
+      ),
+      position: serializer.fromJson<int>(json['position']),
+      kind: serializer.fromJson<String>(json['kind']),
+      fileName: serializer.fromJson<String?>(json['fileName']),
+      sourcePath: serializer.fromJson<String?>(json['sourcePath']),
+      preparedPath: serializer.fromJson<String?>(json['preparedPath']),
+      thumbnailPath: serializer.fromJson<String?>(json['thumbnailPath']),
+      contentType: serializer.fromJson<String?>(json['contentType']),
+      size: serializer.fromJson<int?>(json['size']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      preview: serializer.fromJson<String?>(json['preview']),
+      waveform: serializer.fromJson<String?>(json['waveform']),
+      thumbnailWidth: serializer.fromJson<int?>(json['thumbnailWidth']),
+      thumbnailHeight: serializer.fromJson<int?>(json['thumbnailHeight']),
+      attachmentId: serializer.fromJson<String?>(json['attachmentId']),
+      failure: serializer.fromJson<String?>(json['failure']),
+      stage: serializer.fromJson<String?>(json['stage']),
+      progress: serializer.fromJson<double?>(json['progress']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      interruptions: serializer.fromJson<int>(json['interruptions']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'chatOutboxIdKey': serializer.toJson<String?>(chatOutboxIdKey),
+      'smsOutboxIdKey': serializer.toJson<String?>(smsOutboxIdKey),
+      'groupMmsOutboxIdKey': serializer.toJson<String?>(groupMmsOutboxIdKey),
+      'position': serializer.toJson<int>(position),
+      'kind': serializer.toJson<String>(kind),
+      'fileName': serializer.toJson<String?>(fileName),
+      'sourcePath': serializer.toJson<String?>(sourcePath),
+      'preparedPath': serializer.toJson<String?>(preparedPath),
+      'thumbnailPath': serializer.toJson<String?>(thumbnailPath),
+      'contentType': serializer.toJson<String?>(contentType),
+      'size': serializer.toJson<int?>(size),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'preview': serializer.toJson<String?>(preview),
+      'waveform': serializer.toJson<String?>(waveform),
+      'thumbnailWidth': serializer.toJson<int?>(thumbnailWidth),
+      'thumbnailHeight': serializer.toJson<int?>(thumbnailHeight),
+      'attachmentId': serializer.toJson<String?>(attachmentId),
+      'failure': serializer.toJson<String?>(failure),
+      'stage': serializer.toJson<String?>(stage),
+      'progress': serializer.toJson<double?>(progress),
+      'attempts': serializer.toJson<int>(attempts),
+      'interruptions': serializer.toJson<int>(interruptions),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  OutboxAttachmentData copyWith({
+    String? id,
+    Value<String?> chatOutboxIdKey = const Value.absent(),
+    Value<String?> smsOutboxIdKey = const Value.absent(),
+    Value<String?> groupMmsOutboxIdKey = const Value.absent(),
+    int? position,
+    String? kind,
+    Value<String?> fileName = const Value.absent(),
+    Value<String?> sourcePath = const Value.absent(),
+    Value<String?> preparedPath = const Value.absent(),
+    Value<String?> thumbnailPath = const Value.absent(),
+    Value<String?> contentType = const Value.absent(),
+    Value<int?> size = const Value.absent(),
+    Value<int?> width = const Value.absent(),
+    Value<int?> height = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<String?> preview = const Value.absent(),
+    Value<String?> waveform = const Value.absent(),
+    Value<int?> thumbnailWidth = const Value.absent(),
+    Value<int?> thumbnailHeight = const Value.absent(),
+    Value<String?> attachmentId = const Value.absent(),
+    Value<String?> failure = const Value.absent(),
+    Value<String?> stage = const Value.absent(),
+    Value<double?> progress = const Value.absent(),
+    int? attempts,
+    int? interruptions,
+    DateTime? createdAt,
+  }) => OutboxAttachmentData(
+    id: id ?? this.id,
+    chatOutboxIdKey: chatOutboxIdKey.present
+        ? chatOutboxIdKey.value
+        : this.chatOutboxIdKey,
+    smsOutboxIdKey: smsOutboxIdKey.present
+        ? smsOutboxIdKey.value
+        : this.smsOutboxIdKey,
+    groupMmsOutboxIdKey: groupMmsOutboxIdKey.present
+        ? groupMmsOutboxIdKey.value
+        : this.groupMmsOutboxIdKey,
+    position: position ?? this.position,
+    kind: kind ?? this.kind,
+    fileName: fileName.present ? fileName.value : this.fileName,
+    sourcePath: sourcePath.present ? sourcePath.value : this.sourcePath,
+    preparedPath: preparedPath.present ? preparedPath.value : this.preparedPath,
+    thumbnailPath: thumbnailPath.present
+        ? thumbnailPath.value
+        : this.thumbnailPath,
+    contentType: contentType.present ? contentType.value : this.contentType,
+    size: size.present ? size.value : this.size,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    preview: preview.present ? preview.value : this.preview,
+    waveform: waveform.present ? waveform.value : this.waveform,
+    thumbnailWidth: thumbnailWidth.present
+        ? thumbnailWidth.value
+        : this.thumbnailWidth,
+    thumbnailHeight: thumbnailHeight.present
+        ? thumbnailHeight.value
+        : this.thumbnailHeight,
+    attachmentId: attachmentId.present ? attachmentId.value : this.attachmentId,
+    failure: failure.present ? failure.value : this.failure,
+    stage: stage.present ? stage.value : this.stage,
+    progress: progress.present ? progress.value : this.progress,
+    attempts: attempts ?? this.attempts,
+    interruptions: interruptions ?? this.interruptions,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  OutboxAttachmentData copyWithCompanion(OutboxAttachmentDataCompanion data) {
+    return OutboxAttachmentData(
+      id: data.id.present ? data.id.value : this.id,
+      chatOutboxIdKey: data.chatOutboxIdKey.present
+          ? data.chatOutboxIdKey.value
+          : this.chatOutboxIdKey,
+      smsOutboxIdKey: data.smsOutboxIdKey.present
+          ? data.smsOutboxIdKey.value
+          : this.smsOutboxIdKey,
+      groupMmsOutboxIdKey: data.groupMmsOutboxIdKey.present
+          ? data.groupMmsOutboxIdKey.value
+          : this.groupMmsOutboxIdKey,
+      position: data.position.present ? data.position.value : this.position,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
+      preparedPath: data.preparedPath.present
+          ? data.preparedPath.value
+          : this.preparedPath,
+      thumbnailPath: data.thumbnailPath.present
+          ? data.thumbnailPath.value
+          : this.thumbnailPath,
+      contentType: data.contentType.present
+          ? data.contentType.value
+          : this.contentType,
+      size: data.size.present ? data.size.value : this.size,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      preview: data.preview.present ? data.preview.value : this.preview,
+      waveform: data.waveform.present ? data.waveform.value : this.waveform,
+      thumbnailWidth: data.thumbnailWidth.present
+          ? data.thumbnailWidth.value
+          : this.thumbnailWidth,
+      thumbnailHeight: data.thumbnailHeight.present
+          ? data.thumbnailHeight.value
+          : this.thumbnailHeight,
+      attachmentId: data.attachmentId.present
+          ? data.attachmentId.value
+          : this.attachmentId,
+      failure: data.failure.present ? data.failure.value : this.failure,
+      stage: data.stage.present ? data.stage.value : this.stage,
+      progress: data.progress.present ? data.progress.value : this.progress,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      interruptions: data.interruptions.present
+          ? data.interruptions.value
+          : this.interruptions,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxAttachmentData(')
+          ..write('id: $id, ')
+          ..write('chatOutboxIdKey: $chatOutboxIdKey, ')
+          ..write('smsOutboxIdKey: $smsOutboxIdKey, ')
+          ..write('groupMmsOutboxIdKey: $groupMmsOutboxIdKey, ')
+          ..write('position: $position, ')
+          ..write('kind: $kind, ')
+          ..write('fileName: $fileName, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('preparedPath: $preparedPath, ')
+          ..write('thumbnailPath: $thumbnailPath, ')
+          ..write('contentType: $contentType, ')
+          ..write('size: $size, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('preview: $preview, ')
+          ..write('waveform: $waveform, ')
+          ..write('thumbnailWidth: $thumbnailWidth, ')
+          ..write('thumbnailHeight: $thumbnailHeight, ')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('failure: $failure, ')
+          ..write('stage: $stage, ')
+          ..write('progress: $progress, ')
+          ..write('attempts: $attempts, ')
+          ..write('interruptions: $interruptions, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    chatOutboxIdKey,
+    smsOutboxIdKey,
+    groupMmsOutboxIdKey,
+    position,
+    kind,
+    fileName,
+    sourcePath,
+    preparedPath,
+    thumbnailPath,
+    contentType,
+    size,
+    width,
+    height,
+    durationMs,
+    preview,
+    waveform,
+    thumbnailWidth,
+    thumbnailHeight,
+    attachmentId,
+    failure,
+    stage,
+    progress,
+    attempts,
+    interruptions,
+    createdAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxAttachmentData &&
+          other.id == this.id &&
+          other.chatOutboxIdKey == this.chatOutboxIdKey &&
+          other.smsOutboxIdKey == this.smsOutboxIdKey &&
+          other.groupMmsOutboxIdKey == this.groupMmsOutboxIdKey &&
+          other.position == this.position &&
+          other.kind == this.kind &&
+          other.fileName == this.fileName &&
+          other.sourcePath == this.sourcePath &&
+          other.preparedPath == this.preparedPath &&
+          other.thumbnailPath == this.thumbnailPath &&
+          other.contentType == this.contentType &&
+          other.size == this.size &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.durationMs == this.durationMs &&
+          other.preview == this.preview &&
+          other.waveform == this.waveform &&
+          other.thumbnailWidth == this.thumbnailWidth &&
+          other.thumbnailHeight == this.thumbnailHeight &&
+          other.attachmentId == this.attachmentId &&
+          other.failure == this.failure &&
+          other.stage == this.stage &&
+          other.progress == this.progress &&
+          other.attempts == this.attempts &&
+          other.interruptions == this.interruptions &&
+          other.createdAt == this.createdAt);
+}
+
+class OutboxAttachmentDataCompanion
+    extends UpdateCompanion<OutboxAttachmentData> {
+  final Value<String> id;
+  final Value<String?> chatOutboxIdKey;
+  final Value<String?> smsOutboxIdKey;
+  final Value<String?> groupMmsOutboxIdKey;
+  final Value<int> position;
+  final Value<String> kind;
+  final Value<String?> fileName;
+  final Value<String?> sourcePath;
+  final Value<String?> preparedPath;
+  final Value<String?> thumbnailPath;
+  final Value<String?> contentType;
+  final Value<int?> size;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<int?> durationMs;
+  final Value<String?> preview;
+  final Value<String?> waveform;
+  final Value<int?> thumbnailWidth;
+  final Value<int?> thumbnailHeight;
+  final Value<String?> attachmentId;
+  final Value<String?> failure;
+  final Value<String?> stage;
+  final Value<double?> progress;
+  final Value<int> attempts;
+  final Value<int> interruptions;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const OutboxAttachmentDataCompanion({
+    this.id = const Value.absent(),
+    this.chatOutboxIdKey = const Value.absent(),
+    this.smsOutboxIdKey = const Value.absent(),
+    this.groupMmsOutboxIdKey = const Value.absent(),
+    this.position = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.preparedPath = const Value.absent(),
+    this.thumbnailPath = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.size = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.preview = const Value.absent(),
+    this.waveform = const Value.absent(),
+    this.thumbnailWidth = const Value.absent(),
+    this.thumbnailHeight = const Value.absent(),
+    this.attachmentId = const Value.absent(),
+    this.failure = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.interruptions = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OutboxAttachmentDataCompanion.insert({
+    required String id,
+    this.chatOutboxIdKey = const Value.absent(),
+    this.smsOutboxIdKey = const Value.absent(),
+    this.groupMmsOutboxIdKey = const Value.absent(),
+    required int position,
+    required String kind,
+    this.fileName = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.preparedPath = const Value.absent(),
+    this.thumbnailPath = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.size = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.preview = const Value.absent(),
+    this.waveform = const Value.absent(),
+    this.thumbnailWidth = const Value.absent(),
+    this.thumbnailHeight = const Value.absent(),
+    this.attachmentId = const Value.absent(),
+    this.failure = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.interruptions = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       position = Value(position),
+       kind = Value(kind),
+       createdAt = Value(createdAt);
+  static Insertable<OutboxAttachmentData> custom({
+    Expression<String>? id,
+    Expression<String>? chatOutboxIdKey,
+    Expression<String>? smsOutboxIdKey,
+    Expression<String>? groupMmsOutboxIdKey,
+    Expression<int>? position,
+    Expression<String>? kind,
+    Expression<String>? fileName,
+    Expression<String>? sourcePath,
+    Expression<String>? preparedPath,
+    Expression<String>? thumbnailPath,
+    Expression<String>? contentType,
+    Expression<int>? size,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<int>? durationMs,
+    Expression<String>? preview,
+    Expression<String>? waveform,
+    Expression<int>? thumbnailWidth,
+    Expression<int>? thumbnailHeight,
+    Expression<String>? attachmentId,
+    Expression<String>? failure,
+    Expression<String>? stage,
+    Expression<double>? progress,
+    Expression<int>? attempts,
+    Expression<int>? interruptions,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (chatOutboxIdKey != null) 'chat_outbox_id_key': chatOutboxIdKey,
+      if (smsOutboxIdKey != null) 'sms_outbox_id_key': smsOutboxIdKey,
+      if (groupMmsOutboxIdKey != null)
+        'group_mms_outbox_id_key': groupMmsOutboxIdKey,
+      if (position != null) 'position': position,
+      if (kind != null) 'kind': kind,
+      if (fileName != null) 'file_name': fileName,
+      if (sourcePath != null) 'source_path': sourcePath,
+      if (preparedPath != null) 'prepared_path': preparedPath,
+      if (thumbnailPath != null) 'thumbnail_path': thumbnailPath,
+      if (contentType != null) 'content_type': contentType,
+      if (size != null) 'size': size,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (preview != null) 'preview': preview,
+      if (waveform != null) 'waveform': waveform,
+      if (thumbnailWidth != null) 'thumbnail_width': thumbnailWidth,
+      if (thumbnailHeight != null) 'thumbnail_height': thumbnailHeight,
+      if (attachmentId != null) 'attachment_id': attachmentId,
+      if (failure != null) 'failure': failure,
+      if (stage != null) 'stage': stage,
+      if (progress != null) 'progress': progress,
+      if (attempts != null) 'attempts': attempts,
+      if (interruptions != null) 'interruptions': interruptions,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OutboxAttachmentDataCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? chatOutboxIdKey,
+    Value<String?>? smsOutboxIdKey,
+    Value<String?>? groupMmsOutboxIdKey,
+    Value<int>? position,
+    Value<String>? kind,
+    Value<String?>? fileName,
+    Value<String?>? sourcePath,
+    Value<String?>? preparedPath,
+    Value<String?>? thumbnailPath,
+    Value<String?>? contentType,
+    Value<int?>? size,
+    Value<int?>? width,
+    Value<int?>? height,
+    Value<int?>? durationMs,
+    Value<String?>? preview,
+    Value<String?>? waveform,
+    Value<int?>? thumbnailWidth,
+    Value<int?>? thumbnailHeight,
+    Value<String?>? attachmentId,
+    Value<String?>? failure,
+    Value<String?>? stage,
+    Value<double?>? progress,
+    Value<int>? attempts,
+    Value<int>? interruptions,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return OutboxAttachmentDataCompanion(
+      id: id ?? this.id,
+      chatOutboxIdKey: chatOutboxIdKey ?? this.chatOutboxIdKey,
+      smsOutboxIdKey: smsOutboxIdKey ?? this.smsOutboxIdKey,
+      groupMmsOutboxIdKey: groupMmsOutboxIdKey ?? this.groupMmsOutboxIdKey,
+      position: position ?? this.position,
+      kind: kind ?? this.kind,
+      fileName: fileName ?? this.fileName,
+      sourcePath: sourcePath ?? this.sourcePath,
+      preparedPath: preparedPath ?? this.preparedPath,
+      thumbnailPath: thumbnailPath ?? this.thumbnailPath,
+      contentType: contentType ?? this.contentType,
+      size: size ?? this.size,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      durationMs: durationMs ?? this.durationMs,
+      preview: preview ?? this.preview,
+      waveform: waveform ?? this.waveform,
+      thumbnailWidth: thumbnailWidth ?? this.thumbnailWidth,
+      thumbnailHeight: thumbnailHeight ?? this.thumbnailHeight,
+      attachmentId: attachmentId ?? this.attachmentId,
+      failure: failure ?? this.failure,
+      stage: stage ?? this.stage,
+      progress: progress ?? this.progress,
+      attempts: attempts ?? this.attempts,
+      interruptions: interruptions ?? this.interruptions,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (chatOutboxIdKey.present) {
+      map['chat_outbox_id_key'] = Variable<String>(chatOutboxIdKey.value);
+    }
+    if (smsOutboxIdKey.present) {
+      map['sms_outbox_id_key'] = Variable<String>(smsOutboxIdKey.value);
+    }
+    if (groupMmsOutboxIdKey.present) {
+      map['group_mms_outbox_id_key'] = Variable<String>(
+        groupMmsOutboxIdKey.value,
+      );
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
+    if (preparedPath.present) {
+      map['prepared_path'] = Variable<String>(preparedPath.value);
+    }
+    if (thumbnailPath.present) {
+      map['thumbnail_path'] = Variable<String>(thumbnailPath.value);
+    }
+    if (contentType.present) {
+      map['content_type'] = Variable<String>(contentType.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (preview.present) {
+      map['preview'] = Variable<String>(preview.value);
+    }
+    if (waveform.present) {
+      map['waveform'] = Variable<String>(waveform.value);
+    }
+    if (thumbnailWidth.present) {
+      map['thumbnail_width'] = Variable<int>(thumbnailWidth.value);
+    }
+    if (thumbnailHeight.present) {
+      map['thumbnail_height'] = Variable<int>(thumbnailHeight.value);
+    }
+    if (attachmentId.present) {
+      map['attachment_id'] = Variable<String>(attachmentId.value);
+    }
+    if (failure.present) {
+      map['failure'] = Variable<String>(failure.value);
+    }
+    if (stage.present) {
+      map['stage'] = Variable<String>(stage.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<double>(progress.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (interruptions.present) {
+      map['interruptions'] = Variable<int>(interruptions.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxAttachmentDataCompanion(')
+          ..write('id: $id, ')
+          ..write('chatOutboxIdKey: $chatOutboxIdKey, ')
+          ..write('smsOutboxIdKey: $smsOutboxIdKey, ')
+          ..write('groupMmsOutboxIdKey: $groupMmsOutboxIdKey, ')
+          ..write('position: $position, ')
+          ..write('kind: $kind, ')
+          ..write('fileName: $fileName, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('preparedPath: $preparedPath, ')
+          ..write('thumbnailPath: $thumbnailPath, ')
+          ..write('contentType: $contentType, ')
+          ..write('size: $size, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('preview: $preview, ')
+          ..write('waveform: $waveform, ')
+          ..write('thumbnailWidth: $thumbnailWidth, ')
+          ..write('thumbnailHeight: $thumbnailHeight, ')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('failure: $failure, ')
+          ..write('stage: $stage, ')
+          ..write('progress: $progress, ')
+          ..write('attempts: $attempts, ')
+          ..write('interruptions: $interruptions, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -11350,6 +17655,18 @@ class $ActiveMessageNotificationsTableTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<ConversationKindEnum, String>
+  kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ConversationKindEnum>(
+        $ActiveMessageNotificationsTableTable.$converterkind,
+      );
   static const VerificationMeta _messageIdMeta = const VerificationMeta(
     'messageId',
   );
@@ -11402,6 +17719,7 @@ class $ActiveMessageNotificationsTableTable
   @override
   List<GeneratedColumn> get $columns => [
     notificationId,
+    kind,
     messageId,
     conversationId,
     title,
@@ -11490,6 +17808,12 @@ class $ActiveMessageNotificationsTableTable
         DriftSqlType.string,
         data['${effectivePrefix}notification_id'],
       )!,
+      kind: $ActiveMessageNotificationsTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
       messageId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}message_id'],
@@ -11517,11 +17841,20 @@ class $ActiveMessageNotificationsTableTable
   $ActiveMessageNotificationsTableTable createAlias(String alias) {
     return $ActiveMessageNotificationsTableTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<ConversationKindEnum, String, String>
+  $converterkind = const EnumNameConverter<ConversationKindEnum>(
+    ConversationKindEnum.values,
+  );
 }
 
 class ActiveMessageNotificationData extends DataClass
     implements Insertable<ActiveMessageNotificationData> {
   final String notificationId;
+
+  /// The kind of conversation the ids below belong to: a chat, an SMS
+  /// conversation and a group can share an id.
+  final ConversationKindEnum kind;
   final int messageId;
   final int conversationId;
   final String title;
@@ -11529,6 +17862,7 @@ class ActiveMessageNotificationData extends DataClass
   final DateTime time;
   const ActiveMessageNotificationData({
     required this.notificationId,
+    required this.kind,
     required this.messageId,
     required this.conversationId,
     required this.title,
@@ -11539,6 +17873,11 @@ class ActiveMessageNotificationData extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['notification_id'] = Variable<String>(notificationId);
+    {
+      map['kind'] = Variable<String>(
+        $ActiveMessageNotificationsTableTable.$converterkind.toSql(kind),
+      );
+    }
     map['message_id'] = Variable<int>(messageId);
     map['conversation_id'] = Variable<int>(conversationId);
     map['title'] = Variable<String>(title);
@@ -11550,6 +17889,7 @@ class ActiveMessageNotificationData extends DataClass
   ActiveMessageNotificationDataCompanion toCompanion(bool nullToAbsent) {
     return ActiveMessageNotificationDataCompanion(
       notificationId: Value(notificationId),
+      kind: Value(kind),
       messageId: Value(messageId),
       conversationId: Value(conversationId),
       title: Value(title),
@@ -11565,6 +17905,9 @@ class ActiveMessageNotificationData extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ActiveMessageNotificationData(
       notificationId: serializer.fromJson<String>(json['notificationId']),
+      kind: $ActiveMessageNotificationsTableTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
       messageId: serializer.fromJson<int>(json['messageId']),
       conversationId: serializer.fromJson<int>(json['conversationId']),
       title: serializer.fromJson<String>(json['title']),
@@ -11577,6 +17920,9 @@ class ActiveMessageNotificationData extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'notificationId': serializer.toJson<String>(notificationId),
+      'kind': serializer.toJson<String>(
+        $ActiveMessageNotificationsTableTable.$converterkind.toJson(kind),
+      ),
       'messageId': serializer.toJson<int>(messageId),
       'conversationId': serializer.toJson<int>(conversationId),
       'title': serializer.toJson<String>(title),
@@ -11587,6 +17933,7 @@ class ActiveMessageNotificationData extends DataClass
 
   ActiveMessageNotificationData copyWith({
     String? notificationId,
+    ConversationKindEnum? kind,
     int? messageId,
     int? conversationId,
     String? title,
@@ -11594,6 +17941,7 @@ class ActiveMessageNotificationData extends DataClass
     DateTime? time,
   }) => ActiveMessageNotificationData(
     notificationId: notificationId ?? this.notificationId,
+    kind: kind ?? this.kind,
     messageId: messageId ?? this.messageId,
     conversationId: conversationId ?? this.conversationId,
     title: title ?? this.title,
@@ -11607,6 +17955,7 @@ class ActiveMessageNotificationData extends DataClass
       notificationId: data.notificationId.present
           ? data.notificationId.value
           : this.notificationId,
+      kind: data.kind.present ? data.kind.value : this.kind,
       messageId: data.messageId.present ? data.messageId.value : this.messageId,
       conversationId: data.conversationId.present
           ? data.conversationId.value
@@ -11621,6 +17970,7 @@ class ActiveMessageNotificationData extends DataClass
   String toString() {
     return (StringBuffer('ActiveMessageNotificationData(')
           ..write('notificationId: $notificationId, ')
+          ..write('kind: $kind, ')
           ..write('messageId: $messageId, ')
           ..write('conversationId: $conversationId, ')
           ..write('title: $title, ')
@@ -11631,13 +17981,21 @@ class ActiveMessageNotificationData extends DataClass
   }
 
   @override
-  int get hashCode =>
-      Object.hash(notificationId, messageId, conversationId, title, body, time);
+  int get hashCode => Object.hash(
+    notificationId,
+    kind,
+    messageId,
+    conversationId,
+    title,
+    body,
+    time,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ActiveMessageNotificationData &&
           other.notificationId == this.notificationId &&
+          other.kind == this.kind &&
           other.messageId == this.messageId &&
           other.conversationId == this.conversationId &&
           other.title == this.title &&
@@ -11648,6 +18006,7 @@ class ActiveMessageNotificationData extends DataClass
 class ActiveMessageNotificationDataCompanion
     extends UpdateCompanion<ActiveMessageNotificationData> {
   final Value<String> notificationId;
+  final Value<ConversationKindEnum> kind;
   final Value<int> messageId;
   final Value<int> conversationId;
   final Value<String> title;
@@ -11656,6 +18015,7 @@ class ActiveMessageNotificationDataCompanion
   final Value<int> rowid;
   const ActiveMessageNotificationDataCompanion({
     this.notificationId = const Value.absent(),
+    this.kind = const Value.absent(),
     this.messageId = const Value.absent(),
     this.conversationId = const Value.absent(),
     this.title = const Value.absent(),
@@ -11665,6 +18025,7 @@ class ActiveMessageNotificationDataCompanion
   });
   ActiveMessageNotificationDataCompanion.insert({
     required String notificationId,
+    required ConversationKindEnum kind,
     required int messageId,
     required int conversationId,
     required String title,
@@ -11672,6 +18033,7 @@ class ActiveMessageNotificationDataCompanion
     required DateTime time,
     this.rowid = const Value.absent(),
   }) : notificationId = Value(notificationId),
+       kind = Value(kind),
        messageId = Value(messageId),
        conversationId = Value(conversationId),
        title = Value(title),
@@ -11679,6 +18041,7 @@ class ActiveMessageNotificationDataCompanion
        time = Value(time);
   static Insertable<ActiveMessageNotificationData> custom({
     Expression<String>? notificationId,
+    Expression<String>? kind,
     Expression<int>? messageId,
     Expression<int>? conversationId,
     Expression<String>? title,
@@ -11688,6 +18051,7 @@ class ActiveMessageNotificationDataCompanion
   }) {
     return RawValuesInsertable({
       if (notificationId != null) 'notification_id': notificationId,
+      if (kind != null) 'kind': kind,
       if (messageId != null) 'message_id': messageId,
       if (conversationId != null) 'conversation_id': conversationId,
       if (title != null) 'title': title,
@@ -11699,6 +18063,7 @@ class ActiveMessageNotificationDataCompanion
 
   ActiveMessageNotificationDataCompanion copyWith({
     Value<String>? notificationId,
+    Value<ConversationKindEnum>? kind,
     Value<int>? messageId,
     Value<int>? conversationId,
     Value<String>? title,
@@ -11708,6 +18073,7 @@ class ActiveMessageNotificationDataCompanion
   }) {
     return ActiveMessageNotificationDataCompanion(
       notificationId: notificationId ?? this.notificationId,
+      kind: kind ?? this.kind,
       messageId: messageId ?? this.messageId,
       conversationId: conversationId ?? this.conversationId,
       title: title ?? this.title,
@@ -11722,6 +18088,11 @@ class ActiveMessageNotificationDataCompanion
     final map = <String, Expression>{};
     if (notificationId.present) {
       map['notification_id'] = Variable<String>(notificationId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ActiveMessageNotificationsTableTable.$converterkind.toSql(kind.value),
+      );
     }
     if (messageId.present) {
       map['message_id'] = Variable<int>(messageId.value);
@@ -11748,6 +18119,7 @@ class ActiveMessageNotificationDataCompanion
   String toString() {
     return (StringBuffer('ActiveMessageNotificationDataCompanion(')
           ..write('notificationId: $notificationId, ')
+          ..write('kind: $kind, ')
           ..write('messageId: $messageId, ')
           ..write('conversationId: $conversationId, ')
           ..write('title: $title, ')
@@ -15852,6 +22224,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SmsOutboxMessageDeleteTableTable(this);
   late final $SmsOutboxReadCursorsTableTable smsOutboxReadCursorsTable =
       $SmsOutboxReadCursorsTableTable(this);
+  late final $GroupMmsConversationsTableTable groupMmsConversationsTable =
+      $GroupMmsConversationsTableTable(this);
+  late final $GroupMmsConversationUserSettingsTableTable
+  groupMmsConversationUserSettingsTable =
+      $GroupMmsConversationUserSettingsTableTable(this);
+  late final $GroupMmsMessagesTableTable groupMmsMessagesTable =
+      $GroupMmsMessagesTableTable(this);
+  late final $GroupMmsMessageSyncCursorTableTable
+  groupMmsMessageSyncCursorTable = $GroupMmsMessageSyncCursorTableTable(this);
+  late final $GroupMmsMessageReadCursorTableTable
+  groupMmsMessageReadCursorTable = $GroupMmsMessageReadCursorTableTable(this);
+  late final $GroupMmsOutboxMessagesTableTable groupMmsOutboxMessagesTable =
+      $GroupMmsOutboxMessagesTableTable(this);
+  late final $GroupMmsOutboxReadCursorsTableTable
+  groupMmsOutboxReadCursorsTable = $GroupMmsOutboxReadCursorsTableTable(this);
+  late final $ConversationOutboxActionsTableTable
+  conversationOutboxActionsTable = $ConversationOutboxActionsTableTable(this);
+  late final $MessageAttachmentsTableTable messageAttachmentsTable =
+      $MessageAttachmentsTableTable(this);
+  late final $OutboxAttachmentsTableTable outboxAttachmentsTable =
+      $OutboxAttachmentsTableTable(this);
   late final $SipSubscriptionsTableTable sipSubscriptionsTable =
       $SipSubscriptionsTableTable(this);
   late final $SipSubscriptionsOutboxTableTable sipSubscriptionsOutboxTable =
@@ -15873,6 +22266,48 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CdrTableTable cdrTable = $CdrTableTable(this);
   late final $CdrSyncCursorTableTable cdrSyncCursorTable =
       $CdrSyncCursorTableTable(this);
+  late final Index chatMembersChat = Index(
+    'chat_members_chat',
+    'CREATE INDEX chat_members_chat ON chat_members (chat_id)',
+  );
+  late final Index chatMessagesChatCreated = Index(
+    'chat_messages_chat_created',
+    'CREATE INDEX chat_messages_chat_created ON chat_messages (chat_id, created_at_remote_usec)',
+  );
+  late final Index smsMessagesConversationCreated = Index(
+    'sms_messages_conversation_created',
+    'CREATE INDEX sms_messages_conversation_created ON sms_messages (conversation_id, created_at_remote_usec)',
+  );
+  late final Index groupMmsMessagesConversationCreated = Index(
+    'group_mms_messages_conversation_created',
+    'CREATE INDEX group_mms_messages_conversation_created ON group_mms_messages (conversation_id, created_at_remote_usec)',
+  );
+  late final Index messageAttachmentsChatMessage = Index(
+    'message_attachments_chat_message',
+    'CREATE INDEX message_attachments_chat_message ON message_attachments (chat_message_id)',
+  );
+  late final Index messageAttachmentsSmsMessage = Index(
+    'message_attachments_sms_message',
+    'CREATE INDEX message_attachments_sms_message ON message_attachments (sms_message_id)',
+  );
+  late final Index messageAttachmentsGroupMmsMessage = Index(
+    'message_attachments_group_mms_message',
+    'CREATE INDEX message_attachments_group_mms_message ON message_attachments (group_mms_message_id)',
+  );
+  late final Index outboxAttachmentsChatOutbox = Index(
+    'outbox_attachments_chat_outbox',
+    'CREATE INDEX outbox_attachments_chat_outbox ON outbox_attachments (chat_outbox_id_key)',
+  );
+  late final Index outboxAttachmentsSmsOutbox = Index(
+    'outbox_attachments_sms_outbox',
+    'CREATE INDEX outbox_attachments_sms_outbox ON outbox_attachments (sms_outbox_id_key)',
+  );
+  late final Index outboxAttachmentsGroupMmsOutbox = Index(
+    'outbox_attachments_group_mms_outbox',
+    'CREATE INDEX outbox_attachments_group_mms_outbox ON outbox_attachments (group_mms_outbox_id_key)',
+  );
+  late final ConversationOutboxDao conversationOutboxDao =
+      ConversationOutboxDao(this as AppDatabase);
   late final ContactsDao contactsDao = ContactsDao(this as AppDatabase);
   late final ContactPhonesDao contactPhonesDao = ContactPhonesDao(
     this as AppDatabase,
@@ -15888,6 +22323,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final ChatsDao chatsDao = ChatsDao(this as AppDatabase);
   late final SmsDao smsDao = SmsDao(this as AppDatabase);
+  late final GroupMmsDao groupMmsDao = GroupMmsDao(this as AppDatabase);
+  late final AttachmentsDao attachmentsDao = AttachmentsDao(
+    this as AppDatabase,
+  );
   late final SipSubscriptionsDao sipSubscriptionsDao = SipSubscriptionsDao(
     this as AppDatabase,
   );
@@ -15931,6 +22370,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     smsOutboxMessagesTable,
     smsOutboxMessageDeleteTable,
     smsOutboxReadCursorsTable,
+    groupMmsConversationsTable,
+    groupMmsConversationUserSettingsTable,
+    groupMmsMessagesTable,
+    groupMmsMessageSyncCursorTable,
+    groupMmsMessageReadCursorTable,
+    groupMmsOutboxMessagesTable,
+    groupMmsOutboxReadCursorsTable,
+    conversationOutboxActionsTable,
+    messageAttachmentsTable,
+    outboxAttachmentsTable,
     sipSubscriptionsTable,
     sipSubscriptionsOutboxTable,
     userSmsNumbersTable,
@@ -15942,6 +22391,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dialogInfoTable,
     cdrTable,
     cdrSyncCursorTable,
+    chatMembersChat,
+    chatMessagesChatCreated,
+    smsMessagesConversationCreated,
+    groupMmsMessagesConversationCreated,
+    messageAttachmentsChatMessage,
+    messageAttachmentsSmsMessage,
+    messageAttachmentsGroupMmsMessage,
+    outboxAttachmentsChatOutbox,
+    outboxAttachmentsSmsOutbox,
+    outboxAttachmentsGroupMmsOutbox,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -16095,6 +22554,103 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('sms_outbox_read_cursors', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_conversations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate(
+          'group_mms_conversation_user_settings',
+          kind: UpdateKind.delete,
+        ),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_conversations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('group_mms_messages', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_conversations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('group_mms_message_sync_cursors', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_conversations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('group_mms_message_read_cursors', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_conversations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('group_mms_outbox_messages', kind: UpdateKind.update),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_conversations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('group_mms_outbox_read_cursors', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'chat_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('message_attachments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sms_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('message_attachments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('message_attachments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'chat_outbox_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('outbox_attachments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sms_outbox_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('outbox_attachments', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'group_mms_outbox_messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('outbox_attachments', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -20066,6 +26622,31 @@ final class $$ChatMessagesTableTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<
+    $MessageAttachmentsTableTable,
+    List<MessageAttachmentData>
+  >
+  _messageAttachmentsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.messageAttachmentsTable,
+        aliasName: 'chat_messages__id__message_attachments__chat_message_id',
+      );
+
+  $$MessageAttachmentsTableTableProcessedTableManager
+  get messageAttachmentsTableRefs {
+    final manager = $$MessageAttachmentsTableTableTableManager(
+      $_db,
+      $_db.messageAttachmentsTable,
+    ).filter((f) => f.chatMessageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _messageAttachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ChatMessagesTableTableFilterComposer
@@ -20153,6 +26734,32 @@ class $$ChatMessagesTableTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> messageAttachmentsTableRefs(
+    Expression<bool> Function($$MessageAttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$MessageAttachmentsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageAttachmentsTable,
+          getReferencedColumn: (t) => t.chatMessageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageAttachmentsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.messageAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
   }
 }
 
@@ -20318,6 +26925,33 @@ class $$ChatMessagesTableTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> messageAttachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$MessageAttachmentsTableTableAnnotationComposer a)
+    f,
+  ) {
+    final $$MessageAttachmentsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageAttachmentsTable,
+          getReferencedColumn: (t) => t.chatMessageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageAttachmentsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.messageAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ChatMessagesTableTableTableManager
@@ -20333,7 +26967,10 @@ class $$ChatMessagesTableTableTableManager
           $$ChatMessagesTableTableUpdateCompanionBuilder,
           (ChatMessageData, $$ChatMessagesTableTableReferences),
           ChatMessageData,
-          PrefetchHooks Function({bool chatId})
+          PrefetchHooks Function({
+            bool chatId,
+            bool messageAttachmentsTableRefs,
+          })
         > {
   $$ChatMessagesTableTableTableManager(
     _$AppDatabase db,
@@ -20415,49 +27052,73 @@ class $$ChatMessagesTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({chatId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (chatId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.chatId,
-                                referencedTable:
-                                    $$ChatMessagesTableTableReferences
-                                        ._chatIdTable(db),
-                                referencedColumn:
-                                    $$ChatMessagesTableTableReferences
-                                        ._chatIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({chatId = false, messageAttachmentsTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (messageAttachmentsTableRefs) db.messageAttachmentsTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (chatId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.chatId,
+                                    referencedTable:
+                                        $$ChatMessagesTableTableReferences
+                                            ._chatIdTable(db),
+                                    referencedColumn:
+                                        $$ChatMessagesTableTableReferences
+                                            ._chatIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (messageAttachmentsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ChatMessageData,
+                          $ChatMessagesTableTable,
+                          MessageAttachmentData,
+                          $MessageAttachmentsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChatMessagesTableTableReferences
+                              ._messageAttachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChatMessagesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).messageAttachmentsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'chat_message_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -20474,7 +27135,7 @@ typedef $$ChatMessagesTableTableProcessedTableManager =
       $$ChatMessagesTableTableUpdateCompanionBuilder,
       (ChatMessageData, $$ChatMessagesTableTableReferences),
       ChatMessageData,
-      PrefetchHooks Function({bool chatId})
+      PrefetchHooks Function({bool chatId, bool messageAttachmentsTableRefs})
     >;
 typedef $$ChatMessageSyncCursorTableTableCreateCompanionBuilder =
     ChatMessageSyncCursorDataCompanion Function({
@@ -21414,6 +28075,7 @@ typedef $$ChatOutboxMessageTableTableCreateCompanionBuilder =
       required String content,
       Value<int> sendAttempts,
       Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
       Value<DateTime?> createdAt,
       Value<int> rowid,
     });
@@ -21428,6 +28090,7 @@ typedef $$ChatOutboxMessageTableTableUpdateCompanionBuilder =
       Value<String> content,
       Value<int> sendAttempts,
       Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
       Value<DateTime?> createdAt,
       Value<int> rowid,
     });
@@ -21459,6 +28122,38 @@ final class $$ChatOutboxMessageTableTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $OutboxAttachmentsTableTable,
+    List<OutboxAttachmentData>
+  >
+  _outboxAttachmentsTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.outboxAttachmentsTable,
+    aliasName:
+        'chat_outbox_messages__id_key__outbox_attachments__chat_outbox_id_key',
+  );
+
+  $$OutboxAttachmentsTableTableProcessedTableManager
+  get outboxAttachmentsTableRefs {
+    final manager =
+        $$OutboxAttachmentsTableTableTableManager(
+          $_db,
+          $_db.outboxAttachmentsTable,
+        ).filter(
+          (f) => f.chatOutboxIdKey.idKey.sqlEquals(
+            $_itemColumn<String>('id_key')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _outboxAttachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -21517,6 +28212,11 @@ class $$ChatOutboxMessageTableTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnFilters<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -21543,6 +28243,32 @@ class $$ChatOutboxMessageTableTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> outboxAttachmentsTableRefs(
+    Expression<bool> Function($$OutboxAttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$OutboxAttachmentsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idKey,
+          referencedTable: $db.outboxAttachmentsTable,
+          getReferencedColumn: (t) => t.chatOutboxIdKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxAttachmentsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.outboxAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
   }
 }
 
@@ -21592,6 +28318,11 @@ class $$ChatOutboxMessageTableTableOrderingComposer
 
   ColumnOrderings<String> get state => $composableBuilder(
     column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -21663,6 +28394,11 @@ class $$ChatOutboxMessageTableTableAnnotationComposer
   GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
 
+  GeneratedColumn<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -21688,6 +28424,32 @@ class $$ChatOutboxMessageTableTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> outboxAttachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$OutboxAttachmentsTableTableAnnotationComposer a) f,
+  ) {
+    final $$OutboxAttachmentsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idKey,
+          referencedTable: $db.outboxAttachmentsTable,
+          getReferencedColumn: (t) => t.chatOutboxIdKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxAttachmentsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.outboxAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ChatOutboxMessageTableTableTableManager
@@ -21703,7 +28465,7 @@ class $$ChatOutboxMessageTableTableTableManager
           $$ChatOutboxMessageTableTableUpdateCompanionBuilder,
           (ChatOutboxMessageData, $$ChatOutboxMessageTableTableReferences),
           ChatOutboxMessageData,
-          PrefetchHooks Function({bool chatId})
+          PrefetchHooks Function({bool chatId, bool outboxAttachmentsTableRefs})
         > {
   $$ChatOutboxMessageTableTableTableManager(
     _$AppDatabase db,
@@ -21738,6 +28500,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
                 Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatOutboxMessageDataCompanion(
@@ -21750,6 +28513,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 content: content,
                 sendAttempts: sendAttempts,
                 state: state,
+                failureCode: failureCode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -21764,6 +28528,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 required String content,
                 Value<int> sendAttempts = const Value.absent(),
                 Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChatOutboxMessageDataCompanion.insert(
@@ -21776,6 +28541,7 @@ class $$ChatOutboxMessageTableTableTableManager
                 content: content,
                 sendAttempts: sendAttempts,
                 state: state,
+                failureCode: failureCode,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -21790,49 +28556,74 @@ class $$ChatOutboxMessageTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({chatId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (chatId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.chatId,
-                                referencedTable:
-                                    $$ChatOutboxMessageTableTableReferences
-                                        ._chatIdTable(db),
-                                referencedColumn:
-                                    $$ChatOutboxMessageTableTableReferences
-                                        ._chatIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({chatId = false, outboxAttachmentsTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (outboxAttachmentsTableRefs) db.outboxAttachmentsTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (chatId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.chatId,
+                                    referencedTable:
+                                        $$ChatOutboxMessageTableTableReferences
+                                            ._chatIdTable(db),
+                                    referencedColumn:
+                                        $$ChatOutboxMessageTableTableReferences
+                                            ._chatIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (outboxAttachmentsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ChatOutboxMessageData,
+                          $ChatOutboxMessageTableTable,
+                          OutboxAttachmentData,
+                          $OutboxAttachmentsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$ChatOutboxMessageTableTableReferences
+                                  ._outboxAttachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChatOutboxMessageTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outboxAttachmentsTableRefs,
+                          currentColumn: 'id_key',
+                          referencedColumn: 'chat_outbox_id_key',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -21849,7 +28640,7 @@ typedef $$ChatOutboxMessageTableTableProcessedTableManager =
       $$ChatOutboxMessageTableTableUpdateCompanionBuilder,
       (ChatOutboxMessageData, $$ChatOutboxMessageTableTableReferences),
       ChatOutboxMessageData,
-      PrefetchHooks Function({bool chatId})
+      PrefetchHooks Function({bool chatId, bool outboxAttachmentsTableRefs})
     >;
 typedef $$ChatOutboxMessageEditTableTableCreateCompanionBuilder =
     ChatOutboxMessageEditDataCompanion Function({
@@ -24179,7 +30970,8 @@ typedef $$SmsMessagesTableTableCreateCompanionBuilder =
       required int conversationId,
       required String fromPhoneNumber,
       required String toPhoneNumber,
-      required SmsSendingStatusEnum sendingStatus,
+      required SendingStatusEnum sendingStatus,
+      Value<DeliveryFailureReasonEnum?> sendingFailure,
       required String content,
       required int createdAtRemoteUsec,
       required int updatedAtRemoteUsec,
@@ -24193,7 +30985,8 @@ typedef $$SmsMessagesTableTableUpdateCompanionBuilder =
       Value<int> conversationId,
       Value<String> fromPhoneNumber,
       Value<String> toPhoneNumber,
-      Value<SmsSendingStatusEnum> sendingStatus,
+      Value<SendingStatusEnum> sendingStatus,
+      Value<DeliveryFailureReasonEnum?> sendingFailure,
       Value<String> content,
       Value<int> createdAtRemoteUsec,
       Value<int> updatedAtRemoteUsec,
@@ -24225,6 +31018,31 @@ final class $$SmsMessagesTableTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $MessageAttachmentsTableTable,
+    List<MessageAttachmentData>
+  >
+  _messageAttachmentsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.messageAttachmentsTable,
+        aliasName: 'sms_messages__id__message_attachments__sms_message_id',
+      );
+
+  $$MessageAttachmentsTableTableProcessedTableManager
+  get messageAttachmentsTableRefs {
+    final manager = $$MessageAttachmentsTableTableTableManager(
+      $_db,
+      $_db.messageAttachmentsTable,
+    ).filter((f) => f.smsMessageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _messageAttachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -24263,13 +31081,19 @@ class $$SmsMessagesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<
-    SmsSendingStatusEnum,
-    SmsSendingStatusEnum,
-    String
-  >
+  ColumnWithTypeConverterFilters<SendingStatusEnum, SendingStatusEnum, String>
   get sendingStatus => $composableBuilder(
     column: $table.sendingStatus,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    DeliveryFailureReasonEnum?,
+    DeliveryFailureReasonEnum,
+    String
+  >
+  get sendingFailure => $composableBuilder(
+    column: $table.sendingFailure,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -24316,6 +31140,32 @@ class $$SmsMessagesTableTableFilterComposer
         );
     return composer;
   }
+
+  Expression<bool> messageAttachmentsTableRefs(
+    Expression<bool> Function($$MessageAttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$MessageAttachmentsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageAttachmentsTable,
+          getReferencedColumn: (t) => t.smsMessageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageAttachmentsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.messageAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SmsMessagesTableTableOrderingComposer
@@ -24354,6 +31204,11 @@ class $$SmsMessagesTableTableOrderingComposer
 
   ColumnOrderings<String> get sendingStatus => $composableBuilder(
     column: $table.sendingStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sendingFailure => $composableBuilder(
+    column: $table.sendingFailure,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -24432,9 +31287,15 @@ class $$SmsMessagesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumnWithTypeConverter<SmsSendingStatusEnum, String>
+  GeneratedColumnWithTypeConverter<SendingStatusEnum, String>
   get sendingStatus => $composableBuilder(
     column: $table.sendingStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DeliveryFailureReasonEnum?, String>
+  get sendingFailure => $composableBuilder(
+    column: $table.sendingFailure,
     builder: (column) => column,
   );
 
@@ -24479,6 +31340,33 @@ class $$SmsMessagesTableTableAnnotationComposer
         );
     return composer;
   }
+
+  Expression<T> messageAttachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$MessageAttachmentsTableTableAnnotationComposer a)
+    f,
+  ) {
+    final $$MessageAttachmentsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageAttachmentsTable,
+          getReferencedColumn: (t) => t.smsMessageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageAttachmentsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.messageAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SmsMessagesTableTableTableManager
@@ -24494,7 +31382,10 @@ class $$SmsMessagesTableTableTableManager
           $$SmsMessagesTableTableUpdateCompanionBuilder,
           (SmsMessageData, $$SmsMessagesTableTableReferences),
           SmsMessageData,
-          PrefetchHooks Function({bool conversationId})
+          PrefetchHooks Function({
+            bool conversationId,
+            bool messageAttachmentsTableRefs,
+          })
         > {
   $$SmsMessagesTableTableTableManager(
     _$AppDatabase db,
@@ -24517,7 +31408,8 @@ class $$SmsMessagesTableTableTableManager
                 Value<int> conversationId = const Value.absent(),
                 Value<String> fromPhoneNumber = const Value.absent(),
                 Value<String> toPhoneNumber = const Value.absent(),
-                Value<SmsSendingStatusEnum> sendingStatus =
+                Value<SendingStatusEnum> sendingStatus = const Value.absent(),
+                Value<DeliveryFailureReasonEnum?> sendingFailure =
                     const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> createdAtRemoteUsec = const Value.absent(),
@@ -24531,6 +31423,7 @@ class $$SmsMessagesTableTableTableManager
                 fromPhoneNumber: fromPhoneNumber,
                 toPhoneNumber: toPhoneNumber,
                 sendingStatus: sendingStatus,
+                sendingFailure: sendingFailure,
                 content: content,
                 createdAtRemoteUsec: createdAtRemoteUsec,
                 updatedAtRemoteUsec: updatedAtRemoteUsec,
@@ -24544,7 +31437,9 @@ class $$SmsMessagesTableTableTableManager
                 required int conversationId,
                 required String fromPhoneNumber,
                 required String toPhoneNumber,
-                required SmsSendingStatusEnum sendingStatus,
+                required SendingStatusEnum sendingStatus,
+                Value<DeliveryFailureReasonEnum?> sendingFailure =
+                    const Value.absent(),
                 required String content,
                 required int createdAtRemoteUsec,
                 required int updatedAtRemoteUsec,
@@ -24557,6 +31452,7 @@ class $$SmsMessagesTableTableTableManager
                 fromPhoneNumber: fromPhoneNumber,
                 toPhoneNumber: toPhoneNumber,
                 sendingStatus: sendingStatus,
+                sendingFailure: sendingFailure,
                 content: content,
                 createdAtRemoteUsec: createdAtRemoteUsec,
                 updatedAtRemoteUsec: updatedAtRemoteUsec,
@@ -24570,49 +31466,73 @@ class $$SmsMessagesTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({conversationId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (conversationId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.conversationId,
-                                referencedTable:
-                                    $$SmsMessagesTableTableReferences
-                                        ._conversationIdTable(db),
-                                referencedColumn:
-                                    $$SmsMessagesTableTableReferences
-                                        ._conversationIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({conversationId = false, messageAttachmentsTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (messageAttachmentsTableRefs) db.messageAttachmentsTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (conversationId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.conversationId,
+                                    referencedTable:
+                                        $$SmsMessagesTableTableReferences
+                                            ._conversationIdTable(db),
+                                    referencedColumn:
+                                        $$SmsMessagesTableTableReferences
+                                            ._conversationIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (messageAttachmentsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SmsMessageData,
+                          $SmsMessagesTableTable,
+                          MessageAttachmentData,
+                          $MessageAttachmentsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SmsMessagesTableTableReferences
+                              ._messageAttachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SmsMessagesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).messageAttachmentsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'sms_message_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -24629,7 +31549,10 @@ typedef $$SmsMessagesTableTableProcessedTableManager =
       $$SmsMessagesTableTableUpdateCompanionBuilder,
       (SmsMessageData, $$SmsMessagesTableTableReferences),
       SmsMessageData,
-      PrefetchHooks Function({bool conversationId})
+      PrefetchHooks Function({
+        bool conversationId,
+        bool messageAttachmentsTableRefs,
+      })
     >;
 typedef $$SmsMessageSyncCursorTableTableCreateCompanionBuilder =
     SmsMessageSyncCursorDataCompanion Function({
@@ -25276,6 +32199,9 @@ typedef $$SmsOutboxMessagesTableTableCreateCompanionBuilder =
       Value<String?> recepientId,
       required String content,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
+      Value<DateTime?> createdAt,
       Value<int> rowid,
     });
 typedef $$SmsOutboxMessagesTableTableUpdateCompanionBuilder =
@@ -25287,6 +32213,9 @@ typedef $$SmsOutboxMessagesTableTableUpdateCompanionBuilder =
       Value<String?> recepientId,
       Value<String> content,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
+      Value<DateTime?> createdAt,
       Value<int> rowid,
     });
 
@@ -25319,6 +32248,37 @@ final class $$SmsOutboxMessagesTableTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $OutboxAttachmentsTableTable,
+    List<OutboxAttachmentData>
+  >
+  _outboxAttachmentsTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.outboxAttachmentsTable,
+    aliasName:
+        'sms_outbox_messages__id_key__outbox_attachments__sms_outbox_id_key',
+  );
+
+  $$OutboxAttachmentsTableTableProcessedTableManager
+  get outboxAttachmentsTableRefs {
+    final manager =
+        $$OutboxAttachmentsTableTableTableManager(
+          $_db,
+          $_db.outboxAttachmentsTable,
+        ).filter(
+          (f) =>
+              f.smsOutboxIdKey.idKey.sqlEquals($_itemColumn<String>('id_key')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _outboxAttachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -25362,6 +32322,26 @@ class $$SmsOutboxMessagesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<
+    ChatOutboxDataState,
+    ChatOutboxDataState,
+    String
+  >
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$SmsConversationsTableTableFilterComposer get conversationId {
     final $$SmsConversationsTableTableFilterComposer composer =
         $composerBuilder(
@@ -25384,6 +32364,32 @@ class $$SmsOutboxMessagesTableTableFilterComposer
               ),
         );
     return composer;
+  }
+
+  Expression<bool> outboxAttachmentsTableRefs(
+    Expression<bool> Function($$OutboxAttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$OutboxAttachmentsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idKey,
+          referencedTable: $db.outboxAttachmentsTable,
+          getReferencedColumn: (t) => t.smsOutboxIdKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxAttachmentsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.outboxAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
   }
 }
 
@@ -25423,6 +32429,21 @@ class $$SmsOutboxMessagesTableTableOrderingComposer
 
   ColumnOrderings<int> get sendAttempts => $composableBuilder(
     column: $table.sendAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -25486,6 +32507,17 @@ class $$SmsOutboxMessagesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
   $$SmsConversationsTableTableAnnotationComposer get conversationId {
     final $$SmsConversationsTableTableAnnotationComposer composer =
         $composerBuilder(
@@ -25509,6 +32541,32 @@ class $$SmsOutboxMessagesTableTableAnnotationComposer
         );
     return composer;
   }
+
+  Expression<T> outboxAttachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$OutboxAttachmentsTableTableAnnotationComposer a) f,
+  ) {
+    final $$OutboxAttachmentsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idKey,
+          referencedTable: $db.outboxAttachmentsTable,
+          getReferencedColumn: (t) => t.smsOutboxIdKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxAttachmentsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.outboxAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SmsOutboxMessagesTableTableTableManager
@@ -25524,7 +32582,10 @@ class $$SmsOutboxMessagesTableTableTableManager
           $$SmsOutboxMessagesTableTableUpdateCompanionBuilder,
           (SmsOutboxMessageData, $$SmsOutboxMessagesTableTableReferences),
           SmsOutboxMessageData,
-          PrefetchHooks Function({bool conversationId})
+          PrefetchHooks Function({
+            bool conversationId,
+            bool outboxAttachmentsTableRefs,
+          })
         > {
   $$SmsOutboxMessagesTableTableTableManager(
     _$AppDatabase db,
@@ -25557,6 +32618,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 Value<String?> recepientId = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsOutboxMessageDataCompanion(
                 idKey: idKey,
@@ -25566,6 +32630,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 recepientId: recepientId,
                 content: content,
                 sendAttempts: sendAttempts,
+                state: state,
+                failureCode: failureCode,
+                createdAt: createdAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25577,6 +32644,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 Value<String?> recepientId = const Value.absent(),
                 required String content,
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsOutboxMessageDataCompanion.insert(
                 idKey: idKey,
@@ -25586,6 +32656,9 @@ class $$SmsOutboxMessagesTableTableTableManager
                 recepientId: recepientId,
                 content: content,
                 sendAttempts: sendAttempts,
+                state: state,
+                failureCode: failureCode,
+                createdAt: createdAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -25599,49 +32672,74 @@ class $$SmsOutboxMessagesTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({conversationId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (conversationId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.conversationId,
-                                referencedTable:
-                                    $$SmsOutboxMessagesTableTableReferences
-                                        ._conversationIdTable(db),
-                                referencedColumn:
-                                    $$SmsOutboxMessagesTableTableReferences
-                                        ._conversationIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({conversationId = false, outboxAttachmentsTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (outboxAttachmentsTableRefs) db.outboxAttachmentsTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (conversationId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.conversationId,
+                                    referencedTable:
+                                        $$SmsOutboxMessagesTableTableReferences
+                                            ._conversationIdTable(db),
+                                    referencedColumn:
+                                        $$SmsOutboxMessagesTableTableReferences
+                                            ._conversationIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (outboxAttachmentsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SmsOutboxMessageData,
+                          $SmsOutboxMessagesTableTable,
+                          OutboxAttachmentData,
+                          $OutboxAttachmentsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$SmsOutboxMessagesTableTableReferences
+                                  ._outboxAttachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SmsOutboxMessagesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outboxAttachmentsTableRefs,
+                          currentColumn: 'id_key',
+                          referencedColumn: 'sms_outbox_id_key',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -25658,7 +32756,10 @@ typedef $$SmsOutboxMessagesTableTableProcessedTableManager =
       $$SmsOutboxMessagesTableTableUpdateCompanionBuilder,
       (SmsOutboxMessageData, $$SmsOutboxMessagesTableTableReferences),
       SmsOutboxMessageData,
-      PrefetchHooks Function({bool conversationId})
+      PrefetchHooks Function({
+        bool conversationId,
+        bool outboxAttachmentsTableRefs,
+      })
     >;
 typedef $$SmsOutboxMessageDeleteTableTableCreateCompanionBuilder =
     SmsOutboxMessageDeleteDataCompanion Function({
@@ -25666,6 +32767,7 @@ typedef $$SmsOutboxMessageDeleteTableTableCreateCompanionBuilder =
       required String idKey,
       required int conversationId,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
     });
 typedef $$SmsOutboxMessageDeleteTableTableUpdateCompanionBuilder =
     SmsOutboxMessageDeleteDataCompanion Function({
@@ -25673,6 +32775,7 @@ typedef $$SmsOutboxMessageDeleteTableTableUpdateCompanionBuilder =
       Value<String> idKey,
       Value<int> conversationId,
       Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
     });
 
 final class $$SmsOutboxMessageDeleteTableTableReferences
@@ -25732,6 +32835,16 @@ class $$SmsOutboxMessageDeleteTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<
+    ChatOutboxDataState,
+    ChatOutboxDataState,
+    String
+  >
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   $$SmsConversationsTableTableFilterComposer get conversationId {
     final $$SmsConversationsTableTableFilterComposer composer =
         $composerBuilder(
@@ -25781,6 +32894,11 @@ class $$SmsOutboxMessageDeleteTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SmsConversationsTableTableOrderingComposer get conversationId {
     final $$SmsConversationsTableTableOrderingComposer composer =
         $composerBuilder(
@@ -25825,6 +32943,9 @@ class $$SmsOutboxMessageDeleteTableTableAnnotationComposer
     column: $table.sendAttempts,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
 
   $$SmsConversationsTableTableAnnotationComposer get conversationId {
     final $$SmsConversationsTableTableAnnotationComposer composer =
@@ -25897,11 +33018,13 @@ class $$SmsOutboxMessageDeleteTableTableTableManager
                 Value<String> idKey = const Value.absent(),
                 Value<int> conversationId = const Value.absent(),
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
               }) => SmsOutboxMessageDeleteDataCompanion(
                 id: id,
                 idKey: idKey,
                 conversationId: conversationId,
                 sendAttempts: sendAttempts,
+                state: state,
               ),
           createCompanionCallback:
               ({
@@ -25909,11 +33032,13 @@ class $$SmsOutboxMessageDeleteTableTableTableManager
                 required String idKey,
                 required int conversationId,
                 Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
               }) => SmsOutboxMessageDeleteDataCompanion.insert(
                 id: id,
                 idKey: idKey,
                 conversationId: conversationId,
                 sendAttempts: sendAttempts,
+                state: state,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -26296,6 +33421,5362 @@ typedef $$SmsOutboxReadCursorsTableTableProcessedTableManager =
       (SmsOutboxReadCursorData, $$SmsOutboxReadCursorsTableTableReferences),
       SmsOutboxReadCursorData,
       PrefetchHooks Function({bool conversationId})
+    >;
+typedef $$GroupMmsConversationsTableTableCreateCompanionBuilder =
+    GroupMmsConversationDataCompanion Function({
+      Value<int> id,
+      required String phoneNumbers,
+      Value<bool> readOnly,
+      required DateTime createdAtRemote,
+      required DateTime updatedAtRemote,
+    });
+typedef $$GroupMmsConversationsTableTableUpdateCompanionBuilder =
+    GroupMmsConversationDataCompanion Function({
+      Value<int> id,
+      Value<String> phoneNumbers,
+      Value<bool> readOnly,
+      Value<DateTime> createdAtRemote,
+      Value<DateTime> updatedAtRemote,
+    });
+
+final class $$GroupMmsConversationsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsConversationsTableTable,
+          GroupMmsConversationData
+        > {
+  $$GroupMmsConversationsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $GroupMmsConversationUserSettingsTableTable,
+    List<GroupMmsConversationUserSettingsData>
+  >
+  _groupMmsConversationUserSettingsTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.groupMmsConversationUserSettingsTable,
+    aliasName:
+        'group_mms_conversations__id__group_mms_conversation_user_settings__conversation_id',
+  );
+
+  $$GroupMmsConversationUserSettingsTableTableProcessedTableManager
+  get groupMmsConversationUserSettingsTableRefs {
+    final manager = $$GroupMmsConversationUserSettingsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationUserSettingsTable,
+    ).filter((f) => f.conversationId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _groupMmsConversationUserSettingsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $GroupMmsMessagesTableTable,
+    List<GroupMmsMessageData>
+  >
+  _groupMmsMessagesTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.groupMmsMessagesTable,
+        aliasName:
+            'group_mms_conversations__id__group_mms_messages__conversation_id',
+      );
+
+  $$GroupMmsMessagesTableTableProcessedTableManager
+  get groupMmsMessagesTableRefs {
+    final manager = $$GroupMmsMessagesTableTableTableManager(
+      $_db,
+      $_db.groupMmsMessagesTable,
+    ).filter((f) => f.conversationId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _groupMmsMessagesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $GroupMmsMessageSyncCursorTableTable,
+    List<GroupMmsMessageSyncCursorData>
+  >
+  _groupMmsMessageSyncCursorTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.groupMmsMessageSyncCursorTable,
+    aliasName:
+        'group_mms_conversations__id__group_mms_message_sync_cursors__conversation_id',
+  );
+
+  $$GroupMmsMessageSyncCursorTableTableProcessedTableManager
+  get groupMmsMessageSyncCursorTableRefs {
+    final manager = $$GroupMmsMessageSyncCursorTableTableTableManager(
+      $_db,
+      $_db.groupMmsMessageSyncCursorTable,
+    ).filter((f) => f.conversationId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _groupMmsMessageSyncCursorTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $GroupMmsMessageReadCursorTableTable,
+    List<GroupMmsMessageReadCursorData>
+  >
+  _groupMmsMessageReadCursorTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.groupMmsMessageReadCursorTable,
+    aliasName:
+        'group_mms_conversations__id__group_mms_message_read_cursors__conversation_id',
+  );
+
+  $$GroupMmsMessageReadCursorTableTableProcessedTableManager
+  get groupMmsMessageReadCursorTableRefs {
+    final manager = $$GroupMmsMessageReadCursorTableTableTableManager(
+      $_db,
+      $_db.groupMmsMessageReadCursorTable,
+    ).filter((f) => f.conversationId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _groupMmsMessageReadCursorTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $GroupMmsOutboxMessagesTableTable,
+    List<GroupMmsOutboxMessageData>
+  >
+  _groupMmsOutboxMessagesTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.groupMmsOutboxMessagesTable,
+    aliasName:
+        'group_mms_conversations__id__group_mms_outbox_messages__conversation_id',
+  );
+
+  $$GroupMmsOutboxMessagesTableTableProcessedTableManager
+  get groupMmsOutboxMessagesTableRefs {
+    final manager = $$GroupMmsOutboxMessagesTableTableTableManager(
+      $_db,
+      $_db.groupMmsOutboxMessagesTable,
+    ).filter((f) => f.conversationId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _groupMmsOutboxMessagesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $GroupMmsOutboxReadCursorsTableTable,
+    List<GroupMmsOutboxReadCursorData>
+  >
+  _groupMmsOutboxReadCursorsTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.groupMmsOutboxReadCursorsTable,
+    aliasName:
+        'group_mms_conversations__id__group_mms_outbox_read_cursors__conversation_id',
+  );
+
+  $$GroupMmsOutboxReadCursorsTableTableProcessedTableManager
+  get groupMmsOutboxReadCursorsTableRefs {
+    final manager = $$GroupMmsOutboxReadCursorsTableTableTableManager(
+      $_db,
+      $_db.groupMmsOutboxReadCursorsTable,
+    ).filter((f) => f.conversationId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _groupMmsOutboxReadCursorsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$GroupMmsConversationsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $GroupMmsConversationsTableTable> {
+  $$GroupMmsConversationsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phoneNumbers => $composableBuilder(
+    column: $table.phoneNumbers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get readOnly => $composableBuilder(
+    column: $table.readOnly,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAtRemote => $composableBuilder(
+    column: $table.createdAtRemote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAtRemote => $composableBuilder(
+    column: $table.updatedAtRemote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> groupMmsConversationUserSettingsTableRefs(
+    Expression<bool> Function(
+      $$GroupMmsConversationUserSettingsTableTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$GroupMmsConversationUserSettingsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsConversationUserSettingsTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationUserSettingsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationUserSettingsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> groupMmsMessagesTableRefs(
+    Expression<bool> Function($$GroupMmsMessagesTableTableFilterComposer f) f,
+  ) {
+    final $$GroupMmsMessagesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsMessagesTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessagesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> groupMmsMessageSyncCursorTableRefs(
+    Expression<bool> Function(
+      $$GroupMmsMessageSyncCursorTableTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$GroupMmsMessageSyncCursorTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsMessageSyncCursorTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessageSyncCursorTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsMessageSyncCursorTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> groupMmsMessageReadCursorTableRefs(
+    Expression<bool> Function(
+      $$GroupMmsMessageReadCursorTableTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$GroupMmsMessageReadCursorTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsMessageReadCursorTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessageReadCursorTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsMessageReadCursorTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> groupMmsOutboxMessagesTableRefs(
+    Expression<bool> Function(
+      $$GroupMmsOutboxMessagesTableTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$GroupMmsOutboxMessagesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxMessagesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> groupMmsOutboxReadCursorsTableRefs(
+    Expression<bool> Function(
+      $$GroupMmsOutboxReadCursorsTableTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$GroupMmsOutboxReadCursorsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsOutboxReadCursorsTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxReadCursorsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxReadCursorsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GroupMmsConversationsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroupMmsConversationsTableTable> {
+  $$GroupMmsConversationsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phoneNumbers => $composableBuilder(
+    column: $table.phoneNumbers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get readOnly => $composableBuilder(
+    column: $table.readOnly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAtRemote => $composableBuilder(
+    column: $table.createdAtRemote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAtRemote => $composableBuilder(
+    column: $table.updatedAtRemote,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GroupMmsConversationsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroupMmsConversationsTableTable> {
+  $$GroupMmsConversationsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get phoneNumbers => $composableBuilder(
+    column: $table.phoneNumbers,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get readOnly =>
+      $composableBuilder(column: $table.readOnly, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAtRemote => $composableBuilder(
+    column: $table.createdAtRemote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAtRemote => $composableBuilder(
+    column: $table.updatedAtRemote,
+    builder: (column) => column,
+  );
+
+  Expression<T> groupMmsConversationUserSettingsTableRefs<T extends Object>(
+    Expression<T> Function(
+      $$GroupMmsConversationUserSettingsTableTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$GroupMmsConversationUserSettingsTableTableAnnotationComposer
+    composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groupMmsConversationUserSettingsTable,
+      getReferencedColumn: (t) => t.conversationId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupMmsConversationUserSettingsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groupMmsConversationUserSettingsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> groupMmsMessagesTableRefs<T extends Object>(
+    Expression<T> Function($$GroupMmsMessagesTableTableAnnotationComposer a) f,
+  ) {
+    final $$GroupMmsMessagesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsMessagesTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessagesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> groupMmsMessageSyncCursorTableRefs<T extends Object>(
+    Expression<T> Function(
+      $$GroupMmsMessageSyncCursorTableTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$GroupMmsMessageSyncCursorTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsMessageSyncCursorTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessageSyncCursorTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsMessageSyncCursorTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> groupMmsMessageReadCursorTableRefs<T extends Object>(
+    Expression<T> Function(
+      $$GroupMmsMessageReadCursorTableTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$GroupMmsMessageReadCursorTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsMessageReadCursorTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessageReadCursorTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsMessageReadCursorTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> groupMmsOutboxMessagesTableRefs<T extends Object>(
+    Expression<T> Function(
+      $$GroupMmsOutboxMessagesTableTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$GroupMmsOutboxMessagesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxMessagesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> groupMmsOutboxReadCursorsTableRefs<T extends Object>(
+    Expression<T> Function(
+      $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groupMmsOutboxReadCursorsTable,
+          getReferencedColumn: (t) => t.conversationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxReadCursorsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GroupMmsConversationsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsConversationsTableTable,
+          GroupMmsConversationData,
+          $$GroupMmsConversationsTableTableFilterComposer,
+          $$GroupMmsConversationsTableTableOrderingComposer,
+          $$GroupMmsConversationsTableTableAnnotationComposer,
+          $$GroupMmsConversationsTableTableCreateCompanionBuilder,
+          $$GroupMmsConversationsTableTableUpdateCompanionBuilder,
+          (
+            GroupMmsConversationData,
+            $$GroupMmsConversationsTableTableReferences,
+          ),
+          GroupMmsConversationData,
+          PrefetchHooks Function({
+            bool groupMmsConversationUserSettingsTableRefs,
+            bool groupMmsMessagesTableRefs,
+            bool groupMmsMessageSyncCursorTableRefs,
+            bool groupMmsMessageReadCursorTableRefs,
+            bool groupMmsOutboxMessagesTableRefs,
+            bool groupMmsOutboxReadCursorsTableRefs,
+          })
+        > {
+  $$GroupMmsConversationsTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsConversationsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsConversationsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> phoneNumbers = const Value.absent(),
+                Value<bool> readOnly = const Value.absent(),
+                Value<DateTime> createdAtRemote = const Value.absent(),
+                Value<DateTime> updatedAtRemote = const Value.absent(),
+              }) => GroupMmsConversationDataCompanion(
+                id: id,
+                phoneNumbers: phoneNumbers,
+                readOnly: readOnly,
+                createdAtRemote: createdAtRemote,
+                updatedAtRemote: updatedAtRemote,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String phoneNumbers,
+                Value<bool> readOnly = const Value.absent(),
+                required DateTime createdAtRemote,
+                required DateTime updatedAtRemote,
+              }) => GroupMmsConversationDataCompanion.insert(
+                id: id,
+                phoneNumbers: phoneNumbers,
+                readOnly: readOnly,
+                createdAtRemote: createdAtRemote,
+                updatedAtRemote: updatedAtRemote,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $GroupMmsConversationsTableTable,
+                    GroupMmsConversationData
+                  >(table),
+                  $$GroupMmsConversationsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                groupMmsConversationUserSettingsTableRefs = false,
+                groupMmsMessagesTableRefs = false,
+                groupMmsMessageSyncCursorTableRefs = false,
+                groupMmsMessageReadCursorTableRefs = false,
+                groupMmsOutboxMessagesTableRefs = false,
+                groupMmsOutboxReadCursorsTableRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (groupMmsConversationUserSettingsTableRefs)
+                      db.groupMmsConversationUserSettingsTable,
+                    if (groupMmsMessagesTableRefs) db.groupMmsMessagesTable,
+                    if (groupMmsMessageSyncCursorTableRefs)
+                      db.groupMmsMessageSyncCursorTable,
+                    if (groupMmsMessageReadCursorTableRefs)
+                      db.groupMmsMessageReadCursorTable,
+                    if (groupMmsOutboxMessagesTableRefs)
+                      db.groupMmsOutboxMessagesTable,
+                    if (groupMmsOutboxReadCursorsTableRefs)
+                      db.groupMmsOutboxReadCursorsTable,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (groupMmsConversationUserSettingsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsConversationData,
+                          $GroupMmsConversationsTableTable,
+                          GroupMmsConversationUserSettingsData,
+                          $GroupMmsConversationUserSettingsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsConversationsTableTableReferences
+                                  ._groupMmsConversationUserSettingsTableRefsTable(
+                                    db,
+                                  ),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsConversationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groupMmsConversationUserSettingsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
+                          typedResults: items,
+                        ),
+                      if (groupMmsMessagesTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsConversationData,
+                          $GroupMmsConversationsTableTable,
+                          GroupMmsMessageData,
+                          $GroupMmsMessagesTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsConversationsTableTableReferences
+                                  ._groupMmsMessagesTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsConversationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groupMmsMessagesTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
+                          typedResults: items,
+                        ),
+                      if (groupMmsMessageSyncCursorTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsConversationData,
+                          $GroupMmsConversationsTableTable,
+                          GroupMmsMessageSyncCursorData,
+                          $GroupMmsMessageSyncCursorTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsConversationsTableTableReferences
+                                  ._groupMmsMessageSyncCursorTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsConversationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groupMmsMessageSyncCursorTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
+                          typedResults: items,
+                        ),
+                      if (groupMmsMessageReadCursorTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsConversationData,
+                          $GroupMmsConversationsTableTable,
+                          GroupMmsMessageReadCursorData,
+                          $GroupMmsMessageReadCursorTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsConversationsTableTableReferences
+                                  ._groupMmsMessageReadCursorTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsConversationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groupMmsMessageReadCursorTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
+                          typedResults: items,
+                        ),
+                      if (groupMmsOutboxMessagesTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsConversationData,
+                          $GroupMmsConversationsTableTable,
+                          GroupMmsOutboxMessageData,
+                          $GroupMmsOutboxMessagesTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsConversationsTableTableReferences
+                                  ._groupMmsOutboxMessagesTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsConversationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groupMmsOutboxMessagesTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
+                          typedResults: items,
+                        ),
+                      if (groupMmsOutboxReadCursorsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsConversationData,
+                          $GroupMmsConversationsTableTable,
+                          GroupMmsOutboxReadCursorData,
+                          $GroupMmsOutboxReadCursorsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsConversationsTableTableReferences
+                                  ._groupMmsOutboxReadCursorsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsConversationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groupMmsOutboxReadCursorsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$GroupMmsConversationsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsConversationsTableTable,
+      GroupMmsConversationData,
+      $$GroupMmsConversationsTableTableFilterComposer,
+      $$GroupMmsConversationsTableTableOrderingComposer,
+      $$GroupMmsConversationsTableTableAnnotationComposer,
+      $$GroupMmsConversationsTableTableCreateCompanionBuilder,
+      $$GroupMmsConversationsTableTableUpdateCompanionBuilder,
+      (GroupMmsConversationData, $$GroupMmsConversationsTableTableReferences),
+      GroupMmsConversationData,
+      PrefetchHooks Function({
+        bool groupMmsConversationUserSettingsTableRefs,
+        bool groupMmsMessagesTableRefs,
+        bool groupMmsMessageSyncCursorTableRefs,
+        bool groupMmsMessageReadCursorTableRefs,
+        bool groupMmsOutboxMessagesTableRefs,
+        bool groupMmsOutboxReadCursorsTableRefs,
+      })
+    >;
+typedef $$GroupMmsConversationUserSettingsTableTableCreateCompanionBuilder =
+    GroupMmsConversationUserSettingsDataCompanion Function({
+      Value<int> conversationId,
+      Value<bool> muted,
+      Value<int?> mutedUntilUsec,
+      Value<int?> clearedBeforeUsec,
+    });
+typedef $$GroupMmsConversationUserSettingsTableTableUpdateCompanionBuilder =
+    GroupMmsConversationUserSettingsDataCompanion Function({
+      Value<int> conversationId,
+      Value<bool> muted,
+      Value<int?> mutedUntilUsec,
+      Value<int?> clearedBeforeUsec,
+    });
+
+final class $$GroupMmsConversationUserSettingsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsConversationUserSettingsTableTable,
+          GroupMmsConversationUserSettingsData
+        > {
+  $$GroupMmsConversationUserSettingsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupMmsConversationsTableTable _conversationIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsConversationsTable.createAlias(
+    'group_mms_conversation_user_settings__conversation_id__group_mms_conversations__id',
+  );
+
+  $$GroupMmsConversationsTableTableProcessedTableManager get conversationId {
+    final $_column = $_itemColumn<int>('conversation_id')!;
+
+    final manager = $$GroupMmsConversationsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_conversationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GroupMmsConversationUserSettingsTableTableFilterComposer
+    extends
+        Composer<_$AppDatabase, $GroupMmsConversationUserSettingsTableTable> {
+  $$GroupMmsConversationUserSettingsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<bool> get muted => $composableBuilder(
+    column: $table.muted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mutedUntilUsec => $composableBuilder(
+    column: $table.mutedUntilUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get clearedBeforeUsec => $composableBuilder(
+    column: $table.clearedBeforeUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupMmsConversationsTableTableFilterComposer get conversationId {
+    final $$GroupMmsConversationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsConversationUserSettingsTableTableOrderingComposer
+    extends
+        Composer<_$AppDatabase, $GroupMmsConversationUserSettingsTableTable> {
+  $$GroupMmsConversationUserSettingsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<bool> get muted => $composableBuilder(
+    column: $table.muted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mutedUntilUsec => $composableBuilder(
+    column: $table.mutedUntilUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get clearedBeforeUsec => $composableBuilder(
+    column: $table.clearedBeforeUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupMmsConversationsTableTableOrderingComposer get conversationId {
+    final $$GroupMmsConversationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsConversationUserSettingsTableTableAnnotationComposer
+    extends
+        Composer<_$AppDatabase, $GroupMmsConversationUserSettingsTableTable> {
+  $$GroupMmsConversationUserSettingsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<bool> get muted =>
+      $composableBuilder(column: $table.muted, builder: (column) => column);
+
+  GeneratedColumn<int> get mutedUntilUsec => $composableBuilder(
+    column: $table.mutedUntilUsec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get clearedBeforeUsec => $composableBuilder(
+    column: $table.clearedBeforeUsec,
+    builder: (column) => column,
+  );
+
+  $$GroupMmsConversationsTableTableAnnotationComposer get conversationId {
+    final $$GroupMmsConversationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsConversationUserSettingsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsConversationUserSettingsTableTable,
+          GroupMmsConversationUserSettingsData,
+          $$GroupMmsConversationUserSettingsTableTableFilterComposer,
+          $$GroupMmsConversationUserSettingsTableTableOrderingComposer,
+          $$GroupMmsConversationUserSettingsTableTableAnnotationComposer,
+          $$GroupMmsConversationUserSettingsTableTableCreateCompanionBuilder,
+          $$GroupMmsConversationUserSettingsTableTableUpdateCompanionBuilder,
+          (
+            GroupMmsConversationUserSettingsData,
+            $$GroupMmsConversationUserSettingsTableTableReferences,
+          ),
+          GroupMmsConversationUserSettingsData,
+          PrefetchHooks Function({bool conversationId})
+        > {
+  $$GroupMmsConversationUserSettingsTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsConversationUserSettingsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsConversationUserSettingsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsConversationUserSettingsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsConversationUserSettingsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> conversationId = const Value.absent(),
+                Value<bool> muted = const Value.absent(),
+                Value<int?> mutedUntilUsec = const Value.absent(),
+                Value<int?> clearedBeforeUsec = const Value.absent(),
+              }) => GroupMmsConversationUserSettingsDataCompanion(
+                conversationId: conversationId,
+                muted: muted,
+                mutedUntilUsec: mutedUntilUsec,
+                clearedBeforeUsec: clearedBeforeUsec,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> conversationId = const Value.absent(),
+                Value<bool> muted = const Value.absent(),
+                Value<int?> mutedUntilUsec = const Value.absent(),
+                Value<int?> clearedBeforeUsec = const Value.absent(),
+              }) => GroupMmsConversationUserSettingsDataCompanion.insert(
+                conversationId: conversationId,
+                muted: muted,
+                mutedUntilUsec: mutedUntilUsec,
+                clearedBeforeUsec: clearedBeforeUsec,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $GroupMmsConversationUserSettingsTableTable,
+                    GroupMmsConversationUserSettingsData
+                  >(table),
+                  $$GroupMmsConversationUserSettingsTableTableReferences(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({conversationId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (conversationId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.conversationId,
+                                referencedTable:
+                                    $$GroupMmsConversationUserSettingsTableTableReferences
+                                        ._conversationIdTable(db),
+                                referencedColumn:
+                                    $$GroupMmsConversationUserSettingsTableTableReferences
+                                        ._conversationIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GroupMmsConversationUserSettingsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsConversationUserSettingsTableTable,
+      GroupMmsConversationUserSettingsData,
+      $$GroupMmsConversationUserSettingsTableTableFilterComposer,
+      $$GroupMmsConversationUserSettingsTableTableOrderingComposer,
+      $$GroupMmsConversationUserSettingsTableTableAnnotationComposer,
+      $$GroupMmsConversationUserSettingsTableTableCreateCompanionBuilder,
+      $$GroupMmsConversationUserSettingsTableTableUpdateCompanionBuilder,
+      (
+        GroupMmsConversationUserSettingsData,
+        $$GroupMmsConversationUserSettingsTableTableReferences,
+      ),
+      GroupMmsConversationUserSettingsData,
+      PrefetchHooks Function({bool conversationId})
+    >;
+typedef $$GroupMmsMessagesTableTableCreateCompanionBuilder =
+    GroupMmsMessageDataCompanion Function({
+      Value<int> id,
+      Value<String?> idKey,
+      Value<String?> externalId,
+      required int conversationId,
+      required String fromPhoneNumber,
+      required SendingStatusEnum sendingStatus,
+      Value<List<GroupMmsRecipientRecord>> recipients,
+      required String content,
+      required int createdAtRemoteUsec,
+      required int updatedAtRemoteUsec,
+      Value<int?> deletedAtRemoteUsec,
+    });
+typedef $$GroupMmsMessagesTableTableUpdateCompanionBuilder =
+    GroupMmsMessageDataCompanion Function({
+      Value<int> id,
+      Value<String?> idKey,
+      Value<String?> externalId,
+      Value<int> conversationId,
+      Value<String> fromPhoneNumber,
+      Value<SendingStatusEnum> sendingStatus,
+      Value<List<GroupMmsRecipientRecord>> recipients,
+      Value<String> content,
+      Value<int> createdAtRemoteUsec,
+      Value<int> updatedAtRemoteUsec,
+      Value<int?> deletedAtRemoteUsec,
+    });
+
+final class $$GroupMmsMessagesTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsMessagesTableTable,
+          GroupMmsMessageData
+        > {
+  $$GroupMmsMessagesTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupMmsConversationsTableTable _conversationIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsConversationsTable.createAlias(
+    'group_mms_messages__conversation_id__group_mms_conversations__id',
+  );
+
+  $$GroupMmsConversationsTableTableProcessedTableManager get conversationId {
+    final $_column = $_itemColumn<int>('conversation_id')!;
+
+    final manager = $$GroupMmsConversationsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_conversationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $MessageAttachmentsTableTable,
+    List<MessageAttachmentData>
+  >
+  _messageAttachmentsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.messageAttachmentsTable,
+        aliasName:
+            'group_mms_messages__id__message_attachments__group_mms_message_id',
+      );
+
+  $$MessageAttachmentsTableTableProcessedTableManager
+  get messageAttachmentsTableRefs {
+    final manager = $$MessageAttachmentsTableTableTableManager(
+      $_db,
+      $_db.messageAttachmentsTable,
+    ).filter((f) => f.groupMmsMessageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _messageAttachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$GroupMmsMessagesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessagesTableTable> {
+  $$GroupMmsMessagesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idKey => $composableBuilder(
+    column: $table.idKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fromPhoneNumber => $composableBuilder(
+    column: $table.fromPhoneNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SendingStatusEnum, SendingStatusEnum, String>
+  get sendingStatus => $composableBuilder(
+    column: $table.sendingStatus,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    List<GroupMmsRecipientRecord>,
+    List<GroupMmsRecipientRecord>,
+    String
+  >
+  get recipients => $composableBuilder(
+    column: $table.recipients,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtRemoteUsec => $composableBuilder(
+    column: $table.createdAtRemoteUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtRemoteUsec => $composableBuilder(
+    column: $table.updatedAtRemoteUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtRemoteUsec => $composableBuilder(
+    column: $table.deletedAtRemoteUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupMmsConversationsTableTableFilterComposer get conversationId {
+    final $$GroupMmsConversationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<bool> messageAttachmentsTableRefs(
+    Expression<bool> Function($$MessageAttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$MessageAttachmentsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageAttachmentsTable,
+          getReferencedColumn: (t) => t.groupMmsMessageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageAttachmentsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.messageAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GroupMmsMessagesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessagesTableTable> {
+  $$GroupMmsMessagesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idKey => $composableBuilder(
+    column: $table.idKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fromPhoneNumber => $composableBuilder(
+    column: $table.fromPhoneNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sendingStatus => $composableBuilder(
+    column: $table.sendingStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recipients => $composableBuilder(
+    column: $table.recipients,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtRemoteUsec => $composableBuilder(
+    column: $table.createdAtRemoteUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtRemoteUsec => $composableBuilder(
+    column: $table.updatedAtRemoteUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtRemoteUsec => $composableBuilder(
+    column: $table.deletedAtRemoteUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupMmsConversationsTableTableOrderingComposer get conversationId {
+    final $$GroupMmsConversationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessagesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessagesTableTable> {
+  $$GroupMmsMessagesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get idKey =>
+      $composableBuilder(column: $table.idKey, builder: (column) => column);
+
+  GeneratedColumn<String> get externalId => $composableBuilder(
+    column: $table.externalId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fromPhoneNumber => $composableBuilder(
+    column: $table.fromPhoneNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<SendingStatusEnum, String>
+  get sendingStatus => $composableBuilder(
+    column: $table.sendingStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<List<GroupMmsRecipientRecord>, String>
+  get recipients => $composableBuilder(
+    column: $table.recipients,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtRemoteUsec => $composableBuilder(
+    column: $table.createdAtRemoteUsec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtRemoteUsec => $composableBuilder(
+    column: $table.updatedAtRemoteUsec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtRemoteUsec => $composableBuilder(
+    column: $table.deletedAtRemoteUsec,
+    builder: (column) => column,
+  );
+
+  $$GroupMmsConversationsTableTableAnnotationComposer get conversationId {
+    final $$GroupMmsConversationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> messageAttachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$MessageAttachmentsTableTableAnnotationComposer a)
+    f,
+  ) {
+    final $$MessageAttachmentsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.messageAttachmentsTable,
+          getReferencedColumn: (t) => t.groupMmsMessageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MessageAttachmentsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.messageAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GroupMmsMessagesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsMessagesTableTable,
+          GroupMmsMessageData,
+          $$GroupMmsMessagesTableTableFilterComposer,
+          $$GroupMmsMessagesTableTableOrderingComposer,
+          $$GroupMmsMessagesTableTableAnnotationComposer,
+          $$GroupMmsMessagesTableTableCreateCompanionBuilder,
+          $$GroupMmsMessagesTableTableUpdateCompanionBuilder,
+          (GroupMmsMessageData, $$GroupMmsMessagesTableTableReferences),
+          GroupMmsMessageData,
+          PrefetchHooks Function({
+            bool conversationId,
+            bool messageAttachmentsTableRefs,
+          })
+        > {
+  $$GroupMmsMessagesTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsMessagesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsMessagesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsMessagesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsMessagesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> idKey = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
+                Value<int> conversationId = const Value.absent(),
+                Value<String> fromPhoneNumber = const Value.absent(),
+                Value<SendingStatusEnum> sendingStatus = const Value.absent(),
+                Value<List<GroupMmsRecipientRecord>> recipients =
+                    const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<int> createdAtRemoteUsec = const Value.absent(),
+                Value<int> updatedAtRemoteUsec = const Value.absent(),
+                Value<int?> deletedAtRemoteUsec = const Value.absent(),
+              }) => GroupMmsMessageDataCompanion(
+                id: id,
+                idKey: idKey,
+                externalId: externalId,
+                conversationId: conversationId,
+                fromPhoneNumber: fromPhoneNumber,
+                sendingStatus: sendingStatus,
+                recipients: recipients,
+                content: content,
+                createdAtRemoteUsec: createdAtRemoteUsec,
+                updatedAtRemoteUsec: updatedAtRemoteUsec,
+                deletedAtRemoteUsec: deletedAtRemoteUsec,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> idKey = const Value.absent(),
+                Value<String?> externalId = const Value.absent(),
+                required int conversationId,
+                required String fromPhoneNumber,
+                required SendingStatusEnum sendingStatus,
+                Value<List<GroupMmsRecipientRecord>> recipients =
+                    const Value.absent(),
+                required String content,
+                required int createdAtRemoteUsec,
+                required int updatedAtRemoteUsec,
+                Value<int?> deletedAtRemoteUsec = const Value.absent(),
+              }) => GroupMmsMessageDataCompanion.insert(
+                id: id,
+                idKey: idKey,
+                externalId: externalId,
+                conversationId: conversationId,
+                fromPhoneNumber: fromPhoneNumber,
+                sendingStatus: sendingStatus,
+                recipients: recipients,
+                content: content,
+                createdAtRemoteUsec: createdAtRemoteUsec,
+                updatedAtRemoteUsec: updatedAtRemoteUsec,
+                deletedAtRemoteUsec: deletedAtRemoteUsec,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GroupMmsMessagesTableTable, GroupMmsMessageData>(
+                    table,
+                  ),
+                  $$GroupMmsMessagesTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({conversationId = false, messageAttachmentsTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (messageAttachmentsTableRefs) db.messageAttachmentsTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (conversationId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.conversationId,
+                                    referencedTable:
+                                        $$GroupMmsMessagesTableTableReferences
+                                            ._conversationIdTable(db),
+                                    referencedColumn:
+                                        $$GroupMmsMessagesTableTableReferences
+                                            ._conversationIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (messageAttachmentsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsMessageData,
+                          $GroupMmsMessagesTableTable,
+                          MessageAttachmentData,
+                          $MessageAttachmentsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsMessagesTableTableReferences
+                                  ._messageAttachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsMessagesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).messageAttachmentsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'group_mms_message_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$GroupMmsMessagesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsMessagesTableTable,
+      GroupMmsMessageData,
+      $$GroupMmsMessagesTableTableFilterComposer,
+      $$GroupMmsMessagesTableTableOrderingComposer,
+      $$GroupMmsMessagesTableTableAnnotationComposer,
+      $$GroupMmsMessagesTableTableCreateCompanionBuilder,
+      $$GroupMmsMessagesTableTableUpdateCompanionBuilder,
+      (GroupMmsMessageData, $$GroupMmsMessagesTableTableReferences),
+      GroupMmsMessageData,
+      PrefetchHooks Function({
+        bool conversationId,
+        bool messageAttachmentsTableRefs,
+      })
+    >;
+typedef $$GroupMmsMessageSyncCursorTableTableCreateCompanionBuilder =
+    GroupMmsMessageSyncCursorDataCompanion Function({
+      required int conversationId,
+      required SmsSyncCursorTypeEnum cursorType,
+      required int timestampUsec,
+      Value<int> rowid,
+    });
+typedef $$GroupMmsMessageSyncCursorTableTableUpdateCompanionBuilder =
+    GroupMmsMessageSyncCursorDataCompanion Function({
+      Value<int> conversationId,
+      Value<SmsSyncCursorTypeEnum> cursorType,
+      Value<int> timestampUsec,
+      Value<int> rowid,
+    });
+
+final class $$GroupMmsMessageSyncCursorTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsMessageSyncCursorTableTable,
+          GroupMmsMessageSyncCursorData
+        > {
+  $$GroupMmsMessageSyncCursorTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupMmsConversationsTableTable _conversationIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsConversationsTable.createAlias(
+    'group_mms_message_sync_cursors__conversation_id__group_mms_conversations__id',
+  );
+
+  $$GroupMmsConversationsTableTableProcessedTableManager get conversationId {
+    final $_column = $_itemColumn<int>('conversation_id')!;
+
+    final manager = $$GroupMmsConversationsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_conversationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GroupMmsMessageSyncCursorTableTableFilterComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessageSyncCursorTableTable> {
+  $$GroupMmsMessageSyncCursorTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<
+    SmsSyncCursorTypeEnum,
+    SmsSyncCursorTypeEnum,
+    String
+  >
+  get cursorType => $composableBuilder(
+    column: $table.cursorType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupMmsConversationsTableTableFilterComposer get conversationId {
+    final $$GroupMmsConversationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessageSyncCursorTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessageSyncCursorTableTable> {
+  $$GroupMmsMessageSyncCursorTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get cursorType => $composableBuilder(
+    column: $table.cursorType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupMmsConversationsTableTableOrderingComposer get conversationId {
+    final $$GroupMmsConversationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessageSyncCursorTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessageSyncCursorTableTable> {
+  $$GroupMmsMessageSyncCursorTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<SmsSyncCursorTypeEnum, String>
+  get cursorType => $composableBuilder(
+    column: $table.cursorType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => column,
+  );
+
+  $$GroupMmsConversationsTableTableAnnotationComposer get conversationId {
+    final $$GroupMmsConversationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessageSyncCursorTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsMessageSyncCursorTableTable,
+          GroupMmsMessageSyncCursorData,
+          $$GroupMmsMessageSyncCursorTableTableFilterComposer,
+          $$GroupMmsMessageSyncCursorTableTableOrderingComposer,
+          $$GroupMmsMessageSyncCursorTableTableAnnotationComposer,
+          $$GroupMmsMessageSyncCursorTableTableCreateCompanionBuilder,
+          $$GroupMmsMessageSyncCursorTableTableUpdateCompanionBuilder,
+          (
+            GroupMmsMessageSyncCursorData,
+            $$GroupMmsMessageSyncCursorTableTableReferences,
+          ),
+          GroupMmsMessageSyncCursorData,
+          PrefetchHooks Function({bool conversationId})
+        > {
+  $$GroupMmsMessageSyncCursorTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsMessageSyncCursorTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsMessageSyncCursorTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsMessageSyncCursorTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsMessageSyncCursorTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> conversationId = const Value.absent(),
+                Value<SmsSyncCursorTypeEnum> cursorType = const Value.absent(),
+                Value<int> timestampUsec = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GroupMmsMessageSyncCursorDataCompanion(
+                conversationId: conversationId,
+                cursorType: cursorType,
+                timestampUsec: timestampUsec,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int conversationId,
+                required SmsSyncCursorTypeEnum cursorType,
+                required int timestampUsec,
+                Value<int> rowid = const Value.absent(),
+              }) => GroupMmsMessageSyncCursorDataCompanion.insert(
+                conversationId: conversationId,
+                cursorType: cursorType,
+                timestampUsec: timestampUsec,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $GroupMmsMessageSyncCursorTableTable,
+                    GroupMmsMessageSyncCursorData
+                  >(table),
+                  $$GroupMmsMessageSyncCursorTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({conversationId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (conversationId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.conversationId,
+                                referencedTable:
+                                    $$GroupMmsMessageSyncCursorTableTableReferences
+                                        ._conversationIdTable(db),
+                                referencedColumn:
+                                    $$GroupMmsMessageSyncCursorTableTableReferences
+                                        ._conversationIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GroupMmsMessageSyncCursorTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsMessageSyncCursorTableTable,
+      GroupMmsMessageSyncCursorData,
+      $$GroupMmsMessageSyncCursorTableTableFilterComposer,
+      $$GroupMmsMessageSyncCursorTableTableOrderingComposer,
+      $$GroupMmsMessageSyncCursorTableTableAnnotationComposer,
+      $$GroupMmsMessageSyncCursorTableTableCreateCompanionBuilder,
+      $$GroupMmsMessageSyncCursorTableTableUpdateCompanionBuilder,
+      (
+        GroupMmsMessageSyncCursorData,
+        $$GroupMmsMessageSyncCursorTableTableReferences,
+      ),
+      GroupMmsMessageSyncCursorData,
+      PrefetchHooks Function({bool conversationId})
+    >;
+typedef $$GroupMmsMessageReadCursorTableTableCreateCompanionBuilder =
+    GroupMmsMessageReadCursorDataCompanion Function({
+      required int conversationId,
+      required String tenantId,
+      required String userId,
+      required int timestampUsec,
+      Value<int> rowid,
+    });
+typedef $$GroupMmsMessageReadCursorTableTableUpdateCompanionBuilder =
+    GroupMmsMessageReadCursorDataCompanion Function({
+      Value<int> conversationId,
+      Value<String> tenantId,
+      Value<String> userId,
+      Value<int> timestampUsec,
+      Value<int> rowid,
+    });
+
+final class $$GroupMmsMessageReadCursorTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsMessageReadCursorTableTable,
+          GroupMmsMessageReadCursorData
+        > {
+  $$GroupMmsMessageReadCursorTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupMmsConversationsTableTable _conversationIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsConversationsTable.createAlias(
+    'group_mms_message_read_cursors__conversation_id__group_mms_conversations__id',
+  );
+
+  $$GroupMmsConversationsTableTableProcessedTableManager get conversationId {
+    final $_column = $_itemColumn<int>('conversation_id')!;
+
+    final manager = $$GroupMmsConversationsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_conversationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GroupMmsMessageReadCursorTableTableFilterComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessageReadCursorTableTable> {
+  $$GroupMmsMessageReadCursorTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupMmsConversationsTableTableFilterComposer get conversationId {
+    final $$GroupMmsConversationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessageReadCursorTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessageReadCursorTableTable> {
+  $$GroupMmsMessageReadCursorTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get tenantId => $composableBuilder(
+    column: $table.tenantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupMmsConversationsTableTableOrderingComposer get conversationId {
+    final $$GroupMmsConversationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessageReadCursorTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroupMmsMessageReadCursorTableTable> {
+  $$GroupMmsMessageReadCursorTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get tenantId =>
+      $composableBuilder(column: $table.tenantId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => column,
+  );
+
+  $$GroupMmsConversationsTableTableAnnotationComposer get conversationId {
+    final $$GroupMmsConversationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsMessageReadCursorTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsMessageReadCursorTableTable,
+          GroupMmsMessageReadCursorData,
+          $$GroupMmsMessageReadCursorTableTableFilterComposer,
+          $$GroupMmsMessageReadCursorTableTableOrderingComposer,
+          $$GroupMmsMessageReadCursorTableTableAnnotationComposer,
+          $$GroupMmsMessageReadCursorTableTableCreateCompanionBuilder,
+          $$GroupMmsMessageReadCursorTableTableUpdateCompanionBuilder,
+          (
+            GroupMmsMessageReadCursorData,
+            $$GroupMmsMessageReadCursorTableTableReferences,
+          ),
+          GroupMmsMessageReadCursorData,
+          PrefetchHooks Function({bool conversationId})
+        > {
+  $$GroupMmsMessageReadCursorTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsMessageReadCursorTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsMessageReadCursorTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsMessageReadCursorTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsMessageReadCursorTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> conversationId = const Value.absent(),
+                Value<String> tenantId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<int> timestampUsec = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GroupMmsMessageReadCursorDataCompanion(
+                conversationId: conversationId,
+                tenantId: tenantId,
+                userId: userId,
+                timestampUsec: timestampUsec,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int conversationId,
+                required String tenantId,
+                required String userId,
+                required int timestampUsec,
+                Value<int> rowid = const Value.absent(),
+              }) => GroupMmsMessageReadCursorDataCompanion.insert(
+                conversationId: conversationId,
+                tenantId: tenantId,
+                userId: userId,
+                timestampUsec: timestampUsec,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $GroupMmsMessageReadCursorTableTable,
+                    GroupMmsMessageReadCursorData
+                  >(table),
+                  $$GroupMmsMessageReadCursorTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({conversationId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (conversationId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.conversationId,
+                                referencedTable:
+                                    $$GroupMmsMessageReadCursorTableTableReferences
+                                        ._conversationIdTable(db),
+                                referencedColumn:
+                                    $$GroupMmsMessageReadCursorTableTableReferences
+                                        ._conversationIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GroupMmsMessageReadCursorTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsMessageReadCursorTableTable,
+      GroupMmsMessageReadCursorData,
+      $$GroupMmsMessageReadCursorTableTableFilterComposer,
+      $$GroupMmsMessageReadCursorTableTableOrderingComposer,
+      $$GroupMmsMessageReadCursorTableTableAnnotationComposer,
+      $$GroupMmsMessageReadCursorTableTableCreateCompanionBuilder,
+      $$GroupMmsMessageReadCursorTableTableUpdateCompanionBuilder,
+      (
+        GroupMmsMessageReadCursorData,
+        $$GroupMmsMessageReadCursorTableTableReferences,
+      ),
+      GroupMmsMessageReadCursorData,
+      PrefetchHooks Function({bool conversationId})
+    >;
+typedef $$GroupMmsOutboxMessagesTableTableCreateCompanionBuilder =
+    GroupMmsOutboxMessageDataCompanion Function({
+      required String idKey,
+      Value<int?> conversationId,
+      required String fromPhoneNumber,
+      required String toPhoneNumbers,
+      required String content,
+      Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
+      Value<DateTime?> createdAt,
+      Value<int> rowid,
+    });
+typedef $$GroupMmsOutboxMessagesTableTableUpdateCompanionBuilder =
+    GroupMmsOutboxMessageDataCompanion Function({
+      Value<String> idKey,
+      Value<int?> conversationId,
+      Value<String> fromPhoneNumber,
+      Value<String> toPhoneNumbers,
+      Value<String> content,
+      Value<int> sendAttempts,
+      Value<ChatOutboxDataState> state,
+      Value<String?> failureCode,
+      Value<DateTime?> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$GroupMmsOutboxMessagesTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsOutboxMessagesTableTable,
+          GroupMmsOutboxMessageData
+        > {
+  $$GroupMmsOutboxMessagesTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupMmsConversationsTableTable _conversationIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsConversationsTable.createAlias(
+    'group_mms_outbox_messages__conversation_id__group_mms_conversations__id',
+  );
+
+  $$GroupMmsConversationsTableTableProcessedTableManager? get conversationId {
+    final $_column = $_itemColumn<int>('conversation_id');
+    if ($_column == null) return null;
+    final manager = $$GroupMmsConversationsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_conversationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $OutboxAttachmentsTableTable,
+    List<OutboxAttachmentData>
+  >
+  _outboxAttachmentsTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.outboxAttachmentsTable,
+    aliasName:
+        'group_mms_outbox_messages__id_key__outbox_attachments__group_mms_outbox_id_key',
+  );
+
+  $$OutboxAttachmentsTableTableProcessedTableManager
+  get outboxAttachmentsTableRefs {
+    final manager =
+        $$OutboxAttachmentsTableTableTableManager(
+          $_db,
+          $_db.outboxAttachmentsTable,
+        ).filter(
+          (f) => f.groupMmsOutboxIdKey.idKey.sqlEquals(
+            $_itemColumn<String>('id_key')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _outboxAttachmentsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$GroupMmsOutboxMessagesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $GroupMmsOutboxMessagesTableTable> {
+  $$GroupMmsOutboxMessagesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get idKey => $composableBuilder(
+    column: $table.idKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fromPhoneNumber => $composableBuilder(
+    column: $table.fromPhoneNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toPhoneNumbers => $composableBuilder(
+    column: $table.toPhoneNumbers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ChatOutboxDataState,
+    ChatOutboxDataState,
+    String
+  >
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupMmsConversationsTableTableFilterComposer get conversationId {
+    final $$GroupMmsConversationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<bool> outboxAttachmentsTableRefs(
+    Expression<bool> Function($$OutboxAttachmentsTableTableFilterComposer f) f,
+  ) {
+    final $$OutboxAttachmentsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idKey,
+          referencedTable: $db.outboxAttachmentsTable,
+          getReferencedColumn: (t) => t.groupMmsOutboxIdKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxAttachmentsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.outboxAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GroupMmsOutboxMessagesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroupMmsOutboxMessagesTableTable> {
+  $$GroupMmsOutboxMessagesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get idKey => $composableBuilder(
+    column: $table.idKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fromPhoneNumber => $composableBuilder(
+    column: $table.fromPhoneNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toPhoneNumbers => $composableBuilder(
+    column: $table.toPhoneNumbers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupMmsConversationsTableTableOrderingComposer get conversationId {
+    final $$GroupMmsConversationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsOutboxMessagesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroupMmsOutboxMessagesTableTable> {
+  $$GroupMmsOutboxMessagesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get idKey =>
+      $composableBuilder(column: $table.idKey, builder: (column) => column);
+
+  GeneratedColumn<String> get fromPhoneNumber => $composableBuilder(
+    column: $table.fromPhoneNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get toPhoneNumbers => $composableBuilder(
+    column: $table.toPhoneNumbers,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ChatOutboxDataState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get failureCode => $composableBuilder(
+    column: $table.failureCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$GroupMmsConversationsTableTableAnnotationComposer get conversationId {
+    final $$GroupMmsConversationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> outboxAttachmentsTableRefs<T extends Object>(
+    Expression<T> Function($$OutboxAttachmentsTableTableAnnotationComposer a) f,
+  ) {
+    final $$OutboxAttachmentsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.idKey,
+          referencedTable: $db.outboxAttachmentsTable,
+          getReferencedColumn: (t) => t.groupMmsOutboxIdKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxAttachmentsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.outboxAttachmentsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GroupMmsOutboxMessagesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsOutboxMessagesTableTable,
+          GroupMmsOutboxMessageData,
+          $$GroupMmsOutboxMessagesTableTableFilterComposer,
+          $$GroupMmsOutboxMessagesTableTableOrderingComposer,
+          $$GroupMmsOutboxMessagesTableTableAnnotationComposer,
+          $$GroupMmsOutboxMessagesTableTableCreateCompanionBuilder,
+          $$GroupMmsOutboxMessagesTableTableUpdateCompanionBuilder,
+          (
+            GroupMmsOutboxMessageData,
+            $$GroupMmsOutboxMessagesTableTableReferences,
+          ),
+          GroupMmsOutboxMessageData,
+          PrefetchHooks Function({
+            bool conversationId,
+            bool outboxAttachmentsTableRefs,
+          })
+        > {
+  $$GroupMmsOutboxMessagesTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsOutboxMessagesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsOutboxMessagesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsOutboxMessagesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsOutboxMessagesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> idKey = const Value.absent(),
+                Value<int?> conversationId = const Value.absent(),
+                Value<String> fromPhoneNumber = const Value.absent(),
+                Value<String> toPhoneNumbers = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GroupMmsOutboxMessageDataCompanion(
+                idKey: idKey,
+                conversationId: conversationId,
+                fromPhoneNumber: fromPhoneNumber,
+                toPhoneNumbers: toPhoneNumbers,
+                content: content,
+                sendAttempts: sendAttempts,
+                state: state,
+                failureCode: failureCode,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String idKey,
+                Value<int?> conversationId = const Value.absent(),
+                required String fromPhoneNumber,
+                required String toPhoneNumbers,
+                required String content,
+                Value<int> sendAttempts = const Value.absent(),
+                Value<ChatOutboxDataState> state = const Value.absent(),
+                Value<String?> failureCode = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GroupMmsOutboxMessageDataCompanion.insert(
+                idKey: idKey,
+                conversationId: conversationId,
+                fromPhoneNumber: fromPhoneNumber,
+                toPhoneNumbers: toPhoneNumbers,
+                content: content,
+                sendAttempts: sendAttempts,
+                state: state,
+                failureCode: failureCode,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $GroupMmsOutboxMessagesTableTable,
+                    GroupMmsOutboxMessageData
+                  >(table),
+                  $$GroupMmsOutboxMessagesTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({conversationId = false, outboxAttachmentsTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (outboxAttachmentsTableRefs) db.outboxAttachmentsTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (conversationId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.conversationId,
+                                    referencedTable:
+                                        $$GroupMmsOutboxMessagesTableTableReferences
+                                            ._conversationIdTable(db),
+                                    referencedColumn:
+                                        $$GroupMmsOutboxMessagesTableTableReferences
+                                            ._conversationIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (outboxAttachmentsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          GroupMmsOutboxMessageData,
+                          $GroupMmsOutboxMessagesTableTable,
+                          OutboxAttachmentData,
+                          $OutboxAttachmentsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$GroupMmsOutboxMessagesTableTableReferences
+                                  ._outboxAttachmentsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GroupMmsOutboxMessagesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outboxAttachmentsTableRefs,
+                          currentColumn: 'id_key',
+                          referencedColumn: 'group_mms_outbox_id_key',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$GroupMmsOutboxMessagesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsOutboxMessagesTableTable,
+      GroupMmsOutboxMessageData,
+      $$GroupMmsOutboxMessagesTableTableFilterComposer,
+      $$GroupMmsOutboxMessagesTableTableOrderingComposer,
+      $$GroupMmsOutboxMessagesTableTableAnnotationComposer,
+      $$GroupMmsOutboxMessagesTableTableCreateCompanionBuilder,
+      $$GroupMmsOutboxMessagesTableTableUpdateCompanionBuilder,
+      (GroupMmsOutboxMessageData, $$GroupMmsOutboxMessagesTableTableReferences),
+      GroupMmsOutboxMessageData,
+      PrefetchHooks Function({
+        bool conversationId,
+        bool outboxAttachmentsTableRefs,
+      })
+    >;
+typedef $$GroupMmsOutboxReadCursorsTableTableCreateCompanionBuilder =
+    GroupMmsOutboxReadCursorDataCompanion Function({
+      Value<int> conversationId,
+      required int timestampUsec,
+      Value<int> sendAttempts,
+    });
+typedef $$GroupMmsOutboxReadCursorsTableTableUpdateCompanionBuilder =
+    GroupMmsOutboxReadCursorDataCompanion Function({
+      Value<int> conversationId,
+      Value<int> timestampUsec,
+      Value<int> sendAttempts,
+    });
+
+final class $$GroupMmsOutboxReadCursorsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $GroupMmsOutboxReadCursorsTableTable,
+          GroupMmsOutboxReadCursorData
+        > {
+  $$GroupMmsOutboxReadCursorsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GroupMmsConversationsTableTable _conversationIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsConversationsTable.createAlias(
+    'group_mms_outbox_read_cursors__conversation_id__group_mms_conversations__id',
+  );
+
+  $$GroupMmsConversationsTableTableProcessedTableManager get conversationId {
+    final $_column = $_itemColumn<int>('conversation_id')!;
+
+    final manager = $$GroupMmsConversationsTableTableTableManager(
+      $_db,
+      $_db.groupMmsConversationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_conversationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GroupMmsOutboxReadCursorsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $GroupMmsOutboxReadCursorsTableTable> {
+  $$GroupMmsOutboxReadCursorsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupMmsConversationsTableTableFilterComposer get conversationId {
+    final $$GroupMmsConversationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsOutboxReadCursorsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $GroupMmsOutboxReadCursorsTableTable> {
+  $$GroupMmsOutboxReadCursorsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupMmsConversationsTableTableOrderingComposer get conversationId {
+    final $$GroupMmsConversationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GroupMmsOutboxReadCursorsTableTable> {
+  $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get timestampUsec => $composableBuilder(
+    column: $table.timestampUsec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => column,
+  );
+
+  $$GroupMmsConversationsTableTableAnnotationComposer get conversationId {
+    final $$GroupMmsConversationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.conversationId,
+          referencedTable: $db.groupMmsConversationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsConversationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsConversationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$GroupMmsOutboxReadCursorsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GroupMmsOutboxReadCursorsTableTable,
+          GroupMmsOutboxReadCursorData,
+          $$GroupMmsOutboxReadCursorsTableTableFilterComposer,
+          $$GroupMmsOutboxReadCursorsTableTableOrderingComposer,
+          $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer,
+          $$GroupMmsOutboxReadCursorsTableTableCreateCompanionBuilder,
+          $$GroupMmsOutboxReadCursorsTableTableUpdateCompanionBuilder,
+          (
+            GroupMmsOutboxReadCursorData,
+            $$GroupMmsOutboxReadCursorsTableTableReferences,
+          ),
+          GroupMmsOutboxReadCursorData,
+          PrefetchHooks Function({bool conversationId})
+        > {
+  $$GroupMmsOutboxReadCursorsTableTableTableManager(
+    _$AppDatabase db,
+    $GroupMmsOutboxReadCursorsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GroupMmsOutboxReadCursorsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$GroupMmsOutboxReadCursorsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> conversationId = const Value.absent(),
+                Value<int> timestampUsec = const Value.absent(),
+                Value<int> sendAttempts = const Value.absent(),
+              }) => GroupMmsOutboxReadCursorDataCompanion(
+                conversationId: conversationId,
+                timestampUsec: timestampUsec,
+                sendAttempts: sendAttempts,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> conversationId = const Value.absent(),
+                required int timestampUsec,
+                Value<int> sendAttempts = const Value.absent(),
+              }) => GroupMmsOutboxReadCursorDataCompanion.insert(
+                conversationId: conversationId,
+                timestampUsec: timestampUsec,
+                sendAttempts: sendAttempts,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $GroupMmsOutboxReadCursorsTableTable,
+                    GroupMmsOutboxReadCursorData
+                  >(table),
+                  $$GroupMmsOutboxReadCursorsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({conversationId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (conversationId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.conversationId,
+                                referencedTable:
+                                    $$GroupMmsOutboxReadCursorsTableTableReferences
+                                        ._conversationIdTable(db),
+                                referencedColumn:
+                                    $$GroupMmsOutboxReadCursorsTableTableReferences
+                                        ._conversationIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GroupMmsOutboxReadCursorsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GroupMmsOutboxReadCursorsTableTable,
+      GroupMmsOutboxReadCursorData,
+      $$GroupMmsOutboxReadCursorsTableTableFilterComposer,
+      $$GroupMmsOutboxReadCursorsTableTableOrderingComposer,
+      $$GroupMmsOutboxReadCursorsTableTableAnnotationComposer,
+      $$GroupMmsOutboxReadCursorsTableTableCreateCompanionBuilder,
+      $$GroupMmsOutboxReadCursorsTableTableUpdateCompanionBuilder,
+      (
+        GroupMmsOutboxReadCursorData,
+        $$GroupMmsOutboxReadCursorsTableTableReferences,
+      ),
+      GroupMmsOutboxReadCursorData,
+      PrefetchHooks Function({bool conversationId})
+    >;
+typedef $$ConversationOutboxActionsTableTableCreateCompanionBuilder =
+    ConversationOutboxActionDataCompanion Function({
+      required ConversationKindEnum kind,
+      required int conversationId,
+      required ConversationOutboxActionEnum action,
+      Value<int> sendAttempts,
+      Value<int> rowid,
+    });
+typedef $$ConversationOutboxActionsTableTableUpdateCompanionBuilder =
+    ConversationOutboxActionDataCompanion Function({
+      Value<ConversationKindEnum> kind,
+      Value<int> conversationId,
+      Value<ConversationOutboxActionEnum> action,
+      Value<int> sendAttempts,
+      Value<int> rowid,
+    });
+
+class $$ConversationOutboxActionsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $ConversationOutboxActionsTableTable> {
+  $$ConversationOutboxActionsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<
+    ConversationKindEnum,
+    ConversationKindEnum,
+    String
+  >
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ConversationOutboxActionEnum,
+    ConversationOutboxActionEnum,
+    String
+  >
+  get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConversationOutboxActionsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConversationOutboxActionsTableTable> {
+  $$ConversationOutboxActionsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConversationOutboxActionsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConversationOutboxActionsTableTable> {
+  $$ConversationOutboxActionsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<ConversationKindEnum, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ConversationOutboxActionEnum, String>
+  get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<int> get sendAttempts => $composableBuilder(
+    column: $table.sendAttempts,
+    builder: (column) => column,
+  );
+}
+
+class $$ConversationOutboxActionsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConversationOutboxActionsTableTable,
+          ConversationOutboxActionData,
+          $$ConversationOutboxActionsTableTableFilterComposer,
+          $$ConversationOutboxActionsTableTableOrderingComposer,
+          $$ConversationOutboxActionsTableTableAnnotationComposer,
+          $$ConversationOutboxActionsTableTableCreateCompanionBuilder,
+          $$ConversationOutboxActionsTableTableUpdateCompanionBuilder,
+          (
+            ConversationOutboxActionData,
+            BaseReferences<
+              _$AppDatabase,
+              $ConversationOutboxActionsTableTable,
+              ConversationOutboxActionData
+            >,
+          ),
+          ConversationOutboxActionData,
+          PrefetchHooks Function()
+        > {
+  $$ConversationOutboxActionsTableTableTableManager(
+    _$AppDatabase db,
+    $ConversationOutboxActionsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConversationOutboxActionsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ConversationOutboxActionsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ConversationOutboxActionsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<ConversationKindEnum> kind = const Value.absent(),
+                Value<int> conversationId = const Value.absent(),
+                Value<ConversationOutboxActionEnum> action =
+                    const Value.absent(),
+                Value<int> sendAttempts = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConversationOutboxActionDataCompanion(
+                kind: kind,
+                conversationId: conversationId,
+                action: action,
+                sendAttempts: sendAttempts,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required ConversationKindEnum kind,
+                required int conversationId,
+                required ConversationOutboxActionEnum action,
+                Value<int> sendAttempts = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConversationOutboxActionDataCompanion.insert(
+                kind: kind,
+                conversationId: conversationId,
+                action: action,
+                sendAttempts: sendAttempts,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ConversationOutboxActionsTableTable,
+                    ConversationOutboxActionData
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConversationOutboxActionsTableTable,
+                    ConversationOutboxActionData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConversationOutboxActionsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ConversationOutboxActionsTableTable,
+      ConversationOutboxActionData,
+      $$ConversationOutboxActionsTableTableFilterComposer,
+      $$ConversationOutboxActionsTableTableOrderingComposer,
+      $$ConversationOutboxActionsTableTableAnnotationComposer,
+      $$ConversationOutboxActionsTableTableCreateCompanionBuilder,
+      $$ConversationOutboxActionsTableTableUpdateCompanionBuilder,
+      (
+        ConversationOutboxActionData,
+        BaseReferences<
+          _$AppDatabase,
+          $ConversationOutboxActionsTableTable,
+          ConversationOutboxActionData
+        >,
+      ),
+      ConversationOutboxActionData,
+      PrefetchHooks Function()
+    >;
+typedef $$MessageAttachmentsTableTableCreateCompanionBuilder =
+    MessageAttachmentDataCompanion Function({
+      required String id,
+      Value<int?> chatMessageId,
+      Value<int?> smsMessageId,
+      Value<int?> groupMmsMessageId,
+      required int position,
+      required String kind,
+      required String status,
+      Value<String?> fileName,
+      Value<String?> contentType,
+      Value<int?> size,
+      Value<int?> width,
+      Value<int?> height,
+      Value<int?> durationMs,
+      Value<String?> preview,
+      Value<String?> waveform,
+      Value<String?> thumbnailContentType,
+      Value<int?> thumbnailWidth,
+      Value<int?> thumbnailHeight,
+      Value<int> rowid,
+    });
+typedef $$MessageAttachmentsTableTableUpdateCompanionBuilder =
+    MessageAttachmentDataCompanion Function({
+      Value<String> id,
+      Value<int?> chatMessageId,
+      Value<int?> smsMessageId,
+      Value<int?> groupMmsMessageId,
+      Value<int> position,
+      Value<String> kind,
+      Value<String> status,
+      Value<String?> fileName,
+      Value<String?> contentType,
+      Value<int?> size,
+      Value<int?> width,
+      Value<int?> height,
+      Value<int?> durationMs,
+      Value<String?> preview,
+      Value<String?> waveform,
+      Value<String?> thumbnailContentType,
+      Value<int?> thumbnailWidth,
+      Value<int?> thumbnailHeight,
+      Value<int> rowid,
+    });
+
+final class $$MessageAttachmentsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $MessageAttachmentsTableTable,
+          MessageAttachmentData
+        > {
+  $$MessageAttachmentsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ChatMessagesTableTable _chatMessageIdTable(_$AppDatabase db) => db
+      .chatMessagesTable
+      .createAlias('message_attachments__chat_message_id__chat_messages__id');
+
+  $$ChatMessagesTableTableProcessedTableManager? get chatMessageId {
+    final $_column = $_itemColumn<int>('chat_message_id');
+    if ($_column == null) return null;
+    final manager = $$ChatMessagesTableTableTableManager(
+      $_db,
+      $_db.chatMessagesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_chatMessageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SmsMessagesTableTable _smsMessageIdTable(_$AppDatabase db) => db
+      .smsMessagesTable
+      .createAlias('message_attachments__sms_message_id__sms_messages__id');
+
+  $$SmsMessagesTableTableProcessedTableManager? get smsMessageId {
+    final $_column = $_itemColumn<int>('sms_message_id');
+    if ($_column == null) return null;
+    final manager = $$SmsMessagesTableTableTableManager(
+      $_db,
+      $_db.smsMessagesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_smsMessageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $GroupMmsMessagesTableTable _groupMmsMessageIdTable(
+    _$AppDatabase db,
+  ) => db.groupMmsMessagesTable.createAlias(
+    'message_attachments__group_mms_message_id__group_mms_messages__id',
+  );
+
+  $$GroupMmsMessagesTableTableProcessedTableManager? get groupMmsMessageId {
+    final $_column = $_itemColumn<int>('group_mms_message_id');
+    if ($_column == null) return null;
+    final manager = $$GroupMmsMessagesTableTableTableManager(
+      $_db,
+      $_db.groupMmsMessagesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupMmsMessageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MessageAttachmentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $MessageAttachmentsTableTable> {
+  $$MessageAttachmentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get preview => $composableBuilder(
+    column: $table.preview,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get waveform => $composableBuilder(
+    column: $table.waveform,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailContentType => $composableBuilder(
+    column: $table.thumbnailContentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get thumbnailWidth => $composableBuilder(
+    column: $table.thumbnailWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get thumbnailHeight => $composableBuilder(
+    column: $table.thumbnailHeight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ChatMessagesTableTableFilterComposer get chatMessageId {
+    final $$ChatMessagesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chatMessageId,
+      referencedTable: $db.chatMessagesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatMessagesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.chatMessagesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SmsMessagesTableTableFilterComposer get smsMessageId {
+    final $$SmsMessagesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.smsMessageId,
+      referencedTable: $db.smsMessagesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsMessagesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.smsMessagesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroupMmsMessagesTableTableFilterComposer get groupMmsMessageId {
+    final $$GroupMmsMessagesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.groupMmsMessageId,
+          referencedTable: $db.groupMmsMessagesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessagesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MessageAttachmentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $MessageAttachmentsTableTable> {
+  $$MessageAttachmentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get preview => $composableBuilder(
+    column: $table.preview,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get waveform => $composableBuilder(
+    column: $table.waveform,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailContentType => $composableBuilder(
+    column: $table.thumbnailContentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get thumbnailWidth => $composableBuilder(
+    column: $table.thumbnailWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get thumbnailHeight => $composableBuilder(
+    column: $table.thumbnailHeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ChatMessagesTableTableOrderingComposer get chatMessageId {
+    final $$ChatMessagesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chatMessageId,
+      referencedTable: $db.chatMessagesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChatMessagesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.chatMessagesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SmsMessagesTableTableOrderingComposer get smsMessageId {
+    final $$SmsMessagesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.smsMessageId,
+      referencedTable: $db.smsMessagesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsMessagesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.smsMessagesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroupMmsMessagesTableTableOrderingComposer get groupMmsMessageId {
+    final $$GroupMmsMessagesTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.groupMmsMessageId,
+          referencedTable: $db.groupMmsMessagesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessagesTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MessageAttachmentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MessageAttachmentsTableTable> {
+  $$MessageAttachmentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get preview =>
+      $composableBuilder(column: $table.preview, builder: (column) => column);
+
+  GeneratedColumn<String> get waveform =>
+      $composableBuilder(column: $table.waveform, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbnailContentType => $composableBuilder(
+    column: $table.thumbnailContentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get thumbnailWidth => $composableBuilder(
+    column: $table.thumbnailWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get thumbnailHeight => $composableBuilder(
+    column: $table.thumbnailHeight,
+    builder: (column) => column,
+  );
+
+  $$ChatMessagesTableTableAnnotationComposer get chatMessageId {
+    final $$ChatMessagesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.chatMessageId,
+          referencedTable: $db.chatMessagesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ChatMessagesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.chatMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$SmsMessagesTableTableAnnotationComposer get smsMessageId {
+    final $$SmsMessagesTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.smsMessageId,
+      referencedTable: $db.smsMessagesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsMessagesTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.smsMessagesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GroupMmsMessagesTableTableAnnotationComposer get groupMmsMessageId {
+    final $$GroupMmsMessagesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.groupMmsMessageId,
+          referencedTable: $db.groupMmsMessagesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsMessagesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MessageAttachmentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MessageAttachmentsTableTable,
+          MessageAttachmentData,
+          $$MessageAttachmentsTableTableFilterComposer,
+          $$MessageAttachmentsTableTableOrderingComposer,
+          $$MessageAttachmentsTableTableAnnotationComposer,
+          $$MessageAttachmentsTableTableCreateCompanionBuilder,
+          $$MessageAttachmentsTableTableUpdateCompanionBuilder,
+          (MessageAttachmentData, $$MessageAttachmentsTableTableReferences),
+          MessageAttachmentData,
+          PrefetchHooks Function({
+            bool chatMessageId,
+            bool smsMessageId,
+            bool groupMmsMessageId,
+          })
+        > {
+  $$MessageAttachmentsTableTableTableManager(
+    _$AppDatabase db,
+    $MessageAttachmentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageAttachmentsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MessageAttachmentsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MessageAttachmentsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int?> chatMessageId = const Value.absent(),
+                Value<int?> smsMessageId = const Value.absent(),
+                Value<int?> groupMmsMessageId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> fileName = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int?> size = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> preview = const Value.absent(),
+                Value<String?> waveform = const Value.absent(),
+                Value<String?> thumbnailContentType = const Value.absent(),
+                Value<int?> thumbnailWidth = const Value.absent(),
+                Value<int?> thumbnailHeight = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageAttachmentDataCompanion(
+                id: id,
+                chatMessageId: chatMessageId,
+                smsMessageId: smsMessageId,
+                groupMmsMessageId: groupMmsMessageId,
+                position: position,
+                kind: kind,
+                status: status,
+                fileName: fileName,
+                contentType: contentType,
+                size: size,
+                width: width,
+                height: height,
+                durationMs: durationMs,
+                preview: preview,
+                waveform: waveform,
+                thumbnailContentType: thumbnailContentType,
+                thumbnailWidth: thumbnailWidth,
+                thumbnailHeight: thumbnailHeight,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<int?> chatMessageId = const Value.absent(),
+                Value<int?> smsMessageId = const Value.absent(),
+                Value<int?> groupMmsMessageId = const Value.absent(),
+                required int position,
+                required String kind,
+                required String status,
+                Value<String?> fileName = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int?> size = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> preview = const Value.absent(),
+                Value<String?> waveform = const Value.absent(),
+                Value<String?> thumbnailContentType = const Value.absent(),
+                Value<int?> thumbnailWidth = const Value.absent(),
+                Value<int?> thumbnailHeight = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MessageAttachmentDataCompanion.insert(
+                id: id,
+                chatMessageId: chatMessageId,
+                smsMessageId: smsMessageId,
+                groupMmsMessageId: groupMmsMessageId,
+                position: position,
+                kind: kind,
+                status: status,
+                fileName: fileName,
+                contentType: contentType,
+                size: size,
+                width: width,
+                height: height,
+                durationMs: durationMs,
+                preview: preview,
+                waveform: waveform,
+                thumbnailContentType: thumbnailContentType,
+                thumbnailWidth: thumbnailWidth,
+                thumbnailHeight: thumbnailHeight,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $MessageAttachmentsTableTable,
+                    MessageAttachmentData
+                  >(table),
+                  $$MessageAttachmentsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                chatMessageId = false,
+                smsMessageId = false,
+                groupMmsMessageId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (chatMessageId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.chatMessageId,
+                                    referencedTable:
+                                        $$MessageAttachmentsTableTableReferences
+                                            ._chatMessageIdTable(db),
+                                    referencedColumn:
+                                        $$MessageAttachmentsTableTableReferences
+                                            ._chatMessageIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (smsMessageId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.smsMessageId,
+                                    referencedTable:
+                                        $$MessageAttachmentsTableTableReferences
+                                            ._smsMessageIdTable(db),
+                                    referencedColumn:
+                                        $$MessageAttachmentsTableTableReferences
+                                            ._smsMessageIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (groupMmsMessageId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.groupMmsMessageId,
+                                    referencedTable:
+                                        $$MessageAttachmentsTableTableReferences
+                                            ._groupMmsMessageIdTable(db),
+                                    referencedColumn:
+                                        $$MessageAttachmentsTableTableReferences
+                                            ._groupMmsMessageIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$MessageAttachmentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MessageAttachmentsTableTable,
+      MessageAttachmentData,
+      $$MessageAttachmentsTableTableFilterComposer,
+      $$MessageAttachmentsTableTableOrderingComposer,
+      $$MessageAttachmentsTableTableAnnotationComposer,
+      $$MessageAttachmentsTableTableCreateCompanionBuilder,
+      $$MessageAttachmentsTableTableUpdateCompanionBuilder,
+      (MessageAttachmentData, $$MessageAttachmentsTableTableReferences),
+      MessageAttachmentData,
+      PrefetchHooks Function({
+        bool chatMessageId,
+        bool smsMessageId,
+        bool groupMmsMessageId,
+      })
+    >;
+typedef $$OutboxAttachmentsTableTableCreateCompanionBuilder =
+    OutboxAttachmentDataCompanion Function({
+      required String id,
+      Value<String?> chatOutboxIdKey,
+      Value<String?> smsOutboxIdKey,
+      Value<String?> groupMmsOutboxIdKey,
+      required int position,
+      required String kind,
+      Value<String?> fileName,
+      Value<String?> sourcePath,
+      Value<String?> preparedPath,
+      Value<String?> thumbnailPath,
+      Value<String?> contentType,
+      Value<int?> size,
+      Value<int?> width,
+      Value<int?> height,
+      Value<int?> durationMs,
+      Value<String?> preview,
+      Value<String?> waveform,
+      Value<int?> thumbnailWidth,
+      Value<int?> thumbnailHeight,
+      Value<String?> attachmentId,
+      Value<String?> failure,
+      Value<String?> stage,
+      Value<double?> progress,
+      Value<int> attempts,
+      Value<int> interruptions,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$OutboxAttachmentsTableTableUpdateCompanionBuilder =
+    OutboxAttachmentDataCompanion Function({
+      Value<String> id,
+      Value<String?> chatOutboxIdKey,
+      Value<String?> smsOutboxIdKey,
+      Value<String?> groupMmsOutboxIdKey,
+      Value<int> position,
+      Value<String> kind,
+      Value<String?> fileName,
+      Value<String?> sourcePath,
+      Value<String?> preparedPath,
+      Value<String?> thumbnailPath,
+      Value<String?> contentType,
+      Value<int?> size,
+      Value<int?> width,
+      Value<int?> height,
+      Value<int?> durationMs,
+      Value<String?> preview,
+      Value<String?> waveform,
+      Value<int?> thumbnailWidth,
+      Value<int?> thumbnailHeight,
+      Value<String?> attachmentId,
+      Value<String?> failure,
+      Value<String?> stage,
+      Value<double?> progress,
+      Value<int> attempts,
+      Value<int> interruptions,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$OutboxAttachmentsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OutboxAttachmentsTableTable,
+          OutboxAttachmentData
+        > {
+  $$OutboxAttachmentsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ChatOutboxMessageTableTable _chatOutboxIdKeyTable(_$AppDatabase db) =>
+      db.chatOutboxMessageTable.createAlias(
+        'outbox_attachments__chat_outbox_id_key__chat_outbox_messages__id_key',
+      );
+
+  $$ChatOutboxMessageTableTableProcessedTableManager? get chatOutboxIdKey {
+    final $_column = $_itemColumn<String>('chat_outbox_id_key');
+    if ($_column == null) return null;
+    final manager = $$ChatOutboxMessageTableTableTableManager(
+      $_db,
+      $_db.chatOutboxMessageTable,
+    ).filter((f) => f.idKey.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_chatOutboxIdKeyTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SmsOutboxMessagesTableTable _smsOutboxIdKeyTable(_$AppDatabase db) =>
+      db.smsOutboxMessagesTable.createAlias(
+        'outbox_attachments__sms_outbox_id_key__sms_outbox_messages__id_key',
+      );
+
+  $$SmsOutboxMessagesTableTableProcessedTableManager? get smsOutboxIdKey {
+    final $_column = $_itemColumn<String>('sms_outbox_id_key');
+    if ($_column == null) return null;
+    final manager = $$SmsOutboxMessagesTableTableTableManager(
+      $_db,
+      $_db.smsOutboxMessagesTable,
+    ).filter((f) => f.idKey.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_smsOutboxIdKeyTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $GroupMmsOutboxMessagesTableTable _groupMmsOutboxIdKeyTable(
+    _$AppDatabase db,
+  ) => db.groupMmsOutboxMessagesTable.createAlias(
+    'outbox_attachments__group_mms_outbox_id_key__group_mms_outbox_messages__id_key',
+  );
+
+  $$GroupMmsOutboxMessagesTableTableProcessedTableManager?
+  get groupMmsOutboxIdKey {
+    final $_column = $_itemColumn<String>('group_mms_outbox_id_key');
+    if ($_column == null) return null;
+    final manager = $$GroupMmsOutboxMessagesTableTableTableManager(
+      $_db,
+      $_db.groupMmsOutboxMessagesTable,
+    ).filter((f) => f.idKey.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupMmsOutboxIdKeyTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OutboxAttachmentsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $OutboxAttachmentsTableTable> {
+  $$OutboxAttachmentsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get preparedPath => $composableBuilder(
+    column: $table.preparedPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailPath => $composableBuilder(
+    column: $table.thumbnailPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get preview => $composableBuilder(
+    column: $table.preview,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get waveform => $composableBuilder(
+    column: $table.waveform,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get thumbnailWidth => $composableBuilder(
+    column: $table.thumbnailWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get thumbnailHeight => $composableBuilder(
+    column: $table.thumbnailHeight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get failure => $composableBuilder(
+    column: $table.failure,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get interruptions => $composableBuilder(
+    column: $table.interruptions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ChatOutboxMessageTableTableFilterComposer get chatOutboxIdKey {
+    final $$ChatOutboxMessageTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.chatOutboxIdKey,
+          referencedTable: $db.chatOutboxMessageTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ChatOutboxMessageTableTableFilterComposer(
+                $db: $db,
+                $table: $db.chatOutboxMessageTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$SmsOutboxMessagesTableTableFilterComposer get smsOutboxIdKey {
+    final $$SmsOutboxMessagesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.smsOutboxIdKey,
+          referencedTable: $db.smsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SmsOutboxMessagesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.smsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$GroupMmsOutboxMessagesTableTableFilterComposer get groupMmsOutboxIdKey {
+    final $$GroupMmsOutboxMessagesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.groupMmsOutboxIdKey,
+          referencedTable: $db.groupMmsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxMessagesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$OutboxAttachmentsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutboxAttachmentsTableTable> {
+  $$OutboxAttachmentsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get preparedPath => $composableBuilder(
+    column: $table.preparedPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailPath => $composableBuilder(
+    column: $table.thumbnailPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get preview => $composableBuilder(
+    column: $table.preview,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get waveform => $composableBuilder(
+    column: $table.waveform,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get thumbnailWidth => $composableBuilder(
+    column: $table.thumbnailWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get thumbnailHeight => $composableBuilder(
+    column: $table.thumbnailHeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get failure => $composableBuilder(
+    column: $table.failure,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get interruptions => $composableBuilder(
+    column: $table.interruptions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ChatOutboxMessageTableTableOrderingComposer get chatOutboxIdKey {
+    final $$ChatOutboxMessageTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.chatOutboxIdKey,
+          referencedTable: $db.chatOutboxMessageTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ChatOutboxMessageTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.chatOutboxMessageTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$SmsOutboxMessagesTableTableOrderingComposer get smsOutboxIdKey {
+    final $$SmsOutboxMessagesTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.smsOutboxIdKey,
+          referencedTable: $db.smsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SmsOutboxMessagesTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.smsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$GroupMmsOutboxMessagesTableTableOrderingComposer get groupMmsOutboxIdKey {
+    final $$GroupMmsOutboxMessagesTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.groupMmsOutboxIdKey,
+          referencedTable: $db.groupMmsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxMessagesTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$OutboxAttachmentsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutboxAttachmentsTableTable> {
+  $$OutboxAttachmentsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get preparedPath => $composableBuilder(
+    column: $table.preparedPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get thumbnailPath => $composableBuilder(
+    column: $table.thumbnailPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get preview =>
+      $composableBuilder(column: $table.preview, builder: (column) => column);
+
+  GeneratedColumn<String> get waveform =>
+      $composableBuilder(column: $table.waveform, builder: (column) => column);
+
+  GeneratedColumn<int> get thumbnailWidth => $composableBuilder(
+    column: $table.thumbnailWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get thumbnailHeight => $composableBuilder(
+    column: $table.thumbnailHeight,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get failure =>
+      $composableBuilder(column: $table.failure, builder: (column) => column);
+
+  GeneratedColumn<String> get stage =>
+      $composableBuilder(column: $table.stage, builder: (column) => column);
+
+  GeneratedColumn<double> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<int> get interruptions => $composableBuilder(
+    column: $table.interruptions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ChatOutboxMessageTableTableAnnotationComposer get chatOutboxIdKey {
+    final $$ChatOutboxMessageTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.chatOutboxIdKey,
+          referencedTable: $db.chatOutboxMessageTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ChatOutboxMessageTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.chatOutboxMessageTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$SmsOutboxMessagesTableTableAnnotationComposer get smsOutboxIdKey {
+    final $$SmsOutboxMessagesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.smsOutboxIdKey,
+          referencedTable: $db.smsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SmsOutboxMessagesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.smsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$GroupMmsOutboxMessagesTableTableAnnotationComposer get groupMmsOutboxIdKey {
+    final $$GroupMmsOutboxMessagesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.groupMmsOutboxIdKey,
+          referencedTable: $db.groupMmsOutboxMessagesTable,
+          getReferencedColumn: (t) => t.idKey,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroupMmsOutboxMessagesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groupMmsOutboxMessagesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$OutboxAttachmentsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutboxAttachmentsTableTable,
+          OutboxAttachmentData,
+          $$OutboxAttachmentsTableTableFilterComposer,
+          $$OutboxAttachmentsTableTableOrderingComposer,
+          $$OutboxAttachmentsTableTableAnnotationComposer,
+          $$OutboxAttachmentsTableTableCreateCompanionBuilder,
+          $$OutboxAttachmentsTableTableUpdateCompanionBuilder,
+          (OutboxAttachmentData, $$OutboxAttachmentsTableTableReferences),
+          OutboxAttachmentData,
+          PrefetchHooks Function({
+            bool chatOutboxIdKey,
+            bool smsOutboxIdKey,
+            bool groupMmsOutboxIdKey,
+          })
+        > {
+  $$OutboxAttachmentsTableTableTableManager(
+    _$AppDatabase db,
+    $OutboxAttachmentsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxAttachmentsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$OutboxAttachmentsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OutboxAttachmentsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> chatOutboxIdKey = const Value.absent(),
+                Value<String?> smsOutboxIdKey = const Value.absent(),
+                Value<String?> groupMmsOutboxIdKey = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> fileName = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<String?> preparedPath = const Value.absent(),
+                Value<String?> thumbnailPath = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int?> size = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> preview = const Value.absent(),
+                Value<String?> waveform = const Value.absent(),
+                Value<int?> thumbnailWidth = const Value.absent(),
+                Value<int?> thumbnailHeight = const Value.absent(),
+                Value<String?> attachmentId = const Value.absent(),
+                Value<String?> failure = const Value.absent(),
+                Value<String?> stage = const Value.absent(),
+                Value<double?> progress = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> interruptions = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxAttachmentDataCompanion(
+                id: id,
+                chatOutboxIdKey: chatOutboxIdKey,
+                smsOutboxIdKey: smsOutboxIdKey,
+                groupMmsOutboxIdKey: groupMmsOutboxIdKey,
+                position: position,
+                kind: kind,
+                fileName: fileName,
+                sourcePath: sourcePath,
+                preparedPath: preparedPath,
+                thumbnailPath: thumbnailPath,
+                contentType: contentType,
+                size: size,
+                width: width,
+                height: height,
+                durationMs: durationMs,
+                preview: preview,
+                waveform: waveform,
+                thumbnailWidth: thumbnailWidth,
+                thumbnailHeight: thumbnailHeight,
+                attachmentId: attachmentId,
+                failure: failure,
+                stage: stage,
+                progress: progress,
+                attempts: attempts,
+                interruptions: interruptions,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> chatOutboxIdKey = const Value.absent(),
+                Value<String?> smsOutboxIdKey = const Value.absent(),
+                Value<String?> groupMmsOutboxIdKey = const Value.absent(),
+                required int position,
+                required String kind,
+                Value<String?> fileName = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<String?> preparedPath = const Value.absent(),
+                Value<String?> thumbnailPath = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int?> size = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> preview = const Value.absent(),
+                Value<String?> waveform = const Value.absent(),
+                Value<int?> thumbnailWidth = const Value.absent(),
+                Value<int?> thumbnailHeight = const Value.absent(),
+                Value<String?> attachmentId = const Value.absent(),
+                Value<String?> failure = const Value.absent(),
+                Value<String?> stage = const Value.absent(),
+                Value<double?> progress = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> interruptions = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxAttachmentDataCompanion.insert(
+                id: id,
+                chatOutboxIdKey: chatOutboxIdKey,
+                smsOutboxIdKey: smsOutboxIdKey,
+                groupMmsOutboxIdKey: groupMmsOutboxIdKey,
+                position: position,
+                kind: kind,
+                fileName: fileName,
+                sourcePath: sourcePath,
+                preparedPath: preparedPath,
+                thumbnailPath: thumbnailPath,
+                contentType: contentType,
+                size: size,
+                width: width,
+                height: height,
+                durationMs: durationMs,
+                preview: preview,
+                waveform: waveform,
+                thumbnailWidth: thumbnailWidth,
+                thumbnailHeight: thumbnailHeight,
+                attachmentId: attachmentId,
+                failure: failure,
+                stage: stage,
+                progress: progress,
+                attempts: attempts,
+                interruptions: interruptions,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $OutboxAttachmentsTableTable,
+                    OutboxAttachmentData
+                  >(table),
+                  $$OutboxAttachmentsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                chatOutboxIdKey = false,
+                smsOutboxIdKey = false,
+                groupMmsOutboxIdKey = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (chatOutboxIdKey) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.chatOutboxIdKey,
+                                    referencedTable:
+                                        $$OutboxAttachmentsTableTableReferences
+                                            ._chatOutboxIdKeyTable(db),
+                                    referencedColumn:
+                                        $$OutboxAttachmentsTableTableReferences
+                                            ._chatOutboxIdKeyTable(db)
+                                            .idKey,
+                                  )
+                                  as T;
+                        }
+                        if (smsOutboxIdKey) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.smsOutboxIdKey,
+                                    referencedTable:
+                                        $$OutboxAttachmentsTableTableReferences
+                                            ._smsOutboxIdKeyTable(db),
+                                    referencedColumn:
+                                        $$OutboxAttachmentsTableTableReferences
+                                            ._smsOutboxIdKeyTable(db)
+                                            .idKey,
+                                  )
+                                  as T;
+                        }
+                        if (groupMmsOutboxIdKey) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.groupMmsOutboxIdKey,
+                                    referencedTable:
+                                        $$OutboxAttachmentsTableTableReferences
+                                            ._groupMmsOutboxIdKeyTable(db),
+                                    referencedColumn:
+                                        $$OutboxAttachmentsTableTableReferences
+                                            ._groupMmsOutboxIdKeyTable(db)
+                                            .idKey,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$OutboxAttachmentsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutboxAttachmentsTableTable,
+      OutboxAttachmentData,
+      $$OutboxAttachmentsTableTableFilterComposer,
+      $$OutboxAttachmentsTableTableOrderingComposer,
+      $$OutboxAttachmentsTableTableAnnotationComposer,
+      $$OutboxAttachmentsTableTableCreateCompanionBuilder,
+      $$OutboxAttachmentsTableTableUpdateCompanionBuilder,
+      (OutboxAttachmentData, $$OutboxAttachmentsTableTableReferences),
+      OutboxAttachmentData,
+      PrefetchHooks Function({
+        bool chatOutboxIdKey,
+        bool smsOutboxIdKey,
+        bool groupMmsOutboxIdKey,
+      })
     >;
 typedef $$SipSubscriptionsTableTableCreateCompanionBuilder =
     SipSubscriptionDataCompanion Function({
@@ -26941,6 +39422,7 @@ typedef $$UserSmsNumbersTableTableProcessedTableManager =
 typedef $$ActiveMessageNotificationsTableTableCreateCompanionBuilder =
     ActiveMessageNotificationDataCompanion Function({
       required String notificationId,
+      required ConversationKindEnum kind,
       required int messageId,
       required int conversationId,
       required String title,
@@ -26951,6 +39433,7 @@ typedef $$ActiveMessageNotificationsTableTableCreateCompanionBuilder =
 typedef $$ActiveMessageNotificationsTableTableUpdateCompanionBuilder =
     ActiveMessageNotificationDataCompanion Function({
       Value<String> notificationId,
+      Value<ConversationKindEnum> kind,
       Value<int> messageId,
       Value<int> conversationId,
       Value<String> title,
@@ -26971,6 +39454,16 @@ class $$ActiveMessageNotificationsTableTableFilterComposer
   ColumnFilters<String> get notificationId => $composableBuilder(
     column: $table.notificationId,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    ConversationKindEnum,
+    ConversationKindEnum,
+    String
+  >
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<int> get messageId => $composableBuilder(
@@ -27013,6 +39506,11 @@ class $$ActiveMessageNotificationsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get messageId => $composableBuilder(
     column: $table.messageId,
     builder: (column) => ColumnOrderings(column),
@@ -27052,6 +39550,9 @@ class $$ActiveMessageNotificationsTableTableAnnotationComposer
     column: $table.notificationId,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<ConversationKindEnum, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 
   GeneratedColumn<int> get messageId =>
       $composableBuilder(column: $table.messageId, builder: (column) => column);
@@ -27118,6 +39619,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> notificationId = const Value.absent(),
+                Value<ConversationKindEnum> kind = const Value.absent(),
                 Value<int> messageId = const Value.absent(),
                 Value<int> conversationId = const Value.absent(),
                 Value<String> title = const Value.absent(),
@@ -27126,6 +39628,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => ActiveMessageNotificationDataCompanion(
                 notificationId: notificationId,
+                kind: kind,
                 messageId: messageId,
                 conversationId: conversationId,
                 title: title,
@@ -27136,6 +39639,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
           createCompanionCallback:
               ({
                 required String notificationId,
+                required ConversationKindEnum kind,
                 required int messageId,
                 required int conversationId,
                 required String title,
@@ -27144,6 +39648,7 @@ class $$ActiveMessageNotificationsTableTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => ActiveMessageNotificationDataCompanion.insert(
                 notificationId: notificationId,
+                kind: kind,
                 messageId: messageId,
                 conversationId: conversationId,
                 title: title,
@@ -29625,6 +42130,60 @@ class $AppDatabaseManager {
       $$SmsOutboxReadCursorsTableTableTableManager(
         _db,
         _db.smsOutboxReadCursorsTable,
+      );
+  $$GroupMmsConversationsTableTableTableManager
+  get groupMmsConversationsTable =>
+      $$GroupMmsConversationsTableTableTableManager(
+        _db,
+        _db.groupMmsConversationsTable,
+      );
+  $$GroupMmsConversationUserSettingsTableTableTableManager
+  get groupMmsConversationUserSettingsTable =>
+      $$GroupMmsConversationUserSettingsTableTableTableManager(
+        _db,
+        _db.groupMmsConversationUserSettingsTable,
+      );
+  $$GroupMmsMessagesTableTableTableManager get groupMmsMessagesTable =>
+      $$GroupMmsMessagesTableTableTableManager(_db, _db.groupMmsMessagesTable);
+  $$GroupMmsMessageSyncCursorTableTableTableManager
+  get groupMmsMessageSyncCursorTable =>
+      $$GroupMmsMessageSyncCursorTableTableTableManager(
+        _db,
+        _db.groupMmsMessageSyncCursorTable,
+      );
+  $$GroupMmsMessageReadCursorTableTableTableManager
+  get groupMmsMessageReadCursorTable =>
+      $$GroupMmsMessageReadCursorTableTableTableManager(
+        _db,
+        _db.groupMmsMessageReadCursorTable,
+      );
+  $$GroupMmsOutboxMessagesTableTableTableManager
+  get groupMmsOutboxMessagesTable =>
+      $$GroupMmsOutboxMessagesTableTableTableManager(
+        _db,
+        _db.groupMmsOutboxMessagesTable,
+      );
+  $$GroupMmsOutboxReadCursorsTableTableTableManager
+  get groupMmsOutboxReadCursorsTable =>
+      $$GroupMmsOutboxReadCursorsTableTableTableManager(
+        _db,
+        _db.groupMmsOutboxReadCursorsTable,
+      );
+  $$ConversationOutboxActionsTableTableTableManager
+  get conversationOutboxActionsTable =>
+      $$ConversationOutboxActionsTableTableTableManager(
+        _db,
+        _db.conversationOutboxActionsTable,
+      );
+  $$MessageAttachmentsTableTableTableManager get messageAttachmentsTable =>
+      $$MessageAttachmentsTableTableTableManager(
+        _db,
+        _db.messageAttachmentsTable,
+      );
+  $$OutboxAttachmentsTableTableTableManager get outboxAttachmentsTable =>
+      $$OutboxAttachmentsTableTableTableManager(
+        _db,
+        _db.outboxAttachmentsTable,
       );
   $$SipSubscriptionsTableTableTableManager get sipSubscriptionsTable =>
       $$SipSubscriptionsTableTableTableManager(_db, _db.sipSubscriptionsTable);

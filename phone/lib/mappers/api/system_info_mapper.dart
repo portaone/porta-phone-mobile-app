@@ -26,6 +26,54 @@ mixin SystemInfoApiMapper {
           : null,
       conferenceVideo: coreInfo.conferenceVideo ?? false,
       declineUpdate: coreInfo.declineUpdate ?? false,
+      messaging: coreInfo.messaging != null ? messagingInfoFromApi(coreInfo.messaging!) : MessagingInfo.none,
+    );
+  }
+
+  MessagingInfo messagingInfoFromApi(api.MessagingInfo info) {
+    return MessagingInfo(
+      chat: ChatMessagingInfo(attachments: attachmentsInfoFromApi(info.chat?.attachments)),
+      sms: info.sms != null ? smsInfoFromApi(info.sms!) : SmsInfo.none,
+      groupMms: info.groupMms != null ? groupMmsInfoFromApi(info.groupMms!) : GroupMmsInfo.none,
+    );
+  }
+
+  AttachmentsInfo? attachmentsInfoFromApi(api.AttachmentsInfo? info) {
+    if (info == null) return null;
+    final image = info.encoding?.image;
+    final video = info.encoding?.video;
+    return AttachmentsInfo(
+      kinds: info.kinds,
+      maxCount: info.maxCount,
+      maxFileSize: info.maxFileSize,
+      maxMessageSize: info.maxMessageSize,
+      tollFreeMaxMessageSize: info.tollFreeMaxMessageSize,
+      maxVideoDurationMs: info.maxVideoDurationMs,
+      maxAudioDurationMs: info.maxAudioDurationMs,
+      imageEncoding: image != null ? ImageEncoding.bounded(maxSide: image.maxSide, quality: image.quality) : null,
+      videoEncoding: video != null
+          ? VideoEncoding.bounded(
+              maxSide: video.maxSide,
+              videoBitrate: video.videoBitrate,
+              audioBitrate: video.audioBitrate,
+            )
+          : null,
+    );
+  }
+
+  GroupMmsInfo groupMmsInfoFromApi(api.GroupMmsInfo info) {
+    return GroupMmsInfo(
+      available: info.available ?? false,
+      maxRecipients: info.maxRecipients,
+      tollFreeSenders: info.tollFreeSenders ?? true,
+      attachments: attachmentsInfoFromApi(info.attachments),
+    );
+  }
+
+  SmsInfo smsInfoFromApi(api.SmsInfo info) {
+    return SmsInfo(
+      tollFreeSenders: info.tollFreeSenders ?? true,
+      attachments: attachmentsInfoFromApi(info.attachments),
     );
   }
 

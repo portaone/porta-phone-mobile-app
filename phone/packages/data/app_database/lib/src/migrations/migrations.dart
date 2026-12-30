@@ -28,6 +28,10 @@ import 'migration_v26.dart';
 import 'migration_v27.dart';
 import 'migration_v28.dart';
 import 'migration_v29.dart';
+import 'migration_v30.dart';
+import 'migration_v31.dart';
+import 'migration_v32.dart';
+import 'migration_v33.dart';
 
 extension MigrationsSchemaVersion<T extends Migration> on Iterable<T> {
   int get schemaVersion => length + 1;
@@ -66,4 +70,8 @@ const migrations = <Migration>[
   MigrationV27(),
   MigrationV28(),
   MigrationV29(),
+  MigrationV30(),
+  MigrationV31(),
+  MigrationV32(),
+  MigrationV33(),
 ];

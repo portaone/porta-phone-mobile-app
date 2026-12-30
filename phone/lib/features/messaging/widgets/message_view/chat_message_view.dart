@@ -14,6 +14,8 @@ import 'package:webtrit_phone/widgets/widgets.dart';
 import 'message_body.dart';
 import 'message_bubble.dart';
 
+import 'package:webtrit_phone/features/messaging/widgets/message_view/message_state_mark.dart';
+
 enum AvatarViewMode { none, space, show }
 
 enum NameViewMode { none, show }
@@ -37,6 +39,9 @@ class ChatMessageView extends StatefulWidget {
     required this.handleDelete,
     required this.handleRetryFailed,
     required this.handleDiscardFailed,
+    this.handleShare,
+    this.handleDiscardUnsent,
+    this.handleChangeUnsent,
     this.onRendered,
   });
 
@@ -81,6 +86,16 @@ class ChatMessageView extends StatefulWidget {
 
   /// Throws a failed message, edit or delete away.
   final Function(ChatOutboxFailure failure) handleDiscardFailed;
+
+  /// Throws away a message not sent yet whose files are still on their way.
+  final Function(ChatOutboxMessageEntry entry)? handleDiscardUnsent;
+
+  /// Hands the files of a message to another app.
+  final Function(ChatMessage message)? handleShare;
+
+  /// Takes a failed message back into the bar it was written in, to be
+  /// changed - a file taken off - and sent again.
+  final Function(ChatOutboxMessageEntry entry)? handleChangeUnsent;
 
   /// Callback function that is called when the message is mounted by flutter framework
   /// using [PostFrameCallback] to ensure that the message is rendered before calling the function
@@ -128,10 +143,27 @@ class _ChatMessageViewState extends State<ChatMessageView> {
       edit: isDeleted ? null : outboxEditEntry,
       delete: outboxDeleteEntry,
     );
+    // A refusal of the message itself can say why, and one a retry would only
+    // repeat offers no Retry, as for group messages.
+    final failureCode = failure is ChatOutboxMessageFailure ? outboxMessage?.failureCode : null;
+    final canRetry = canRetryFailure(failureCode);
+    // A chat message on the server has no further status of its own: its
+    // read marks say the rest. Before that, the outbox says where it stands.
+    final sendingStatus = isMine && !isSended ? outboxMessage?.sendingStatus ?? SendingStatus.pending : null;
 
     // A failed message stands among the stored ones at the time it was sent,
     // so it says that time; one on its way is the newest and says none yet.
     final time = message?.createdAt ?? (failure is ChatOutboxMessageFailure ? outboxMessage?.createdAt : null);
+
+    // The files of the bubble: of the stored message, or, while it is on its
+    // way, of its outbox entry, with how far each has come.
+    final attachments = isDeleted ? const <MessageAttachment>[] : message?.attachments ?? const [];
+    final outboxFiles = message == null
+        ? outboxMessage?.attachments ?? const <OutboxAttachment>[]
+        : const <OutboxAttachment>[];
+    final discardUnsent = widget.handleDiscardUnsent;
+    final changeUnsent = widget.handleChangeUnsent;
+    final share = widget.handleShare;
 
     final isForward = message?.forwardFromId != null && message?.authorId != null;
     final isReply = message?.replyToId != null;
@@ -176,6 +208,16 @@ class _ChatMessageViewState extends State<ChatMessageView> {
             dense: true,
           ),
         ),
+      if (isSended && attachments.any((a) => a.status == AttachmentStatus.ready) && share != null)
+        MessagingPopupMenuItem(
+          identifier: chatMessageMenuShareId,
+          onTap: () => share(message),
+          child: ListTile(
+            title: Text(context.l10n.messaging_MessageView_share),
+            leading: const Icon(Icons.share_outlined),
+            dense: true,
+          ),
+        ),
       if (isMine && isSended && !isForward && !isDeleted)
         MessagingPopupMenuItem(
           identifier: chatMessageMenuEditId,
@@ -186,7 +228,19 @@ class _ChatMessageViewState extends State<ChatMessageView> {
             dense: true,
           ),
         ),
-      if (failure != null)
+      // A failed message of the user's own goes back into the bar as it was
+      // written; one passed on has nothing of the user's to change.
+      if (failure is ChatOutboxMessageFailure && failure.entry.forwardFromId == null && changeUnsent != null)
+        MessagingPopupMenuItem(
+          identifier: chatMessageMenuEditId,
+          onTap: () => changeUnsent(failure.entry),
+          child: ListTile(
+            title: Text(context.l10n.messaging_MessageView_edit),
+            leading: const Icon(Icons.edit_note_outlined),
+            dense: true,
+          ),
+        ),
+      if (failure != null && canRetry)
         MessagingPopupMenuItem(
           identifier: chatMessageMenuRetryId,
           onTap: () => widget.handleRetryFailed(failure),
@@ -208,6 +262,18 @@ class _ChatMessageViewState extends State<ChatMessageView> {
                   ? context.l10n.messaging_MessageView_delete
                   : context.l10n.messaging_MessageView_discard,
             ),
+            leading: const Icon(Icons.close),
+            dense: true,
+          ),
+        ),
+      // A message with files is a while on its way, and can be thrown away
+      // at any moment of it: its files stop where they are.
+      if (failure == null && outboxMessage != null && outboxFiles.isNotEmpty && discardUnsent != null)
+        MessagingPopupMenuItem(
+          identifier: chatMessageMenuDiscardId,
+          onTap: () => discardUnsent(outboxMessage),
+          child: ListTile(
+            title: Text(context.l10n.messaging_MessageView_delete),
             leading: const Icon(Icons.close),
             dense: true,
           ),
@@ -269,7 +335,23 @@ class _ChatMessageViewState extends State<ChatMessageView> {
             const SizedBox(height: 4),
           ],
           if (isForward) ...[ForwartQuote(context: context, userId: widget.userId, msg: message!, isMine: isMine)],
-          if (!isForward && !isDeleted) ...[MessageBody(text: content, isMine: isMine, style: theme.contentStyle)],
+          if (attachments.isNotEmpty) ...[
+            MessageAttachmentsView(
+              attachments: attachments,
+              onOpenMedia: (opened) => AttachmentViewer.show(context, attachments, opened),
+              conversation: ConversationKind.chat,
+              sentAt: message?.createdAt,
+            ),
+            if (hasContent) const SizedBox(height: 4),
+          ],
+          if (outboxFiles.isNotEmpty) ...[
+            OutboxAttachmentsView(files: outboxFiles),
+            if (hasContent) const SizedBox(height: 4),
+          ],
+          // A message of files alone has no text to show.
+          if (!isForward && !isDeleted && (hasContent || (attachments.isEmpty && outboxFiles.isEmpty))) ...[
+            MessageBody(text: content, isMine: isMine, style: theme.contentStyle),
+          ],
           if (isEdited && !isDeleted) ...[
             const SizedBox(height: 4),
             Align(
@@ -283,26 +365,25 @@ class _ChatMessageViewState extends State<ChatMessageView> {
             mainAxisSize: MainAxisSize.max,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              if (failure != null) ...[
-                _MessageState(
+              // A failed edit or delete is about that action, not about where
+              // the message went.
+              if (failure != null && failure is! ChatOutboxMessageFailure) ...[
+                MessageStateMark(
                   identifier: chatMessageStateFailedId,
                   child: Icon(Icons.error_outline, color: colorScheme.error, size: 12),
                 ),
                 const SizedBox(width: 2),
                 Text(failure.nameL10n(context), style: theme.subContentStyle.copyWith(color: colorScheme.error)),
                 const SizedBox(width: 4),
-              ] else if (isMine && isSended == false)
-                _MessageState(
-                  identifier: chatMessageStatePendingId,
-                  child: CircularProgressTemplate(color: colorScheme.onSurface, size: 12, width: 1),
-                ),
+              ] else if (sendingStatus != null)
+                MessageSendingMark(status: sendingStatus),
               if (isMine && isSended && !isViewedByMembers)
-                _MessageState(
+                MessageStateMark(
                   identifier: chatMessageStateSentId,
                   child: Icon(Icons.done, color: colorScheme.tertiary, size: 12),
                 ),
               if (isMine && isViewedByMembers)
-                _MessageState(
+                MessageStateMark(
                   identifier: chatMessageStateReadId,
                   child: Icon(Icons.done_all, color: colorScheme.tertiary, size: 12),
                 ),
@@ -310,29 +391,10 @@ class _ChatMessageViewState extends State<ChatMessageView> {
               if (time != null) Text(widget.timeFormat.format(time.toLocal()), style: theme.subContentStyle),
             ],
           ),
+          if (isMine && !isSended)
+            MessageSendingReason(failure: outboxMessage?.sendingFailure, kind: ConversationKind.chat),
         ],
       ),
-    );
-  }
-}
-
-/// The mark of where one of the user's own messages stands, as an empty node
-/// of the bubble's whose id is that state: a flow on the device waits for a
-/// message to go out or to fail by it, without reading a translation. The
-/// words of a failed mark stay beside it and are read out with the bubble.
-class _MessageState extends StatelessWidget {
-  const _MessageState({required this.identifier, required this.child});
-
-  final String identifier;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      key: ValueKey(identifier),
-      container: true,
-      identifier: identifier,
-      child: ExcludeSemantics(child: child),
     );
   }
 }
@@ -404,7 +466,12 @@ class _ReplyQuoteState extends State<ReplyQuote> {
                 ],
               ),
               const SizedBox(height: 4),
-              MessageBody(text: message?.content ?? '...', isMine: widget.isMine, style: theme.contentStyle),
+              MessageBody(
+                // An answered message of files alone is quoted by its files.
+                text: message?.attachments.textOr(context.l10n, message.content) ?? '...',
+                isMine: widget.isMine,
+                style: theme.contentStyle,
+              ),
             ],
           ),
         );
@@ -442,7 +509,8 @@ class ForwartQuote extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          MessageBody(text: msg.content, isMine: isMine, style: theme.contentStyle),
+          // A message of files alone has no text to quote: its files follow below.
+          if (msg.content.isNotEmpty) MessageBody(text: msg.content, isMine: isMine, style: theme.contentStyle),
         ],
       ),
     );

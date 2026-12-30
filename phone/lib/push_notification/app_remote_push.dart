@@ -18,6 +18,9 @@ sealed class AppRemotePush {
     if (data.containsKey('chat_id')) {
       return ChatsMessagePush.fromFCM(message);
     }
+    if (data.containsKey(GroupMmsMessagePush.conversationIdKey)) {
+      return GroupMmsMessagePush.fromFCM(message);
+    }
     if (data.containsKey('sms_conversation_id')) {
       return SmsMessagePush.fromFCM(message);
     }
@@ -140,6 +143,33 @@ final class SmsMessagePush extends MessagePush {
   @override
   String toString() {
     return 'SmsPush{id: $id, title: $title, body: $body from: $from, to: $to, externalId: $externalId}';
+  }
+}
+
+/// A new message of a group MMS conversation from someone else. The core
+/// builds the title (the other numbers) and the body (sender and text).
+final class GroupMmsMessagePush extends MessagePush {
+  GroupMmsMessagePush(super.id, super.messageId, super.conversationId, {super.title, super.body, this.from});
+
+  static const conversationIdKey = 'group_mms_conversation_id';
+
+  /// The sender's number.
+  final String? from;
+
+  factory GroupMmsMessagePush.fromFCM(RemoteMessage message) {
+    return GroupMmsMessagePush(
+      message.messageId ?? '_',
+      int.parse(message.data['group_mms_message_id'].toString()),
+      int.parse(message.data[conversationIdKey].toString()),
+      title: message.notification?.title,
+      body: message.notification?.body,
+      from: message.data['group_mms_message_from_phone_number'],
+    );
+  }
+
+  @override
+  String toString() {
+    return 'GroupMmsMessagePush{id: $id, title: $title, body: $body, from: $from}';
   }
 }
 
