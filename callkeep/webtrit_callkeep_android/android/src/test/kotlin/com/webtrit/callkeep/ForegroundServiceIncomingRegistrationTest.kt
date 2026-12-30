@@ -86,6 +86,7 @@ class ForegroundServiceIncomingRegistrationTest {
     private fun report(
         callId: String,
         offeredAtMs: Long? = null,
+        offerId: Long? = null,
     ): Deferred<PIncomingCallError?> =
         scope
             .async {
@@ -95,6 +96,7 @@ class ForegroundServiceIncomingRegistrationTest {
                     displayName = null,
                     hasVideo = false,
                     offeredAtMs = offeredAtMs,
+                    offerId = offerId,
                 )
             }.also { idle() }
 
@@ -389,7 +391,7 @@ class ForegroundServiceIncomingRegistrationTest {
         offeredAtMs: Long? = null,
     ): Deferred<PIncomingCallError?> =
         scope
-            .async { push.reportNewIncomingCall(callId, PHandle(PHandleTypeEnum.NUMBER, "1003"), null, false, offeredAtMs) }
+            .async { push.reportNewIncomingCall(callId, PHandle(PHandleTypeEnum.NUMBER, "1003"), null, false, offeredAtMs, null) }
             .also { idle() }
 
     @Test
@@ -558,12 +560,14 @@ class ForegroundServiceIncomingRegistrationTest {
         assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED, report("retransfer").result()?.value)
     }
 
-    // The push isolate's Pigeon channel carries the offer time as its fifth argument.
+    // The push isolate's Pigeon channel carries the offer time as its fifth argument and the
+    // offer identity as its sixth.
 
     /** Send the push isolate's reportNewIncomingCall the way Dart does; the reply arrives on the main looper. */
     private fun sendPushReport(
         callId: String,
         offeredAtMs: Long?,
+        offerId: Long? = null,
     ): () -> List<Any?>? {
         val handlers = mutableMapOf<String, BinaryMessenger.BinaryMessageHandler>()
         val messenger = mock(BinaryMessenger::class.java)
@@ -579,7 +583,7 @@ class ForegroundServiceIncomingRegistrationTest {
 
         val handler = handlers.getValue("dev.flutter.pigeon.webtrit_callkeep_android.PHostBackgroundPushNotificationIsolateBootstrapApi.reportNewIncomingCall")
         var reply: List<Any?>? = null
-        val args = listOf(callId, PHandle(PHandleTypeEnum.NUMBER, "1003"), null, false, offeredAtMs)
+        val args = listOf(callId, PHandle(PHandleTypeEnum.NUMBER, "1003"), null, false, offeredAtMs, offerId)
         val message = PHostBackgroundPushNotificationIsolateBootstrapApi.codec.encodeMessage(args)!!.also { it.rewind() }
         handler.onMessage(message) { bytes: ByteBuffer? ->
             bytes!!.rewind()
@@ -614,5 +618,22 @@ class ForegroundServiceIncomingRegistrationTest {
         assertEquals(listOf(PIncomingCallError(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED)), reply())
         assertFalse(core.isPending("pigeon-late"))
         assertTrue(core.wasEndedWithoutFlutterState("pigeon-late"))
+    }
+
+    @Test
+    fun `a push whose message names the offer the app held and reported ended is refused`() {
+        // The app is connected: the socket delivers the call and then its end (answered on
+        // another device), and the push of the same offer arrives after both.
+        val held = report("pigeon-ghost", offerId = 1_761_700_000_123)
+        event(CallLifecycleEvent.IncomingConnectionReported, "pigeon-ghost")
+        assertNull(held.result())
+        scope.launch { service.reportEndCall("pigeon-ghost", "1002", PEndCallReason(PEndCallReasonEnum.UNANSWERED)) }
+        idle()
+
+        val reply =
+            sendPushReport("pigeon-ghost", offeredAtMs = System.currentTimeMillis() + 60_000, offerId = 1_761_700_000_123)
+
+        assertEquals(listOf(PIncomingCallError(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED)), reply())
+        assertFalse(core.isPending("pigeon-ghost"))
     }
 }

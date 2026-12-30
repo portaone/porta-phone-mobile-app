@@ -43,7 +43,7 @@ class ForegroundServiceProxyTest {
 
         override suspend fun tearDown() = Unit
 
-        val incomingReports = mutableListOf<Pair<String, Long?>>()
+        val incomingReports = mutableListOf<Triple<String, Long?, Long?>>()
 
         override suspend fun reportNewIncomingCall(
             callId: String,
@@ -51,8 +51,9 @@ class ForegroundServiceProxyTest {
             displayName: String?,
             hasVideo: Boolean,
             offeredAtMs: Long?,
+            offerId: Long?,
         ): PIncomingCallError? {
-            incomingReports += callId to offeredAtMs
+            incomingReports += Triple(callId, offeredAtMs, offerId)
             return null
         }
 
@@ -183,10 +184,11 @@ class ForegroundServiceProxyTest {
     private fun sendReportNewIncomingCall(
         callId: String,
         offeredAtMs: Long?,
+        offerId: Long?,
     ): () -> List<Any?>? {
         val handler = handlers.getValue("dev.flutter.pigeon.webtrit_callkeep_android.PHostApi.reportNewIncomingCall")
         var reply: List<Any?>? = null
-        val args = listOf(callId, PHandle(PHandleTypeEnum.NUMBER, "1002"), null, false, offeredAtMs)
+        val args = listOf(callId, PHandle(PHandleTypeEnum.NUMBER, "1002"), null, false, offeredAtMs, offerId)
         val message = PHostApi.codec.encodeMessage(args)!!.also { it.rewind() }
         handler.onMessage(message) { bytes: ByteBuffer? ->
             bytes!!.rewind()
@@ -328,18 +330,22 @@ class ForegroundServiceProxyTest {
     }
 
     @Test
-    fun `reportNewIncomingCall passes the offer time to the service, or none without one`() {
+    fun `reportNewIncomingCall passes the offer time and the offer identity to the service, or none without them`() {
         val service = FakeService()
         proxy.connected(service)
 
-        for (offeredAtMs in listOf<Long?>(1_761_700_000_123, null)) {
-            val reply = sendReportNewIncomingCall("c-$offeredAtMs", offeredAtMs)
+        // Two values that differ, so neither can pass for the other.
+        for ((offeredAtMs, offerId) in listOf<Pair<Long?, Long?>>(1_761_700_000_123 to 1_761_699_999_456, null to null)) {
+            val reply = sendReportNewIncomingCall("c-$offeredAtMs", offeredAtMs, offerId)
             runMainLooper()
             assertEquals(listOf(null), reply())
         }
 
         assertEquals(
-            listOf<Pair<String, Long?>>("c-1761700000123" to 1_761_700_000_123, "c-null" to null),
+            listOf<Triple<String, Long?, Long?>>(
+                Triple("c-1761700000123", 1_761_700_000_123, 1_761_699_999_456),
+                Triple("c-null", null, null),
+            ),
             service.incomingReports,
         )
     }

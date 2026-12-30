@@ -74,12 +74,21 @@ abstract class WebtritCallkeepPlatform extends PlatformInterface {
   /// [offeredAt] is when the server offered the call, null when unknown. A call the app ended before presenting it is refused with
   /// [CallkeepIncomingCallError.callIdAlreadyTerminated], so a replay of it does not ring; a call
   /// offered after that end is a new attempt of the id and is registered.
+  ///
+  /// [offerId] is the server's identity of the offer - the `offered_at` it sends with the socket
+  /// event, the push and the handshake, the same value on each - null when the server sent none.
+  /// It names the attempt this report starts: once the app reports that attempt ended, a push
+  /// of the same offer ([incomingCallPushNotificationService]) is a late copy of it and is
+  /// refused with [CallkeepIncomingCallError.callIdAlreadyTerminated], whatever the end's
+  /// reason. This report itself is never refused by the identity: it is the app's own, from its
+  /// socket. The identity is compared for equality only, never with a clock.
   Future<CallkeepIncomingCallError?> reportNewIncomingCall(
     String callId,
     CallkeepHandle handle,
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) {
     throw UnimplementedError('reportNewIncomingCall() has not been implemented.');
   }
@@ -387,13 +396,16 @@ abstract class WebtritCallkeepPlatform extends PlatformInterface {
   /// This method sets up the push notification signaling service with the provided options.
   ///
   /// Report a new incoming call with the given [callId], [handle], [displayName] and [hasVideo] flag.
-  /// Returns [CallkeepIncomingCallError] if there is an error. [offeredAt]: see [reportNewIncomingCall].
+  /// Returns [CallkeepIncomingCallError] if there is an error. [offeredAt] and [offerId]: see
+  /// [reportNewIncomingCall]; a report made here with the [offerId] of an offer the app already
+  /// reported as ended is refused.
   Future<CallkeepIncomingCallError?> incomingCallPushNotificationService(
     String callId,
     CallkeepHandle handle,
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) {
     throw UnimplementedError('reportNewIncomingCall() has not been implemented.');
   }

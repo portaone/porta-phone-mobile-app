@@ -110,6 +110,9 @@ class WebtritCallkeepWeb extends WebtritCallkeepPlatform {
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    // Not needed here: every ended id is kept as terminated, and the web has no push that
+    // could bring a late copy of an offer.
+    int? offerId,
   }) async {
     if (_connections.containsKey(callId)) {
       final state = _connections[callId]!.state;
@@ -371,6 +374,7 @@ class WebtritCallkeepWeb extends WebtritCallkeepPlatform {
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) async => null;
 
   @override

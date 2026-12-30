@@ -30,7 +30,7 @@ The primary call-control API. All call lifecycle operations from Dart arrive her
 | `isSetUp()`                                                                          | Whether the plugin has been set up                                                                                                                                                                                                   |
 | `setUp(options)`                                                                     | Register phone account, init notification channels                                                                                                                                                                                   |
 | `tearDown()`                                                                         | Hang up all calls, clean up                                                                                                                                                                                                          |
-| `reportNewIncomingCall(callId, handle, displayName, hasVideo, offeredAtMs)`          | Register with Telecom through the core and await the outcome: null when confirmed, an error on refusal, duplicate or the registration deadline. A call the app ended unseen is refused unless offered (`offeredAtMs`) after that end |
+| `reportNewIncomingCall(callId, handle, displayName, hasVideo, offeredAtMs, offerId)` | Register with Telecom through the core and await the outcome: null when confirmed, an error on refusal, duplicate or the registration deadline. A call the app ended unseen is refused unless offered (`offeredAtMs`) after that end |
 | `reportConnectingOutgoingCall(callId)`                                               | Mark outgoing call as connecting                                                                                                                                                                                                     |
 | `reportConnectedOutgoingCall(callId)`                                                | Mark outgoing call as connected                                                                                                                                                                                                      |
 | `reportUpdateCall(callId, handle, displayName, hasVideo, proximityEnabled)`          | Update call metadata; unset fields are left alone                                                                                                                                                                                    |
@@ -47,6 +47,13 @@ The primary call-control API. All call lifecycle operations from Dart arrive her
 | `unsetCallGroup(callIds)`                                                            | Take these calls out of their group                                                                                                                                                                                                  |
 | `onDelegateSet()`                                                                    | Dart signals it is ready to receive events                                                                                                                                                                                           |
 | `onDelegateCleared()`                                                                | Dart removed its delegate (`setDelegate(null)`): a push call goes to a push session                                                                                                                                                  |
+
+`reportNewIncomingCall` takes two facts about the offer. `offeredAtMs` is a time, compared with
+the end the core kept for a call the app never presented. `offerId` is the server's identity of
+the offer (its `offered_at`, null when the server sent none), compared for equality only: a
+push that names an offer the app already reported as ended is a late copy of it and is refused
+with `callIdAlreadyTerminated`; the app's own report through `PHostApi` is not judged by it
+([callkeep-core.md](callkeep-core.md), Reporting a call ended).
 
 `setCallGroup` names the group and takes its whole membership rather than a
 change to it. Both backends implement them by keeping the membership themselves; neither
@@ -131,10 +138,10 @@ Implemented by: `NotificationTextsApi`
 
 Implemented by: `BackgroundPushNotificationIsolateBootstrapApi`
 
-| Method                                             | Description                                                                                                                                                                                  |
-|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `initializePushNotificationCallback(handle)`       | Store Dart isolate entry-point                                                                                                                                                               |
-| `reportNewIncomingCall(callId, meta, offeredAtMs)` | Register a push-triggered call through the same core operation as the signaling report; `IncomingCallService` starts from the Telecom connection. `offeredAtMs` is the push's FCM `sentTime` |
+| Method                                                      | Description                                                                                                                                                                                                                                                                                                                  |
+|-------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `initializePushNotificationCallback(handle)`                | Store Dart isolate entry-point                                                                                                                                                                                                                                                                                               |
+| `reportNewIncomingCall(callId, meta, offeredAtMs, offerId)` | Register a push-triggered call through the same core operation as the signaling report; `IncomingCallService` starts from the Telecom connection. `offeredAtMs` is the push's FCM `sentTime`, `offerId` the server's identity of the offer (`offeredAt` of the push data, `offered_at` of an event of the persistent socket) |
 
 ---
 

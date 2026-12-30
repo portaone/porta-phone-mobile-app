@@ -24,8 +24,9 @@ class BackgroundPushNotificationIsolateBootstrapApi(
         displayName: String?,
         hasVideo: Boolean,
         offeredAtMs: Long?,
+        offerId: Long?,
     ): PIncomingCallError? {
-        Log.d(TAG, "reportNewIncomingCall: $callId, $handle, $displayName, $hasVideo, offered at $offeredAtMs")
+        Log.d(TAG, "reportNewIncomingCall: $callId, $handle, $displayName, $hasVideo, offered at $offeredAtMs, offer $offerId")
         val core = CallkeepCore.instance
         val ringtonePath = StorageDelegate.Sound.getRingtonePath(context)
 
@@ -38,7 +39,7 @@ class BackgroundPushNotificationIsolateBootstrapApi(
                 ringtonePath = ringtonePath,
             )
 
-        return core.registerIncomingCall(metadata, PushClient, offeredAtMs)
+        return core.registerIncomingCall(metadata, PushClient, offeredAtMs, offerId)
     }
 
     /** The push path as a client of the core's incoming registration. */

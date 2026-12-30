@@ -233,8 +233,9 @@ Future<void> _recoverPersistentSession(CallkeepIncomingCallMetadata? metadata) a
 /// can serialise its handle.
 ///
 /// Handles [IncomingCallEvent] (report call to Android Telecom so the system
-/// call UI is shown) and [HangupEvent] (release the call so Telecom removes it
-/// and the notification is dismissed). Other event types are logged and ignored.
+/// call UI is shown) and [HangupEvent] (report the call ended, so Telecom removes it,
+/// the notification is dismissed and a late push of the same offer is refused).
+/// Other event types are logged and ignored.
 @pragma('vm:entry-point')
 Future<void> onSignalingBackgroundCallEvent(Event event) async {
   _logger.info('onSignalingBackgroundCallEvent: ${event.runtimeType}');
@@ -252,6 +253,7 @@ Future<void> onSignalingBackgroundCallEvent(Event event) async {
             displayName: event.callerDisplayName?.isEmpty == true ? null : event.callerDisplayName,
             // The socket delivers a call as the server offers it, so it is offered now.
             offeredAt: clock.now(),
+            offerId: event.offeredAt,
           )
           .timeout(
             const Duration(seconds: 10),
@@ -266,17 +268,22 @@ Future<void> onSignalingBackgroundCallEvent(Event event) async {
       }
 
     case HangupEvent():
+      // The server ended the call, so its end is reported, not only its connection released:
+      // callkeep then knows the offer is over, and the push of the same offer, which can arrive
+      // after this hangup, does not ring as a new call - with the socket up nothing would end
+      // it before the ring timeout. The reason keeps no end time for the id: the app may hold
+      // this call, and a transfer back offers the same id again.
       try {
         await AndroidCallkeepServices.backgroundPushNotificationService
-            .releaseCall(event.callId)
+            .reportEndCall(event.callId, CallkeepEndCallReason.remoteEnded)
             .timeout(
               const Duration(seconds: 10),
               onTimeout: () {
-                _logger.severe('onSignalingBackgroundCallEvent: releaseCall timed out callId=${event.callId}');
+                _logger.severe('onSignalingBackgroundCallEvent: reportEndCall timed out callId=${event.callId}');
               },
             );
       } catch (e) {
-        _logger.warning('onSignalingBackgroundCallEvent: releaseCall error=$e callId=${event.callId}');
+        _logger.warning('onSignalingBackgroundCallEvent: reportEndCall error=$e callId=${event.callId}');
       }
 
     default:

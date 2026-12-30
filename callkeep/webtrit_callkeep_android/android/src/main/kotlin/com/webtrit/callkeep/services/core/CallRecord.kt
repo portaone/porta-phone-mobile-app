@@ -55,6 +55,16 @@ internal data class CallRecord(
     // MainProcessConnectionTracker.clear(), and when the server offers the id again after this
     // time (a blind transfer repeated offers the same id): that registration is a new attempt.
     val endedWithoutFlutterStateAtMs: Long? = null,
+    // The server's identity of the offer this attempt of the id was registered with (its
+    // `offered_at`, the same in the socket event, the push and the handshake); null when the
+    // first report of the attempt carried none. Replaced by every new attempt of the id and
+    // kept past its end: the app reports an end after the backend has ended the call too.
+    val offerId: Long? = null,
+    // The identity of the last offer of this id the app reported as ended. A push that
+    // carries the same identity is a late copy of that offer and is refused, whatever the
+    // end's reason; an offer with another identity, or with none, is not judged by it, and
+    // neither is the app's own report. One value: the end of a newer offer replaces it.
+    val endedOfferId: Long? = null,
     // The app reported this call itself (its foreground bridge registered it), as opposed to a
     // push alone. Such a call is the app's already and is not presented back
     // to it. Lives for one life of the call id: cleared when the call terminates, so a

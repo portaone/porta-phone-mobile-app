@@ -8,6 +8,7 @@ import 'package:webtrit_phone/features/call/services/background_isolate_callback
 /// What the background handler reported to the platform.
 class _ReportingPlatform extends WebtritCallkeepPlatform {
   final reports = <(String, DateTime?)>[];
+  final offerIds = <(String, int?)>[];
 
   @override
   Future<CallkeepIncomingCallError?> incomingCallPushNotificationService(
@@ -16,8 +17,10 @@ class _ReportingPlatform extends WebtritCallkeepPlatform {
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) async {
     reports.add((callId, offeredAt));
+    offerIds.add((callId, offerId));
     return null;
   }
 }
@@ -42,5 +45,23 @@ void main() {
     );
 
     expect(platform.reports, [('call', arrival)]);
+  });
+
+  // The push of the same offer may arrive after the socket has delivered the call and its end:
+  // the platform tells it by the name the server gave the offer.
+  test('an incoming call from the background socket is reported under the name the server gave the offer', () async {
+    final previous = WebtritCallkeepPlatform.instance;
+    final platform = _ReportingPlatform();
+    WebtritCallkeepPlatform.instance = platform;
+    addTearDown(() => WebtritCallkeepPlatform.instance = previous);
+
+    await onSignalingBackgroundCallEvent(
+      const IncomingCallEvent(line: 0, callId: 'named', offeredAt: 1795000000000, caller: '100', callee: '200'),
+    );
+    await onSignalingBackgroundCallEvent(
+      const IncomingCallEvent(line: 0, callId: 'unnamed', caller: '100', callee: '200'),
+    );
+
+    expect(platform.offerIds, [('named', 1795000000000), ('unnamed', null)]);
   });
 }

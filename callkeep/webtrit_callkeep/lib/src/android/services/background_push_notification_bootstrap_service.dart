@@ -31,13 +31,26 @@ class BackgroundPushNotificationBootstrapService {
   /// moment of receipt for an event the signaling socket delivered. A call offered after the app
   /// ended [callId] before presenting it is a new attempt of the id (a blind transfer repeated
   /// offers the same id again); an older or untimed one is a late copy and is refused.
+  ///
+  /// [offerId] is the server's identity of the offer: `offeredAt` of the push data, `offered_at`
+  /// of a socket event; null when the server sent none. A push that carries the identity of an
+  /// offer the app already reported as ended is a late copy of it and is refused, also when the
+  /// app held that call and no end time was kept for it.
   Future<CallkeepIncomingCallError?> reportNewIncomingCall(
     String callId,
     CallkeepHandle handle, {
     String? displayName,
     bool hasVideo = false,
     DateTime? offeredAt,
+    int? offerId,
   }) {
-    return platform.incomingCallPushNotificationService(callId, handle, displayName, hasVideo, offeredAt: offeredAt);
+    return platform.incomingCallPushNotificationService(
+      callId,
+      handle,
+      displayName,
+      hasVideo,
+      offeredAt: offeredAt,
+      offerId: offerId,
+    );
   }
 }

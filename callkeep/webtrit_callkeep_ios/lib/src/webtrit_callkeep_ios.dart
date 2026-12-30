@@ -80,6 +80,9 @@ class WebtritCallkeep extends WebtritCallkeepPlatform {
     bool hasVideo, {
     // CallKit keeps no end of a call the app never presented, so there is nothing to compare.
     DateTime? offeredAt,
+    // Nor the offer a call was reported with: a VoIP push is reported to CallKit by the native
+    // code before Dart sees it, so a late copy cannot be refused from here.
+    int? offerId,
   }) async {
     final uuid = _uuidToCallIdMapping.put(callId: callId);
     _callGroups.callReported(callId);

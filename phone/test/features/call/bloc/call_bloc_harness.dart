@@ -619,6 +619,9 @@ class FakeCallkeep extends Fake implements Callkeep {
   /// Every incoming registration, with when the bloc said the server offered the call.
   final List<(String, DateTime?)> incomingReports = [];
 
+  /// Every incoming registration, with the server's identity of the offer the bloc passed on.
+  final List<(String, int?)> incomingOfferIds = [];
+
   /// What every answer request returns while set: the platform refusing to answer.
   CallkeepCallRequestError? answerError;
 
@@ -646,8 +649,10 @@ class FakeCallkeep extends Fake implements Callkeep {
     String? displayName,
     bool hasVideo = false,
     DateTime? offeredAt,
+    int? offerId,
   }) async {
     incomingReports.add((callId, offeredAt));
+    incomingOfferIds.add((callId, offerId));
     if (incomingRegistrationError == null) endedUnseen.remove(callId);
     return incomingRegistrationError;
   }

@@ -162,6 +162,28 @@ interface ConnectionTracker {
     /** Clears the mark of [markEndedWithoutFlutterState]: the server offered [callId] again after it. */
     fun clearEndedWithoutFlutterState(callId: String)
 
+    /**
+     * Record [offerId], the server's identity of an offer, for the attempt of [callId] being
+     * registered; null when the report carried none. Replaces the identity of an earlier attempt.
+     */
+    fun setOffer(
+        callId: String,
+        offerId: Long?,
+    )
+
+    /**
+     * Record that the offer [callId] was last registered with ([setOffer]) is over, by the app's
+     * word. Nothing changes when that attempt had no identity. Sticky like
+     * [markEndedWithoutFlutterState]; cleared on tearDown via [clear].
+     */
+    fun markOfferEnded(callId: String)
+
+    /** True when [offerId] is the identity of an offer of [callId] recorded by [markOfferEnded]. */
+    fun isEndedOffer(
+        callId: String,
+        offerId: Long?,
+    ): Boolean
+
     /** Record that the app reported [callId] itself; cleared by [markTerminated] and [clear]. */
     fun markReportedByApp(callId: String)
 

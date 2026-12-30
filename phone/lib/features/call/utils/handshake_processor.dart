@@ -106,7 +106,12 @@ final class RestoreCallAction extends HandshakeAction {
 /// earliest call log entry is an [IncomingCallEvent], and the call is not yet
 /// tracked in BLoC state.
 final class HandleIncomingCallAction extends HandshakeAction {
-  const HandleIncomingCallAction({required this.event, required this.offeredAt, this.mediaState});
+  const HandleIncomingCallAction({
+    required this.event,
+    required this.offeredAt,
+    required this.offerId,
+    this.mediaState,
+  });
 
   final IncomingCallEvent event;
 
@@ -114,6 +119,11 @@ final class HandleIncomingCallAction extends HandshakeAction {
   /// A call the server offers again under the same id (a blind transfer repeated) is offered
   /// after the end of its earlier attempt; a line still listing that earlier attempt is not.
   final DateTime? offeredAt;
+
+  /// The server's identity of that offer ([IncomingCallEvent.offeredAt] of the newest offer in
+  /// the line's log); null when the logged event carries none. A line that still lists an offer
+  /// the app already reported as ended names that same offer.
+  final int? offerId;
 
   /// The remote side's latest media state after the offer, when the log
   /// carries one. A live call would have applied it as it came; a call
@@ -390,9 +400,16 @@ class HandshakeProcessor {
           !activeCallIds.contains(log.callId)) {
         _logger.info(
           'process: call ${log.callId} is an unanswered incoming call not in the bloc, handing it over '
-          '(offered at ${log.offeredAt?.millisecondsSinceEpoch})',
+          '(offered at ${log.offeredAt?.millisecondsSinceEpoch}, offer ${log.offerId})',
         );
-        actions.add(HandleIncomingCallAction(event: earliest, offeredAt: log.offeredAt, mediaState: log.mediaState));
+        actions.add(
+          HandleIncomingCallAction(
+            event: earliest,
+            offeredAt: log.offeredAt,
+            offerId: log.offerId,
+            mediaState: log.mediaState,
+          ),
+        );
         planned = true;
       }
 
@@ -624,10 +641,21 @@ class _LineLog {
   /// missed call.
   late final bool isTerminated = latest is HangupEvent || latest is MissedCallEvent;
 
+  /// The newest incoming call of the line.
+  late final CallEventLog? _newestOffer = _events.where((log) => log.callEvent is IncomingCallEvent).firstOrNull;
+
   /// When the server logged the newest incoming call of the line, by its clock.
-  late final DateTime? offeredAt = switch (_events.where((log) => log.callEvent is IncomingCallEvent).firstOrNull) {
+  late final DateTime? offeredAt = switch (_newestOffer) {
     final log? => DateTime.fromMillisecondsSinceEpoch(log.timestamp, isUtc: true),
     null => null,
+  };
+
+  /// The server's identity of that offer, as the logged event itself carries it. Not the log
+  /// entry's time: a log the app rendered from a session it heard live (the persistent socket)
+  /// is stamped by this device's clock, while the event keeps what the server sent.
+  late final int? offerId = switch (_newestOffer?.callEvent) {
+    final IncomingCallEvent event => event.offeredAt,
+    _ => null,
   };
 
   /// The newest entry that carries the caller's offer.

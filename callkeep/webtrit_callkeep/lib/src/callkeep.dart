@@ -149,15 +149,28 @@ class Callkeep {
   /// [offeredAt] is when the server offered the call: the moment an event of the signaling socket
   /// arrived, or the server's time of the offer a handshake lists; null when it is not known. See
   /// [WebtritCallkeepPlatform.reportNewIncomingCall].
+  ///
+  /// [offerId] is the server's identity of the offer (the `offered_at` of its incoming call
+  /// event), null when the server sent none. It names the attempt, so that the push of the same
+  /// offer is refused as a late copy once the app has reported the attempt ended; this report
+  /// itself is not refused by it.
   Future<CallkeepIncomingCallError?> reportNewIncomingCall(
     String callId,
     CallkeepHandle handle, {
     String? displayName,
     bool hasVideo = false,
     DateTime? offeredAt,
+    int? offerId,
   }) async {
     final reportedAs = _endsReportedUnseen[callId];
-    final result = await platform.reportNewIncomingCall(callId, handle, displayName, hasVideo, offeredAt: offeredAt);
+    final result = await platform.reportNewIncomingCall(
+      callId,
+      handle,
+      displayName,
+      hasVideo,
+      offeredAt: offeredAt,
+      offerId: offerId,
+    );
     if (reportedAs != null && result == null && _endsReportedUnseen[callId] == reportedAs) {
       _endsReportedUnseen.remove(callId);
     }

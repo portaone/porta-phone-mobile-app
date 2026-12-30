@@ -329,6 +329,10 @@ class InProcessCallkeepCore internal constructor(
     ) {
         val callId = metadata.callId
         Log.d(TAG, "Call ended by the app: $callId ($reason)")
+        // First, and for every reason: the offer this call was registered with is over, so a copy
+        // of it that is still on its way (the push of a call the socket already delivered and
+        // ended) is refused when it arrives. A waiting call's offer is over the same way.
+        tracker.markOfferEnded(callId)
         // A waiting call never reached the backend: there is nothing to end there, and ending it
         // there would answer with ConnectionNotFound for a call the bridge never had. Its end is
         // recorded as for any call, so a late report of it (the push after the signaling) is not
@@ -685,9 +689,21 @@ class InProcessCallkeepCore internal constructor(
         metadata: CallMetadata,
         client: Any,
         offeredAtMs: Long?,
+        offerId: Long?,
     ): PIncomingCallError? {
         ensureReceiving()
         val callId = metadata.callId
+        // The server names each offer of an id. A push that names an offer the app reported as
+        // ended is a late copy of it and cannot ring, however the offer ended and whatever the
+        // clocks say. The app's own report is not judged this way: it speaks from its socket,
+        // an event or a line of a handshake, which is the server's word now - an offer the
+        // server still lists after an end the app decided alone (its socket dropped while the
+        // answer was on its way) is alive, and refusing it would decline a live call. An offer
+        // under another name, or with none, is judged by the rules below as before.
+        if (client !is CallEndListener && tracker.isEndedOffer(callId, offerId)) {
+            Log.i(TAG, "Incoming call $callId refused: a late copy of offer $offerId, which the app reported ended")
+            return PIncomingCallError(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED)
+        }
         if (isOfferedAfterEnd(callId, offeredAtMs)) {
             reopenForNewAttempt(callId, offeredAtMs)
         } else if (wasEndedWithoutFlutterState(callId)) {
@@ -702,6 +718,11 @@ class InProcessCallkeepCore internal constructor(
             return null
         }
         checkIncomingDuplicate(callId)?.let { return adoptIncomingCall(metadata, it) }
+        // From here the report starts an attempt of the id, unless it joins a registration still
+        // waiting for Telecom or is the core putting a waiting call through: an attempt keeps the
+        // identity its first report gave it. A later report of a live call may already belong to
+        // the next offer of the id, and must not rename the attempt whose end is still to come.
+        if (client !== QueueClient && incomingRegistrations[callId] == null) tracker.setOffer(callId, offerId)
         if (holdsBack(callId)) {
             queue.add(metadata)
             queueNotifier.show(metadata)

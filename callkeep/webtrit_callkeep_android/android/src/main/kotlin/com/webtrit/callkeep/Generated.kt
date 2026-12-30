@@ -1497,9 +1497,11 @@ interface PHostBackgroundPushNotificationIsolateBootstrapApi {
    * server.
    *
    * [offeredAtMs] is when the server offered the call (FCM `sentTime` of the push, epoch
-   * milliseconds), null if unknown: see `CallkeepCore.registerIncomingCall`.
+   * milliseconds), null if unknown; [offerId] is the server's identity of the offer (`offeredAt`
+   * of the push data, `offered_at` of an event the persistent socket delivered), null if it
+   * sent none: see `CallkeepCore.registerIncomingCall`.
    */
-  suspend fun reportNewIncomingCall(callId: String, handle: PHandle, displayName: String?, hasVideo: Boolean, offeredAtMs: Long?): PIncomingCallError?
+  suspend fun reportNewIncomingCall(callId: String, handle: PHandle, displayName: String?, hasVideo: Boolean, offeredAtMs: Long?, offerId: Long?): PIncomingCallError?
 
   companion object {
     /** The codec used by PHostBackgroundPushNotificationIsolateBootstrapApi. */
@@ -1541,9 +1543,10 @@ interface PHostBackgroundPushNotificationIsolateBootstrapApi {
             val displayNameArg = args[2] as String?
             val hasVideoArg = args[3] as Boolean
             val offeredAtMsArg = args[4] as Long?
+            val offerIdArg = args[5] as Long?
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.reportNewIncomingCall(callIdArg, handleArg, displayNameArg, hasVideoArg, offeredAtMsArg))
+                listOf(api.reportNewIncomingCall(callIdArg, handleArg, displayNameArg, hasVideoArg, offeredAtMsArg, offerIdArg))
               } catch (exception: Throwable) {
                 GeneratedPigeonUtils.wrapError(exception)
               }
@@ -2158,8 +2161,11 @@ interface PHostApi {
   /**
    * [offeredAtMs] is when the server offered the call (epoch milliseconds), null if unknown: a
    * call the app ended before presenting it is refused unless offered after that end.
+   * [offerId] is the server's identity of the offer, null if it sent none. It names the
+   * attempt, so that a push of the same offer after its end is refused as a late copy; the
+   * app's own report is never refused by it.
    */
-  suspend fun reportNewIncomingCall(callId: String, handle: PHandle, displayName: String?, hasVideo: Boolean, offeredAtMs: Long?): PIncomingCallError?
+  suspend fun reportNewIncomingCall(callId: String, handle: PHandle, displayName: String?, hasVideo: Boolean, offeredAtMs: Long?, offerId: Long?): PIncomingCallError?
   suspend fun reportConnectingOutgoingCall(callId: String)
   suspend fun reportConnectedOutgoingCall(callId: String)
   suspend fun reportUpdateCall(callId: String, handle: PHandle?, displayName: String?, hasVideo: Boolean?, proximityEnabled: Boolean?)
@@ -2253,9 +2259,10 @@ interface PHostApi {
             val displayNameArg = args[2] as String?
             val hasVideoArg = args[3] as Boolean
             val offeredAtMsArg = args[4] as Long?
+            val offerIdArg = args[5] as Long?
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.reportNewIncomingCall(callIdArg, handleArg, displayNameArg, hasVideoArg, offeredAtMsArg))
+                listOf(api.reportNewIncomingCall(callIdArg, handleArg, displayNameArg, hasVideoArg, offeredAtMsArg, offerIdArg))
               } catch (exception: Throwable) {
                 GeneratedPigeonUtils.wrapError(exception)
               }
