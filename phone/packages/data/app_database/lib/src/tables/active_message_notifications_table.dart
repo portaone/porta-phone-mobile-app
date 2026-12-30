@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'conversation_kind_enum.dart';
+
 @DataClassName('ActiveMessageNotificationData')
 class ActiveMessageNotificationsTable extends Table {
   @override
@@ -9,6 +11,10 @@ class ActiveMessageNotificationsTable extends Table {
   Set<Column> get primaryKey => {notificationId};
 
   TextColumn get notificationId => text()();
+
+  /// The kind of conversation the ids below belong to: a chat, an SMS
+  /// conversation and a group can share an id.
+  TextColumn get kind => textEnum<ConversationKindEnum>()();
 
   IntColumn get messageId => integer()();
 

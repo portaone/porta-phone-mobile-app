@@ -9,6 +9,8 @@ import 'package:webtrit_phone/features/messaging/features/chat_conversation/cubi
 import 'package:webtrit_phone/models/models.dart';
 import 'package:webtrit_phone/repositories/repositories.dart';
 
+import 'attachments_fixtures.dart';
+
 class _MockPhoenixSocket extends Mock implements PhoenixSocket {}
 
 void main() {
@@ -24,7 +26,14 @@ void main() {
     await chats.upsertChat(
       Chat(id: 7, type: ChatType.direct, name: null, createdAt: now, updatedAt: now, members: const []),
     );
-    cubit = ConversationCubit((chatId: 7, participantId: null), _MockPhoenixSocket(), chats, outbox);
+    cubit = ConversationCubit(
+      (chatId: 7, participantId: null),
+      _MockPhoenixSocket(),
+      chats,
+      outbox,
+      ConversationOutboxRepository(appDatabase: db),
+      attachmentsOutboxRepositoryWithoutFiles(db),
+    );
   });
 
   tearDown(() async {

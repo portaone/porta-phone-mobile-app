@@ -316,6 +316,51 @@ const String loginSignupRequestScreenId = 'loginSignupRequestScreen';
 const String loginSignupVerifyScreenId = 'loginSignupVerifyScreen';
 const String smsConversationScreenId = 'smsConversationScreen';
 
+/// The notice in place of the message field of an SMS conversation whose
+/// number of the user's may not send texts (a toll-free one, where the core
+/// says so), so a flow can tell it from one it can write to.
+const String smsReadOnlyNoticeId = 'smsReadOnlyNotice';
+
+/// A group MMS conversation and its info sheet. The notice in place of the
+/// reply field of a group too big to reply to carries an id of its own, so a
+/// flow can tell such a group from one it can write to.
+const String groupMmsConversationScreenId = 'groupMmsConversationScreen';
+const String groupMmsInfoScreenId = 'groupMmsInfoScreen';
+const String groupMmsReadOnlyNoticeId = 'groupMmsReadOnlyNotice';
+const String groupMmsInfoOpenId = 'groupMmsInfoOpen';
+const String groupMmsInfoDeleteId = 'groupMmsInfoDelete';
+
+/// The retry of a group conversation that could not be opened.
+const String groupMmsConversationRetryId = 'groupMmsConversationRetry';
+
+/// The new SMS sheet where several recipients may be picked: the button that
+/// adds the typed number, the one that goes on to the conversation, and one
+/// chip per recipient, named by its number - the number is what a flow knows.
+const String smsBuilderCreateGroupId = 'smsBuilderCreateGroup';
+const String smsBuilderBackId = 'smsBuilderBack';
+const String smsBuilderAddRecipientId = 'smsBuilderAddRecipient';
+const String smsBuilderWriteToNumberId = 'smsBuilderWriteToNumber';
+const String smsBuilderNextId = 'smsBuilderNext';
+const String smsBuilderRecipientIdPrefix = 'smsBuilderRecipient';
+
+String smsBuilderRecipientId(String number) => '$smsBuilderRecipientIdPrefix-$number';
+
+/// One of the user's own numbers in the choice of which a new SMS or group is
+/// sent from, named by the number; a number that may not send it is listed
+/// disabled under the same id.
+const String smsSenderNumberIdPrefix = 'smsSenderNumber';
+
+String smsSenderNumberId(String number) => '$smsSenderNumberIdPrefix-$number';
+
+// The rows of the conversation lists the app added with group MMS: a first
+// message not sent yet, by its idempotency key, and a group, by its id.
+const String conversationsDraftIdPrefix = 'conversationsDraft';
+const String conversationsGroupMmsIdPrefix = 'conversationsGroupMms';
+
+String conversationsDraftId(String idKey) => '$conversationsDraftIdPrefix-$idKey';
+
+String conversationsGroupMmsId(int id) => '$conversationsGroupMmsIdPrefix-$id';
+
 // The bottom of a conversation: the field a message is written in, the arrow
 // that sends it, and the bar that appears above them while a message is being
 // replied to, changed or passed on. The bar carries the id of what it is for,
@@ -323,12 +368,71 @@ const String smsConversationScreenId = 'smsConversationScreen';
 // is the message it quotes.
 const String messageInputId = 'messageInput';
 const String messageSendId = 'messageSend';
+// The control that attaches files, the strip of files picked for the message
+// being written, and the control on each that takes it off again.
+const String messageAttachId = 'messageAttach';
+const String messagePickedFilesId = 'messagePickedFiles';
+const String messagePickedFileRemoveId = 'messagePickedFileRemove';
+// The menu of the attach control and the sources it offers.
+const String messageAttachMenuId = 'messageAttachMenu';
+const String messageAttachGalleryId = 'messageAttachGallery';
+const String messageAttachCameraPhotoId = 'messageAttachCameraPhoto';
+const String messageAttachCameraVideoId = 'messageAttachCameraVideo';
+const String messageAttachFileId = 'messageAttachFile';
+const String messageAttachContactId = 'messageAttachContact';
+// The control that starts recording a voice message, the panel the recording
+// runs in, and its two controls.
+const String messageVoiceRecordId = 'messageVoiceRecord';
+const String messageVoicePanelId = 'messageVoicePanel';
+const String messageVoiceCancelId = 'messageVoiceCancel';
+const String messageVoiceSendId = 'messageVoiceSend';
+// A file in a bubble: of a stored message, and of one still being sent; and
+// the full-screen viewer a picture opens in.
+const String messageAttachmentTileId = 'messageAttachmentTile';
+const String messageOutboxAttachmentTileId = 'messageOutboxAttachmentTile';
+// A file shown as a row, a contact's card and the control that calls one of
+// its numbers.
+const String messageAttachmentRowId = 'messageAttachmentRow';
+const String messageOutboxAttachmentRowId = 'messageOutboxAttachmentRow';
+const String messageAttachmentContactId = 'messageAttachmentContact';
+const String messageAttachmentContactCallId = 'messageAttachmentContactCall';
+// A voice message and an audio file in a bubble, and the play / pause
+// control of either.
+const String messageAttachmentVoiceId = 'messageAttachmentVoice';
+const String messageAttachmentAudioId = 'messageAttachmentAudio';
+const String messageAttachmentPlaybackId = 'messageAttachmentPlayback';
+// The speed of the sound the player of a conversation holds, in its row.
+const String messageAttachmentSpeedId = 'messageAttachmentSpeed';
+const String attachmentViewerId = 'attachmentViewer';
+const String attachmentViewerCloseId = 'attachmentViewerClose';
+const String attachmentViewerRetryId = 'attachmentViewerRetry';
+// The viewer's page of a video, and its menu of what is done with the file
+// on the page. The play control of a video is [messageAttachmentPlaybackId], as
+// of a sound in a bubble.
+const String attachmentViewerVideoId = 'attachmentViewerVideo';
+// What the page of a video shows in place of the picture when the file turns
+// out to be a sound alone.
+const String attachmentViewerSoundId = 'attachmentViewerSound';
+const String attachmentViewerMenuId = 'attachmentViewerMenu';
+const String attachmentViewerDownloadId = 'attachmentViewerDownload';
+const String attachmentViewerSaveToGalleryId = 'attachmentViewerSaveToGallery';
+const String attachmentViewerShareId = 'attachmentViewerShare';
 const String messageEditBarId = 'messageEditBar';
 const String messageForwardBarId = 'messageForwardBar';
 const String messageReplyBarId = 'messageReplyBar';
 const String messageExchangeCancelId = 'messageExchangeCancel';
 const String messageExchangeConfirmId = 'messageExchangeConfirm';
 const String conversationMenuId = 'conversationMenu';
+
+/// The entry of a conversation's menu or info that opens all its pictures,
+/// videos and files, and that screen: its anchor, its two tabs and the retry
+/// of a tab that could not be loaded. Its items carry the ids of the tiles
+/// and rows of a bubble.
+const String conversationMediaOpenId = 'conversationMediaOpen';
+const String conversationMediaScreenId = 'conversationMediaScreen';
+const String conversationMediaTabMediaId = 'conversationMediaTabMedia';
+const String conversationMediaTabFilesId = 'conversationMediaTabFiles';
+const String conversationMediaRetryId = 'conversationMediaRetry';
 
 /// Where one of the user's own chat messages stands: exactly one of the four is
 /// a child of the bubble, so a flow can wait for a message to go out, or to
@@ -346,9 +450,13 @@ const String chatMessageMenuCopyId = 'chatMessageMenuCopy';
 const String chatMessageMenuReplyId = 'chatMessageMenuReply';
 const String chatMessageMenuForwardId = 'chatMessageMenuForward';
 const String chatMessageMenuEditId = 'chatMessageMenuEdit';
+const String chatMessageMenuShareId = 'chatMessageMenuShare';
 const String chatMessageMenuRetryId = 'chatMessageMenuRetry';
 const String chatMessageMenuDiscardId = 'chatMessageMenuDiscard';
 const String chatMessageMenuDeleteId = 'chatMessageMenuDelete';
+
+/// The entry of the user's own group message that lists who got it and who did not.
+const String groupMmsMessageMenuDeliveryId = 'groupMmsMessageMenuDelivery';
 
 // Identifier-only entries: controls that have no widget-test key.
 const String aboutBackendCapabilitiesButtonId = 'aboutBackendCapabilitiesButton';
@@ -490,6 +598,10 @@ const String settingsLanguageTileId = 'settingsLanguageTile';
 /// The Theme row of the settings list.
 const String settingsThemeModeTileId = 'settingsThemeModeTile';
 
+/// The Attachments row of the settings list: what of the files of messages is fetched ahead and
+/// kept on the device.
+const String settingsAttachmentsTileId = 'settingsAttachmentsTile';
+
 /// The rows of the Recents list (all calls and missed ones), one per call
 /// record, numbered by position ([numberedId]) on the row's own node, the one
 /// that carries its press.
@@ -603,6 +715,21 @@ const String pushDeliveryStepIdPrefix = 'pushDeliveryStep';
 const String pushDeliveryCheckButtonId = 'pushDeliveryCheckButton';
 const String pushDeliveryDismissButtonId = 'pushDeliveryDismissButton';
 const String mediaSettingsOptionIdPrefix = 'mediaSettingsOption';
+
+/// The settings of the attachments of messages: the screen, its rows - how large a file is fetched
+/// ahead on Wi-Fi and on the mobile network, how long an unused file is kept, the size of the
+/// cache - the sheet each row opens, and Clear of the cache. An option of the sheet is
+/// `attachmentsSettingsOption<Row><Value>` (`...OptionWifiLimit25`, `...OptionKeepDays30`,
+/// `...OptionSizeLimit0` for no limit). The row that opens the screen is
+/// [settingsAttachmentsTileId], with the other rows of the settings list.
+const String attachmentsSettingsScreenId = 'attachmentsSettingsScreen';
+const String attachmentsSettingsWifiLimitId = 'attachmentsSettingsWifiLimit';
+const String attachmentsSettingsMobileLimitId = 'attachmentsSettingsMobileLimit';
+const String attachmentsSettingsKeepDaysId = 'attachmentsSettingsKeepDays';
+const String attachmentsSettingsSizeLimitId = 'attachmentsSettingsSizeLimit';
+const String attachmentsSettingsClearId = 'attachmentsSettingsClear';
+const String attachmentsSettingsSheetId = 'attachmentsSettingsSheet';
+const String attachmentsSettingsOptionIdPrefix = 'attachmentsSettingsOption';
 
 // Category tabs of the status icon picker: the tabs are bare icons, so the id
 // is built from the category each one stands for.

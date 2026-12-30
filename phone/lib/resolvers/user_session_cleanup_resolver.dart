@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:logging/logging.dart';
 
@@ -27,6 +28,7 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
     required this.encodingPresetRepository,
     required this.iceSettingsRepository,
     required this.callAudioSettingsRepository,
+    required this.attachmentsSettingsRepository,
     required this.incomingCallTypeRepository,
     required this.peerConnectionSettingsRepository,
     required this.videoCapturingSettingsRepository,
@@ -35,6 +37,9 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
     required this.themeModeRepository,
     required this.userLocalDatasource,
     required this.appDatabase,
+    this.attachmentFolders = const [],
+    this.attachmentsCachePath,
+    this.wipeAttachmentsCache = AttachmentsRepository.wipeFolder,
   });
 
   final SystemInfoRepository systemInfoRepository;
@@ -48,6 +53,7 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
   final EncodingPresetRepository encodingPresetRepository;
   final IceSettingsRepository iceSettingsRepository;
   final CallAudioSettingsRepository callAudioSettingsRepository;
+  final AttachmentsSettingsRepository attachmentsSettingsRepository;
   final IncomingCallTypeRepository incomingCallTypeRepository;
   final PeerConnectionSettingsRepository peerConnectionSettingsRepository;
   final VideoCapturingSettingsRepository videoCapturingSettingsRepository;
@@ -56,6 +62,17 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
   final ThemeModeRepository themeModeRepository;
   final UserLocalDatasource userLocalDatasource;
   final AppDatabase appDatabase;
+
+  /// The folders of the files of messages - those not sent yet and those
+  /// downloaded - which belong to the user signing out as the rows do.
+  final List<String> attachmentFolders;
+
+  /// The folder of the downloaded files of messages, which also holds the
+  /// player's cache: emptied through [wipeAttachmentsCache], since that cache
+  /// stays open in the process and its folder is not to be removed from
+  /// outside.
+  final String? attachmentsCachePath;
+  final Future<void> Function(String root) wipeAttachmentsCache;
 
   @override
   Future<void> resolve() async {
@@ -75,6 +92,7 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
       encodingPresetRepository.clear().suppressError('encodingPresetRepository'),
       iceSettingsRepository.clear().suppressError('iceSettingsRepository'),
       callAudioSettingsRepository.clear().suppressError('callAudioSettingsRepository'),
+      attachmentsSettingsRepository.clear().suppressError('attachmentsSettingsRepository'),
       incomingCallTypeRepository.clear().suppressError('incomingCallTypeRepository'),
       peerConnectionSettingsRepository.clear().suppressError('peerConnectionSettingsRepository'),
       videoCapturingSettingsRepository.clear().suppressError('videoCapturingSettingsRepository'),
@@ -92,6 +110,17 @@ class RepositoryUserSessionCleanupResolver implements UserSessionCleanupResolver
     } catch (e, st) {
       _logger.severe('Failed to clear AppDatabase', e, st);
     }
+
+    for (final path in attachmentFolders) {
+      await _deleteFolder(path).suppressError('attachments folder');
+    }
+    final cachePath = attachmentsCachePath;
+    if (cachePath != null) await wipeAttachmentsCache(cachePath).suppressError('attachments cache');
+  }
+
+  Future<void> _deleteFolder(String path) async {
+    final folder = Directory(path);
+    if (await folder.exists()) await folder.delete(recursive: true);
   }
 }
 

@@ -48,6 +48,15 @@ class ContactsRepository
   /// simply await the existing [Completer]'s future instead of initiating a new network call.
   final _externalContactFetchLocks = <String, Completer<void>>{};
 
+  /// Every visible contact with its names and numbers only - no presence,
+  /// favorites or dialogs - again on every change to those: for matching a
+  /// search, which then costs nothing when only a status changes.
+  Stream<List<Contact>> watchContactsWithPhones() {
+    return _appDatabase.contactsDao.watchContactsWithPhones().map(
+      (rows) => [for (final (contact, phones) in rows) contactFromDrift(contact, phones: phones)],
+    );
+  }
+
   Stream<List<Contact>> watchContacts(String search, [ContactSourceType? sourceType]) {
     final searchBits = search.split(' ').where((value) => value.isNotEmpty);
     if (searchBits.isEmpty) {

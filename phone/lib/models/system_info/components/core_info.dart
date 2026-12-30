@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:pub_semver/pub_semver.dart';
 
+import 'messaging_info.dart';
 import 'mobile_remote_logging_info.dart';
 
 class CoreInfo with Equatable {
@@ -11,6 +12,7 @@ class CoreInfo with Equatable {
     this.mobileRemoteLogging,
     this.conferenceVideo = false,
     this.declineUpdate = false,
+    this.messaging = MessagingInfo.none,
   });
 
   final Version version;
@@ -47,6 +49,10 @@ class CoreInfo with Equatable {
   /// signaling on it, so the app must not send it there.
   final bool declineUpdate;
 
+  /// What each kind of conversation offers (`core.messaging`).
+  /// [MessagingInfo.none] for a core that does not report it.
+  final MessagingInfo messaging;
+
   @override
   List<Object?> get props => [
     version,
@@ -55,6 +61,7 @@ class CoreInfo with Equatable {
     mobileRemoteLogging,
     conferenceVideo,
     declineUpdate,
+    messaging,
   ];
 
   @override

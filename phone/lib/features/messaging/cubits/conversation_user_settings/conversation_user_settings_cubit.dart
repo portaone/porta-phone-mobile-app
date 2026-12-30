@@ -40,20 +40,26 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
   ConversationUserSettingsCubit({
     required this.chatsRepository,
     required this.smsRepository,
+    required this.groupMmsRepository,
     required AppLifecycle appLifecycle,
   }) : _appForeground = appLifecycle.foreground,
        super(const ConversationUserSettingsState());
 
   final ChatsRepository chatsRepository;
   final SmsRepository smsRepository;
+
+  /// Without groups their tables are empty, and so are its settings.
+  final GroupMmsRepository groupMmsRepository;
   final ValueListenable<bool> _appForeground;
 
   StreamSubscription? _chatSettingsSub;
   StreamSubscription? _smsSettingsSub;
+  StreamSubscription? _groupMmsSettingsSub;
   Timer? _expiry;
 
   Map<int, ConversationUserSettings> _chatSettings = const {};
   Map<int, ConversationUserSettings> _smsConversationSettings = const {};
+  Map<int, ConversationUserSettings> _groupMmsConversationSettings = const {};
 
   void init() {
     _logger.fine('Initializing');
@@ -64,6 +70,10 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
     });
     _smsSettingsSub = smsRepository.watchConversationUserSettings().listen((settings) {
       _smsConversationSettings = settings;
+      _reevaluate();
+    });
+    _groupMmsSettingsSub = groupMmsRepository.watchConversationUserSettings().listen((settings) {
+      _groupMmsConversationSettings = settings;
       _reevaluate();
     });
   }
@@ -82,8 +92,10 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
       ConversationUserSettingsState(
         chatSettings: _chatSettings,
         smsConversationSettings: _smsConversationSettings,
+        groupMmsConversationSettings: _groupMmsConversationSettings,
         mutedChatIds: _mutedAt(_chatSettings, now),
         mutedSmsConversationIds: _mutedAt(_smsConversationSettings, now),
+        mutedGroupMmsConversationIds: _mutedAt(_groupMmsConversationSettings, now),
       ),
     );
     _scheduleExpiry(now);
@@ -105,7 +117,10 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
     _expiry = null;
 
     DateTime? nearest;
-    for (final settings in _chatSettings.values.followedBy(_smsConversationSettings.values)) {
+    final all = _chatSettings.values
+        .followedBy(_smsConversationSettings.values)
+        .followedBy(_groupMmsConversationSettings.values);
+    for (final settings in all) {
       final mute = settings.mute;
       final until = mute.mutedUntil;
       if (!mute.muted || until == null || !until.isAfter(now)) continue;
@@ -132,6 +147,7 @@ class ConversationUserSettingsCubit extends Cubit<ConversationUserSettingsState>
     _expiry?.cancel();
     _chatSettingsSub?.cancel();
     _smsSettingsSub?.cancel();
+    _groupMmsSettingsSub?.cancel();
     _appForeground.removeListener(_onAppForegroundChanged);
     return super.close();
   }
@@ -141,8 +157,10 @@ class ConversationUserSettingsState extends Equatable {
   const ConversationUserSettingsState({
     this.chatSettings = const {},
     this.smsConversationSettings = const {},
+    this.groupMmsConversationSettings = const {},
     this.mutedChatIds = const {},
     this.mutedSmsConversationIds = const {},
+    this.mutedGroupMmsConversationIds = const {},
   });
 
   /// The stored settings, as the core last reported them; a conversation with
@@ -150,14 +168,18 @@ class ConversationUserSettingsState extends Equatable {
   /// these are for the one that has to show the mute's expiry itself.
   final Map<int, ConversationUserSettings> chatSettings;
   final Map<int, ConversationUserSettings> smsConversationSettings;
+  final Map<int, ConversationUserSettings> groupMmsConversationSettings;
 
   /// The conversations muted at the moment of the last evaluation.
   final Set<int> mutedChatIds;
   final Set<int> mutedSmsConversationIds;
+  final Set<int> mutedGroupMmsConversationIds;
 
   bool isChatMuted(int chatId) => mutedChatIds.contains(chatId);
 
   bool isSmsConversationMuted(int conversationId) => mutedSmsConversationIds.contains(conversationId);
+
+  bool isGroupMmsConversationMuted(int conversationId) => mutedGroupMmsConversationIds.contains(conversationId);
 
   NotificationMute chatMute(int chatId) => (chatSettings[chatId] ?? ConversationUserSettings.none).mute;
 
@@ -173,8 +195,25 @@ class ConversationUserSettingsState extends Equatable {
     return (smsConversationSettings[conversationId] ?? ConversationUserSettings.none).mute;
   }
 
+  NotificationMute activeGroupMmsConversationMute(int conversationId) {
+    return isGroupMmsConversationMuted(conversationId)
+        ? groupMmsConversationMute(conversationId)
+        : NotificationMute.none;
+  }
+
+  NotificationMute groupMmsConversationMute(int conversationId) {
+    return (groupMmsConversationSettings[conversationId] ?? ConversationUserSettings.none).mute;
+  }
+
   @override
-  List<Object?> get props => [chatSettings, smsConversationSettings, mutedChatIds, mutedSmsConversationIds];
+  List<Object?> get props => [
+    chatSettings,
+    smsConversationSettings,
+    groupMmsConversationSettings,
+    mutedChatIds,
+    mutedSmsConversationIds,
+    mutedGroupMmsConversationIds,
+  ];
 
   @override
   bool get stringify => true;

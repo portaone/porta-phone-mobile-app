@@ -1,9 +1,12 @@
 import 'package:webtrit_phone/data/data.dart';
 import 'package:webtrit_phone/models/models.dart';
 
+import 'attachments_drift_mapper.dart';
+import 'sending_drift_mapper.dart';
+
 typedef ConversationWithLastMessage = (SmsConversation, SmsMessage?);
 
-mixin SmsDriftMapper {
+mixin SmsDriftMapper on AttachmentsDriftMapper {
   SmsConversation conversationFromDrift(SmsConversationData data) {
     return SmsConversation(
       id: data.id,
@@ -29,15 +32,17 @@ mixin SmsDriftMapper {
     );
   }
 
-  SmsMessage messageFromDrift(SmsMessageData data) {
+  SmsMessage messageFromDrift(SmsMessageData data, {List<MessageAttachmentData> attachments = const []}) {
     return SmsMessage(
+      attachments: attachments.map(messageAttachmentFromDrift).toList(),
       id: data.id,
       idKey: data.idKey,
       externalId: data.externalId,
       conversationId: data.conversationId,
       fromPhoneNumber: data.fromPhoneNumber,
       toPhoneNumber: data.toPhoneNumber,
-      sendingStatus: SmsSendingStatus.values.byName(data.sendingStatus.name),
+      sendingStatus: sendingStatusFromDrift(data.sendingStatus),
+      sendingFailure: sendingFailureFromDrift(data.sendingFailure),
       content: data.content,
       createdAt: DateTime.fromMicrosecondsSinceEpoch(data.createdAtRemoteUsec),
       updatedAt: DateTime.fromMicrosecondsSinceEpoch(data.updatedAtRemoteUsec),
@@ -45,6 +50,17 @@ mixin SmsDriftMapper {
           ? DateTime.fromMicrosecondsSinceEpoch(data.deletedAtRemoteUsec!)
           : null,
     );
+  }
+
+  /// The attachments of [message] as rows, for the write that replaces them
+  /// in the transaction of the message; null when the core said nothing of
+  /// them, which keeps those stored.
+  List<MessageAttachmentData>? messageAttachmentsToDrift(SmsMessage message) {
+    final attachments = message.knownAttachments;
+    if (attachments == null) return null;
+    return [
+      for (final attachment in attachments) messageAttachmentToDrift(ConversationKind.sms, message.id, attachment),
+    ];
   }
 
   SmsMessageData messageToDrift(SmsMessage message) {
@@ -55,7 +71,8 @@ mixin SmsDriftMapper {
       conversationId: message.conversationId,
       fromPhoneNumber: message.fromPhoneNumber,
       toPhoneNumber: message.toPhoneNumber,
-      sendingStatus: SmsSendingStatusEnum.values.byName(message.sendingStatus.name),
+      sendingStatus: sendingStatusToDrift(message.sendingStatus),
+      sendingFailure: sendingFailureToDrift(message.sendingFailure),
       content: message.content,
       createdAtRemoteUsec: message.createdAt.microsecondsSinceEpoch,
       updatedAtRemoteUsec: message.updatedAt.microsecondsSinceEpoch,

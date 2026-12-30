@@ -11,6 +11,7 @@ import 'package:webtrit_phone/extensions/extensions.dart';
 import 'package:webtrit_phone/features/messaging/messaging.dart';
 import 'package:webtrit_phone/l10n/l10n.dart';
 import 'package:webtrit_phone/models/models.dart';
+import 'package:webtrit_phone/repositories/repositories.dart';
 import 'package:webtrit_phone/widgets/widgets.dart';
 
 class SmsConversationsTile extends StatefulWidget {
@@ -49,7 +50,14 @@ class _SmsConversationsTileState extends State<SmsConversationsTile> {
     );
     if (confirmed != true) return false;
     if (!mounted) return false;
-    return context.read<SmsConversationsCubit>().deleteConversation(widget.conversation.id);
+    // Queued: the conversation is out of the list at once, the core is told
+    // when it can be.
+    await context.read<ConversationOutboxRepository>().enqueue(
+      ConversationKind.sms,
+      widget.conversation.id,
+      ConversationOutboxActionType.delete,
+    );
+    return true;
   }
 
   @override
@@ -60,40 +68,43 @@ class _SmsConversationsTileState extends State<SmsConversationsTile> {
       (cubit) => cubit?.state.isSmsConversationMuted(widget.conversation.id) ?? false,
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Material(
-        color: Theme.of(context).cardColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: UserSmsNumbersBuilder(
-          builder: (context, List<String> numbers, {required loading}) {
-            final firstNumber = widget.conversation.firstPhoneNumber;
-            final secondNumber = widget.conversation.secondPhoneNumber;
-            String? userNumber;
-            userNumber = numbers.firstWhereOrNull((e) => e == firstNumber || e == secondNumber);
-            String? recipientNumber;
-            if (userNumber != null) recipientNumber = firstNumber == userNumber ? secondNumber : firstNumber;
+    return ConversationOnScreenMark(
+      conversation: (kind: ConversationKind.sms, id: widget.conversation.id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Material(
+          color: Theme.of(context).cardColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: UserSmsNumbersBuilder(
+            builder: (context, List<String> numbers, {required loading}) {
+              final firstNumber = widget.conversation.firstPhoneNumber;
+              final secondNumber = widget.conversation.secondPhoneNumber;
+              String? userNumber;
+              userNumber = numbers.firstWhereOrNull((e) => e == firstNumber || e == secondNumber);
+              String? recipientNumber;
+              if (userNumber != null) recipientNumber = firstNumber == userNumber ? secondNumber : firstNumber;
 
-            return Dismissible(
-              key: ValueKey(widget.conversation),
-              direction: DismissDirection.endToStart,
-              crossAxisEndOffset: 0.5,
-              dismissThresholds: const {DismissDirection.endToStart: 0.6},
-              background: Container(
-                color: Colors.red,
-                transform: Matrix4.translationValues(MediaQuery.of(context).size.width * 0.4, 0, 0),
-                child: const Icon(Icons.delete_forever, color: Colors.white),
-              ),
-              confirmDismiss: onDismiss,
-              child: ListTile(
-                leading: leading(recipientNumber),
-                title: title(recipientNumber, muted),
-                subtitle: subtitle(userNumber),
-                onTap: onTap,
-              ),
-            );
-          },
+              return Dismissible(
+                key: ValueKey(widget.conversation),
+                direction: DismissDirection.endToStart,
+                crossAxisEndOffset: 0.5,
+                dismissThresholds: const {DismissDirection.endToStart: 0.6},
+                background: Container(
+                  color: Colors.red,
+                  transform: Matrix4.translationValues(MediaQuery.of(context).size.width * 0.4, 0, 0),
+                  child: const Icon(Icons.delete_forever, color: Colors.white),
+                ),
+                confirmDismiss: onDismiss,
+                child: ListTile(
+                  leading: leading(recipientNumber),
+                  title: title(recipientNumber, muted),
+                  subtitle: subtitle(userNumber),
+                  onTap: onTap,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -132,10 +143,11 @@ class _SmsConversationsTileState extends State<SmsConversationsTile> {
 
     return Row(
       children: [
-        if (lastMessage != null)
+        if (lastMessage != null) ...[
+          ConversationPreviewThumbnail(attachments: lastMessage.attachments, textStyle: textStyle),
           Expanded(
             child: FormattedText(
-              text: lastMessage.content,
+              text: lastMessage.attachments.textOr(context.l10n, lastMessage.content),
               style: textStyle,
               quoteDecoration: theme.strongQuoteDecoration(true),
               // A preview of the conversation: a tap opens the conversation, not a link in it.
@@ -144,8 +156,8 @@ class _SmsConversationsTileState extends State<SmsConversationsTile> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-          )
-        else
+          ),
+        ] else
           Expanded(child: Text(context.l10n.messaging_Conversations_tile_empty, style: textStyle)),
         BlocBuilder<UnreadCountCubit, UnreadCountState>(
           builder: (context, state) {

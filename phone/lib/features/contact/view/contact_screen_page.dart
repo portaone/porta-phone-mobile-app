@@ -50,6 +50,7 @@ class ContactScreenPage extends StatelessWidget {
       enableTileCallLog: isTileEnabled(ContactAction.callLog),
       enableTileEmail: contactsConfig.emailTileActions.contains(ContactAction.sendEmail),
       useCdrsForHistory: useCdrsForHistory,
+      smsSenderRules: messagingFeature.senderRules,
     );
 
     return BlocProvider(

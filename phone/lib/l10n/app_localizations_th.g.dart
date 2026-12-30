@@ -77,6 +77,78 @@ class AppLocalizationsTh extends AppLocalizations {
   String get alertDialogActions_yes => 'ใช่';
 
   @override
+  String get attachmentsSettings_CachePart_audio => 'เสียง';
+
+  @override
+  String get attachmentsSettings_CachePart_files => 'ไฟล์';
+
+  @override
+  String get attachmentsSettings_CachePart_other => 'อื่นๆ';
+
+  @override
+  String get attachmentsSettings_CachePart_partlyDownloaded => 'ดาวน์โหลดบางส่วน';
+
+  @override
+  String get attachmentsSettings_CachePart_photos => 'รูปภาพ';
+
+  @override
+  String get attachmentsSettings_CachePart_videos => 'วิดีโอ';
+
+  @override
+  String get attachmentsSettings_Cache_description =>
+      'รูปภาพ วิดีโอ และไฟล์ของข้อความที่เก็บไว้ในอุปกรณ์นี้ พร้อมภาพขนาดย่อ การล้างจะเพิ่มพื้นที่ว่าง และไฟล์จะถูกดาวน์โหลดใหม่เมื่อแสดงหรือเปิด';
+
+  @override
+  String get attachmentsSettings_Cache_title => 'ไฟล์ในอุปกรณ์นี้';
+
+  @override
+  String get attachmentsSettings_Heading_autoDownload => 'ดาวน์โหลดอัตโนมัติ';
+
+  @override
+  String get attachmentsSettings_Heading_storage => 'พื้นที่เก็บข้อมูล';
+
+  @override
+  String get attachmentsSettings_Tile_keepDays => 'ลบไฟล์ที่ไม่ได้เปิดนานกว่า';
+
+  @override
+  String get attachmentsSettings_Tile_mobileLimit => 'ดาวน์โหลดอัตโนมัติเมื่อใช้ข้อมูลมือถือ';
+
+  @override
+  String get attachmentsSettings_Tile_sizeLimit => 'ขนาดแคชสูงสุด';
+
+  @override
+  String get attachmentsSettings_Tile_wifiLimit => 'ดาวน์โหลดอัตโนมัติเมื่อใช้ Wi-Fi';
+
+  @override
+  String attachmentsSettings_Value_days(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days วัน');
+    return '$_temp0';
+  }
+
+  @override
+  String attachmentsSettings_Value_months(int months) {
+    String _temp0 = intl.Intl.pluralLogic(months, locale: localeName, other: '$months เดือน');
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentsSettings_Value_noLimit => 'ไม่จำกัด';
+
+  @override
+  String get attachmentsSettings_Value_off => 'ปิด';
+
+  @override
+  String attachmentsSettings_Value_upTo(String size) {
+    return 'ไฟล์ขนาดไม่เกิน $size';
+  }
+
+  @override
+  String get attachmentsSettings_Value_week => '1 สัปดาห์';
+
+  @override
+  String get attachmentsSettings_Value_year => '1 ปี';
+
+  @override
   String get audioClip_Label_speaker => 'ลำโพง';
 
   @override
@@ -1886,6 +1958,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ChooseContact_title => 'เลือกรายชื่อติดต่อ:';
 
   @override
+  String get messaging_ConversationBuilders_add => 'เพิ่ม';
+
+  @override
   String get messaging_ConversationBuilders_back => 'ย้อนกลับ';
 
   @override
@@ -1907,6 +1982,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get messaging_ConversationBuilders_createGroup => 'สร้างกลุ่ม';
+
+  @override
+  String get messaging_ConversationBuilders_createGroupTollFree => 'ไม่สามารถส่งข้อความกลุ่มจากหมายเลขโทรฟรีได้';
 
   @override
   String get messaging_ConversationBuilders_externalContacts_heading => 'รายชื่อติดต่อ Cloud PBX';
@@ -1960,10 +2038,57 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ConversationBuilders_numberSearch_errorHint => 'รูปแบบหมายเลขโทรศัพท์: ';
 
   @override
+  String messaging_ConversationBuilders_addNumber(String number) {
+    return 'เพิ่ม $number';
+  }
+
+  @override
+  String get messaging_ConversationBuilders_groupFull => 'กลุ่มเต็มแล้ว';
+
+  @override
+  String get messaging_ConversationBuilders_numbers_heading => 'หมายเลข:';
+
+  @override
+  String messaging_ConversationBuilders_recipientsLimit(int count, int max) {
+    return 'ผู้รับ $count จาก $max';
+  }
+
+  @override
+  String messaging_ConversationBuilders_removeRecipient(String number) {
+    return 'นำ $number ออก';
+  }
+
+  @override
+  String messaging_ConversationBuilders_writeToNumber(String number) {
+    return 'เขียนถึง $number';
+  }
+
+  @override
   String get messaging_ConversationBuilders_title_group => 'สร้างกลุ่ม';
 
   @override
   String get messaging_ConversationBuilders_title_new => 'แชทใหม่';
+
+  @override
+  String get messaging_ConversationMedia_title => 'สื่อและไฟล์';
+
+  @override
+  String get messaging_ConversationMedia_tabMedia => 'สื่อ';
+
+  @override
+  String get messaging_ConversationMedia_tabFiles => 'ไฟล์';
+
+  @override
+  String get messaging_ConversationMedia_emptyMedia => 'ยังไม่มีรูปภาพหรือวิดีโอในการสนทนานี้';
+
+  @override
+  String get messaging_ConversationMedia_emptyFiles => 'ยังไม่มีไฟล์ในการสนทนานี้';
+
+  @override
+  String get messaging_ConversationMedia_failure => 'ไม่สามารถโหลดไฟล์แนบได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+
+  @override
+  String get messaging_ConversationMedia_moreFailed => 'ไม่สามารถโหลดเพิ่มเติมได้';
 
   @override
   String get messaging_Conversation_failure => 'เกิดข้อผิดพลาดในการโหลดการสนทนา';
@@ -2085,6 +2210,260 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_GroupInfo_unmakeModeratorBtnText => 'ยกเลิกการเป็นผู้ดูแล';
 
   @override
+  String get messaging_Conversation_actionFailed => 'ไม่สามารถทำได้ในขณะนี้ ลองอีกครั้งเมื่อเชื่อมต่อแล้ว';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAsk => 'ลบการสนทนากลุ่มนี้หรือไม่';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteAskContent =>
+      'ข้อความจะถูกลบสำหรับคุณเท่านั้น ผู้เข้าร่วมคนอื่นยังคงเห็นข้อความของตน ข้อความใหม่จะทำให้การสนทนากลับมา';
+
+  @override
+  String get messaging_GroupMmsInfo_deleteForMe => 'ลบสำหรับฉัน';
+
+  @override
+  String get messaging_MessageListView_groupMmsNotMember => 'คุณไม่ได้อยู่ในกลุ่มนี้แล้ว';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsNotSupported => 'ไม่สามารถใช้ข้อความกลุ่มได้';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentFailed => 'ไม่สามารถส่งไฟล์ได้';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentGone => 'ไฟล์แนบไม่พร้อมใช้งานอีกต่อไป';
+
+  @override
+  String get messaging_MessageView_notSentMmsMediaTooLarge => 'ไฟล์มีขนาดใหญ่เกินไปสำหรับข้อความเดียว';
+
+  @override
+  String get messaging_MessageView_notSentMmsNotSupported => 'ไม่สามารถส่งไฟล์ในการสนทนานี้ได้';
+
+  @override
+  String get messaging_MessageView_notSentTooManyAttachments => 'ไฟล์มากเกินไปสำหรับข้อความเดียว';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentKindNotAllowed => 'ไม่สามารถส่งไฟล์ประเภทนี้ที่นี่ได้';
+
+  @override
+  String get messaging_MessageView_notSentAttachmentTooLarge => 'มีไฟล์ที่ใหญ่เกินกว่าจะส่งได้';
+
+  @override
+  String get messaging_MessageView_notSentPendingUploadsTooLarge =>
+      'ไฟล์ที่รอส่งมีขนาดรวมใหญ่เกินไป โปรดลองอีกครั้งในภายหลัง';
+
+  @override
+  String get messaging_MessageView_share => 'แชร์';
+
+  @override
+  String get messaging_MessageListView_attachmentKindNotAllowed => 'ไม่สามารถส่งไฟล์ประเภทนี้ที่นี่ได้';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLarge => 'ไฟล์มีขนาดใหญ่เกินกว่าจะส่งได้';
+
+  @override
+  String get messaging_MessageListView_attachmentTooLong => 'การบันทึกยาวเกินกว่าจะส่งได้';
+
+  @override
+  String get messaging_MessageListView_attachmentFileTooLong => 'ไฟล์ยาวเกินกว่าจะส่งได้';
+
+  @override
+  String get messaging_MessageListView_attachmentFormatNotSupported => 'ไม่รองรับรูปแบบเสียงนี้ที่นี่';
+
+  @override
+  String messaging_MessageListView_splitConfirmTitle(int count) {
+    return 'ส่งเป็น $count ข้อความหรือไม่';
+  }
+
+  @override
+  String get messaging_MessageListView_splitConfirmContent => 'ไฟล์เหล่านี้ไม่พอดีในข้อความเดียว';
+
+  @override
+  String get messaging_MessageListView_splitConfirmSend => 'ส่ง';
+
+  @override
+  String get messaging_MessageListView_splitConfirmCancel => 'ยกเลิก';
+
+  @override
+  String get messaging_MessageListView_attachmentUnreadable => 'ไม่สามารถอ่านไฟล์ได้';
+
+  @override
+  String get messaging_AttachMenu_gallery => 'รูปภาพและวิดีโอ';
+
+  @override
+  String get messaging_AttachMenu_cameraPhoto => 'ถ่ายภาพ';
+
+  @override
+  String get messaging_AttachMenu_cameraVideo => 'บันทึกวิดีโอ';
+
+  @override
+  String get messaging_AttachMenu_file => 'ไฟล์';
+
+  @override
+  String get messaging_AttachMenu_contact => 'รายชื่อติดต่อ';
+
+  @override
+  String get messaging_Attachment_photo => 'รูปภาพ';
+
+  @override
+  String get messaging_Attachment_gif => 'GIF';
+
+  @override
+  String get messaging_Attachment_video => 'วิดีโอ';
+
+  @override
+  String get messaging_Attachment_voice => 'ข้อความเสียง';
+
+  @override
+  String get messaging_Attachment_audio => 'เสียง';
+
+  @override
+  String get messaging_Attachment_document => 'เอกสาร';
+
+  @override
+  String get messaging_Attachment_contact => 'รายชื่อติดต่อ';
+
+  @override
+  String get messaging_Attachment_file => 'ไฟล์';
+
+  @override
+  String messaging_Attachment_several(int count) {
+    return 'ไฟล์แนบ $count รายการ';
+  }
+
+  @override
+  String get messaging_Attachment_noAppToOpen => 'ไม่มีแอปที่เปิดไฟล์นี้ได้';
+
+  @override
+  String get messaging_Attachment_downloadFailed => 'ไม่สามารถดาวน์โหลดไฟล์ได้';
+
+  @override
+  String get messaging_Attachment_importing => 'กำลังรับไฟล์แนบ';
+
+  @override
+  String get messaging_Attachment_importFailed => 'ไม่ได้รับไฟล์แนบ';
+
+  @override
+  String get messaging_Attachment_notSent => 'ส่งไม่สำเร็จ';
+
+  @override
+  String get messaging_MessageListView_microphoneDenied => 'อนุญาตให้ใช้ไมโครโฟนเพื่อบันทึกข้อความเสียง';
+
+  @override
+  String get messaging_MessageListView_cameraDenied => 'อนุญาตให้ใช้กล้องเพื่อถ่ายภาพหรือบันทึกวิดีโอ';
+
+  @override
+  String get messaging_MessageListView_voiceFailed => 'ไม่สามารถบันทึกข้อความเสียงได้';
+
+  @override
+  String get messaging_VoicePanel_cancel => 'ยกเลิกการบันทึก';
+
+  @override
+  String get messaging_VoicePanel_send => 'ส่งข้อความเสียง';
+
+  @override
+  String messaging_VoicePanel_recording(String duration) {
+    return 'กำลังบันทึก $duration';
+  }
+
+  @override
+  String messaging_VoicePanel_recorded(String duration) {
+    return 'บันทึกแล้ว $duration';
+  }
+
+  @override
+  String get messaging_Attachment_playFailed => 'ไม่สามารถเล่นไฟล์เสียงได้';
+
+  @override
+  String get messaging_AttachmentViewer_close => 'ปิด';
+
+  @override
+  String messaging_AttachmentViewer_position(int position, int count) {
+    return '$position จาก $count';
+  }
+
+  @override
+  String get messaging_AttachmentViewer_failure => 'ไม่สามารถโหลดรูปภาพได้';
+
+  @override
+  String get messaging_AttachmentViewer_videoFailure => 'ไม่สามารถเล่นวิดีโอได้';
+
+  @override
+  String get messaging_AttachmentViewer_menu => 'การดำเนินการกับไฟล์';
+
+  @override
+  String get messaging_AttachmentViewer_download => 'ดาวน์โหลด';
+
+  @override
+  String get messaging_AttachmentViewer_saveToGallery => 'บันทึกลงในแกลเลอรี';
+
+  @override
+  String get messaging_AttachmentViewer_share => 'แชร์';
+
+  @override
+  String get messaging_AttachmentViewer_downloaded => 'ดาวน์โหลดแล้ว';
+
+  @override
+  String get messaging_AttachmentViewer_savedToGallery => 'บันทึกลงในแกลเลอรีแล้ว';
+
+  @override
+  String get messaging_AttachmentViewer_actionFailed => 'ดำเนินการไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
+  String get messaging_MessageView_notSentGroupMmsTollFree => 'หมายเลขนี้ไม่สามารถส่งข้อความกลุ่มได้';
+
+  @override
+  String get messaging_MessageView_notSentSmsTollFree => 'หมายเลขนี้ไม่สามารถส่งข้อความได้';
+
+  @override
+  String messaging_MessageView_notDeliveredTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'ส่งไม่ถึง $count คน');
+    return '$_temp0';
+  }
+
+  @override
+  String get messaging_MessageView_deliveryDetails => 'รายละเอียดการส่ง';
+
+  @override
+  String get messaging_GroupMmsDeliverySheet_title => 'การส่ง';
+
+  @override
+  String get messaging_MessageView_failureCannotReceiveSms => 'หมายเลขนี้ไม่สามารถรับข้อความได้';
+
+  @override
+  String get messaging_MessageView_failureCannotReceiveGroup => 'ไม่สามารถรับข้อความกลุ่มได้';
+
+  @override
+  String get messaging_MessageView_failureOptedOut => 'ยกเลิกการรับข้อความจากหมายเลขของคุณแล้ว';
+
+  @override
+  String get messaging_MessageView_failureBlocked => 'ถูกผู้ให้บริการบล็อก';
+
+  @override
+  String get messaging_MessageView_failureSenderNotAllowed =>
+      'หมายเลขของคุณไม่ได้รับอนุญาตให้ส่งข้อความ โปรดติดต่อผู้ดูแลระบบ';
+
+  @override
+  String get messaging_GroupMmsInfo_oneToOneRepliesNote =>
+      'ผู้เข้าร่วมที่ปิดการส่งข้อความกลุ่มในโทรศัพท์จะตอบกลับคุณแบบตัวต่อตัว';
+
+  @override
+  String get messaging_GroupMmsInfo_participantsHeadline => 'ผู้เข้าร่วม';
+
+  @override
+  String get messaging_MessageListView_groupMmsReadOnly => 'กลุ่มนี้ใหญ่เกินกว่าจะตอบกลับได้';
+
+  @override
+  String get messaging_MessageListView_groupMmsTollFree => 'ไม่สามารถส่งข้อความกลุ่มจากหมายเลขโทรฟรีของคุณได้';
+
+  @override
+  String get messaging_MessageListView_smsTollFree => 'ไม่สามารถส่งข้อความจากหมายเลขโทรฟรีของคุณได้';
+
+  @override
+  String get messaging_GroupMmsInfo_yourNumber => 'หมายเลขของคุณ';
+
+  @override
   String get messaging_MessageField_hint => 'พิมพ์ข้อความ';
 
   @override
@@ -2174,16 +2553,16 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_ParticipantName_you => 'คุณ';
 
   @override
-  String get messaging_SmsSendingStatus_delivered => 'ส่งแล้ว';
+  String get messaging_SendingStatus_delivered => 'ส่งแล้ว';
 
   @override
-  String get messaging_SmsSendingStatus_failed => 'ล้มเหลว';
+  String get messaging_SendingStatus_failed => 'ส่งไม่ถึง';
 
   @override
-  String get messaging_SmsSendingStatus_sent => 'ส่งแล้ว';
+  String get messaging_SendingStatus_sent => 'ส่งแล้ว';
 
   @override
-  String get messaging_SmsSendingStatus_waiting => 'กำลังรอ';
+  String get messaging_SendingStatus_waiting => 'กำลังรอ';
 
   @override
   String get messaging_StateBar_connecting => 'กำลังเชื่อมต่อ';
@@ -3681,6 +4060,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settings_ListViewTileTitle_accountDelete => 'ลบบัญชี';
 
   @override
+  String get settings_ListViewTileTitle_attachments => 'ไฟล์แนบของข้อความ';
+
+  @override
   String get settings_ListViewTileTitle_call_codecs => 'โคเดกการโทร';
 
   @override
@@ -4837,6 +5219,61 @@ class AppLocalizationsTh extends AppLocalizations {
   String get messaging_SemanticsLabel_send => 'ส่ง';
 
   @override
+  String get messaging_SemanticsLabel_attach => 'แนบไฟล์';
+
+  @override
+  String messaging_SemanticsLabel_removeAttachment(String name) {
+    return 'นำ $name ออก';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentOpen(String name) {
+    return 'เปิด $name';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentCall(String number) {
+    return 'โทรหา $number';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentContactNumbers(String name) {
+    return 'แสดงหมายเลขของ $name';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_recordVoice => 'บันทึกข้อความเสียง';
+
+  @override
+  String messaging_SemanticsLabel_attachmentVoice(String duration) {
+    return 'ข้อความเสียง $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentPlay => 'เล่น';
+
+  @override
+  String get messaging_SemanticsLabel_attachmentPause => 'หยุดชั่วคราว';
+
+  @override
+  String messaging_SemanticsValue_attachmentPlaybackPosition(String position, String duration) {
+    return '$position จาก $duration';
+  }
+
+  @override
+  String get messaging_SemanticsLabel_attachmentUnavailable => 'ไฟล์แนบยังไม่พร้อมใช้งาน';
+
+  @override
+  String messaging_SemanticsLabel_attachmentSending(String kind) {
+    return '$kind กำลังส่ง';
+  }
+
+  @override
+  String messaging_SemanticsLabel_attachmentFailed(String kind) {
+    return '$kind ส่งไม่สำเร็จ';
+  }
+
+  @override
   String get messaging_SemanticsLabel_conversationDetails => 'รายละเอียดการสนทนา';
 
   @override
@@ -4853,6 +5290,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get messaging_SemanticsLabel_forwarding => 'กำลังส่งต่อ';
+
+  @override
+  String get messaging_SemanticsLabel_groupMms => 'กลุ่ม';
 
   @override
   String get messaging_SemanticsLabel_stopReplying => 'ยกเลิกการตอบกลับ';
