@@ -16,6 +16,24 @@
       "message": "MEDIUM: a message with files ends as not sent after about 2 minutes when the device has a network but Core cannot be reached.\n\n- Cause: a lost connection is not counted only when the system reports no network at all. Otherwise it is counted, and 7 tries with pauses of 2 to 64 s are spent in about 2 minutes when the requests fail at once. The 5 minute pause is never reached. The worker goes on while the socket is disconnected.\n- Effect: on Wi-Fi without internet, or while Core restarts for a few minutes, the message fails and the user has to notice it and press Retry. In patch set 15 a lost connection cost no tries. Found by reading the code, not reproduced.\n- Fix: before a lost connection is counted, ask ConnectivityService.checkConnection() and don\u0027t count it when Core is not reachable. Or allow more tries, so that the 5 minute pause is really used.",
       "revId": "33f416426fe317bb7d22616dd2f83bf0ae2e1010",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ee8417ca_ff11eeaf",
+        "filename": "phone/lib/features/messaging/services/outbox/attachments_outbox_worker.dart",
+        "patchSetId": 16
+      },
+      "lineNbr": 388,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-30T07:39:08Z",
+      "side": 1,
+      "message": "Done in patch set 17, the first way: after a lost connection the app\u0027s connectivity check is asked, and while Core does not answer nothing is counted and the upload waits and is made again once Core is back, as it did before patch set 16. A loss is counted only where Core answers and the connection still goes under the file. The fetches ahead of received files had the same fault and wait the same way now.\n\nThe bound of 5 minutes is removed: with seven tries the pauses run from 2 to 64 s, and the comments and the doc say that now. One note: a brand that names its own address for the connectivity check has that address asked, not Core.",
+      "parentUuid": "d5685e5d_7d193f3c",
+      "revId": "33f416426fe317bb7d22616dd2f83bf0ae2e1010",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
