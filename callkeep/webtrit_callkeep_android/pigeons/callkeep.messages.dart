@@ -270,7 +270,9 @@ abstract class PHostBackgroundPushNotificationIsolateBootstrapApi {
   /// server.
   ///
   /// [offeredAtMs] is when the server offered the call (FCM `sentTime` of the push, epoch
-  /// milliseconds), null if unknown: see `CallkeepCore.registerIncomingCall`.
+  /// milliseconds), null if unknown; [offerId] is the server's identity of the offer (`offeredAt`
+  /// of the push data, `offered_at` of an event the persistent socket delivered), null if it
+  /// sent none: see `CallkeepCore.registerIncomingCall`.
   @async
   PIncomingCallError? reportNewIncomingCall(
     String callId,
@@ -278,6 +280,7 @@ abstract class PHostBackgroundPushNotificationIsolateBootstrapApi {
     String? displayName,
     bool hasVideo,
     int? offeredAtMs,
+    int? offerId,
   );
 }
 
@@ -453,7 +456,10 @@ abstract class PHostApi {
 
   /// [offeredAtMs] is when the server offered the call (epoch milliseconds), null if unknown: a
   /// call the app ended before presenting it is refused unless offered after that end.
-  @ObjCSelector('reportNewIncomingCall:handle:displayName:hasVideo:offeredAtMs:')
+  /// [offerId] is the server's identity of the offer, null if it sent none. It names the
+  /// attempt, so that a push of the same offer after its end is refused as a late copy; the
+  /// app's own report is never refused by it.
+  @ObjCSelector('reportNewIncomingCall:handle:displayName:hasVideo:offeredAtMs:offerId:')
   @async
   PIncomingCallError? reportNewIncomingCall(
     String callId,
@@ -461,6 +467,7 @@ abstract class PHostApi {
     String? displayName,
     bool hasVideo,
     int? offeredAtMs,
+    int? offerId,
   );
 
   @ObjCSelector('reportConnectingOutgoingCall:')

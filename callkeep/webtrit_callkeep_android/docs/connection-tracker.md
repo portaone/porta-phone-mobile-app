@@ -68,6 +68,8 @@ These record fields suppress duplicate or stale Dart notifications for the same 
 | `directNotified`               | yes                             | Termination notified directly via `performEndCall` in `tearDown()`. Suppresses the stale async `HungUp` broadcast that arrives after the next session starts. Consumed on read (`consumeDirectNotified`)                                                                                                                                                                                                                                                                                                 |
 | `endCallDispatched`            | yes                             | `performEndCall` was already dispatched (or a `HungUpCall` IPC sent). Prevents a second dispatch. `markEndCallDispatched` returns true only on first mark                                                                                                                                                                                                                                                                                                                                                |
 | `endedWithoutFlutterStateAtMs` | **no (sticky)**                 | When the app ended this call while it was never presented in Flutter state (the call==null signaling-hangup path); null otherwise. Read by `reportNewIncomingCall` to reject EVERY stale ghost re-presentation of the dead call. Sticky: a stale handshake can replay it several times, and a transfer-back reuses a call the app DID know. Cleared by `clear()` on tearDown and by a registration of the id offered after this time (a new attempt: a repeated blind transfer offers the same id again) |
+| `offerId`                      | no (a new attempt replaces it)  | The server's identity of the offer this attempt of the id was registered with (`setOffer`, from the first report of the attempt); null when that report carried none. Kept past `markTerminated`: the app reports an end after the backend has ended the call too                                                                                                                                                                                                                                        |
+| `endedOfferId`                 | **no (sticky)**                 | The identity of the last offer of this id the app reported as ended (`markOfferEnded`, any reason). Read by `registerIncomingCall` (`isEndedOffer`) for a report that is not the app's own: a push that carries it is a late copy of that offer - of a call the socket delivered and ended - and is refused. An offer under another identity, or with none, is not judged by it. Cleared by `clear()`                                                                                                    |
 | `reportedByApp`                | no (`markTerminated`)           | The foreground bridge reported this call itself (`markReportedByApp`, set by the core in `registerIncomingCall` before the call is dispatched). Read by the incoming-call service, which gives a push call to a ready app delegate only when the app does not hold it already. Lives for one life of the call id: termination clears it, so a refused report and a transfer-back reusing the id start unreported                                                                                         |
 
 The asymmetry in the reset column is deliberate and load-bearing: resetting the ghost guard on
@@ -170,6 +172,7 @@ clear()
 | `getState(callId)`                | The record's `PCallkeepConnectionState?`                               |
 | `toPCallkeepConnection(id)`       | Pigeon connection built from one record; null unless `metadata` is set |
 | `wasEndedWithoutFlutterState(id)` | Sticky ghost-guard read (not consumed)                                 |
+| `isEndedOffer(id, offerId)`       | True when `offerId` names the offer of `id` last reported as ended     |
 | `isReportedByApp(id)`             | The record's `reportedByApp` flag                                      |
 
 ## Semantic Invariants
@@ -197,6 +200,8 @@ must preserve them (most are pinned by `MainProcessConnectionTrackerTest`):
    `AnswerCall` (active, then `markAnswered`).
 5. **The ghost guard is sticky.** `endedWithoutFlutterStateAtMs` survives `addPending`/`promote`
    and repeated reads; only `clear()` and a registration offered after it remove it.
+   `endedOfferId` is sticky the same way and is removed only by `clear()`: it refuses one offer,
+   not the id, so a transfer-back (another offer of the id) is never held back by it.
 6. **Records (and their `state`) live until `clear()`.** Terminated calls keep their record with
    `state = STATE_DISCONNECTED` for the rest of the session -- it is the "ever seen" marker that
    makes derived termination and the `endCall` re-fire path work.

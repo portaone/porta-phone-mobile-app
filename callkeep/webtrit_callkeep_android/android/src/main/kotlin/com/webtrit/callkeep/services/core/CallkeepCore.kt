@@ -315,11 +315,20 @@ interface CallkeepCore {
      * call the app ended before it presented it is refused, so a replay of it does not ring; a call
      * offered after that end is a new attempt of the id (a blind transfer repeated offers the same
      * id again) and is registered.
+     *
+     * [offerId] is the server's identity of the offer (its `offered_at`, the same value on every
+     * path that reports the offer), null when the server sent none. A report that carries the
+     * identity of an offer the app already reported as ended ([reportCallEnded], any reason) is a
+     * late copy of it and is refused: the push of a call that ended while the app held it over
+     * its socket. No clock takes part in that comparison. Only a report that does not come from
+     * the app's own bridge (a [CallEndListener]) is refused so: the bridge reports what the
+     * app's socket says now, and an offer the server still lists is alive.
      */
     suspend fun registerIncomingCall(
         metadata: CallMetadata,
         client: Any,
         offeredAtMs: Long? = null,
+        offerId: Long? = null,
     ): PIncomingCallError?
 
     /** The activity bridge is gone; other clients and their calls remain live. */

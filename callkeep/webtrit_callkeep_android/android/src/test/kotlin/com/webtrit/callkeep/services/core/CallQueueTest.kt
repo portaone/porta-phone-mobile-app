@@ -309,6 +309,37 @@ class CallQueueTest {
     }
 
     @Test
+    fun `a waiting call the app held and reported ended is not queued again by its late push`() {
+        ringing("A")
+        report("app", "B", offerId = 7)
+
+        core.reportCallEnded(CallMetadata(callId = "B"), PEndCallReasonEnum.UNANSWERED)
+        idle()
+
+        assertEquals(
+            PIncomingCallError(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED),
+            report("push", "B", offerId = 7).result(),
+        )
+        assertFalse(core.isQueued("B"))
+    }
+
+    @Test
+    fun `a waiting call put through keeps the offer it was reported with`() {
+        ringing("A")
+        report("app", "B", offerId = 7)
+        event(CallLifecycleEvent.HungUp, "A")
+        event(CallLifecycleEvent.IncomingConnectionReported, "B")
+
+        core.reportCallEnded(CallMetadata(callId = "B"), PEndCallReasonEnum.UNANSWERED)
+        idle()
+
+        assertEquals(
+            PIncomingCallError(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED),
+            report("push", "B", offerId = 7).result(),
+        )
+    }
+
+    @Test
     fun `the push session ending a waiting call takes it out of the queue`() {
         ringing("A")
         report("app", "B")
@@ -358,9 +389,10 @@ class CallQueueTest {
     private fun report(
         client: Any,
         callId: String,
+        offerId: Long? = null,
     ): Deferred<PIncomingCallError?> =
         scope.async(start = CoroutineStart.UNDISPATCHED) {
-            core.registerIncomingCall(CallMetadata(callId = callId), client)
+            core.registerIncomingCall(CallMetadata(callId = callId), client, offerId = offerId)
         }
 
     private fun event(

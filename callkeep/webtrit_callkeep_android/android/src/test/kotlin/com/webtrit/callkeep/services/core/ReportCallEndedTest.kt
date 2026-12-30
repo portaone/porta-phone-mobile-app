@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -215,6 +216,144 @@ class ReportCallEndedTest {
         assertTrue(core.isPending("c1"))
     }
 
+    // The server names each offer of an id, and the push of an offer can arrive after the socket
+    // has delivered the call and its end.
+
+    @Test
+    fun `a late push of an offer the app held and reported ended is refused, whatever the reason`() {
+        for (reason in PEndCallReasonEnum.values()) {
+            val callId = "held-$reason"
+            ringing(callId, offerId = 100)
+            core.reportCallEnded(CallMetadata(callId = callId), reason)
+            idle()
+
+            // An offer time long after the end: no clock decides this.
+            val late = report(callId, offeredAtMs = Long.MAX_VALUE, offerId = 100)
+
+            assertEquals("$reason", PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED, late.result()?.value)
+            verify(router, times(1)).startIncomingCall(withCallId(callId), anyArgument(), anyArgument())
+        }
+    }
+
+    @Test
+    fun `a new offer of the id after that end registers`() {
+        ringing("c1", offerId = 100)
+        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.REMOTE_ENDED)
+        idle()
+
+        val reused = report("c1", offeredAtMs = 0, offerId = 200)
+
+        assertFalse("a transfer-back offers the id again under another identity", reused.isCompleted)
+        assertTrue(core.isPending("c1"))
+    }
+
+    @Test
+    fun `a report with no offer identity after that end registers`() {
+        ringing("c1", offerId = 100)
+        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.REMOTE_ENDED)
+        idle()
+
+        val restored = report("c1")
+
+        assertFalse("a server that names no offers, or a restored call, is not judged by the identity", restored.isCompleted)
+        assertTrue(core.isPending("c1"))
+    }
+
+    @Test
+    fun `an end reported after the backend ended the call still names its offer`() {
+        // The user declines in the system UI, or the ring times out: the backend ends the call
+        // first and the app reports the end afterwards.
+        ringing("c1", offerId = 100)
+        event(CallLifecycleEvent.DeclineCall, "c1")
+        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.REMOTE_ENDED)
+        idle()
+
+        val late = report("c1", offerId = 100)
+
+        assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED, late.result()?.value)
+    }
+
+    @Test
+    fun `a call released without a reported end can be reported again with the same offer`() {
+        // A push session that lost its connection releases its call; the server may still be
+        // offering it, and the app reports the same offer when it connects.
+        ringing("c1", offerId = 100)
+        core.startDeclineCall(CallMetadata(callId = "c1"))
+        event(CallLifecycleEvent.DeclineCall, "c1")
+
+        val again = report("c1", offerId = 100)
+
+        assertFalse("the offer was never reported as ended", again.isCompleted)
+        assertTrue(core.isPending("c1"))
+    }
+
+    @Test
+    fun `a later report of a live call does not rename the offer its end will name`() {
+        // The push of the next offer of the id can arrive before the app has reported the end
+        // of the current one: that end belongs to the offer the call was registered with.
+        ringing("c1", offerId = 100)
+        assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_EXISTS, report("c1", offerId = 200).result()?.value)
+        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.UNANSWERED)
+        idle()
+
+        val next = report("c1", offerId = 200)
+
+        assertFalse("the next offer must ring", next.isCompleted)
+        assertTrue(core.isPending("c1"))
+    }
+
+    @Test
+    fun `the app's own report of an offer it reported ended registers`() {
+        // The socket dropped while the answer was on its way: the app ended the call on its own,
+        // the server did not, and the handshake after the reconnect lists the same offer.
+        ringing("c1", offerId = 100)
+        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.UNANSWERED)
+        idle()
+
+        val listed = report("c1", offerId = 100, client = mock(CallEndListener::class.java))
+
+        assertFalse("a refusal would make the app decline a live call on the server", listed.isCompleted)
+        assertTrue(core.isPending("c1"))
+    }
+
+    @Test
+    fun `a report that joins a registration still waiting for Telecom does not rename its offer`() {
+        val first = report("c1", offerId = 100)
+        val joined = report("c1", offerId = 200)
+        event(CallLifecycleEvent.IncomingConnectionReported, "c1")
+        assertEquals(null, first.result())
+        assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_EXISTS, joined.result()?.value)
+        core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.UNANSWERED)
+        idle()
+
+        assertEquals(PIncomingCallErrorEnum.CALL_ID_ALREADY_TERMINATED, report("c1", offerId = 100).result()?.value)
+        assertFalse("the offer that joined was never the attempt's", report("c1", offerId = 200).isCompleted)
+    }
+
+    @Test
+    fun `an end reported off the main looper names its offer at once`() {
+        ringing("c1", offerId = 100)
+
+        offMain { core.reportCallEnded(CallMetadata(callId = "c1"), PEndCallReasonEnum.UNANSWERED) }
+
+        assertTrue("a push can be registered before the main looper runs", tracker.isEndedOffer("c1", 100))
+    }
+
+    // A ringing call: registered and confirmed by Telecom.
+    private fun ringing(
+        callId: String,
+        offerId: Long,
+    ) {
+        val result = report(callId, offerId = offerId)
+        event(CallLifecycleEvent.IncomingConnectionReported, callId)
+        assertEquals(null, result.result())
+    }
+
+    private fun withCallId(callId: String): CallMetadata {
+        ArgumentMatchers.argThat<CallMetadata> { it?.callId == callId }
+        return CallMetadata(callId = callId)
+    }
+
     private fun offMain(block: () -> Unit) {
         val worker = Executors.newSingleThreadExecutor()
         try {
@@ -227,7 +366,9 @@ class ReportCallEndedTest {
     private fun report(
         callId: String,
         offeredAtMs: Long? = null,
-    ): Deferred<PIncomingCallError?> = scope.async { core.registerIncomingCall(CallMetadata(callId = callId), "push", offeredAtMs) }.also { idle() }
+        offerId: Long? = null,
+        client: Any = "push",
+    ): Deferred<PIncomingCallError?> = scope.async { core.registerIncomingCall(CallMetadata(callId = callId), client, offeredAtMs, offerId) }.also { idle() }
 
     private fun event(
         event: CallLifecycleEvent,

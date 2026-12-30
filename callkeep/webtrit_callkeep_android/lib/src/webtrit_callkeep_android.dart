@@ -85,9 +85,17 @@ class WebtritCallkeepAndroid extends WebtritCallkeepPlatform {
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) {
     return _api
-        .reportNewIncomingCall(callId, handle.toPigeon(), displayName, hasVideo, offeredAt?.millisecondsSinceEpoch)
+        .reportNewIncomingCall(
+          callId,
+          handle.toPigeon(),
+          displayName,
+          hasVideo,
+          offeredAt?.millisecondsSinceEpoch,
+          offerId,
+        )
         .then((value) => value?.value.toCallkeep());
   }
 
@@ -315,9 +323,17 @@ class WebtritCallkeepAndroid extends WebtritCallkeepPlatform {
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) {
     return _backgroundPushNotificationIsolateBootstrapApi
-        .reportNewIncomingCall(callId, handle.toPigeon(), displayName, hasVideo, offeredAt?.millisecondsSinceEpoch)
+        .reportNewIncomingCall(
+          callId,
+          handle.toPigeon(),
+          displayName,
+          hasVideo,
+          offeredAt?.millisecondsSinceEpoch,
+          offerId,
+        )
         .then((value) => value?.value.toCallkeep());
   }
 

@@ -40,6 +40,7 @@ class _FakePlatform extends WebtritCallkeepPlatform with MockPlatformInterfaceMi
     String? displayName,
     bool hasVideo, {
     DateTime? offeredAt,
+    int? offerId,
   }) async {
     await registrationGate?.future;
     if (registrationError != null) throw registrationError!;

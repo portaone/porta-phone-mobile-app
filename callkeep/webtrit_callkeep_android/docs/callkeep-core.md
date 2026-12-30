@@ -88,6 +88,7 @@ events. `ForegroundService.onConnectionEvent` still handles the other call and U
 | `markDirectNotified` / `consumeDirectNotified`                 | `tearDown` / HungUp handler                                                                                                    | Stale-broadcast suppression                                                                                                         |
 | `markEndCallDispatched(id)`                                    | `endCall`; `reportCallEnded`; the incoming-call service on `IC_RELEASE_ENDED`                                                  | performEndCall dedup; true = first mark                                                                                             |
 | `markEndedWithoutFlutterState` / `wasEndedWithoutFlutterState` | `reportCallEnded(MISSED_WHILE_CONNECTING, DECLINED_BY_USER)` / `reportNewIncomingCall`                                         | Sticky ghost-re-presentation guard, by the time of the end; a call offered after it clears it                                       |
+| `setOffer` / `markOfferEnded` / `isEndedOffer`                 | `registerIncomingCall` (a new attempt) / `reportCallEnded` (any reason) / `registerIncomingCall`                               | The server's identity of an offer: a late copy of an offer reported as ended is refused                                             |
 
 `clearAndMarkEndCallDispatched` is the one sanctioned main-process touch of
 `ConnectionManager.instance`: it drops the `pendingCallIds` reservation that
@@ -392,9 +393,25 @@ or a hosted engine (`ExternalEngineCallApi`) - and the core does the same five t
 5. ends the call in the backend (`startDeclineCall`; an end request without `endedBy` is the
    app's, so the connection reports APP).
 
+Before any of them, and for every reason, it records that the offer the call was registered with
+is over (`markOfferEnded`). The server names each offer of an id (`offerId`: its `offered_at`,
+the same in the socket event, the push and the handshake), and `registerIncomingCall` refuses a
+report that names an offer already reported as ended. That is what stops the push of a call the
+app held over its socket and saw end before the push arrived: no end time is kept for such a
+call, and the socket being open, no handshake would come to end the copy - it would ring until
+the ring timeout, and every call queued behind it after it. An attempt goes by the identity its
+first report carried; a later report of a live call does not rename it, since that report may
+already belong to the next offer of the id. A call released without a reported end
+(`startDeclineCall` from a push session that lost its connection) records nothing: the server may
+still be offering it. Only a report that does not come from the app's bridge (a `CallEndListener`
+client) is refused this way: the bridge reports what the app's socket says now, an event or a line
+of a handshake, and an offer the server still lists after an end the app decided alone is alive -
+refusing it would make the app decline a live call. A server that does not name its offers
+changes nothing here.
+
 It ends the call, not the session that reported it: the incoming-call service keeps running for
 whatever that session still has to do. A presented call keeps its id free for a
-transfer-back.
+transfer-back, which the server offers under another identity.
 
 ## Related Components
 

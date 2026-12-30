@@ -433,6 +433,22 @@ class MainProcessConnectionTracker internal constructor() : ConnectionTracker {
         calls.computeIfPresent(callId) { _, rec -> rec.copy(endedWithoutFlutterStateAtMs = null) }
     }
 
+    override fun setOffer(
+        callId: String,
+        offerId: Long?,
+    ) {
+        transition(callId) { it.copy(offerId = offerId) }
+    }
+
+    override fun markOfferEnded(callId: String) {
+        calls.computeIfPresent(callId) { _, rec -> if (rec.offerId == null) rec else rec.copy(endedOfferId = rec.offerId) }
+    }
+
+    override fun isEndedOffer(
+        callId: String,
+        offerId: Long?,
+    ): Boolean = offerId != null && calls[callId]?.endedOfferId == offerId
+
     override fun markReportedByApp(callId: String) {
         calls.compute(callId) { _, rec -> (rec ?: CallRecord()).copy(reportedByApp = true) }
     }

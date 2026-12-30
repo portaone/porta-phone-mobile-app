@@ -167,6 +167,27 @@ void main() {
       expect(a.offeredAt, DateTime.fromMillisecondsSinceEpoch(5000, isUtc: true));
     });
 
+    // The server names each offer in the event itself; the entry's time is not that name in a
+    // log this device stamped (a session heard live over the persistent socket).
+    test('the call goes by the name the newest logged incoming call carries, or by none', () async {
+      IncomingCallEvent offer(int? offeredAt) =>
+          IncomingCallEvent(line: 0, callId: _kCallId, offeredAt: offeredAt, callee: '200', caller: '100');
+      final named = _makeLine(
+        callLogs: [
+          CallEventLog(timestamp: 5000, callEvent: offer(4990)),
+          CallEventLog(timestamp: 2000, callEvent: _makeRingingEvent()),
+          CallEventLog(timestamp: 1000, callEvent: offer(990)),
+        ],
+      );
+      final unnamed = _makeLine(callLogs: [CallEventLog(timestamp: 1000, callEvent: offer(null))]);
+
+      final a = processor.process(lines: [named], guestLine: null, activeCalls: const []).single;
+      final b = processor.process(lines: [unnamed], guestLine: null, activeCalls: const []).single;
+
+      expect((a as HandleIncomingCallAction).offerId, 4990);
+      expect((b as HandleIncomingCallAction).offerId, isNull);
+    });
+
     test('skips HandleIncomingCallAction when callId already in activeCallIds', () async {
       final line = _makeLine(
         callLogs: [

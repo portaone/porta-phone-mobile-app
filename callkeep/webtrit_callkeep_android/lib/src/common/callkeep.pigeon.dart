@@ -1383,15 +1383,17 @@ class PHostBackgroundPushNotificationIsolateBootstrapApi {
   /// server.
   ///
   /// [offeredAtMs] is when the server offered the call (FCM `sentTime` of the push, epoch
-  /// milliseconds), null if unknown: see `CallkeepCore.registerIncomingCall`.
-  Future<PIncomingCallError?> reportNewIncomingCall(String callId, PHandle handle, String? displayName, bool hasVideo, int? offeredAtMs) async {
+  /// milliseconds), null if unknown; [offerId] is the server's identity of the offer (`offeredAt`
+  /// of the push data, `offered_at` of an event the persistent socket delivered), null if it
+  /// sent none: see `CallkeepCore.registerIncomingCall`.
+  Future<PIncomingCallError?> reportNewIncomingCall(String callId, PHandle handle, String? displayName, bool hasVideo, int? offeredAtMs, int? offerId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.webtrit_callkeep_android.PHostBackgroundPushNotificationIsolateBootstrapApi.reportNewIncomingCall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, handle, displayName, hasVideo, offeredAtMs]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, handle, displayName, hasVideo, offeredAtMs, offerId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -2065,14 +2067,17 @@ class PHostApi {
 
   /// [offeredAtMs] is when the server offered the call (epoch milliseconds), null if unknown: a
   /// call the app ended before presenting it is refused unless offered after that end.
-  Future<PIncomingCallError?> reportNewIncomingCall(String callId, PHandle handle, String? displayName, bool hasVideo, int? offeredAtMs) async {
+  /// [offerId] is the server's identity of the offer, null if it sent none. It names the
+  /// attempt, so that a push of the same offer after its end is refused as a late copy; the
+  /// app's own report is never refused by it.
+  Future<PIncomingCallError?> reportNewIncomingCall(String callId, PHandle handle, String? displayName, bool hasVideo, int? offeredAtMs, int? offerId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.webtrit_callkeep_android.PHostApi.reportNewIncomingCall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, handle, displayName, hasVideo, offeredAtMs]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, handle, displayName, hasVideo, offeredAtMs, offerId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(

@@ -453,6 +453,68 @@ class MainProcessConnectionTrackerTest {
     }
 
     // -------------------------------------------------------------------------
+    // setOffer / markOfferEnded / isEndedOffer (the server's identity of an offer)
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `isEndedOffer - only the offer marked ended, and never a report without an identity`() {
+        tracker.setOffer("call-1", 100)
+        assertFalse("registered, not ended", tracker.isEndedOffer("call-1", 100))
+
+        tracker.markOfferEnded("call-1")
+
+        assertTrue(tracker.isEndedOffer("call-1", 100))
+        assertFalse("another offer of the id", tracker.isEndedOffer("call-1", 200))
+        assertFalse("no identity", tracker.isEndedOffer("call-1", null))
+        assertFalse("another call", tracker.isEndedOffer("call-2", 100))
+    }
+
+    @Test
+    fun `markOfferEnded - an attempt without an identity leaves the earlier ended offer`() {
+        tracker.setOffer("call-1", 100)
+        tracker.markOfferEnded("call-1")
+
+        tracker.setOffer("call-1", null)
+        tracker.markOfferEnded("call-1")
+
+        assertTrue(tracker.isEndedOffer("call-1", 100))
+    }
+
+    @Test
+    fun `markOfferEnded - nothing to mark for a call never registered`() {
+        tracker.markOfferEnded("call-1")
+
+        assertFalse(tracker.isEndedOffer("call-1", 100))
+    }
+
+    @Test
+    fun `the offer of a call survives its termination, and the ended offer a new attempt`() {
+        tracker.setOffer("call-1", 100)
+        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
+        // The backend ends the call before the app reports its end.
+        tracker.markTerminated("call-1")
+        tracker.markOfferEnded("call-1")
+        assertTrue(tracker.isEndedOffer("call-1", 100))
+
+        tracker.setOffer("call-1", 200)
+        tracker.addPending("call-1")
+        tracker.promote("call-1", metadata(), PCallkeepConnectionState.STATE_RINGING)
+
+        assertTrue("a late copy of the first offer is still known", tracker.isEndedOffer("call-1", 100))
+        assertFalse(tracker.isEndedOffer("call-1", 200))
+    }
+
+    @Test
+    fun `clear - drops the ended offer`() {
+        tracker.setOffer("call-1", 100)
+        tracker.markOfferEnded("call-1")
+
+        tracker.clear()
+
+        assertFalse(tracker.isEndedOffer("call-1", 100))
+    }
+
+    // -------------------------------------------------------------------------
     // markEndedWithoutFlutterState / wasEndedWithoutFlutterState (ghost-call suppression)
     // -------------------------------------------------------------------------
 

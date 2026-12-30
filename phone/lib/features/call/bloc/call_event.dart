@@ -186,6 +186,7 @@ sealed class _CallSignalingEvent extends CallEvent {
     JsepValue? jsep,
     bool? remoteVideo,
     required DateTime? offeredAt,
+    required int? offerId,
   }) = _CallSignalingEventIncoming;
 
   const factory _CallSignalingEvent.ringing({required int? line, required String callId}) = _CallSignalingEventRinging;
@@ -344,6 +345,7 @@ class _CallSignalingEventIncoming extends _CallSignalingEvent {
     this.jsep,
     this.remoteVideo,
     required this.offeredAt,
+    required this.offerId,
   });
 
   final int? line;
@@ -374,6 +376,12 @@ class _CallSignalingEventIncoming extends _CallSignalingEvent {
   /// carries no time (an offer handed to a call the app already holds).
   final DateTime? offeredAt;
 
+  /// The server's identity of the offer ([IncomingCallEvent.offeredAt]), the same for the live
+  /// event, the push of the offer and the offer a handshake lists: the platform refuses a push
+  /// that names an offer the app already reported as ended. Null when the server sent none, and
+  /// for an offer handed to a call the app already holds.
+  final int? offerId;
+
   @override
   List<Object?> get props => [
     line,
@@ -386,6 +394,7 @@ class _CallSignalingEventIncoming extends _CallSignalingEvent {
     isFocus,
     jsep,
     offeredAt,
+    offerId,
   ];
 }
 
@@ -1692,6 +1701,7 @@ sealed class _CallMutationEvent extends CallEvent {
     JsepValue? jsep,
     bool? remoteVideo,
     required DateTime? offeredAt,
+    required int? offerId,
   }) = _CallMutationEventSignalingIncoming;
   const factory _CallMutationEvent.signalingAccepted({required String callId, JsepValue? jsep}) =
       _CallMutationEventSignalingAccepted;
@@ -1991,6 +2001,7 @@ class _CallMutationEventSignalingIncoming extends _CallMutationEvent {
     this.jsep,
     this.remoteVideo,
     required this.offeredAt,
+    required this.offerId,
   });
   final int? line;
   final String callId;
@@ -2005,6 +2016,9 @@ class _CallMutationEventSignalingIncoming extends _CallMutationEvent {
 
   /// See [_CallSignalingEventIncoming.offeredAt].
   final DateTime? offeredAt;
+
+  /// See [_CallSignalingEventIncoming.offerId].
+  final int? offerId;
   @override
   List<Object?> get props => [
     line,
@@ -2018,6 +2032,7 @@ class _CallMutationEventSignalingIncoming extends _CallMutationEvent {
     jsep,
     remoteVideo,
     offeredAt,
+    offerId,
   ];
 }
 

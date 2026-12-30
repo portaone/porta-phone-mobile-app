@@ -10,8 +10,8 @@ const _handle = CallkeepHandle.number('555');
 WebtritCallkeepPlatform get platform => WebtritCallkeepPlatform.instance;
 
 /// CallKit keeps no end of a call the app never presented, so the iOS implementation takes the
-/// time the server offered a call and leaves it out: a timed report reaches the native side
-/// exactly as an untimed one did.
+/// time the server offered a call and the server's identity of the offer and leaves both out: a
+/// report with them reaches the native side exactly as one without.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -43,6 +43,15 @@ void main() {
 
     expect(sent, hasLength(2));
     expect(sent[0], hasLength(4));
+    expect(sent[1], hasLength(4));
+    expect(comparable(sent[1]), comparable(sent[0]));
+  });
+
+  test('a report with offerId sends the same four arguments as one without', () async {
+    expect(await platform.reportNewIncomingCall('call-1', _handle, 'Alice', true), isNull);
+    expect(await platform.reportNewIncomingCall('call-1', _handle, 'Alice', true, offerId: 1795000000000), isNull);
+
+    expect(sent, hasLength(2));
     expect(sent[1], hasLength(4));
     expect(comparable(sent[1]), comparable(sent[0]));
   });

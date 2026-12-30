@@ -73,7 +73,8 @@ internal class ForegroundServiceProxy : PHostApi {
         displayName: String?,
         hasVideo: Boolean,
         offeredAtMs: Long?,
-    ): PIncomingCallError? = service().reportNewIncomingCall(callId, handle, displayName, hasVideo, offeredAtMs)
+        offerId: Long?,
+    ): PIncomingCallError? = service().reportNewIncomingCall(callId, handle, displayName, hasVideo, offeredAtMs, offerId)
 
     override suspend fun reportConnectingOutgoingCall(callId: String) = service().reportConnectingOutgoingCall(callId)
 

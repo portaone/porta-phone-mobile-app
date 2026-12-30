@@ -99,7 +99,10 @@ otherwise - the Activity lifecycle does not decide. callkeep gives the app the c
 (`didPresentIncomingCall`) rather than only skipping the isolate: the app may have closed its
 socket when the previous call ended in the background, and holding the call is what makes
 `CallBloc.onChange` reconnect - the handshake then delivers the offer or ends a call the server no
-longer has.
+longer has. With the socket still open there is no handshake to wait for: the push of a call the
+app already held over that socket and saw end is refused when it is registered, by the identity
+of its offer, and is never presented
+([incoming_call_lifecycle.md](incoming_call_lifecycle.md#a-push-later-than-the-call)).
 
 ```mermaid
 flowchart TB
@@ -154,7 +157,7 @@ flowchart TB
   WApp["MainApplication.onCreate<br/>onFgsEngineReady = WebtritCallkeep.attachToEngine<br/>onFgsEngineDestroyed = WebtritCallkeep.detachFromEngine"]:::app
   SFGS["SignalingForegroundService (signaling)<br/>OWNS the FGS FlutterEngine<br/>automaticallyRegisterPlugins = false<br/>persistent WebSocket"]:::sig
   ATT["WebtritCallkeep.attachToEngine<br/>registers callkeep channels on the FGS engine<br/>callkeep does NOT spawn its own isolate"]:::ck
-  SISO["push isolate (APP code on the FGS engine)<br/>background_isolate_callbacks.dart : onSignalingBackgroundCallEvent<br/>IncomingCallEvent -> reportNewIncomingCall, HangupEvent -> releaseCall"]:::app
+  SISO["push isolate (APP code on the FGS engine)<br/>background_isolate_callbacks.dart : onSignalingBackgroundCallEvent<br/>IncomingCallEvent -> reportNewIncomingCall, HangupEvent -> reportEndCall"]:::app
   WS["Signaling server (WebSocket)"]:::ext
   BOOT["reportNewIncomingCall<br/>callkeep bootstrap API"]:::ck
   CKC["CallkeepCore.registerIncomingCall"]:::ck
@@ -327,8 +330,8 @@ kept end tells such a ghost from a new attempt of the same id is in
 
 > Caveat: the answer branch (Activity takeover, 200 OK, 4441 eviction) is the *intended* path,
 > reconstructed from the documented 4441 / handoff mechanism. `onSignalingBackgroundCallEvent`
-> itself only handles `IncomingCallEvent` (report) and `HangupEvent` (release); the persistent
-> answer is the WT-1538 area.
+> itself only handles `IncomingCallEvent` (report) and `HangupEvent` (report of the end), the
+> events of one call in the order they came; the persistent answer is the WT-1538 area.
 
 ```mermaid
 sequenceDiagram
@@ -367,7 +370,7 @@ sequenceDiagram
         CORE-->>ACT: ConnectionEventListener events (PDelegateFlutterApi)
     else Missed / hung up before answer
         WS-->>SFGS: HangupEvent
-        SFGS->>CORE: releaseCall -> terminate connection
+        SFGS->>CORE: reportEndCall -> terminate connection,<br/>the offer is kept as ended (its late push is refused)
         PCS->>SYS: dismiss incoming UI
     end
 

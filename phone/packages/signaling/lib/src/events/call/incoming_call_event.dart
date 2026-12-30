@@ -5,6 +5,7 @@ class IncomingCallEvent extends CallEvent {
     super.transaction,
     required super.line,
     required super.callId,
+    this.offeredAt,
     required this.callee,
     required this.caller,
     this.callerDisplayName,
@@ -13,6 +14,13 @@ class IncomingCallEvent extends CallEvent {
     this.isFocus,
     this.jsep,
   });
+
+  /// The server's identity of this offer: when it received the offer, in milliseconds since the
+  /// epoch by its own clock. The same value comes with the push of the offer and stays in the
+  /// call's log of a handshake, so a late copy of an offer can be told from a new offer of the
+  /// same call id. It is not a time to compare with this device's clock. Null from a server
+  /// that does not send it.
+  final int? offeredAt;
 
   final String callee;
   final String caller;
@@ -25,6 +33,7 @@ class IncomingCallEvent extends CallEvent {
   @override
   List<Object?> get props => [
     ...super.props,
+    offeredAt,
     callee,
     caller,
     callerDisplayName,
@@ -39,6 +48,7 @@ class IncomingCallEvent extends CallEvent {
   @override
   Map<String, dynamic> toJson() => {
     ...callBaseJson(typeValue),
+    if (offeredAt != null) 'offered_at': offeredAt,
     'callee': callee,
     'caller': caller,
     if (callerDisplayName != null) 'caller_display_name': callerDisplayName,
@@ -58,6 +68,12 @@ class IncomingCallEvent extends CallEvent {
       transaction: json['transaction'],
       line: json['line'],
       callId: json['call_id'],
+      // Read leniently: a value of another type must not cost the connection, and without
+      // the identity the call is only handled as it was before the server sent one.
+      offeredAt: switch (json['offered_at']) {
+        final int value => value,
+        _ => null,
+      },
       callee: json['callee'],
       caller: json['caller'],
       callerDisplayName: json['caller_display_name'],

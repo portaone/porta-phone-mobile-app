@@ -53,20 +53,30 @@ final class PushTestPush extends AppRemotePush {
 }
 
 final class PendingCallPush extends AppRemotePush {
-  PendingCallPush(super.id, this.call);
+  PendingCallPush(super.id, this.call, {this.offerId});
+
+  static const offeredAtKey = 'offeredAt';
+
   final PendingCall call;
+
+  /// The server's identity of the offer this push announces: the `offered_at` of the incoming
+  /// call event of the same offer, sent in the push data as a string. A push that arrives after
+  /// the call was delivered over the socket and ended there is told from a new offer of the same
+  /// call id by it. Null when the server sent none or the value is not a number.
+  final int? offerId;
 
   factory PendingCallPush.fromFCM(RemoteMessage message) {
     return PendingCallPush(
       message.messageId!,
       // TODO: refactor callkeep PendingCall structure and CallHandle serialization to avoid mess with handleValue
       PendingCall.fromMap({...message.data, 'number': message.data[CallDataConst.handleValue]}),
+      offerId: int.tryParse('${message.data[offeredAtKey] ?? ''}'),
     );
   }
 
   @override
   String toString() {
-    return 'PendingCallPush{id: $id, call: $call}';
+    return 'PendingCallPush{id: $id, call: $call, offerId: $offerId}';
   }
 }
 

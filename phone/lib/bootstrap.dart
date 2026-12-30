@@ -650,6 +650,9 @@ Future<void> _handleBackgroundMessage(RemoteMessage message, Logger logger) asyn
           hasVideo: appPush.call.hasVideo,
           // When the server sent the push: a late copy of an ended call's push is older than its end.
           offeredAt: message.sentTime,
+          // The offer the push announces: when the app already held that offer over its socket
+          // and reported its end, this push is its late copy, whatever the two clocks say.
+          offerId: appPush.offerId,
         )
         .timeout(const Duration(seconds: 10), onTimeout: () => _onReportIncomingCallTimeout(logger));
     // A refused push is otherwise silent: the call simply never rings.
