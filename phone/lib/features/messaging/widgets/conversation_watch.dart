@@ -51,6 +51,10 @@ class ConversationWatchMessage {
 /// edge, with no messages a state page with Reply on the edge. Editing,
 /// deleting, replying to one message, forwarding and the conversation's
 /// details stay on the phone.
+///
+/// A conversation the user cannot write to ([readOnlyNote]) has no Reply:
+/// the note says why at the bottom of the thread, where Reply would be, and
+/// under the empty state when there are no messages.
 class ConversationWatchThread extends StatefulWidget {
   const ConversationWatchThread({
     super.key,
@@ -65,6 +69,8 @@ class ConversationWatchThread extends StatefulWidget {
     this.readUntil,
     this.senderName,
     this.maxLength,
+    this.readOnlyNote,
+    this.readOnlyNoteIdentifier,
   });
 
   final String title;
@@ -96,6 +102,14 @@ class ConversationWatchThread extends StatefulWidget {
   final Widget Function(BuildContext context, String senderId, Widget Function(String name) bubble)? senderName;
 
   final int? maxLength;
+
+  /// Why the user cannot write to this conversation - the phone's notice in
+  /// place of the message field; null when Reply is offered.
+  final String? readOnlyNote;
+
+  /// The automation id of the [readOnlyNote], the one the phone's notice
+  /// carries, so a flow tells such a conversation from one it can write to.
+  final String? readOnlyNoteIdentifier;
 
   @override
   State<ConversationWatchThread> createState() => _ConversationWatchThreadState();
@@ -192,6 +206,87 @@ class _ConversationWatchThreadState extends State<ConversationWatchThread> {
     // The time today, the date before: a bubble of three days ago does not read as today's.
     final timeFormat = context.read<AppTime>().timeOrDateFormat(Localizations.localeOf(context));
 
+    final readOnlyNote = widget.readOnlyNote;
+    final noteIdentifier = widget.readOnlyNoteIdentifier;
+    Widget identified(Widget child) =>
+        noteIdentifier == null ? child : SemanticId(identifier: noteIdentifier, child: child);
+
+    // Reply when there is one, the note otherwise: the thread is the same.
+    Widget thread(WatchAction? reply) {
+      if (messages.isEmpty) {
+        final page = WatchStatePage(
+          title: widget.title,
+          icon: const Icon(Icons.chat_bubble_outline),
+          message: l10n.messaging_Conversations_tile_empty,
+          hint: readOnlyNote,
+          action: reply,
+        );
+        return readOnlyNote == null ? page : identified(page);
+      }
+      // The note takes the place of Reply under the newest message: row 0
+      // of the reversed list.
+      final offset = readOnlyNote == null ? 0 : 1;
+      return WatchScrollList.builder(
+        title: widget.title,
+        reverse: true,
+        controller: _scroll,
+        spacing: context.adaptiveMetrics.gap,
+        itemCount: messages.length + offset,
+        itemBuilder: (context, index) {
+          if (readOnlyNote != null && index == 0) return identified(WatchListNote(readOnlyNote));
+          final message = messages[index - offset];
+          final senderId = message.senderId;
+          final senderName = widget.senderName;
+          final time = switch (message.time) {
+            final time? => timeFormat.format(time.toLocal()),
+            null => null,
+          };
+          final mark = switch (message.mark) {
+            ConversationWatchMark.pending => l10n.messaging_Watch_markPending,
+            ConversationWatchMark.sent => l10n.messaging_Watch_markSent,
+            ConversationWatchMark.delivered => l10n.messaging_Watch_markDelivered,
+            ConversationWatchMark.read => l10n.messaging_Watch_markRead,
+            null => null,
+          };
+          Widget bubble([String? name]) => WatchBubble(
+            text: message.text,
+            mine: message.mine,
+            sender: name,
+            time: time,
+            // Whose it is and where it stands, which the eye reads from the
+            // side and the mark.
+            semanticsLabel: [
+              if (message.mine) l10n.messaging_Watch_mine,
+              ?name,
+              message.text,
+              ?time,
+              ?mark,
+              ?message.note,
+            ].join(', '),
+            mark: switch (message.mark) {
+              ConversationWatchMark.pending => const Icon(Icons.schedule),
+              ConversationWatchMark.sent => const Icon(Icons.done),
+              ConversationWatchMark.delivered || ConversationWatchMark.read => const Icon(Icons.done_all),
+              null => null,
+            },
+            note: message.note,
+          );
+          // The rows are matched by index, and a new message takes index 0:
+          // keyed by the message, a row's state - the sender's name being
+          // looked up - is never handed on to the message now at its index.
+          return KeyedSubtree(
+            key: ValueKey(message.key),
+            child: senderId == null || senderName == null || message.mine
+                ? bubble()
+                : senderName(context, senderId, bubble),
+          );
+        },
+        edge: reply == null ? null : (context, overlay) => reply.buildButton(overlay),
+      );
+    }
+
+    if (readOnlyNote != null) return thread(null);
+
     return WatchKeyboardInput(
       controller: _controller,
       onChanged: widget.onTyping == null ? null : (_) => widget.onTyping!(),
@@ -199,77 +294,9 @@ class _ConversationWatchThreadState extends State<ConversationWatchThread> {
       textInputAction: TextInputAction.send,
       maxLength: widget.maxLength,
       fieldKey: conversationWatchReplyInputKey,
-      builder: (context, open) {
-        final reply = WatchAction(
-          label: l10n.messaging_MessageView_reply,
-          identifier: conversationWatchReplyId,
-          onPressed: open,
-        );
-        if (messages.isEmpty) {
-          return WatchStatePage(
-            title: widget.title,
-            icon: const Icon(Icons.chat_bubble_outline),
-            message: l10n.messaging_Conversations_tile_empty,
-            action: reply,
-          );
-        }
-        return WatchScrollList.builder(
-          title: widget.title,
-          reverse: true,
-          controller: _scroll,
-          spacing: context.adaptiveMetrics.gap,
-          itemCount: messages.length,
-          itemBuilder: (context, index) {
-            final message = messages[index];
-            final senderId = message.senderId;
-            final senderName = widget.senderName;
-            final time = switch (message.time) {
-              final time? => timeFormat.format(time.toLocal()),
-              null => null,
-            };
-            final mark = switch (message.mark) {
-              ConversationWatchMark.pending => l10n.messaging_Watch_markPending,
-              ConversationWatchMark.sent => l10n.messaging_Watch_markSent,
-              ConversationWatchMark.delivered => l10n.messaging_Watch_markDelivered,
-              ConversationWatchMark.read => l10n.messaging_Watch_markRead,
-              null => null,
-            };
-            Widget bubble([String? name]) => WatchBubble(
-              text: message.text,
-              mine: message.mine,
-              sender: name,
-              time: time,
-              // Whose it is and where it stands, which the eye reads from the
-              // side and the mark.
-              semanticsLabel: [
-                if (message.mine) l10n.messaging_Watch_mine,
-                ?name,
-                message.text,
-                ?time,
-                ?mark,
-                ?message.note,
-              ].join(', '),
-              mark: switch (message.mark) {
-                ConversationWatchMark.pending => const Icon(Icons.schedule),
-                ConversationWatchMark.sent => const Icon(Icons.done),
-                ConversationWatchMark.delivered || ConversationWatchMark.read => const Icon(Icons.done_all),
-                null => null,
-              },
-              note: message.note,
-            );
-            // The rows are matched by index, and a new message takes index 0:
-            // keyed by the message, a row's state - the sender's name being
-            // looked up - is never handed on to the message now at its index.
-            return KeyedSubtree(
-              key: ValueKey(message.key),
-              child: senderId == null || senderName == null || message.mine
-                  ? bubble()
-                  : senderName(context, senderId, bubble),
-            );
-          },
-          edge: (context, overlay) => reply.buildButton(overlay),
-        );
-      },
+      builder: (context, open) => thread(
+        WatchAction(label: l10n.messaging_MessageView_reply, identifier: conversationWatchReplyId, onPressed: open),
+      ),
     );
   }
 }

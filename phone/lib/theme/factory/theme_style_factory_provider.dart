@@ -11,9 +11,9 @@ import 'package:webtrit_phone/theme/factory/styles/recents_screen_style_factory.
 import 'package:webtrit_phone/theme/factory/styles/system_notifications_screen_style_factory.dart';
 import 'package:webtrit_phone/theme/factory/styles/voicemail_screen_style_factory.dart';
 
-import './styles/styles.dart';
 import '../models/models.dart';
 import '../styles/styles.dart';
+import 'styles/styles.dart';
 
 import 'theme_data/theme_data.dart';
 

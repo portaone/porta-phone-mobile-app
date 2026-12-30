@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:theme_schema/theme_schema.dart';
 
-import '../extension/extension.dart';
+import 'extension.dart';
 
 extension IconThemeConfigExtension on IconThemeDataConfig {
   IconThemeData toIconThemeData() {

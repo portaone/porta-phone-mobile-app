@@ -11,6 +11,8 @@ class _MockChatsRepository extends Mock implements ChatsRepository {}
 
 class _MockSmsRepository extends Mock implements SmsRepository {}
 
+class _MockGroupMmsRepository extends Mock implements GroupMmsRepository {}
+
 class _MockSessionRepository extends Mock implements SessionRepository {}
 
 class _MockSession extends Mock implements Session {}
@@ -29,6 +31,8 @@ void main() {
     return cubit = UnreadCountCubit(
       chatsRepository: chatsRepository,
       smsRepository: smsRepository,
+      // Groups are not present in these configs, so it is never read.
+      groupMmsRepository: _MockGroupMmsRepository(),
       sessionRepository: sessionRepository,
       userSettings: userSettings,
       messagingConfig: MessagingConfig(

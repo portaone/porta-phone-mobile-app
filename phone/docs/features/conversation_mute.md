@@ -1,8 +1,9 @@
 # Conversation mute
 
-One user's notification mute on one conversation - a chat, a group or an SMS
-thread: set it for an hour, eight hours, two days or for good, see how long is
-left, and hear nothing from that conversation until it lapses.
+One user's notification mute on one conversation - a chat, a group, an SMS
+thread or a group MMS conversation: set it for an hour, eight hours, two days or
+for good, see how long is left, and hear nothing from that conversation until it
+lapses.
 Last reviewed: 2026-09-21.
 
 ## Where it lives
@@ -59,7 +60,8 @@ row, and each write names its own columns instead of replacing the row.
 | read | `chat:get`, `sms:conversation:get` | the conversation's own |
 | write | `chat:mute {muted_until?}`, `chat:unmute` | the conversation's own |
 | write | `sms:conversation:mute`, `sms:conversation:unmute` | the conversation's own |
-| fan-out | `chat_mute_update`, `sms_conversation_mute_update` | `chat:user:<user_id>` |
+| write | `group_mms:conversation:mute`, `group_mms:conversation:unmute` | the group's own |
+| fan-out | `chat_mute_update`, `sms_conversation_mute_update`, `group_mms_conversation_mute_update` | `chat:user:<user_id>` |
 
 Two details the core insists on. `muted_until` must carry an offset - Dart
 writes one only for a UTC value, so a local `DateTime` handed to
@@ -89,6 +91,8 @@ login, so a backend that gains it needs a re-login.
   where the feature access lives, so the opening screen passes the answer in.
 - **SMS**: the same entry in the app-bar menu, beside the delete - a text
   conversation has no info screen.
+- **group MMS**: the row in the group's info sheet; stored in
+  `group_mms_conversation_user_settings` ([group_mms.md](group_mms.md)).
 - **list**: a crossed-bell mark next to the name of a muted conversation. It
   needs no capability check: a mute can only be stored where the core reports
   one.
@@ -96,6 +100,13 @@ login, so a backend that gains it needs a re-login.
 The sheet offers the four durations, and "Unmute" first and only while a mute is
 in force. A duration picked over an existing mute replaces it - that is what
 changing the duration is, and the core treats a second mute the same way.
+
+The request goes straight to the conversation's channel, not through an outbox:
+the user is looking at the control. A mute or unmute that cannot go - the
+channel is not joined - or that the core refuses or does not answer is said in
+a snack bar (`ConversationActionFailedNotification`); otherwise the control
+would look as if it did nothing. The conversation routes are in the main
+notification scope, so the snack bar is shown over the conversation.
 
 ## Local silence
 
