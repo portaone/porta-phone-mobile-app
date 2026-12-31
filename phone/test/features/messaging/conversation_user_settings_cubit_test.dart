@@ -17,11 +17,14 @@ class _MockChatsRepository extends Mock implements ChatsRepository {}
 
 class _MockSmsRepository extends Mock implements SmsRepository {}
 
+class _MockGroupMmsRepository extends Mock implements GroupMmsRepository {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _MockChatsRepository chatsRepository;
   late _MockSmsRepository smsRepository;
+  late _MockGroupMmsRepository groupMmsRepository;
   late FakeAppLifecycle lifecycle;
   late StreamController<Map<int, ConversationUserSettings>> chatSettings;
   late StreamController<Map<int, ConversationUserSettings>> smsSettings;
@@ -29,10 +32,12 @@ void main() {
   setUp(() {
     chatsRepository = _MockChatsRepository();
     smsRepository = _MockSmsRepository();
+    groupMmsRepository = _MockGroupMmsRepository();
     chatSettings = StreamController.broadcast(sync: true);
     smsSettings = StreamController.broadcast(sync: true);
     when(() => chatsRepository.watchChatUserSettings()).thenAnswer((_) => chatSettings.stream);
     when(() => smsRepository.watchConversationUserSettings()).thenAnswer((_) => smsSettings.stream);
+    when(() => groupMmsRepository.watchConversationUserSettings()).thenAnswer((_) => const Stream.empty());
   });
 
   tearDown(() async {
@@ -49,6 +54,7 @@ void main() {
     final cubit = ConversationUserSettingsCubit(
       chatsRepository: chatsRepository,
       smsRepository: smsRepository,
+      groupMmsRepository: groupMmsRepository,
       appLifecycle: lifecycle,
     )..init();
     async.flushMicrotasks();

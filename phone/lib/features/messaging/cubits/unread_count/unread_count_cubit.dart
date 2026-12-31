@@ -29,6 +29,7 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
   UnreadCountCubit({
     required this.chatsRepository,
     required this.smsRepository,
+    required this.groupMmsRepository,
     required this.sessionRepository,
     required this.userSettings,
     required this.messagingConfig,
@@ -37,6 +38,7 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
 
   final ChatsRepository chatsRepository;
   final SmsRepository smsRepository;
+  final GroupMmsRepository groupMmsRepository;
   final SessionRepository sessionRepository;
   final ConversationUserSettingsCubit userSettings;
 
@@ -50,12 +52,16 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
 
   bool get _smsEnabled => messagingConfig.smsPresent;
 
+  bool get _groupMmsEnabled => messagingConfig.groupMmsPresent;
+
   StreamSubscription? _chatsUpdatesSub;
   StreamSubscription? _smsUpdatesSub;
+  StreamSubscription? _groupMmsUpdatesSub;
   StreamSubscription? _userSettingsSub;
 
   Map<int, int> _chatCounts = const {};
   Map<int, int> _smsCounts = const {};
+  Map<int, int> _groupMmsCounts = const {};
 
   void init() {
     _logger.fine('Initializing');
@@ -66,6 +72,9 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
     if (_smsEnabled) {
       _smsUpdatesSub = smsRepository.eventBus.debounce(updateDebounce).listen((_) => _updateUnreadCount());
     }
+    if (_groupMmsEnabled) {
+      _groupMmsUpdatesSub = groupMmsRepository.eventBus.debounce(updateDebounce).listen((_) => _updateUnreadCount());
+    }
     // The counts are unchanged by a mute; only the totals over them move.
     _userSettingsSub = userSettings.stream.listen((_) => _emit());
   }
@@ -74,6 +83,10 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
     final userId = sessionRepository.getCurrent().userId;
     if (_chatsEnabled) _chatCounts = await chatsRepository.unreadedCountPerChat(userId);
     if (_smsEnabled) _smsCounts = await smsRepository.unreadedCountPerConversation(userId);
+    if (_groupMmsEnabled) {
+      final tenantId = sessionRepository.getCurrent().tenantId;
+      _groupMmsCounts = await groupMmsRepository.unreadCountPerConversation(tenantId, userId);
+    }
     if (isClosed) return;
     _emit();
   }
@@ -83,8 +96,10 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
     final newState = UnreadCountState.fromCountPerChat(
       _chatCounts,
       _smsCounts,
+      groupMmsUnreadCounts: _groupMmsCounts,
       mutedChatIds: settings.mutedChatIds,
       mutedSmsConversationIds: settings.mutedSmsConversationIds,
+      mutedGroupMmsConversationIds: settings.mutedGroupMmsConversationIds,
     );
     emit(newState);
 
@@ -96,6 +111,7 @@ class UnreadCountCubit extends Cubit<UnreadCountState> {
     _logger.fine('Closing');
     _chatsUpdatesSub?.cancel();
     _smsUpdatesSub?.cancel();
+    _groupMmsUpdatesSub?.cancel();
     _userSettingsSub?.cancel();
     return super.close();
   }
@@ -107,17 +123,20 @@ class UnreadCountState with Equatable {
     this.chatsWithUnreadCount,
     this.smsUnreadCounts,
     this.smsConversationsWithUnreadCount,
+    this.groupMmsUnreadCounts,
   );
 
-  factory UnreadCountState.initial() => UnreadCountState._({}, 0, {}, 0);
+  factory UnreadCountState.initial() => UnreadCountState._({}, 0, {}, 0, {});
 
   /// Totals over the counts, with the muted conversations left out; the
   /// counts themselves are kept whole for the row badges.
   factory UnreadCountState.fromCountPerChat(
     Map<int, int> chatUnreadCounts,
     Map<int, int> smsUnreadCounts, {
+    Map<int, int> groupMmsUnreadCounts = const {},
     Set<int> mutedChatIds = const {},
     Set<int> mutedSmsConversationIds = const {},
+    Set<int> mutedGroupMmsConversationIds = const {},
   }) {
     int unreadAndNotMuted(Map<int, int> counts, Set<int> muted) {
       return counts.entries.where((e) => e.value > 0 && !muted.contains(e.key)).length;
@@ -127,7 +146,10 @@ class UnreadCountState with Equatable {
       chatUnreadCounts,
       unreadAndNotMuted(chatUnreadCounts, mutedChatIds),
       smsUnreadCounts,
-      unreadAndNotMuted(smsUnreadCounts, mutedSmsConversationIds),
+      // Groups live in the SMS tab, so they count towards its total.
+      unreadAndNotMuted(smsUnreadCounts, mutedSmsConversationIds) +
+          unreadAndNotMuted(groupMmsUnreadCounts, mutedGroupMmsConversationIds),
+      groupMmsUnreadCounts,
     );
   }
 
@@ -138,16 +160,26 @@ class UnreadCountState with Equatable {
 
   final Map<int, int> smsUnreadCounts;
 
-  /// How many text conversations are unread and not muted.
+  /// How many text conversations, group ones included, are unread and not muted.
   final int smsConversationsWithUnreadCount;
+
+  final Map<int, int> groupMmsUnreadCounts;
 
   /// The row's own count: unread whether muted or not.
   int unreadCountForChatConversation(int id) => chatUnreadCounts[id] ?? 0;
 
   int unreadCountForSmsConversation(int id) => smsUnreadCounts[id] ?? 0;
 
+  int unreadCountForGroupMmsConversation(int id) => groupMmsUnreadCounts[id] ?? 0;
+
   @override
-  List<Object?> get props => [chatUnreadCounts, chatsWithUnreadCount, smsUnreadCounts, smsConversationsWithUnreadCount];
+  List<Object?> get props => [
+    chatUnreadCounts,
+    chatsWithUnreadCount,
+    smsUnreadCounts,
+    smsConversationsWithUnreadCount,
+    groupMmsUnreadCounts,
+  ];
 
   @override
   bool get stringify => true;

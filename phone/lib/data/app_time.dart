@@ -62,6 +62,9 @@ class AppTime {
   /// Day and short month (e.g. 20 Aug).
   DateFormat dayMonthFormat(Locale locale) => DateFormat('d MMM', _name(locale));
 
+  /// Full month and year, the heading of a month in a list (e.g. December 2026).
+  DateFormat monthYearFormat(Locale locale) => DateFormat.yMMMM(_name(locale));
+
   /// Full day of the week (e.g. Tuesday).
   DateFormat weekdayFormat(Locale locale) => DateFormat.EEEE(_name(locale));
 

@@ -192,7 +192,7 @@ class FeatureAccess extends Equatable {
       );
       final settingsConfig = SettingsMapper.map(appConfig, embeddedResources, coreSupport, termsConfig, systemInfo);
       final callConfig = CallMapper.map(appConfig, featureOverrides, systemInfo, embeddedResources: embeddedResources);
-      final messagingConfig = MessagingMapper.map(appConfig, coreSupport);
+      final messagingConfig = MessagingMapper.map(appConfig, coreSupport, systemInfo);
       final contactsConfig = ContactsMapper.map(appConfig);
       final systemNotificationsConfig = SystemNotificationsMapper.map(coreSupport, appConfig, featureOverrides);
       final sipPresenceConfig = SipPresenceMapper.map(systemInfo, appConfig, featureOverrides);
@@ -454,6 +454,7 @@ abstract final class SettingsMapper {
 
         if (!_isFeatureSupportedByPlatform(flavor)) continue;
         if (!_isFeatureSupportedByCore(flavor, coreSupport)) continue;
+        if (flavor == SettingsFlavor.attachments && !_carriesAttachments(coreSupport, systemInfo)) continue;
 
         if (flavor == SettingsFlavor.voicemail) {
           hasVoicemail = true;
@@ -496,6 +497,14 @@ abstract final class SettingsMapper {
       SettingsFlavor.callCenter => coreSupport.supportsCallCenter,
       _ => true,
     };
+  }
+
+  /// Whether a kind of conversation the core has carries files, which the
+  /// settings of attachments are about.
+  static bool _carriesAttachments(CoreSupport coreSupport, WebtritSystemInfo? systemInfo) {
+    final messaging = systemInfo?.core.messaging ?? MessagingInfo.none;
+    return (coreSupport.supportsChats && messaging.chat.attachments != null) ||
+        (coreSupport.supportsSms && (messaging.sms.attachments != null || messaging.groupMms.attachments != null));
   }
 
   static EmbeddedData? _getEmbeddedDataResource(
@@ -698,8 +707,11 @@ abstract final class CrmButtonMapper {
 
 abstract final class MessagingMapper {
   /// Maps configuration and core support to [MessagingConfig].
-  static MessagingConfig map(AppConfig appConfig, CoreSupport coreSupport) {
+  static MessagingConfig map(AppConfig appConfig, CoreSupport coreSupport, WebtritSystemInfo? systemInfo) {
     final tabEnabled = appConfig.mainConfig.bottomMenu.tabs.any((tab) => tab is MessagingTabScheme && tab.enabled);
+    final messaging = systemInfo?.core.messaging ?? MessagingInfo.none;
+    final groupMms = messaging.groupMms;
+    final sms = messaging.sms;
 
     return MessagingConfig(
       coreSmsSupport: coreSupport.supportsSms,
@@ -707,6 +719,13 @@ abstract final class MessagingMapper {
       tabEnabled: tabEnabled,
       groupChatSupport: appConfig.messaging.chats.groupChatButtonEnabled,
       contactInfoVideoCallSupport: appConfig.messaging.chats.contactInfo.showVideoButtonAction,
+      coreGroupMmsSupport: groupMms.canStartGroups,
+      coreGroupMmsAvailable: groupMms.available,
+      groupMmsMaxRecipients: groupMms.maxRecipients ?? 0,
+      senderRules: SmsSenderRules(smsTollFree: sms.tollFreeSenders, groupMmsTollFree: groupMms.tollFreeSenders),
+      chatAttachments: messaging.chat.attachments,
+      smsAttachments: sms.attachments,
+      groupMmsAttachments: groupMms.attachments,
     );
   }
 }

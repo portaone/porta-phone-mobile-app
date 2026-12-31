@@ -1,6 +1,9 @@
 import 'package:app_database/src/tables/chats_table.dart';
 import 'package:drift/drift.dart';
 
+/// A chat's messages are read by time - its history, its newest message for
+/// the list - and without this every such read scans the table.
+@TableIndex(name: 'chat_messages_chat_created', columns: {#chatId, #createdAtRemoteUsec})
 @DataClassName('ChatMessageData')
 class ChatMessagesTable extends Table {
   @override

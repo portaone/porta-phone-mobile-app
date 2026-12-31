@@ -72,6 +72,7 @@ class RecentCdrsScreenPage extends StatelessWidget {
         chatsEnabled: featureAccess.messagingConfig.chatsPresent,
         smssEnabled: featureAccess.messagingConfig.smsPresent,
         recordingsEnabled: featureAccess.recordingsAvailable,
+        smsSenderRules: featureAccess.messagingConfig.senderRules,
       ),
     );
   }

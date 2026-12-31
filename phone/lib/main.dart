@@ -240,6 +240,7 @@ class _RootAppState extends State<RootApp> {
           final encodingPresetRepository = EncodingPresetRepositoryPrefsImpl(prefs);
           final iceSettingsRepository = IceSettingsRepositoryPrefsImpl(prefs);
           final callAudioSettingsRepository = CallAudioSettingsRepositoryPrefsImpl(prefs);
+          final attachmentsSettingsRepository = AttachmentsSettingsRepositoryPrefsImpl(prefs);
           final incomingCallTypeRepository = IncomingCallTypeRepositoryPrefsImpl(prefs);
           final peerConnectionSettingsRepository = PeerConnectionSettingsRepositoryPrefsImpl(prefs);
           final pushDeliveryRecordsRepository = PushDeliveryRecordsRepositoryPrefsImpl(prefs);
@@ -268,6 +269,7 @@ class _RootAppState extends State<RootApp> {
               RepositoryProvider<EncodingPresetRepository>.value(value: encodingPresetRepository),
               RepositoryProvider<IceSettingsRepository>.value(value: iceSettingsRepository),
               RepositoryProvider<CallAudioSettingsRepository>.value(value: callAudioSettingsRepository),
+              RepositoryProvider<AttachmentsSettingsRepository>.value(value: attachmentsSettingsRepository),
               RepositoryProvider<IncomingCallTypeRepository>.value(value: incomingCallTypeRepository),
               RepositoryProvider<PeerConnectionSettingsRepository>.value(value: peerConnectionSettingsRepository),
               RepositoryProvider<PushDeliveryRecordsRepository>.value(value: pushDeliveryRecordsRepository),

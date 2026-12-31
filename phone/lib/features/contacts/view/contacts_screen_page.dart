@@ -126,6 +126,7 @@ Widget contactsFavoritesWidgetBuilder(
     videoEnabled: featureAccess.callConfig.capabilities.isVideoCallEnabled,
     chatsEnabled: featureAccess.messagingConfig.chatsPresent,
     smssEnabled: featureAccess.messagingConfig.smsPresent,
+    smsSenderRules: featureAccess.messagingConfig.senderRules,
     cdrsEnabled: cdrsEnabled ?? false,
   );
 }

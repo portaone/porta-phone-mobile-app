@@ -23,19 +23,27 @@ class ConfirmDialog extends StatelessWidget {
   ///
   /// [confirmLabel] names the yes where a plain "Yes" would not say what it
   /// does: a statement rather than a question, such as a warning with a way
-  /// to the settings that lift it.
+  /// to the settings that lift it. [cancelLabel] names the no the same way,
+  /// where a named yes makes a plain "No" read oddly beside it.
   static Future<bool?> show(
     BuildContext context, {
     required String title,
     String? content,
     String? confirmLabel,
+    String? cancelLabel,
     ConfirmDialogStyle? style,
   }) {
     return showDialog<bool?>(
       context: context,
       useRootNavigator: false,
       builder: (context) {
-        return ConfirmDialog._(title: title, content: content, confirmLabel: confirmLabel, style: style);
+        return ConfirmDialog._(
+          title: title,
+          content: content,
+          confirmLabel: confirmLabel,
+          cancelLabel: cancelLabel,
+          style: style,
+        );
       },
     );
   }
@@ -60,6 +68,7 @@ class ConfirmDialog extends StatelessWidget {
     required this.title,
     this.content,
     this.confirmLabel,
+    this.cancelLabel,
     required this.style,
   });
 
@@ -76,6 +85,9 @@ class ConfirmDialog extends StatelessWidget {
   /// The yes, when "Yes" would not say what it does.
   final String? confirmLabel;
 
+  /// The no, when "No" would not say what it does.
+  final String? cancelLabel;
+
   final ConfirmDialogStyle? style;
 
   @override
@@ -87,6 +99,7 @@ class ConfirmDialog extends StatelessWidget {
         title: title,
         content: content,
         confirmLabel: confirmLabel,
+        cancelLabel: cancelLabel,
         dangerous: dangerous,
         style: localStyle,
       ),
@@ -94,6 +107,7 @@ class ConfirmDialog extends StatelessWidget {
         title: title,
         content: content,
         confirmLabel: confirmLabel,
+        cancelLabel: cancelLabel,
         dangerous: dangerous,
         style: localStyle,
       ),
@@ -108,6 +122,7 @@ class _ConfirmFace extends StatelessWidget {
     required this.title,
     required this.content,
     required this.confirmLabel,
+    required this.cancelLabel,
     required this.dangerous,
     required this.style,
   });
@@ -115,6 +130,7 @@ class _ConfirmFace extends StatelessWidget {
   final String title;
   final String? content;
   final String? confirmLabel;
+  final String? cancelLabel;
   final bool dangerous;
   final ConfirmDialogStyle style;
 
@@ -150,7 +166,7 @@ class _ConfirmFace extends StatelessWidget {
           ),
           questionColor: (style.titleTextStyle ?? dialogTheme.titleTextStyle)?.color,
           detailColor: (style.contentTextStyle ?? dialogTheme.contentTextStyle)?.color,
-          cancelLabel: context.l10n.alertDialogActions_no,
+          cancelLabel: cancelLabel ?? context.l10n.alertDialogActions_no,
           confirmLabel: confirmLabel ?? context.l10n.alertDialogActions_yes,
           cancelIdentifier: confirmDialogNoButtonId,
           confirmIdentifier: confirmDialogYesButtonId,
@@ -169,6 +185,7 @@ class _ConfirmCard extends StatelessWidget {
     required this.title,
     required this.content,
     required this.confirmLabel,
+    required this.cancelLabel,
     required this.dangerous,
     required this.style,
   });
@@ -176,6 +193,7 @@ class _ConfirmCard extends StatelessWidget {
   final String title;
   final String? content;
   final String? confirmLabel;
+  final String? cancelLabel;
   final bool dangerous;
   final ConfirmDialogStyle style;
 
@@ -198,7 +216,7 @@ class _ConfirmCard extends StatelessWidget {
             key: confirmDialogNoButtonKey,
             onPressed: () => Navigator.of(context).pop(false),
             style: style.activeButtonStyle1,
-            child: Text(context.l10n.alertDialogActions_no),
+            child: Text(cancelLabel ?? context.l10n.alertDialogActions_no),
           ),
         ),
         SemanticAction(

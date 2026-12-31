@@ -30,21 +30,26 @@ class ConversationsScreenPage extends StatelessWidget {
     final widget = MultiBlocProvider(
       providers: [
         Provider(create: (context) => ('stub', 123)),
+        BlocProvider(create: (context) => ConversationsSearchCubit(context.read<ContactsRepository>())),
         if (chatsEnabled)
           BlocProvider(
             key: const Key('chat_conversations_cubit'),
             create: (context) => ChatConversationsCubit(
-              context.read<MessagingBloc>().state.client,
               context.read<ChatsRepository>(),
-              context.read<ContactsRepository>(),
-            )..init(),
+              context.read<ChatsOutboxRepository>(),
+              context.read<ConversationOutboxRepository>(),
+            ),
           ),
         if (smsEnabled)
           BlocProvider(
             key: const Key('sms_conversations_cubit'),
-            create: (context) =>
-                SmsConversationsCubit(context.read<MessagingBloc>().state.client, context.read<SmsRepository>())
-                  ..init(),
+            create: (context) => SmsConversationsCubit(
+              context.read<SmsRepository>(),
+              context.read<GroupMmsRepository>(),
+              context.read<SmsOutboxRepository>(),
+              context.read<GroupMmsOutboxRepository>(),
+              context.read<ConversationOutboxRepository>(),
+            ),
           ),
       ],
       child: ConversationsScreen(
