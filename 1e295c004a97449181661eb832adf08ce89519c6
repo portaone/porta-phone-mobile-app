@@ -16,6 +16,24 @@
       "message": "The end can overtake the registration here, and then the offer is never marked as ended.\n\n`_dispatchCallEvent` does not wait for the previous event, so `incoming_call` and `hangup` of one call are handled concurrently. `reportNewIncomingCall` is served on the main thread, while `reportEndCall` is served on a background task queue. The old `releaseCall` also went through the main thread, so it kept the order.\n\nScenario: the app is closed, only the foreground service is alive, and the main thread is busy (for example, the process has just been unfrozen). `incoming_call` and `hangup` arrive together:\n1. `reportEndCall` runs first. `markOfferEnded` finds no record of the call and does nothing.\n2. `reportNewIncomingCall` runs next and registers a call that is already over.\n3. The late push of the same offer is not refused, so it can ring until the timeout.\n\nSuggested fix: keep the pending `reportNewIncomingCall` future per call id and await it (ignoring its error) before calling `reportEndCall`. The report already has a 10 s timeout, so the wait is bounded. A test for a `HangupEvent` that arrives while the registration is still pending would cover this.\n\nFound by reading the code, not reproduced on a device.",
       "revId": "1e295c004a97449181661eb832adf08ce89519c6",
       "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cf52a547_62e879d2",
+        "filename": "phone/lib/features/call/services/background_isolate_callbacks.dart",
+        "patchSetId": 1
+      },
+      "lineNbr": 278,
+      "author": {
+        "id": 833
+      },
+      "writtenOn": "2026-12-31T08:37:31Z",
+      "side": 1,
+      "message": "Right, thank you. Fixed in patch set 2. The callback now handles the events of one call one at a time, in the order they came, through a serial queue per call id: the end is reported only after the registration of the same call has returned. Calls do not wait for each other, so a registration Telecom is slow to confirm holds back only its own call.\n\nA test covers it: the handling of a hangup does not finish while the registration of its call is still waiting. The end report itself cannot be watched in a host test, the service method returns early off Android.\n\nOne limit is left on purpose: the registration is given ten seconds, as before, so that a call\u0027s turn cannot be held for good. If callkeep has not answered by then, the end goes on.",
+      "parentUuid": "04333ccb_d6f02c83",
+      "revId": "1e295c004a97449181661eb832adf08ce89519c6",
+      "serverId": "b3d83be1-eb64-49fe-9bf1-b81a817d2fd2"
     }
   ]
 }
